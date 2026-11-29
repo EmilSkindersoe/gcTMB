@@ -32,7 +32,8 @@ vcov(object, ...)
 
 - ...:
 
-  Not used.
+  Not used; the methods other than print (and nobs) warn about arguments
+  given here, e.g. an argument of gcTMB() by a misplaced parenthesis.
 
 ## Value
 

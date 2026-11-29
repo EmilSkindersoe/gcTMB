@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9027</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9028</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,7 +100,10 @@ is often so flat in some directions that nlminb reports "singular convergence" o
 convergence", or stops with a gradient slightly above the tolerance, at the maximum: the restart
 then hardly changes the log-likelihood. The improvement of the log-likelihood by the restart is
 kept in the fit (<code>fit$restart$improvement</code>), and <code><a href="converged.html">converged</a></code> accepts a fit that
-the restart improved by less than its argument lltol. FALSE (default) for no restart.</p></dd>
+the restart improved by less than its argument lltol. Warnings of the optimiser during the fit, e.g.
+"NA/NaN function evaluation" (a trial step where the likelihood is not defined, from which nlminb
+steps back), start with "first round of fitting" or "second round of fitting" (the restart).
+The warnings about the convergence of the final fit have no such prefix. FALSE (default) for no restart.</p></dd>
 
 
 <dt id="arg-onerror">onerror<a class="anchor" aria-label="anchor" href="#arg-onerror"></a></dt>

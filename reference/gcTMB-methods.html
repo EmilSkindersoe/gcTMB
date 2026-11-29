@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9027</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9028</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -128,7 +128,7 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Not used.</p></dd>
+<dd><p>Not used; the methods other than print (and nobs) warn about arguments given here, e.g. an argument of gcTMB() by a misplaced parenthesis.</p></dd>
 
 
 <dt id="arg-random">random<a class="anchor" aria-label="anchor" href="#arg-random"></a></dt>
@@ -207,14 +207,14 @@ test that a parameter is the same for all curves by <code><a href="anova.gcTMB.h
 estimates, with the number of free coefficients and variance parameters as degrees of freedom; it is the
 maximum likelihood, comparable with nlme fits with <code>method="ML"</code>, not with the REML fits of <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme</a></code> and <code><a href="https://rdrr.io/pkg/nlme/man/gls.html" class="external-link">nlme::gls</a></code>.
 df.residual returns the residual degrees of freedom n - p of gaussian and lognormal models without random
-effects (small-sample inference, see <code><a href="gcTMB.html">gcTMB</a></code>), and NULL otherwise; as the <code>df</code>
-argument of <code><a href="https://rdrr.io/pkg/multcomp/man/glht.html" class="external-link">multcomp::glht</a></code> for the times of <code><a href="timeto.html">timeto</a></code>, it gives multivariate t instead of normal
-quantiles.
+effects (small-sample inference, see <code><a href="gcTMB.html">gcTMB</a></code>), and Inf otherwise, where the tests and intervals
+are asymptotic (z instead of t); as the <code>df</code> argument of <code><a href="https://rdrr.io/pkg/multcomp/man/glht.html" class="external-link">multcomp::glht</a></code> for the times of
+<code><a href="timeto.html">timeto</a></code>, it gives multivariate t quantiles, or normal quantiles for Inf.
 simulate returns a data frame with nsim columns of simulated responses at the estimated
 parameters (or those set by <code><a href="update.gcTMB.html">update.gcTMB</a></code>), a row for each observation of the fit or row of newdata; for a binomial response given as cbind(successes, failures), the number of successes.
 Its attribute <code>ranef</code> has the random effects of each simulation, a list named like the
-columns with an element in the format of <code><a href="gcTMB-extract.html">ranef</a></code> (for random=FALSE, the fitted random
-effects of the fitted levels), and its attribute <code>mean</code> the true means of the simulated
+columns with an element in the format of <code><a href="gcTMB-extract.html">ranef</a></code> (for re = "fitted", the fitted random
+effects of the fitted levels; for re = "none", zero), and its attribute <code>mean</code> the true means of the simulated
 responses, a data frame like the simulations: the curve f(t) of each observation with its random
 effects (the median for lognormal; for binomial and beta-binomial responses the proportion).</p>
     </div>

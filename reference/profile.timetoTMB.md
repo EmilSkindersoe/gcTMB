@@ -50,7 +50,7 @@ profile(
 
 - ...:
 
-  Not used.
+  Not used; arguments given here give a warning.
 
 ## Value
 

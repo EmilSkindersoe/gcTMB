@@ -88,7 +88,8 @@ simulate(
 
 - ...:
 
-  Not used.
+  Not used; the methods other than print (and nobs) warn about arguments
+  given here, e.g. an argument of gcTMB() by a misplaced parenthesis.
 
 - random:
 
@@ -277,24 +278,25 @@ not with the REML fits of
 returns the residual degrees of freedom n - p of gaussian and lognormal
 models without random effects (small-sample inference, see
 [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)),
-and NULL otherwise; as the `df` argument of
+and Inf otherwise, where the tests and intervals are asymptotic (z
+instead of t); as the `df` argument of
 [`multcomp::glht`](https://rdrr.io/pkg/multcomp/man/glht.html) for the
 times of
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
-it gives multivariate t instead of normal quantiles. simulate returns a
-data frame with nsim columns of simulated responses at the estimated
-parameters (or those set by
+it gives multivariate t quantiles, or normal quantiles for Inf. simulate
+returns a data frame with nsim columns of simulated responses at the
+estimated parameters (or those set by
 [`update.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/update.gcTMB.md)),
 a row for each observation of the fit or row of newdata; for a binomial
 response given as cbind(successes, failures), the number of successes.
 Its attribute `ranef` has the random effects of each simulation, a list
 named like the columns with an element in the format of
 [`ranef`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md)
-(for random=FALSE, the fitted random effects of the fitted levels), and
-its attribute `mean` the true means of the simulated responses, a data
-frame like the simulations: the curve f(t) of each observation with its
-random effects (the median for lognormal; for binomial and beta-binomial
-responses the proportion).
+(for re = "fitted", the fitted random effects of the fitted levels; for
+re = "none", zero), and its attribute `mean` the true means of the
+simulated responses, a data frame like the simulations: the curve f(t)
+of each observation with its random effects (the median for lognormal;
+for binomial and beta-binomial responses the proportion).
 
 ## Examples
 

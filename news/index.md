@@ -1,5 +1,38 @@
 # Changelog
 
+## gcTMB 0.1.0.9028 (2026-11-29)
+
+- [`df.residual()`](https://rdrr.io/r/stats/df.residual.html) returns
+  `Inf` instead of `NULL` for fits with asymptotic
+  26. inference: count and proportion families, random effects,
+      correlation structures, variance functions and
+      `smallsample = FALSE`. Gaussian and lognormal fits with
+      small-sample inference still return n - p. `Inf` can be passed on
+      as the `df` of a t distribution, e.g. to
+      [`multcomp::glht()`](https://rdrr.io/pkg/multcomp/man/glht.html),
+      where it gives normal quantiles.
+- With `control = list(restart = TRUE)`, warnings of the optimiser
+  during the fit, e.g. “NA/NaN function evaluation”, start with “first
+  round of fitting” or “second round of fitting” (the restart), so it is
+  clear whether the restart was needed or itself ran into problems. The
+  warnings about the convergence of the final fit are unchanged.
+- The methods that do not use their `...`
+  (e.g. [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`coef()`](https://rdrr.io/r/stats/coef.html),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html),
+  [`simulate()`](https://rdrr.io/r/stats/simulate.html),
+  [`ranef()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md))
+  warn about arguments given there, instead of ignoring them silently;
+  for an argument of
+  [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md),
+  e.g. `plot(gcTMB(...), rform = ...)`, the warning points to the
+  parentheses.
+- Bug fix: `anova(test = "F")` counted observations with zero weights in
+  the residual degrees of freedom; it now counts only those with
+  positive weights, as the fit does.
+
 ## gcTMB 0.1.0.9027 (2026-11-27)
 
 - New variance functions:

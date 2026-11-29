@@ -201,8 +201,7 @@ tests their correlation:
 ``` r
 
 fitred <- refit(fitre, rform = b1 + b2 ~ 1 || Plot, control = list(restart = TRUE))
-#> Warning in nlminb(start = obj$par, objective = obj$fn, gradient = obj$gr, :
-#> NA/NaN function evaluation
+#> Warning: first round of fitting: NA/NaN function evaluation
 anova(fitred, fitre)
 #> Likelihood ratio tests of gcTMB models
 #> 
@@ -336,6 +335,7 @@ genotype, and a random asymptote for each plant:
 
 fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, data = FabaCounts23,
               family = "poisson", fix = c(b4 = FALSE))
+#> Warning: the optimiser did not converge: false convergence (8)
 summary(fitp)
 #> Call:
 #> gcTMB(form = Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 
@@ -371,7 +371,8 @@ summary(fitp)
 #>  Groups  Name Std.Dev.
 #>  Tube_ID b1   3.36    
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.27
+#> Optimiser: false convergence (8), maximum absolute gradient 0.27
+#> Warning: the optimiser did not converge: false convergence (8)
 genotypes <- data.frame(Genotype = sort(unique(FabaCounts23$Genotype)))
 cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random = FALSE))
 #>   Genotype        b1       b2       b3 b4

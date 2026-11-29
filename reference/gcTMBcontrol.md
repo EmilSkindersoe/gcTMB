@@ -69,7 +69,12 @@ gcTMBcontrol(
   restart is kept in the fit (`fit$restart$improvement`), and
   [`converged`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
   accepts a fit that the restart improved by less than its argument
-  lltol. FALSE (default) for no restart.
+  lltol. Warnings of the optimiser during the fit, e.g. "NA/NaN function
+  evaluation" (a trial step where the likelihood is not defined, from
+  which nlminb steps back), start with "first round of fitting" or
+  "second round of fitting" (the restart). The warnings about the
+  convergence of the final fit have no such prefix. FALSE (default) for
+  no restart.
 
 - onerror:
 

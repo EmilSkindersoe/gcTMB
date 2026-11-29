@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9027</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9028</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,16 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.0.9028" id="gctmb-0109028-2026-11-29">gcTMB 0.1.0.9028 (2026-11-29)<a class="anchor" aria-label="anchor" href="#gctmb-0109028-2026-11-29"></a></h2>
+<ul><li>
+<code><a href="https://rdrr.io/r/stats/df.residual.html" class="external-link">df.residual()</a></code> returns <code>Inf</code> instead of <code>NULL</code> for fits with asymptotic
+<ol start="26" style="list-style-type: lower-alpha"><li>inference: count and proportion families, random effects, correlation structures, variance functions and <code>smallsample = FALSE</code>. Gaussian and lognormal fits with small-sample inference still return n - p. <code>Inf</code> can be passed on as the <code>df</code> of a t distribution, e.g. to <code><a href="https://rdrr.io/pkg/multcomp/man/glht.html" class="external-link">multcomp::glht()</a></code>, where it gives normal quantiles.</li>
+</ol></li>
+<li>With <code>control = list(restart = TRUE)</code>, warnings of the optimiser during the fit, e.g. “NA/NaN function evaluation”, start with “first round of fitting” or “second round of fitting” (the restart), so it is clear whether the restart was needed or itself ran into problems. The warnings about the convergence of the final fit are unchanged.</li>
+<li>The methods that do not use their <code>...</code> (e.g. <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>, <code><a href="../reference/gcTMB-extract.html">ranef()</a></code>) warn about arguments given there, instead of ignoring them silently; for an argument of <code><a href="../reference/gcTMB.html">gcTMB()</a></code>, e.g. <code>plot(gcTMB(...), rform = ...)</code>, the warning points to the parentheses.</li>
+<li>Bug fix: <code>anova(test = "F")</code> counted observations with zero weights in the residual degrees of freedom; it now counts only those with positive weights, as the fit does.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0.9027" id="gctmb-0109027-2026-11-27">gcTMB 0.1.0.9027 (2026-11-27)<a class="anchor" aria-label="anchor" href="#gctmb-0109027-2026-11-27"></a></h2>
 <ul><li>New variance functions:

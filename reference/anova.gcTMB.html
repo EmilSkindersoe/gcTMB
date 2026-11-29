@@ -13,7 +13,7 @@ weibull) are not nested, and are better compared by their AIC."><meta property="
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9027</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9028</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -126,7 +126,7 @@ effects can be compared (REML fits of nlme cannot).</p>
 <p>For gaussian and lognormal (on the log scale) models without random effects, <code>test="F"</code> gives F-tests, as nls does for
 continuous responses: the reduction of the (weighted) residual sum of squares per additional
 parameter, divided by the residual mean square of the largest model, with n - p residual degrees
-of freedom for p coefficients b1-b5. The F-test is exact for linear models and accounts for the
+of freedom for n observations with positive weights and p coefficients b1-b5. The F-test is exact for linear models and accounts for the
 estimation of the residual variance, which the likelihood ratio test does not, so it is usually
 preferable for small experiments.</p>
 <p><code>test="boot"</code> gives parametric bootstrap likelihood ratio tests, as <code>PBmodcomp</code> of the
