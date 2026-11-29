@@ -279,7 +279,16 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
     list(par=par, objective=objective, convergence=1L, message=paste("error:", fiterror[length(fiterror)]),
          iterations=0L, evaluations=c("function"=0L, gradient=0L))
   }
-  opt <- catchfit({
+  # with control restart=TRUE, the warnings of the optimiser (e.g. "NA/NaN function evaluation") name
+  # the round of fitting they come from: the first fit or the restart
+  roundwarnings <- function(expr, round){
+    if (!isTRUE(control$restart)) return(expr)
+    withCallingHandlers(expr, warning=function(w){
+      warning(round, " round of fitting: ", conditionMessage(w), call.=FALSE)
+      invokeRestart("muffleWarning")
+    })
+  }
+  opt <- roundwarnings(catchfit({
     if (is.null(rform)){
       # Newton steps with the Hessian; quasi-Newton steps if the Hessian is not finite on the way, e.g.
       # for parameters far outside the range of the data
@@ -289,13 +298,13 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
       opt <- nlminb(start=obj$par, objective=obj$fn, gradient=obj$gr, lower=lower, upper=upper, control=ctrl)
       retryvariances(obj, opt, dd$re$terms, lower, upper, ctrl)
     }
-  }, failedopt(obj$par))
+  }, failedopt(obj$par)), "first")
   # truncated curves: the likelihood has a kink in the threshold b4 at each observation time, where
   # the optimiser often stops before the other parameters are optimal
   i4 <- which(dd$npi[!fix] == 4)
   if (isTRUE(dd$trunc) && length(i4) > 0 && is.finite(opt$objective) && opt$convergence != 0){
     opt0 <- opt
-    opt <- catchfit(thresholdopt(obj, opt, i4, lower, upper, ctrl, dd, start, fix), function() opt0)
+    opt <- roundwarnings(catchfit(thresholdopt(obj, opt, i4, lower, upper, ctrl, dd, start, fix), function() opt0), "first")
   }
   # restart: once more from the estimates, if the optimiser did not report convergence or the gradient
   # is large; the better of the two optima is kept, and the improvement shows whether the first one
@@ -304,8 +313,8 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   if (isTRUE(control$restart) && is.finite(opt$objective)){
     gr0 <- tryCatch(max(abs(obj$gr(opt$par))), error=function(e) Inf)
     if (opt$convergence != 0 || !is.finite(gr0) || gr0 > 1e-3){
-      opt2 <- tryCatch(nlminb(start=opt$par, objective=obj$fn, gradient=obj$gr, lower=lower, upper=upper, control=ctrl),
-                       error=function(e) NULL)
+      opt2 <- roundwarnings(tryCatch(nlminb(start=opt$par, objective=obj$fn, gradient=obj$gr, lower=lower, upper=upper, control=ctrl),
+                                     error=function(e) NULL), "second")
       improvement <- if (!is.null(opt2) && is.finite(opt2$objective)) opt$objective - opt2$objective else NA_real_
       restart <- list(improvement=improvement, convergence=opt$convergence, message=opt$message, maxgrad=gr0)
       if (!is.na(improvement) && improvement >= 0) opt <- opt2

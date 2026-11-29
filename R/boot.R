@@ -14,7 +14,7 @@
 #' @param n Integer or NULL. The maximum number of estimates printed; NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When estimates are left out, a note at the end says how many, and how to show or extract all of them
 #' @param parm Character or integer vector, or NULL. Parameters, names or positions in \code{coef}; NULL (default) for all of them
 #' @param level Numeric between 0 and 1. The confidence level
-#' @param ... Not used.
+#' @param ... Not used; confint warns about arguments given here.
 #'
 #' @examples
 #' fit <- gcTMB(Height ~ DAS, data=FabaHeights25)
@@ -71,6 +71,7 @@ print.bootstrap.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n
 #' @rdname bootstrap
 #' @export
 confint.bootstrap.gcTMB <- function(object, parm=NULL, level=0.95, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "confint")
   est <- coef(object$fit)
   if (is.null(parm)) parm <- seq_along(est)
   if (is.character(parm)) parm <- match(parm, names(est))

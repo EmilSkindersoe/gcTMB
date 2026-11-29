@@ -302,11 +302,17 @@ print.maxrateTMB <- function(x, n=NULL, ...){
 
 #' @rdname maxrateTMB-methods
 #' @export
-coef.maxrateTMB <- function(object, ...) object$estimates
+coef.maxrateTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "coef")
+  object$estimates
+}
 
 #' @rdname maxrateTMB-methods
 #' @export
-vcov.maxrateTMB <- function(object, ...) object$variance
+vcov.maxrateTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "vcov")
+  object$variance
+}
 
 
 #' Confidence intervals for the maximum growth rate and its timing
@@ -418,7 +424,7 @@ maxrateflag <- function(object){
 #' @param level Numeric between 0 and 1. The highest confidence level the profiles are computed for.
 #' @param maxit Integer. Maximum number of steps in each direction
 #' @param progress Logical. Show a progress bar over the profiled estimates
-#' @param ... Not used.
+#' @param ... Not used; arguments given here give a warning.
 #'
 #' @return a profile.maxrateTMB object, which has the confint and plot methods of
 #'   \code{\link{profile.gcTMB}}
@@ -428,6 +434,7 @@ maxrateflag <- function(object){
 #' confint(pr)
 #' @export
 profile.maxrateTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=interactive(), ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "profile")
   fit <- fitted$fit
   est <- coef(fitted)
   if (is.null(parm)) parm <- which(fitted$quantity != "fraction")

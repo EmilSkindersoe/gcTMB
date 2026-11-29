@@ -27,7 +27,7 @@ bootstrap(object, nsim = 500, seed = NULL, progress = interactive())
 
 \item{n}{Integer or NULL. The maximum number of estimates printed; NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When estimates are left out, a note at the end says how many, and how to show or extract all of them}
 
-\item{...}{Not used.}
+\item{...}{Not used; confint warns about arguments given here.}
 
 \item{parm}{Character or integer vector, or NULL. Parameters, names or positions in \code{coef}; NULL (default) for all of them}
 

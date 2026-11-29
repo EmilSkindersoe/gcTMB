@@ -15,7 +15,7 @@
 #' @param object,x A gcTMB object, the result of \code{\link{gcTMB}}; for the generics
 #'   \code{fixef}, \code{ranef} and \code{VarCorr}, a fitted model of any class.
 #' @param sigma Not used; for compatibility with the generic of nlme.
-#' @param ... Not used.
+#' @param ... Not used; arguments given here give a warning.
 #'
 #' @return
 #' \code{fixef} returns the coefficients of the parameters b1-b5, named as in \code{coef}: the
@@ -100,6 +100,7 @@ othergeneric <- function(name, object, ...){
 #' @export
 #' @rawNamespace if (getRversion() >= "3.6.0") S3method(nlme::fixef, gcTMB)
 fixef.gcTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "fixef")
   b <- object$start
   b[!object$fix] <- object$estimates[seq_len(sum(!object$fix))]
   names(b) <- object$coefnames
@@ -111,6 +112,7 @@ fixef.gcTMB <- function(object, ...){
 #' @export
 #' @rawNamespace if (getRversion() >= "3.6.0") S3method(nlme::ranef, gcTMB)
 ranef.gcTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "ranef")
   u <- object$sdrl$par.random
   uoff <- 0
   out <- lapply(object$reterms, function(tm){
@@ -127,6 +129,7 @@ ranef.gcTMB <- function(object, ...){
 #' @export
 #' @rawNamespace if (getRversion() >= "3.6.0") S3method(nlme::VarCorr, gcTMB)
 VarCorr.gcTMB <- function(x, sigma=1, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "VarCorr")
   out <- lapply(recov(x), function(vc){
     nm <- vc$labels
     cv <- vc$cov
@@ -141,6 +144,7 @@ VarCorr.gcTMB <- function(x, sigma=1, ...){
 #' @importFrom stats sigma
 #' @export
 sigma.gcTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "sigma")
   s <- residpar(object)
   if (is.null(s)) NA_real_ else s
 }

@@ -44,7 +44,7 @@ varpars(object)
 \item{object, x}{A gcTMB object, the result of \code{\link{gcTMB}}; for the generics
 \code{fixef}, \code{ranef} and \code{VarCorr}, a fitted model of any class.}
 
-\item{...}{Not used.}
+\item{...}{Not used; arguments given here give a warning.}
 
 \item{sigma}{Not used; for compatibility with the generic of nlme.}
 }

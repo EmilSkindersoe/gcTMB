@@ -42,6 +42,13 @@ test_that("anova gives likelihood ratio tests and F-tests", {
   an <- anova(n0, n1)
   expect_equal(af$F[2], an[["F value"]][2], tolerance=1e-6)
   expect_equal(af[["Pr(>F)"]][2], an[["Pr(>F)"]][2], tolerance=1e-6)
+  # observations with zero weights do not count in the residual degrees of freedom
+  w <- rep(c(1, 0), c(nrow(d) - 5, 5))
+  afw <- anova(gcTMB(y ~ day, truncated=FALSE, data=d, weights=w), gcTMB(y ~ day, truncated=FALSE, fform=b1 ~ trt, data=d, weights=w), test="F")
+  ds <- d[w > 0, ]
+  afs <- anova(gcTMB(y ~ day, truncated=FALSE, data=ds), gcTMB(y ~ day, truncated=FALSE, fform=b1 ~ trt, data=ds), test="F")
+  expect_equal(afw$Res.Df, afs$Res.Df)
+  expect_equal(afw$F[2], afs$F[2], tolerance=1e-5)
   expect_error(anova(f0), "at least two")
   expect_error(anova(f0, gcTMB(y ~ day, truncated=FALSE, data=simgauss("logistic"))), "same data")
 })

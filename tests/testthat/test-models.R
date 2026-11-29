@@ -150,7 +150,7 @@ test_that("poisson fits maximise the poisson likelihood (faba bean pods)", {
     expect_equal(unname(vcov(f)), solve(numDeriv::hessian(nll, b, method.args=list(d=0.01))), tolerance=1e-6, label=m)
     # no residual variance parameter, and no small-sample inference
     expect_length(coef(f), 3)
-    expect_null(df.residual(f))
+    expect_equal(df.residual(f), Inf)
   }
 })
 

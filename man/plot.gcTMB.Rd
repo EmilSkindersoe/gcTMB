@@ -56,7 +56,7 @@ families are random; it has no effect for the continuous families. NULL (default
 
 \item{draw}{Logical. If FALSE, the graphs are returned without drawing them}
 
-\item{...}{Not used.}
+\item{...}{Not used; arguments given here give a warning.}
 }
 \value{
 a list of ggplot objects, invisibly, for changing or drawing single graphs: fitted, time,

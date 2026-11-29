@@ -22,7 +22,7 @@
 #' For gaussian and lognormal (on the log scale) models without random effects, \code{test="F"} gives F-tests, as nls does for
 #' continuous responses: the reduction of the (weighted) residual sum of squares per additional
 #' parameter, divided by the residual mean square of the largest model, with n - p residual degrees
-#' of freedom for p coefficients b1-b5. The F-test is exact for linear models and accounts for the
+#' of freedom for n observations with positive weights and p coefficients b1-b5. The F-test is exact for linear models and accounts for the
 #' estimation of the residual variance, which the likelihood ratio test does not, so it is usually
 #' preferable for small experiments.
 #'
@@ -99,7 +99,8 @@ anova.gcTMB <- function(object, ..., test=c("LR", "F", "boot"), nsim=1000, seed=
       r <- if (fam == "lognormal") log(f$obj$env$data$y) - log(predict(f)) else residuals(f, type="response")
       sum(f$obj$env$data$w * r^2)
     }, numeric(1))
-    rdf <- nobs(object) - (np - 1)
+    # observations with positive weights, as in the residual degrees of freedom of the fit
+    rdf <- sum(object$obj$env$data$w > 0) - (np - 1)
     k <- length(fits)
     fval <- c(NA, -diff(rss)/df[-1] / (rss[k]/rdf[k]))
     tab <- data.frame(ic, Res.Df=rdf, RSS=rss, F=fval, Df=df,

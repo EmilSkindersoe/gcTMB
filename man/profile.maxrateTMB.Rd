@@ -24,7 +24,7 @@
 
 \item{progress}{Logical. Show a progress bar over the profiled estimates}
 
-\item{...}{Not used.}
+\item{...}{Not used; arguments given here give a warning.}
 }
 \value{
 a profile.maxrateTMB object, which has the confint and plot methods of

@@ -111,14 +111,14 @@ test_that("small-sample inference of gaussian models without random effects", {
   f <- gcTMB(y ~ day, truncated=FALSE, data=d)
   fml <- gcTMB(y ~ day, truncated=FALSE, data=d, control=list(smallsample=FALSE))
   expect_equal(df.residual(f), n - 3)
-  expect_null(df.residual(fml))
+  expect_equal(df.residual(fml), Inf)
   expect_equal(logLik(f), logLik(fml))
   expect_equal(coef(f), coef(fml))
   expect_equal(vcov(f)[1:3, 1:3], vcov(fml)[1:3, 1:3]*n/(n - 3))
   expect_equal(residpar(f)^2, sum(residuals(f, type="response")^2)/(n - 3))
   expect_output(print(summary(f)), paste("on", n - 3, "degrees of freedom"))
   expect_equal(timeto(f)$variance, timeto(fml)$variance*n/(n - 3))
-  expect_null(df.residual(gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=simre())))
+  expect_equal(df.residual(gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=simre())), Inf)
 })
 
 test_that("methods for the count and proportion families", {
@@ -177,4 +177,30 @@ test_that("non-finite simulations of a count model suggest the log link of b1", 
   expect_warning(s <- simulate(f, nsim=1000, seed=1), 'link=c(b1="log")', fixed=TRUE)
   fl <- gcTMB(Pods ~ DAS, rform=b1 ~ 1 | Tube_ID, data=FabaCounts23, family="poisson", link=c(b1="log"))
   expect_no_warning(simulate(fl, nsim=1000, seed=1))
+})
+
+test_that("with restart, the warnings of the optimiser name the round of fitting", {
+  fitw <- function(restart){
+    w <- character()
+    withCallingHandlers(gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson", start=c(b1=-5), control=list(restart=restart)),
+                        warning=function(x){ w <<- c(w, conditionMessage(x)); invokeRestart("muffleWarning") })
+    w
+  }
+  w <- fitw(TRUE)
+  expect_true("first round of fitting: NA/NaN function evaluation" %in% w)
+  expect_true(any(startsWith(w, "the negative log-likelihood is not finite")))
+  w0 <- fitw(FALSE)
+  expect_true("NA/NaN function evaluation" %in% w0)
+  expect_false(any(grepl("round of fitting", w0)))
+})
+
+test_that("methods warn about arguments they do not use", {
+  f <- gcTMB(Height ~ DAS, data=FabaHeights25)
+  # an argument of gcTMB() after a misplaced parenthesis
+  expect_warning(plot(f, rform=b1 ~ 1 | Plot_ID, draw=FALSE), "rform is an argument of gcTMB(): check the parentheses", fixed=TRUE)
+  expect_warning(predict(f, foo=1), "argument foo is not used by predict()", fixed=TRUE)
+  expect_warning(coef(f, 2, bar=3), "arguments 2, bar are not used by coef()", fixed=TRUE)
+  expect_warning(simulate(f, seed=1, bar=2), "not used by simulate()", fixed=TRUE)
+  expect_no_warning(c(nobs(f, use.fallback=TRUE), AIC(f), BIC(f)))
+  expect_no_warning(vcov(f))
 })

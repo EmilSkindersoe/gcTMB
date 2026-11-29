@@ -72,7 +72,7 @@
 
 \item{n}{Integer or NULL. The maximum number of coefficients printed; NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When coefficients are left out, a note at the end says how many, and how to show or extract all of them}
 
-\item{...}{Not used.}
+\item{...}{Not used; the methods other than print (and nobs) warn about arguments given here, e.g. an argument of gcTMB() by a misplaced parenthesis.}
 
 \item{random}{Logical. If TRUE, the random effects are included in the predictions, fitted values and residuals (conditional residuals). TRUE corresponds to the innermost level of \code{predict} and \code{fitted} of nlme, and FALSE to \code{level=0} (\code{re.form=NA} of lme4). Not an argument of simulate, see re.
 For prediction intervals, random=TRUE gives the interval of a new observation in the group of each row of newdata, and random=FALSE the interval of a new observation in a new group, including the variance of the random effects. Rows of newdata with a level that is not in the fitted data are treated as new groups for that random effect term.}
@@ -127,14 +127,14 @@ test that a parameter is the same for all curves by \code{\link{anova.gcTMB}}. l
 estimates, with the number of free coefficients and variance parameters as degrees of freedom; it is the
 maximum likelihood, comparable with nlme fits with \code{method="ML"}, not with the REML fits of \code{nlme::lme} and \code{nlme::gls}.
 df.residual returns the residual degrees of freedom n - p of gaussian and lognormal models without random
-effects (small-sample inference, see \code{\link{gcTMB}}), and NULL otherwise; as the \code{df}
-argument of \code{multcomp::glht} for the times of \code{\link{timeto}}, it gives multivariate t instead of normal
-quantiles.
+effects (small-sample inference, see \code{\link{gcTMB}}), and Inf otherwise, where the tests and intervals
+are asymptotic (z instead of t); as the \code{df} argument of \code{multcomp::glht} for the times of
+\code{\link{timeto}}, it gives multivariate t quantiles, or normal quantiles for Inf.
 simulate returns a data frame with nsim columns of simulated responses at the estimated
 parameters (or those set by \code{\link{update.gcTMB}}), a row for each observation of the fit or row of newdata; for a binomial response given as cbind(successes, failures), the number of successes.
 Its attribute \code{ranef} has the random effects of each simulation, a list named like the
-columns with an element in the format of \code{\link{ranef}} (for random=FALSE, the fitted random
-effects of the fitted levels), and its attribute \code{mean} the true means of the simulated
+columns with an element in the format of \code{\link{ranef}} (for re = "fitted", the fitted random
+effects of the fitted levels; for re = "none", zero), and its attribute \code{mean} the true means of the simulated
 responses, a data frame like the simulations: the curve f(t) of each observation with its random
 effects (the median for lognormal; for binomial and beta-binomial responses the proportion).
 }

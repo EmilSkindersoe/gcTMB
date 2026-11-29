@@ -77,7 +77,7 @@
 #' @param seed Integer or NULL. Seed for the randomised quantile residuals, which for the discrete
 #'   families are random; it has no effect for the continuous families. NULL (default) sets no seed: the draws continue from the current state of the random number generator
 #' @param draw Logical. If FALSE, the graphs are returned without drawing them
-#' @param ... Not used.
+#' @param ... Not used; arguments given here give a warning.
 #'
 #' @examples
 #' fit <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
@@ -108,6 +108,7 @@
 #' @export
 plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves"), which=1:3, outliers=1, residuals=NULL, random=TRUE,
                        times=NULL, ncol=NULL, seed=NULL, draw=TRUE, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "plot")
   type <- if (missing(type)) "validation1" else unique(match.arg(type, several.ok=TRUE))
   if (!is.numeric(outliers) || length(outliers) != 1 || is.na(outliers) || outliers < 0 || outliers != round(outliers)){
     stop("outliers must be a non-negative integer.")

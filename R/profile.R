@@ -85,6 +85,7 @@ profile.gcTMB <- function(fitted, parm=NULL, level=0.99, trace=FALSE, progress=i
 #' @rdname profile.gcTMB
 #' @export
 confint.profile.gcTMB <- function(object, parm=NULL, level=0.95, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "confint")
   if (is.null(parm)) parm <- names(object)
   if (is.numeric(parm)) parm <- names(object)[parm]
   est <- attr(object, "estimates")
@@ -172,6 +173,7 @@ corr2names <- function(fit){
 #' @rdname profile.gcTMB
 #' @export
 plot.profile.gcTMB <- function(x, level=0.95, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "plot")
   nm <- names(x)
   d <- do.call(rbind, lapply(nm, function(n) data.frame(parameter=n, par=x[[n]]$par, deviance=x[[n]]$deviance)))
   d$parameter <- factor(d$parameter, levels=nm)
@@ -230,7 +232,7 @@ profcutoffs <- function(object, level){
 #' @param level Numeric between 0 and 1. The highest confidence level the profiles are computed for.
 #' @param maxit Integer. Maximum number of steps in each direction
 #' @param progress Logical. Show a progress bar over the profiled times
-#' @param ... Not used.
+#' @param ... Not used; arguments given here give a warning.
 #'
 #' @examples
 #' fit <- gcTMB(Height ~ DAS, data=FabaHeights25)
@@ -242,6 +244,7 @@ profcutoffs <- function(object, level){
 #'   \code{\link{profile.gcTMB}}
 #' @export
 profile.timetoTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=interactive(), ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "profile")
   fit <- fitted$fit
   if (is.null(fit)) stop("compute the times again with timeto() to profile them.")
   est <- coef(fitted)

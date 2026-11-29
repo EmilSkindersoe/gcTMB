@@ -20,7 +20,10 @@
 #'   convergence", or stops with a gradient slightly above the tolerance, at the maximum: the restart
 #'   then hardly changes the log-likelihood. The improvement of the log-likelihood by the restart is
 #'   kept in the fit (\code{fit$restart$improvement}), and \code{\link{converged}} accepts a fit that
-#'   the restart improved by less than its argument lltol. FALSE (default) for no restart.
+#'   the restart improved by less than its argument lltol. Warnings of the optimiser during the fit, e.g.
+#'   "NA/NaN function evaluation" (a trial step where the likelihood is not defined, from which nlminb
+#'   steps back), start with "first round of fitting" or "second round of fitting" (the restart).
+#'   The warnings about the convergence of the final fit have no such prefix. FALSE (default) for no restart.
 #' @param onerror Character string. What a fit does when the fitting itself fails with an error, e.g.
 #'   the optimiser stops at a point where the likelihood cannot be evaluated, or the covariance of the
 #'   estimates (sdreport) cannot be computed: "stop" (default) stops with the error, as before;

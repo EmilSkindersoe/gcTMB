@@ -17,7 +17,7 @@
 #' @param seed Integer or NULL. Seed for the random number generator; NULL (default) sets no seed: the draws continue from the current state of the random number generator
 #' @param boot A bootstrap.gcTMB object or NULL. A bootstrap sample of the model from \code{\link{bootstrap}}. With NULL (default), the standard errors and confidence intervals use the delta method. With a bootstrap sample, predict gives the standard deviation of the bootstrap predictions as se.fit, percentile confidence intervals, and prediction intervals simulated at the bootstrap fits, including their variance parameters. The bootstrap responses have new random effects, so for random=TRUE the random effects of the fitted groups are drawn, for each bootstrap fit, from the Laplace approximation of their conditional distribution given the original data at the parameters of that fit.
 #' @param scale Character string. For type="parameters", the scale of the parameters: "original" (default) or "link", the scale of the coefficients, see the argument link of \code{\link{gcTMB}}.
-#' @param ... Not used.
+#' @param ... Not used; the methods other than print (and nobs) warn about arguments given here, e.g. an argument of gcTMB() by a misplaced parenthesis.
 #'
 #' @return Estimated model coefficients, variance-covariance matrix, or predictions.
 #' predict returns a vector of predicted means, or, with se.fit=TRUE or an interval, a data frame with
@@ -46,14 +46,14 @@
 #' estimates, with the number of free coefficients and variance parameters as degrees of freedom; it is the
 #' maximum likelihood, comparable with nlme fits with \code{method="ML"}, not with the REML fits of \code{nlme::lme} and \code{nlme::gls}.
 #' df.residual returns the residual degrees of freedom n - p of gaussian and lognormal models without random
-#' effects (small-sample inference, see \code{\link{gcTMB}}), and NULL otherwise; as the \code{df}
-#' argument of \code{multcomp::glht} for the times of \code{\link{timeto}}, it gives multivariate t instead of normal
-#' quantiles.
+#' effects (small-sample inference, see \code{\link{gcTMB}}), and Inf otherwise, where the tests and intervals
+#' are asymptotic (z instead of t); as the \code{df} argument of \code{multcomp::glht} for the times of
+#' \code{\link{timeto}}, it gives multivariate t quantiles, or normal quantiles for Inf.
 #' simulate returns a data frame with nsim columns of simulated responses at the estimated
 #' parameters (or those set by \code{\link{update.gcTMB}}), a row for each observation of the fit or row of newdata; for a binomial response given as cbind(successes, failures), the number of successes.
 #' Its attribute \code{ranef} has the random effects of each simulation, a list named like the
-#' columns with an element in the format of \code{\link{ranef}} (for random=FALSE, the fitted random
-#' effects of the fitted levels), and its attribute \code{mean} the true means of the simulated
+#' columns with an element in the format of \code{\link{ranef}} (for re = "fitted", the fitted random
+#' effects of the fitted levels; for re = "none", zero), and its attribute \code{mean} the true means of the simulated
 #' responses, a data frame like the simulations: the curve f(t) of each observation with its random
 #' effects (the median for lognormal; for binomial and beta-binomial responses the proportion).
 #'
@@ -113,6 +113,7 @@ print.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=NULL, ...
 #' @method summary gcTMB
 #' @export
 summary.gcTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "summary")
   dat <- object$obj$env$data
   m <- gcmodel(object$model)
   vcs <- recov(object)
@@ -237,8 +238,25 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
 #' @rdname gcTMB-methods
 #' @export
 logLik.gcTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "logLik")
   # degrees of freedom: free coefficients and variance parameters
   structure(-object$opt$objective, df=length(object$opt$par), nobs=nobs(object), class="logLik")
+}
+
+# warning for arguments given in ... (dots, from match.call(expand.dots=FALSE)$...) to a method fun that
+# does not use them, e.g. an argument of gcTMB() given to plot() by a misplaced parenthesis
+warnunused <- function(dots, fun){
+  if (length(dots) == 0) return(invisible(NULL))
+  nm <- names(dots)
+  if (is.null(nm)) nm <- rep("", length(dots))
+  lab <- ifelse(nm == "", vapply(dots, function(d) deparse1(d, width.cutoff=40L), character(1)), nm)
+  fitarg <- nm[nm != "" & nm %in% names(formals(gcTMB))]
+  warning(if (length(lab) == 1) "argument " else "arguments ", paste(lab, collapse=", "),
+          if (length(lab) == 1) " is" else " are", " not used by ", fun, "()",
+          if (length(fitarg) > 0) paste0("; ", paste(fitarg, collapse=", "), if (length(fitarg) == 1) " is an argument" else " are arguments",
+                                         " of gcTMB(): check the parentheses"),
+          call.=FALSE)
+  invisible(NULL)
 }
 
 #' @rdname gcTMB-methods
@@ -250,18 +268,21 @@ nobs.gcTMB <- function(object, ...){
 #' @rdname gcTMB-methods
 #' @export
 df.residual.gcTMB <- function(object, ...){
-  object$rdf
+  warnunused(match.call(expand.dots=FALSE)$..., "df")
+  if (is.null(object$rdf)) Inf else object$rdf
 }
 
 #' @rdname gcTMB-methods
 #' @export
 fitted.gcTMB <- function(object, random=TRUE, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "fitted")
   predict(object, random=random)
 }
 
 #' @rdname gcTMB-methods
 #' @export
 residuals.gcTMB <- function(object, type=c("pearson", "response", "quantile", "normalized"), random=TRUE, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "residuals")
   type <- match.arg(type)
   dat <- object$obj$env$data
   mu <- predict(object, random=random)
@@ -334,6 +355,7 @@ residuals.gcTMB <- function(object, type=c("pearson", "response", "quantile", "n
 #' @export
 predict.gcTMB <- function(object, newdata=NULL, random=TRUE, se.fit=FALSE, interval=c("none", "confidence", "prediction"), level=0.95, boot=NULL, nsim=1000, seed=NULL,
                            type=c("response", "parameters"), scale=c("original", "link"), ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "predict")
   interval <- match.arg(interval)
   type <- match.arg(type)
   scale <- match.arg(scale)
@@ -815,6 +837,7 @@ newgroupvar <- function(object, pd, g=NULL){
 #' @rdname gcTMB-methods
 #' @export
 coef.gcTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "coef")
     est <- object$estimates
     names(est) <- parnames(object)
     return(est)
@@ -823,6 +846,7 @@ coef.gcTMB <- function(object, ...){
 #' @rdname gcTMB-methods
 #' @export
 vcov.gcTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "vcov")
     vc <- fixedcov(object)
     rownames(vc) <- colnames(vc) <- names(coef(object))
     return(vc)
@@ -835,6 +859,7 @@ simulate.gcTMB <- function(object, nsim=1, seed=NULL, re=c("new", "fitted", "non
     stop("the argument random of simulate() is replaced by re: re = \"new\" (random = TRUE) draws new random effects, ",
          "re = \"fitted\" (random = FALSE) keeps the fitted ones, and re = \"none\" simulates around the population curve.", call.=FALSE)
   }
+  warnunused(match.call(expand.dots=FALSE)$..., "simulate")
   re <- match.arg(re)
   if (!is.null(seed)) set.seed(seed)
   if (!is.null(newdata)){
