@@ -503,7 +503,8 @@ profilesolved <- function(fit, L, ps, solvefun, t0, se, name, level, maxit){
   par0 <- fit$opt$par
   nllmin <- fit$opt$objective
   cutoff <- profcutoff(level, fit)
-  Hfull <- tryCatch(solve(fit$sdrl$cov.fixed), error=function(e) NULL)
+  # the Hessian of the likelihood: the model-based covariance, also for a fit with the sandwich covariance
+  Hfull <- tryCatch(solve(modelcov(fit)), error=function(e) NULL)
   lo <- if (is.null(fit$lower)) rep(-Inf, length(par0)) else fit$lower
   up <- if (is.null(fit$upper)) rep(Inf, length(par0)) else fit$upper
   oth <- setdiff(1:5, ps)

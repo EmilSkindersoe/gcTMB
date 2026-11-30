@@ -192,6 +192,7 @@ update.gcTMB <- function(object, fixef=NULL, VarCorr=NULL, sigma=NULL, corpar=NU
   object$sdrl <- sdr
   object$ssdrl <- ssdr
   object$rdf <- NULL
+  object$vcovinfo <- NULL
   object$modified <- TRUE
   object$call <- match.call()
   object

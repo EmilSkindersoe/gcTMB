@@ -275,7 +275,8 @@ profile.timetoTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress
   par0 <- fit$opt$par
   nllmin <- fit$opt$objective
   cutoff <- profcutoff(level, fit)
-  Hfull <- tryCatch(solve(fit$sdrl$cov.fixed), error=function(e) NULL)
+  # the Hessian of the likelihood: the model-based covariance, also for a fit with the sandwich covariance
+  Hfull <- tryCatch(solve(modelcov(fit)), error=function(e) NULL)
   # bounds of the fit
   lo <- if (is.null(fit$lower)) rep(-Inf, length(par0)) else fit$lower
   up <- if (is.null(fit$upper)) rep(Inf, length(par0)) else fit$upper

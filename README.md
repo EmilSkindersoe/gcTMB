@@ -229,7 +229,7 @@ and b3, profiled over the asymptote b1, or from a grid search
 |----|----|
 | Exploring data | `viewcurves()` |
 | Fitting | `gcTMB()`, `gcTMBstart()`, `gcTMBcontrol()`, `corAR1()`, `corCAR1()`, `corExp()`, `corGaus()`, `varIdent()`, `varPower()`, `varConstPower()`, `varExp()`, `varPoly()`, `varComb()`, `refit()` |
-| Results | `summary()`, `coef()`, `vcov()`, `logLik()`, `converged()`, `fixef()`, `ranef()`, `VarCorr()`, `sigma()`, `corpars()`, `varpars()` |
+| Results | `summary()`, `coef()`, `vcov()`, `setvcov()`, `logLik()`, `converged()`, `fixef()`, `ranef()`, `VarCorr()`, `sigma()`, `corpars()`, `varpars()` |
 | Confidence intervals | `confint()`, `profile()`, `bootstrap()` |
 | Tests and model choice | `anova()`, `criteria()`, `partest()` |
 | Derived quantities | `timeto()`, `maxrate()` |

@@ -59,6 +59,7 @@ reference:
   - profile.gcTMB
   - bootstrap
   - partest
+  - setvcov
 - title: Timing and maximum growth rates
   contents:
   - timeto

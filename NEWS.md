@@ -1,3 +1,18 @@
+# gcTMB 0.1.0.9030 (2026-11-30)
+
+* New `setvcov()`: the fit with the sandwich (cluster-robust) covariance of
+  its estimates, `setvcov(fit, cluster = ~ Plot_ID)`, or back with the
+  model-based covariance, `setvcov(fit, "model")`. All Wald standard errors,
+  tests and intervals of the returned fit use it (`summary()`, `vcov()`,
+  `confint()`, `predict()`, `partest()`, `timeto()`, `maxrate()`); the
+  likelihood, likelihood ratio tests, profile intervals and simulations are
+  unchanged. The clusters are by default the groups of the random effects
+  (the outermost of nested groups) or the series of the correlation
+  structure, and otherwise the observations; the small-sample adjustment
+  `adjust = "HC1"` is the default. With random effects, the score of a
+  cluster is the gradient of the Laplace approximation of its marginal
+  likelihood. `summary()` and `print()` name the covariance and the clusters.
+
 # gcTMB 0.1.0.9029 (2026-11-30)
 
 * New argument `verbose` of `gcTMB()` to follow a long fit: `TRUE` prints a

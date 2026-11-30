@@ -64,6 +64,8 @@ Type gcTMB(objective_function<Type>* obj) {
   DATA_IVECTOR(varoff);    // offset of the parameters of each component in var_par
   DATA_VECTOR(varscale);   // scale s of the covariate of varPoly, a polynomial in (v - m)/s; 1 for the others
   DATA_VECTOR(varcenter);  // centre m of the covariate of varPoly; 0 for the others
+  DATA_INTEGER(scores);    // 1: ADREPORT the contributions nlli of the observations to the negative
+                           // log-likelihood, for the scores of the sandwich covariance (setvcov)
   PARAMETER_VECTOR(b1);
   PARAMETER_VECTOR(b2);
   PARAMETER_VECTOR(b3);
@@ -107,6 +109,10 @@ Type gcTMB(objective_function<Type>* obj) {
 
   Type nll = 0;
   int n = y.size();
+  // contribution of each observation to the negative log-likelihood (the multivariate normal density
+  // of a group of a spatial structure: at its first observation); the random effects are in nll
+  vector<Type> nlli(n);
+  nlli.setZero();
 
   // random effects: column k of Zu is added to the linear predictor of b(k+1)
   // term t has tnl(t) levels and tnp(t) random coefficients (intercepts or slopes) of the parameters
@@ -225,7 +231,7 @@ Type gcTMB(objective_function<Type>* obj) {
               pv += var_par(o + j * G + k) * vj;
             }
             // the barrier: an infinite negative log-likelihood where the polynomial is 0 or below
-            nll += CppAD::CondExpLe(pv, Type(0), Type(INFINITY), Type(0));
+            nlli(i) += CppAD::CondExpLe(pv, Type(0), Type(INFINITY), Type(0));
             gc = CppAD::CondExpGt(pv, Type(0), pv, Type(1));
           }
         }
@@ -233,7 +239,7 @@ Type gcTMB(objective_function<Type>* obj) {
       }
     }
     if (!correlated){
-      nll += -w(i) * loglik(fam, y(i), f, bn(i), Type(phi * gv(i)));
+      nlli(i) += -w(i) * loglik(fam, y(i), f, bn(i), Type(phi * gv(i)));
       SIMULATE {
         y(i) = simobs(fam, f, bn(i), Type(phi * gv(i)));
       }
@@ -254,8 +260,8 @@ Type gcTMB(objective_function<Type>* obj) {
         Type e = (fam == 8) ? Type(log(y(i)) - log(fv(i))) : Type(y(i) - fv(i));
         r(i) = e * sqrt(w(i)) / (phi * gv(i));
         // the Jacobian of the standardisation, and of the log for lognormal
-        nll -= Type(0.5) * log(w(i)) - log(phi * gv(i));
-        if (fam == 8) nll += log(y(i));
+        nlli(i) -= Type(0.5) * log(w(i)) - log(phi * gv(i));
+        if (fam == 8) nlli(i) += log(y(i));
       }
     }
     vector<Type> rs(n);
@@ -268,7 +274,7 @@ Type gcTMB(objective_function<Type>* obj) {
       if (m == 1){
         // a single observation: standard normal, without a 1 x 1 correlation matrix (its residual
         // was drawn above for simulation)
-        nll -= dnorm(r(corord(off)), Type(0), Type(1), true);
+        nlli(corord(off)) -= dnorm(r(corord(off)), Type(0), Type(1), true);
         off += 1;
         doff += 1;
         continue;
@@ -288,7 +294,7 @@ Type gcTMB(objective_function<Type>* obj) {
         }
       }
       density::MVNORM_t<Type> mvn(R);
-      nll += mvn(rg);
+      nlli(corord(off)) += mvn(rg);
       SIMULATE {
         vector<Type> sg = mvn.simulate();
         for (int a = 0; a < m; a++) rs(corord(off + a)) = sg(a);
@@ -333,7 +339,7 @@ Type gcTMB(objective_function<Type>* obj) {
       // density of y: the Jacobian of the standardisation, and of the log for lognormal
       ld += Type(0.5) * log(w(i)) - log(phi * gv(i));
       if (fam == 8) ld -= log(y(i));
-      nll -= ld;
+      nlli(i) -= ld;
     }
     SIMULATE {
       vector<Type> rs(n);
@@ -353,6 +359,8 @@ Type gcTMB(objective_function<Type>* obj) {
       }
     }
   }
+  nll += nlli.sum();
+  if (scores == 1) ADREPORT(nlli);
   REPORT(gv);
   SIMULATE {
     REPORT(y);

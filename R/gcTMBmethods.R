@@ -104,6 +104,7 @@ print.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=NULL, ...
   printresid(x$family, residpar(x), digits)
   printvar(x, digits)
   printcor(x, digits)
+  if (issandwich(x)) cat("\n", vcovtext(x$vcovinfo), "\n", sep="")
   if (isTRUE(x$modified)) cat("\nParameters set by update(): not estimates, without standard errors.\n")
   if (!is.null(x$fiterror)) cat("\nThe fit failed: ", paste(x$fiterror, collapse="; "), "\n", sep="")
   invisible(x)
@@ -129,9 +130,11 @@ summary.gcTMB <- function(object, ...){
   # otherwise; adjusted tests of the differences between curves are in partest
   stat <- coefs[, 1]/coefs[, 2]
   stat[!is.finite(coefs[, 2]) | coefs[, 2] <= 0] <- NA
-  pval <- if (is.null(object$rdf)) 2*pnorm(-abs(stat)) else 2*pt(-abs(stat), object$rdf)
+  # with the sandwich covariance (setvcov): z tests
+  wdf <- waldrdf(object)
+  pval <- if (is.null(wdf)) 2*pnorm(-abs(stat)) else 2*pt(-abs(stat), wdf)
   coefs <- cbind(coefs[, 1:2, drop=FALSE], stat, pval)
-  colnames(coefs) <- c("Estimate", "Std. Error", if (is.null(object$rdf)) c("z value", "Pr(>|z|)") else c("t value", "Pr(>|t|)"))
+  colnames(coefs) <- c("Estimate", "Std. Error", if (is.null(wdf)) c("z value", "Pr(>|z|)") else c("t value", "Pr(>|t|)"))
 
   # standard deviations at the boundary (singular fit): the likelihood is flat in the log standard
   # deviation, which gives a very large or no standard error, independent of the scale of the parameter
@@ -170,7 +173,8 @@ summary.gcTMB <- function(object, ...){
               convergence=object$opt$convergence, message=object$opt$message,
               maxgrad=max(abs(gr)), fiterror=object$fiterror, pdHess=object$sdrl$pdHess, modified=isTRUE(object$modified),
               nosdreport=isFALSE(object$control$sdreport), correlation=object$correlation, corgroup=object$corgroup,
-              reterms=object$reterms, corrho=corpars(object), variance=object$variance, varpars=varpars(object))
+              reterms=object$reterms, corrho=corpars(object), variance=object$variance, varpars=varpars(object),
+              vcovinfo=object$vcovinfo[c("type", "adjust", "cluster", "nclusters")])
   class(res) <- "summary.gcTMB"
   res
 }
@@ -198,6 +202,7 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
   k <- printrows(n, nrow(x$coefficients))
   printCoefmat(x$coefficients[seq_len(k), , drop=FALSE], digits=digits)
   printomitted(k, nrow(x$coefficients), "coefficients", get="summary(fit)$coefficients returns the whole table")
+  if (!is.null(x$vcovinfo$type)) cat(vcovtext(x$vcovinfo), "\n", sep="")
   # covariates in fform: the adjusted tests of the differences between the curves are in partest
   if (!all(grepl(":\\(Intercept\\)$", rownames(x$coefficients))))
     cat("Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().\n")
@@ -707,7 +712,9 @@ jointdraws <- function(object, nsim){
     if (is.null(R)) stop("the covariance matrix of the estimates is not positive definite.")
     return(m + t(R) %*% matrix(rnorm(length(m)*nsim), nrow=length(m)))
   }
-  sdr <- sdreport(object$obj, par.fixed=object$opt$par, getJointPrecision=TRUE)
+  # the Hessian of the covariance of the fit (e.g. the sandwich covariance of setvcov)
+  H <- if (isTRUE(object$sdrl$pdHess)) solve(fixedcov(object))
+  sdr <- sdreport(object$obj, par.fixed=object$opt$par, hessian.fixed=H, getJointPrecision=TRUE)
   m <- numeric(length(env$par))
   m[-r] <- sdr$par.fixed
   m[r] <- sdr$par.random
@@ -1120,6 +1127,8 @@ varscale <- function(object){
 # b1-b5 scaled by varscale for small-sample inference
 fixedcov <- function(object){
   vc <- object$sdrl$cov.fixed
+  # the sandwich covariance (setvcov) as it is
+  if (issandwich(object)) return(vc)
   s <- varscale(object)
   if (s != 1){
     d <- rep(1, nrow(vc))
@@ -1132,7 +1141,8 @@ fixedcov <- function(object){
 # quantile of two-sided intervals: t with the residual degrees of freedom for small-sample inference,
 # otherwise normal
 zquant <- function(object, level){
-  if (is.null(object$rdf)) qnorm((1 + level)/2) else qt((1 + level)/2, object$rdf)
+  rdf <- waldrdf(object)
+  if (is.null(rdf)) qnorm((1 + level)/2) else qt((1 + level)/2, rdf)
 }
 
 printresid <- function(family, residpar, digits, rdf=NULL){

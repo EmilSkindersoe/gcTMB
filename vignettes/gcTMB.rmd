@@ -130,6 +130,12 @@ p$curves + labs(x = "Days after sowing", y = "Height (cm)", colour = "Soil, geno
                 title = "Curve of each plant (thin) and of each soil and genotype (thick)")
 ```
 
+`setvcov()` gives the fit with the sandwich (cluster-robust) covariance of the estimates, clustered by default by the plants, which all Wald standard errors, tests and intervals then use; it is approximately valid also with a misspecified variance or correlation within the plants (see the vignette *Fixed and random effects*):
+
+```{r}
+summary(setvcov(fitre))$coefficients[1:4, ]
+```
+
 `fixef()`, `ranef()` and `VarCorr()` extract the fixed effects, the predicted random effects and their covariance matrices. Random effects can have several terms, nested or crossed grouping factors, and random slopes; see the vignette *Fixed and random effects*.
 
 ## Count data and other distributions

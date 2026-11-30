@@ -112,16 +112,16 @@ partest <- function(x, newdata, parm="b1", contrasts=c("dunnett", "tukey"), ref=
     # differences
     ok <- which(se > 0)
     V <- Df[ok, , drop=FALSE] %*% vc %*% t(Df[ok, , drop=FALSE])
-    mx <- maxabsdraws(stats::cov2cor(V), x$rdf, nsim)
+    mx <- maxabsdraws(stats::cov2cor(V), waldrdf(x), nsim)
     p <- rep(NA_real_, length(stat))
     p[ok] <- vapply(abs(stat[ok]), function(s) mean(mx >= s), numeric(1))
     z <- unname(stats::quantile(mx, level))
   } else {
-    p <- stats::p.adjust(if (is.null(x$rdf)) 2*pnorm(-abs(stat)) else 2*pt(-abs(stat), x$rdf), adjust)
+    p <- stats::p.adjust(if (is.null(waldrdf(x))) 2*pnorm(-abs(stat)) else 2*pt(-abs(stat), waldrdf(x)), adjust)
     z <- zquant(x, level)
   }
   res <- data.frame(Estimate=est, Std.Error=se, statistic=stat, p.value=p, lower=est - z*se, upper=est + z*se)
-  names(res)[3] <- if (is.null(x$rdf)) "z value" else "t value"
+  names(res)[3] <- if (is.null(waldrdf(x))) "z value" else "t value"
   lnk <- x$link[[parm]]
   if (identical(lnk, "log")) res[c("ratio", "ratio.lower", "ratio.upper")] <- exp(res[c("Estimate", "lower", "upper")])
   rownames(res) <- paste(names(L)[pairs[1, ]], "-", names(L)[pairs[2, ]])
@@ -132,7 +132,7 @@ partest <- function(x, newdata, parm="b1", contrasts=c("dunnett", "tukey"), ref=
   attr(res, "adjust") <- adjust
   attr(res, "level") <- level
   attr(res, "critical") <- z
-  attr(res, "rdf") <- x$rdf
+  attr(res, "rdf") <- waldrdf(x)
   class(res) <- c("partest.gcTMB", "data.frame")
   res
 }

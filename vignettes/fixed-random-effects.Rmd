@@ -73,6 +73,17 @@ anova(fit, fitdm, test = "F")
 
 The model without random effects treats the 1678 trees as independent, while the trees of a plot are alike, so its tests are too optimistic; the test with the random effects is the one to use.
 
+### Sandwich standard errors
+
+The standard errors of `summary()` come from the inverse Hessian of the likelihood, and are correct when the model is: its random effects, variance function and correlation structure. `setvcov()` returns the fit with the sandwich (cluster-robust) covariance instead, from the scores of independent clusters, by default the groups of the random effects, here the plots. It remains approximately valid when the variance or the correlation within the plots is misspecified, as long as the mean curve is right, but it is more variable and too small with few clusters. All Wald standard errors, tests and intervals of the returned fit use it, from `summary()` and `confint()` to `partest()`, `timeto()` and `maxrate()`, while the likelihood ratio tests and profile intervals are unchanged:
+
+```{r}
+fitres <- setvcov(fitre)
+cbind(model = sqrt(diag(vcov(fitre))), sandwich = sqrt(diag(vcov(fitres))))[1:4, ]
+```
+
+The sandwich standard errors are larger here, most of all for the shape $b_3$; similar standard errors would support the model's variance and correlation structure. `setvcov(fitres, "model")` gives the model-based covariance back.
+
 ### Testing the random effects
 
 The random effects are tested in the same way, by likelihood ratio tests of the models with and without them: here without random effects, with a random asymptote, and with random asymptotes and rates. Some of these fits need `control = list(restart = TRUE)` to converge (see the overview `vignette("gcTMB")`).

@@ -686,7 +686,8 @@ gcTMBobj <- function(dd, start, fix, rform=NULL, startvar=NULL){
   vsu <- if (is.null(dd$var)) varsetup(NULL, data.frame(seq_along(dd$y))) else dd$var
   datalist <- c(dlist, dd$Xs, list(xp=numeric(0)), Xp, list(Zp=re$Z[0, , drop=FALSE]),
                 cor[c("cortype", "corprev", "cordt", "corlag", "corord", "corgsize", "cordist")],
-                vsu[c("vartype", "varcovt", "varcov", "varstr", "varng", "vardeg", "varoff", "varscale", "varcenter")])
+                vsu[c("vartype", "varcovt", "varcov", "varstr", "varng", "vardeg", "varoff", "varscale", "varcenter")],
+                list(scores=0L))
 
   # log_sigma: residual sd (gaussian, of log(y) for lognormal), precision (beta, betabinomial), size theta (nbinom2) or dispersion phi
   # (nbinom1); fixed for poisson and binomial
