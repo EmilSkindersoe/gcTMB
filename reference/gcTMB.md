@@ -255,25 +255,36 @@ gcTMB(
 
 - gsl:
 
-  Numeric vector or NULL. Lower bounds for a grid search, same length as
-  start; NA for the default range. If gsl, gsu and gsn are all NULL
-  (default), no grid search is performed and the starting values come
-  from linear models (method "lm" of gcTMBstart); if any of them is
-  given, NULL for the others means the default ranges and 10 grid
-  points. See
-  [`gcTMBstart`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBstart.md).
+  Numeric vector, list or NULL. Lower bounds of a grid search for the
+  starting values, in the form of start: the coefficients, or a list
+  with `fixef`, `VarCorr` (the variances of the random effects) and
+  `sigma`, e.g. `gsl=list(VarCorr=1, sigma=0.5)`; NA for no bound. If
+  gsl, gsu and gsn are all NULL (default), no grid search is performed
+  and the starting values come from linear models (method "lm" of
+  gcTMBstart); if any of them is given, the grid search runs, with NULL
+  for the others meaning no bounds (the default ranges of b2 and b3) and
+  10 grid points. A parameter is searched only with a range: both
+  bounds, or the default ranges of b2 and b3. A grid with variances of
+  the random effects or sigma is evaluated on the likelihood of the
+  model with its random effects (much slower), otherwise without random
+  effects. See
+  [`gcTMBstart`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBstart.md)
+  for how gsl, gsu and gsn combine.
 
 - gsu:
 
-  Numeric vector or NULL. Upper bounds for a grid search, same length as
-  start; NA for the default range, see gsl for NULL.
+  Numeric vector, list or NULL. Upper bounds of a grid search, in the
+  same form as gsl, e.g. `gsu=list(VarCorr=100, sigma=10)`; see gsl for
+  NULL.
 
 - gsn:
 
-  Integer, a single number or a vector, or NULL. Number of grid points
-  for each parameter, a single number or a vector with the same length
-  as start. `gsn=10` alone runs a grid search over the default ranges;
-  see gsl for NULL.
+  Integer or NULL. Number of grid points: a single number for all the
+  searched parameters, a vector for the coefficients in the form of
+  start, or a list with `fixef`, `VarCorr` and `sigma`, e.g.
+  `gsn=list(fixef=1, VarCorr=5, sigma=5)`; NA for 10 points, and 1 for a
+  parameter that is not searched. `gsn=10` alone runs a grid search over
+  the default ranges of b2 and b3; see gsl for NULL.
 
 - control:
 

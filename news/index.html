@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9030</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,15 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.0.9031" id="gctmb-0109031-2026-11-30">gcTMB 0.1.0.9031 (2026-11-30)<a class="anchor" aria-label="anchor" href="#gctmb-0109031-2026-11-30"></a></h2>
+<ul><li>The grid search arguments <code>gsl</code>, <code>gsu</code> and <code>gsn</code> of <code><a href="../reference/gcTMB.html">gcTMB()</a></code> and <code><a href="../reference/gcTMBstart.html">gcTMBstart()</a></code> take the forms of <code>start</code>: a coefficient vector by position, named by parameter (e.g. <code>gsl = c(b2 = 20)</code>) or by coefficient, as the output of <code><a href="../reference/gcTMBstart.html">gcTMBstart()</a></code> (so <code>gsl = 0.8 * s, gsu = 1.2 * s</code> gives a grid around the starting values <code>s</code>), or a list with <code>fixef</code>, <code>VarCorr</code> (the variances of the random effects) and <code>sigma</code>. The grid can thereby include the variances of the random effects and the residual standard deviation or dispersion, e.g. <code>gsl = list(VarCorr = 1, sigma = 0.5), gsu = list(VarCorr = 100, sigma = 10)</code>; these need both bounds and are searched on a log scale. A grid that includes them in a model with random effects is evaluated on the Laplace likelihood of that model (much slower), otherwise without random effects as before. <code>gsn</code> is a single number for all the searched parameters, a coefficient vector, or such a list.</li>
+<li>
+<code><a href="../reference/gcTMBstart.html">gcTMBstart()</a></code> has a new argument <code>rform</code>, and returns a start list (<code>fixef</code>, <code>VarCorr</code>, <code>sigma</code>) for <code><a href="../reference/gcTMB.html">gcTMB()</a></code> when the grid includes variances or sigma. Its help page now explains step by step which parameters are searched and how <code>gsl</code>, <code>gsu</code> and <code>gsn</code> combine.</li>
+<li>
+<code><a href="../reference/gcTMBstart.html">gcTMBstart()</a></code> warns when <code>gsl</code>, <code>gsu</code> or <code>gsn</code> are given with <code>method = "lm"</code>, which ignores them.</li>
+<li>Bug fix: <code><a href="../reference/gcTMB.html">gcTMB()</a></code> refused a <code>start</code> named by coefficient, such as the output of <code><a href="../reference/gcTMBstart.html">gcTMBstart()</a></code>; it is now taken by position.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0.9030" id="gctmb-0109030-2026-11-30">gcTMB 0.1.0.9030 (2026-11-30)<a class="anchor" aria-label="anchor" href="#gctmb-0109030-2026-11-30"></a></h2>
 <ul><li>New <code><a href="../reference/setvcov.html">setvcov()</a></code>: the fit with the sandwich (cluster-robust) covariance of its estimates, <code>setvcov(fit, cluster = ~ Plot_ID)</code>, or back with the model-based covariance, <code>setvcov(fit, "model")</code>. All Wald standard errors, tests and intervals of the returned fit use it (<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <code><a href="../reference/partest.html">partest()</a></code>, <code><a href="../reference/timeto.html">timeto()</a></code>, <code><a href="../reference/maxrate.html">maxrate()</a></code>); the likelihood, likelihood ratio tests, profile intervals and simulations are unchanged. The clusters are by default the groups of the random effects (the outermost of nested groups) or the series of the correlation structure, and otherwise the observations; the small-sample adjustment <code>adjust = "HC1"</code> is the default. With random effects, the score of a cluster is the gradient of the Laplace approximation of its marginal likelihood. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> name the covariance and the clusters.</li>

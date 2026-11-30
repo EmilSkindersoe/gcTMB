@@ -1,5 +1,42 @@
 # Changelog
 
+## gcTMB 0.1.0.9031 (2026-11-30)
+
+- The grid search arguments `gsl`, `gsu` and `gsn` of
+  [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)
+  and
+  [`gcTMBstart()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBstart.md)
+  take the forms of `start`: a coefficient vector by position, named by
+  parameter (e.g. `gsl = c(b2 = 20)`) or by coefficient, as the output
+  of
+  [`gcTMBstart()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBstart.md)
+  (so `gsl = 0.8 * s, gsu = 1.2 * s` gives a grid around the starting
+  values `s`), or a list with `fixef`, `VarCorr` (the variances of the
+  random effects) and `sigma`. The grid can thereby include the
+  variances of the random effects and the residual standard deviation or
+  dispersion, e.g.
+  `gsl = list(VarCorr = 1, sigma = 0.5), gsu = list(VarCorr = 100, sigma = 10)`;
+  these need both bounds and are searched on a log scale. A grid that
+  includes them in a model with random effects is evaluated on the
+  Laplace likelihood of that model (much slower), otherwise without
+  random effects as before. `gsn` is a single number for all the
+  searched parameters, a coefficient vector, or such a list.
+- [`gcTMBstart()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBstart.md)
+  has a new argument `rform`, and returns a start list (`fixef`,
+  `VarCorr`, `sigma`) for
+  [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)
+  when the grid includes variances or sigma. Its help page now explains
+  step by step which parameters are searched and how `gsl`, `gsu` and
+  `gsn` combine.
+- [`gcTMBstart()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBstart.md)
+  warns when `gsl`, `gsu` or `gsn` are given with `method = "lm"`, which
+  ignores them.
+- Bug fix:
+  [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)
+  refused a `start` named by coefficient, such as the output of
+  [`gcTMBstart()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBstart.md);
+  it is now taken by position.
+
 ## gcTMB 0.1.0.9030 (2026-11-30)
 
 - New

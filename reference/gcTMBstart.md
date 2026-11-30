@@ -11,6 +11,7 @@ argument of
 gcTMBstart(
   form,
   fform = NULL,
+  rform = NULL,
   data,
   start = NULL,
   fix = NULL,
@@ -45,6 +46,13 @@ gcTMBstart(
   side formulas, one for each of b1-b5 (X1 = ~ 1, ..., X5 = ~ 1), is
   also accepted.
 
+- rform:
+
+  Formula, list of formulas, or NULL. Random effects, as in
+  [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md);
+  only used by method "grid" when the grid includes the variances of the
+  random effects or sigma, see Details. NULL (default) for none.
+
 - data:
 
   Data frame. Observations with missing values in the variables of the
@@ -56,7 +64,9 @@ gcTMBstart(
   coefficient, as in
   [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md).
   Only NA entries are replaced; NULL (default) computes all of them. Of
-  a start list, only the coefficients (`fixef`) are used.
+  a start list, the coefficients (`fixef`) are used, and `VarCorr` and
+  `sigma` only by a grid over the variances of the random effects or
+  sigma, for the entries that are not searched.
 
 - fix:
 
@@ -110,28 +120,35 @@ gcTMBstart(
 
 - gsl:
 
-  Numeric vector or NULL. Lower bounds for the grid search, same length
-  as start, on the scale of the coefficients (the rate 1/b3 for b3 with
-  the inverse link); NA, or NULL (default) for all parameters, for the
-  default range.
+  Numeric vector, list or NULL. Lower bounds of the grid search, in the
+  form of start: the coefficients (on the scale of their links, e.g. the
+  rate 1/b3 for b3 with the inverse link), or a list with `fixef`,
+  `VarCorr` (variances of the random effects) and `sigma`, see Details.
+  NA, or NULL (default) for all parameters, for no bound: the default
+  ranges of b2 and b3, and no search of the other parameters.
 
 - gsu:
 
-  Numeric vector or NULL. Upper bounds for the grid search, same length
-  as start; NA, or NULL (default) for all parameters, for the default
-  range.
+  Numeric vector, list or NULL. Upper bounds of the grid search, in the
+  same form as gsl.
 
 - gsn:
 
-  Integer, a single number or a vector, or NULL. Number of grid points
-  for each parameter, a single number or a vector with the same length
-  as start; NULL (default) for 10 points for each parameter. A parameter
-  with gsn = 1 stays at its "lm" starting value.
+  Integer or NULL: a single number of grid points for all the searched
+  parameters, a vector for the coefficients in the form of start, or a
+  list with `fixef`, `VarCorr` and `sigma`, see Details. NA, or NULL
+  (default), for 10 points. A parameter with 1 point stays at its "lm"
+  starting value.
 
 ## Value
 
 A named numeric vector of starting values, one for each model
-coefficient.
+coefficient. With method "grid" and variances of the random effects or
+sigma in the grid, a start list for
+[`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md):
+the coefficients (`fixef`), the variances of the random effects
+(`VarCorr`: the best ones of the grid, those of a start list, and NA for
+the entries that gcTMB starts from the data) and `sigma`.
 
 ## Details
 
@@ -180,15 +197,63 @@ shape b3 = 2, with the rate or coefficient b2 that puts the inflection
 point where the mean response is closest to the fraction of the
 asymptote reached there.
 
-Method "grid" evaluates the negative log-likelihood (without random
-effects) at all combinations of a grid of parameter values and returns
-the best grid point; parameters not included in the grid start at the
-values of method "lm". Without bounds in `gsl` and `gsu`, default ranges
-are used for b2 (the time range extended by a quarter at both ends,
-positive with the log link) and b3 (1/4 to 4 times its "lm" starting
-value, log-spaced; on the scale of its link). Default ranges are only
-used for parameters with a single coefficient in `fform`; the asymptote
-b1 is only included in the grid with user-specified bounds.
+Method "grid" evaluates the likelihood at all combinations of a grid of
+parameter values and returns the best grid point. The grid is set up in
+three steps:
+
+1.  *Which parameters are searched.* A coefficient is searched if it is
+    estimated (not fixed), has at least 2 grid points in `gsn`, and has
+    a range: both bounds given in `gsl` and `gsu`, or a default range.
+    Default ranges exist only for b2 (the time range extended by a
+    quarter at both ends, positive with the log link) and b3 (1/4 to 4
+    times its "lm" starting value, log-spaced; on the scale of its
+    link), and only when the parameter has a single coefficient in
+    `fform`; a bound given in `gsl` or `gsu` alone replaces that end of
+    the default range. The asymptote b1, the other parameters and the
+    coefficients of covariates are therefore only searched with both
+    bounds. The variances of the random effects (component `VarCorr`)
+    and the residual standard deviation or dispersion (`sigma`) have no
+    default ranges and are only searched with both bounds.
+
+2.  *The values of each searched parameter.* `gsn` points from the lower
+    to the upper bound: evenly spaced for the coefficients (log-spaced
+    for the default range of b3 with the identity link), evenly spaced
+    on the log scale of the standard deviation for the variances, and on
+    the log scale for sigma, so that the bounds of these must be
+    positive.
+
+3.  *The grid.* All combinations of these values, so that the number of
+    evaluations is the product of the numbers of points of the searched
+    parameters, e.g. 10 x 10 = 100 for the default grid of b2 and b3.
+    The parameters that are not searched stay at their "lm" starting
+    values (or the values given in `start`).
+
+The grid is evaluated without random effects, unless it includes
+variances of the random effects or sigma of a model with random effects
+(`rform`): then each point is evaluated on the likelihood of that model,
+with the random effects integrated out by the Laplace approximation,
+which is much slower, as each point needs an inner optimisation. The
+correlations of the random effects and the parameters of `correlation`
+and `variance` of
+[`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md) are
+not searched.
+
+The arguments `gsl`, `gsu` and `gsn` take the forms of `start`: a
+numeric vector for the coefficients, with one entry for each
+coefficient, or named by parameter (e.g. `c(b2=20)` for all coefficients
+of b2), or named by coefficient as the output of `gcTMBstart`, so that
+`gsl=0.7*s` and `gsu=1.3*s` give a grid around the starting values `s`;
+or a list with the components `fixef` (the coefficients, as such a
+vector), `VarCorr` (the variances of the random effects: for each term,
+named as by
+[`VarCorr`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md),
+a covariance matrix with NA off the diagonal, or a vector of the
+variances; a single matrix or vector for one term) and `sigma`. NA, or a
+component left out, means no bound (the default range of b2 and b3).
+`gsn` is a single number of points for all the searched parameters, a
+vector for the coefficients (the others get 10), or such a list, whose
+`VarCorr` may also be a single number for all the variances; NA, or NULL
+(default), gives 10 points. A parameter with 1 point is not searched.
 
 ## Examples
 
@@ -200,8 +265,34 @@ gcTMBstart(Height ~ DAS, data=FabaHeights25, model="gompertz")
 gcTMBstart(Height ~ DAS, data=FabaHeights25, start=c(b1=120))
 #> b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept) b5:(Intercept) 
 #>      120.00000       33.47664       11.57527        0.00000        1.00000 
-# best point of a grid of b2 and b3 values
+# best point of a grid of b2 and b3 values: 10 x 10 points over the default ranges
 gcTMBstart(Height ~ DAS, data=FabaHeights25, method="grid", gsn=c(1, 10, 10, 1, 1))
 #> b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept) b5:(Intercept) 
 #>     118.820547      33.583333       9.643623       0.000000       1.000000 
+# a grid of 5 x 5 points within 20\% of the "lm" starting values of b2 and b3
+s <- gcTMBstart(Height ~ DAS, data=FabaHeights25)
+gcTMBstart(Height ~ DAS, data=FabaHeights25, method="grid", gsl=0.8*s, gsu=1.2*s, gsn=c(b2=5, b3=5))
+#> b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept) b5:(Intercept) 
+#>      116.18009       29.72306       12.37452        0.00000        1.00000 
+# with a random asymptote of the plants: 5 variances of the asymptote from 1 to 100 and 5 values
+# of sigma from 0.5 to 10, with b2 and b3 at their "lm" starting values (1 point for the
+# coefficients), 25 points on the Laplace likelihood; the result is a start list
+st <- gcTMBstart(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25, method="grid",
+                 gsl=list(VarCorr=1, sigma=0.5), gsu=list(VarCorr=100, sigma=10),
+                 gsn=list(fixef=1, VarCorr=5, sigma=5))
+st
+#> $fixef
+#> b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept) b5:(Intercept) 
+#>      118.82055       33.02562       11.24957        0.00000        1.00000 
+#> 
+#> $VarCorr
+#> $VarCorr$Plant_ID
+#>      [,1]
+#> [1,]  100
+#> 
+#> 
+#> $sigma
+#> [1] 4.728708
+#> 
+fit <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25, start=st)
 ```

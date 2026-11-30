@@ -9,7 +9,7 @@ which can be inspected, modified, and passed to the start argument of gcTMB."><m
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9030</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,6 +55,7 @@ which can be inspected, modified, and passed to the <code>start</code> argument 
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">gcTMBstart</span><span class="op">(</span></span>
 <span>  <span class="va">form</span>,</span>
 <span>  fform <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rform <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">data</span>,</span>
 <span>  start <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fix <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -83,12 +84,16 @@ which can be inspected, modified, and passed to the <code>start</code> argument 
 <dd><p>Formula, list of formulas, or NULL. Fixed effects for the model parameters: a formula of the form b1 + b2 ~ Treatment, or a list of such formulas, e.g. list(b1 ~ Treatment, b2 ~ Treatment + Site). Parameters not listed have a single intercept (~ 1); NULL (default) gives every parameter a single intercept. A list of five right-hand side formulas, one for each of b1-b5 (X1 = ~ 1, ..., X5 = ~ 1), is also accepted.</p></dd>
 
 
+<dt id="arg-rform">rform<a class="anchor" aria-label="anchor" href="#arg-rform"></a></dt>
+<dd><p>Formula, list of formulas, or NULL. Random effects, as in <code><a href="gcTMB.html">gcTMB</a></code>; only used by method "grid" when the grid includes the variances of the random effects or sigma, see Details. NULL (default) for none.</p></dd>
+
+
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>Data frame. Observations with missing values in the variables of the model or in the weights are left out.</p></dd>
 
 
 <dt id="arg-start">start<a class="anchor" aria-label="anchor" href="#arg-start"></a></dt>
-<dd><p>Numeric vector, list or NULL. Starting values for each model coefficient, as in <code><a href="gcTMB.html">gcTMB</a></code>. Only NA entries are replaced; NULL (default) computes all of them. Of a start list, only the coefficients (<code>fixef</code>) are used.</p></dd>
+<dd><p>Numeric vector, list or NULL. Starting values for each model coefficient, as in <code><a href="gcTMB.html">gcTMB</a></code>. Only NA entries are replaced; NULL (default) computes all of them. Of a start list, the coefficients (<code>fixef</code>) are used, and <code>VarCorr</code> and <code>sigma</code> only by a grid over the variances of the random effects or sigma, for the entries that are not searched.</p></dd>
 
 
 <dt id="arg-fix">fix<a class="anchor" aria-label="anchor" href="#arg-fix"></a></dt>
@@ -124,20 +129,20 @@ which can be inspected, modified, and passed to the <code>start</code> argument 
 
 
 <dt id="arg-gsl">gsl<a class="anchor" aria-label="anchor" href="#arg-gsl"></a></dt>
-<dd><p>Numeric vector or NULL. Lower bounds for the grid search, same length as start, on the scale of the coefficients (the rate 1/b3 for b3 with the inverse link); NA, or NULL (default) for all parameters, for the default range.</p></dd>
+<dd><p>Numeric vector, list or NULL. Lower bounds of the grid search, in the form of start: the coefficients (on the scale of their links, e.g. the rate 1/b3 for b3 with the inverse link), or a list with <code>fixef</code>, <code>VarCorr</code> (variances of the random effects) and <code>sigma</code>, see Details. NA, or NULL (default) for all parameters, for no bound: the default ranges of b2 and b3, and no search of the other parameters.</p></dd>
 
 
 <dt id="arg-gsu">gsu<a class="anchor" aria-label="anchor" href="#arg-gsu"></a></dt>
-<dd><p>Numeric vector or NULL. Upper bounds for the grid search, same length as start; NA, or NULL (default) for all parameters, for the default range.</p></dd>
+<dd><p>Numeric vector, list or NULL. Upper bounds of the grid search, in the same form as gsl.</p></dd>
 
 
 <dt id="arg-gsn">gsn<a class="anchor" aria-label="anchor" href="#arg-gsn"></a></dt>
-<dd><p>Integer, a single number or a vector, or NULL. Number of grid points for each parameter, a single number or a vector with the same length as start; NULL (default) for 10 points for each parameter. A parameter with gsn = 1 stays at its "lm" starting value.</p></dd>
+<dd><p>Integer or NULL: a single number of grid points for all the searched parameters, a vector for the coefficients in the form of start, or a list with <code>fixef</code>, <code>VarCorr</code> and <code>sigma</code>, see Details. NA, or NULL (default), for 10 points. A parameter with 1 point stays at its "lm" starting value.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named numeric vector of starting values, one for each model coefficient.</p>
+    <p>A named numeric vector of starting values, one for each model coefficient. With method "grid" and variances of the random effects or sigma in the grid, a start list for <code><a href="gcTMB.html">gcTMB</a></code>: the coefficients (<code>fixef</code>), the variances of the random effects (<code>VarCorr</code>: the best ones of the grid, those of a start list, and NA for the entries that gcTMB starts from the data) and <code>sigma</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -172,14 +177,43 @@ least squares to the mean responses (above the intercept b4 of chapmanrichards a
 b4 at its value in start, or by default 1.3 (chapmanrichards, korf) or 0 (beta). For chapmanrichards they start from the shape b3 = 3, for korf
 from the shape b3 = 2, with the rate or coefficient b2 that puts the inflection point where the
 mean response is closest to the fraction of the asymptote reached there.</p>
-<p>Method "grid" evaluates the negative log-likelihood (without random effects) at all
-combinations of a grid of parameter values and returns the best grid point; parameters
-not included in the grid start at the values of method "lm".
-Without bounds in <code>gsl</code> and <code>gsu</code>, default ranges are used for b2 (the time range
-extended by a quarter at both ends, positive with the log link) and b3 (1/4 to 4 times
-its "lm" starting value, log-spaced; on the scale of its link). Default ranges are only used for parameters
-with a single coefficient in <code>fform</code>; the asymptote b1 is only included in the grid with
-user-specified bounds.</p>
+<p>Method "grid" evaluates the likelihood at all combinations of a grid of parameter values and
+returns the best grid point. The grid is set up in three steps:</p><ol><li><p><em>Which parameters are searched.</em> A coefficient is searched if it is estimated (not
+fixed), has at least 2 grid points in <code>gsn</code>, and has a range: both bounds given in
+<code>gsl</code> and <code>gsu</code>, or a default range. Default ranges exist only for b2 (the time range
+extended by a quarter at both ends, positive with the log link) and b3 (1/4 to 4 times its "lm"
+starting value, log-spaced; on the scale of its link), and only when the parameter has a single
+coefficient in <code>fform</code>; a bound given in <code>gsl</code> or <code>gsu</code> alone replaces that
+end of the default range. The asymptote b1, the other parameters and the coefficients of
+covariates are therefore only searched with both bounds. The variances of the random effects
+(component <code>VarCorr</code>) and the residual standard deviation or dispersion (<code>sigma</code>) have
+no default ranges and are only searched with both bounds.</p></li>
+<li><p><em>The values of each searched parameter.</em> <code>gsn</code> points from the lower to the
+upper bound: evenly spaced for the coefficients (log-spaced for the default range of b3 with
+the identity link), evenly spaced on the log scale of the standard deviation for the variances,
+and on the log scale for sigma, so that the bounds of these must be positive.</p></li>
+<li><p><em>The grid.</em> All combinations of these values, so that the number of evaluations is
+the product of the numbers of points of the searched parameters, e.g. 10 x 10 = 100 for the
+default grid of b2 and b3. The parameters that are not searched stay at their "lm" starting
+values (or the values given in <code>start</code>).</p></li>
+</ol><p>The grid is evaluated without random effects, unless it includes variances of the random effects
+or sigma of a model with random effects (<code>rform</code>): then each point is evaluated on the
+likelihood of that model, with the random effects integrated out by the Laplace approximation,
+which is much slower, as each point needs an inner optimisation. The correlations of the random
+effects and the parameters of <code>correlation</code> and <code>variance</code> of <code><a href="gcTMB.html">gcTMB</a></code> are
+not searched.</p>
+<p>The arguments <code>gsl</code>, <code>gsu</code> and <code>gsn</code> take the forms of <code>start</code>: a numeric
+vector for the coefficients, with one entry for each coefficient, or named by parameter (e.g.
+<code>c(b2=20)</code> for all coefficients of b2), or named by coefficient as the output of
+<code>gcTMBstart</code>, so that <code>gsl=0.7*s</code> and <code>gsu=1.3*s</code> give a grid around the starting
+values <code>s</code>; or a list with the components <code>fixef</code> (the coefficients, as such a vector),
+<code>VarCorr</code> (the variances of the random effects: for each term, named as by
+<code><a href="gcTMB-extract.html">VarCorr</a></code>, a covariance matrix with NA off the diagonal, or a vector of the variances; a
+single matrix or vector for one term) and <code>sigma</code>. NA, or a component left out, means no bound
+(the default range of b2 and b3). <code>gsn</code> is a single number of points for all the searched
+parameters, a vector for the coefficients (the others get 10), or such a list, whose <code>VarCorr</code>
+may also be a single number for all the variances; NA, or NULL (default), gives 10 points. A
+parameter with 1 point is not searched.</p>
     </div>
 
     <div class="section level2">
@@ -191,10 +225,36 @@ user-specified bounds.</p>
 <span class="r-in"><span><span class="fu">gcTMBstart</span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, start<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1<span class="op">=</span><span class="fl">120</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept) b5:(Intercept) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      120.00000       33.47664       11.57527        0.00000        1.00000 </span>
-<span class="r-in"><span><span class="co"># best point of a grid of b2 and b3 values</span></span></span>
+<span class="r-in"><span><span class="co"># best point of a grid of b2 and b3 values: 10 x 10 points over the default ranges</span></span></span>
 <span class="r-in"><span><span class="fu">gcTMBstart</span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, method<span class="op">=</span><span class="st">"grid"</span>, gsn<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span>, <span class="fl">10</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept) b5:(Intercept) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     118.820547      33.583333       9.643623       0.000000       1.000000 </span>
+<span class="r-in"><span><span class="co"># a grid of 5 x 5 points within 20\% of the "lm" starting values of b2 and b3</span></span></span>
+<span class="r-in"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu">gcTMBstart</span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaHeights25</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">gcTMBstart</span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, method<span class="op">=</span><span class="st">"grid"</span>, gsl<span class="op">=</span><span class="fl">0.8</span><span class="op">*</span><span class="va">s</span>, gsu<span class="op">=</span><span class="fl">1.2</span><span class="op">*</span><span class="va">s</span>, gsn<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b2<span class="op">=</span><span class="fl">5</span>, b3<span class="op">=</span><span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept) b5:(Intercept) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      116.18009       29.72306       12.37452        0.00000        1.00000 </span>
+<span class="r-in"><span><span class="co"># with a random asymptote of the plants: 5 variances of the asymptote from 1 to 100 and 5 values</span></span></span>
+<span class="r-in"><span><span class="co"># of sigma from 0.5 to 10, with b2 and b3 at their "lm" starting values (1 point for the</span></span></span>
+<span class="r-in"><span><span class="co"># coefficients), 25 points on the Laplace likelihood; the result is a start list</span></span></span>
+<span class="r-in"><span><span class="va">st</span> <span class="op">&lt;-</span> <span class="fu">gcTMBstart</span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, rform<span class="op">=</span><span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, method<span class="op">=</span><span class="st">"grid"</span>,</span></span>
+<span class="r-in"><span>                 gsl<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>VarCorr<span class="op">=</span><span class="fl">1</span>, sigma<span class="op">=</span><span class="fl">0.5</span><span class="op">)</span>, gsu<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>VarCorr<span class="op">=</span><span class="fl">100</span>, sigma<span class="op">=</span><span class="fl">10</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                 gsn<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fixef<span class="op">=</span><span class="fl">1</span>, VarCorr<span class="op">=</span><span class="fl">5</span>, sigma<span class="op">=</span><span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">st</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $fixef</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept) b5:(Intercept) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      118.82055       33.02562       11.24957        0.00000        1.00000 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $VarCorr</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $VarCorr$Plant_ID</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      [,1]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  100</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $sigma</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 4.728708</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, rform<span class="op">=</span><span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, start<span class="op">=</span><span class="va">st</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
