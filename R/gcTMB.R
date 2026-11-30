@@ -45,6 +45,14 @@
 #' @param gsu Numeric vector or NULL. Upper bounds for a grid search, same length as start; NA for the default range, see gsl for NULL.
 #' @param gsn Integer, a single number or a vector, or NULL. Number of grid points for each parameter, a single number or a vector with the same length as start. \code{gsn=10} alone runs a grid search over the default ranges; see gsl for NULL.
 #' @param control List. Control parameters, the arguments of \code{\link{gcTMBcontrol}}, e.g. \code{list(iter.max=2000)}. See \code{\link{gcTMBcontrol}} for details.
+#' @param verbose Logical or integer. Progress messages to follow a long fit: FALSE (default) for none;
+#'   TRUE for a line at each stage of the fit (starting values, building the TMB objective, fitting,
+#'   the refinement at the threshold b4, the restart of \code{control=list(restart=TRUE)} and the
+#'   covariance of the estimates, sdreport) with the time it took, and, during the optimisation, the
+#'   negative log-likelihood, the largest absolute gradient and the elapsed time every 10 iterations;
+#'   a whole number n for these lines every n iterations. The iterations are counted by the gradient
+#'   evaluations of nlminb, one per iteration. The messages can be suppressed by
+#'   \code{\link{suppressMessages}}, and \code{\link{refit}} reuses the argument as any other.
 #'
 #' @details The logistic, gompertz, hill, weibull, normal and gamma curves are sigmoid growth curves,
 #' often used in agronomy and ecology; they increase from 0 towards the asymptote b1:
@@ -211,6 +219,9 @@
 #'               correlation=corCAR1(form=~ DAS | Plant_ID))
 #' corpars(fitc)
 #'
+#' # progress of the fit: its stages, and every 5 iterations of the optimiser
+#' fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, verbose=5)
+#'
 #' # pod counts with a poisson distribution
 #' gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")
 #'
@@ -219,7 +230,8 @@
 #' coef(fitt)
 #' @export
 
-gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, correlation=NULL, variance=NULL, lower=-Inf, upper=Inf, family="gaussian", model="logistic", truncated=TRUE, link=NULL, b1type=c("asymptote", "rate"), weights=NULL, gsl=NULL, gsu=NULL, gsn=NULL, control=list()){
+gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, correlation=NULL, variance=NULL, lower=-Inf, upper=Inf, family="gaussian", model="logistic", truncated=TRUE, link=NULL, b1type=c("asymptote", "rate"), weights=NULL, gsl=NULL, gsu=NULL, gsn=NULL, control=list(), verbose=FALSE){
+  prog <- fitprogress(verbose)
   b1type <- match.arg(b1type)
   # control list
   control <- do.call(gcTMBcontrol, control)
@@ -238,12 +250,18 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
 
   # starting values for parameters with NA in start
   method <- if (is.null(gsl) & is.null(gsu) & is.null(gsn)) "lm" else "grid"
+  if (!is.null(prog)) prog$step(if (method == "lm") "starting values (linear models)" else "starting values (grid search)")
   start <- gcTMBstartvals(dd, start, fix, method=method, gsl=gsl, gsu=gsu, gsn=gsn)
-
+  if (!is.null(prog)){
+    prog$stepdone()
+    prog$step("building the TMB objective")
+  }
   obj <- gcTMBobj(dd, start, fix, rform=rform, startvar=startvar)
+  if (!is.null(prog)) prog$stepdone()
   # random effects: if the Laplace approximation fails at the starting values, e.g. starting values
   # far from the population curve, start from the fit without random effects
   if (!is.null(rform) && !is.finite(suppressWarnings(obj$fn(obj$par)))){
+    if (!is.null(prog)) prog$step("the likelihood is not finite at the starting values; starting values from the fit without random effects")
     fit0 <- tryCatch(suppressWarnings(gcTMB(form, fform=fform, rform=NULL, data=data, start=start, fix=fix, weights=weights,
                                             lower=lower, upper=upper, family=family, model=model, truncated=truncated,
                                             link=link, b1type=b1type, control=control)),
@@ -252,7 +270,10 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
       start[!fix] <- fit0$estimates[seq_len(sum(!fix))]
       obj <- gcTMBobj(dd, start, fix, rform=rform, startvar=startvar)
     }
+    if (!is.null(prog)) prog$stepdone()
   }
+  # the object the optimiser uses: with verbose, a copy that reports the iterations
+  tobj <- if (is.null(prog)) obj else prog$wrap(obj)
 
   # bounds apply to the free coefficients only, not to the variance parameters
   bounds <- function(b, inf){
@@ -288,23 +309,27 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
       invokeRestart("muffleWarning")
     })
   }
+  if (!is.null(prog)) prog$round(if (isTRUE(control$restart)) "first round of fitting" else "fitting")
   opt <- roundwarnings(catchfit({
     if (is.null(rform)){
       # Newton steps with the Hessian; quasi-Newton steps if the Hessian is not finite on the way, e.g.
       # for parameters far outside the range of the data
-      tryCatch(nlminb(start=obj$par, objective=obj$fn, gradient=obj$gr, hessian=obj$he, lower=lower, upper=upper, control=ctrl),
-               error=function(e) nlminb(start=obj$par, objective=obj$fn, gradient=obj$gr, lower=lower, upper=upper, control=ctrl))
+      tryCatch(nlminb(start=obj$par, objective=tobj$fn, gradient=tobj$gr, hessian=obj$he, lower=lower, upper=upper, control=ctrl),
+               error=function(e) nlminb(start=obj$par, objective=tobj$fn, gradient=tobj$gr, lower=lower, upper=upper, control=ctrl))
     } else {
-      opt <- nlminb(start=obj$par, objective=obj$fn, gradient=obj$gr, lower=lower, upper=upper, control=ctrl)
-      retryvariances(obj, opt, dd$re$terms, lower, upper, ctrl)
+      opt <- nlminb(start=obj$par, objective=tobj$fn, gradient=tobj$gr, lower=lower, upper=upper, control=ctrl)
+      retryvariances(tobj, opt, dd$re$terms, lower, upper, ctrl)
     }
   }, failedopt(obj$par)), "first")
+  if (!is.null(prog)) prog$rounddone(opt)
   # truncated curves: the likelihood has a kink in the threshold b4 at each observation time, where
   # the optimiser often stops before the other parameters are optimal
   i4 <- which(dd$npi[!fix] == 4)
   if (isTRUE(dd$trunc) && length(i4) > 0 && is.finite(opt$objective) && opt$convergence != 0){
+    if (!is.null(prog)) prog$round("refining the fit at the threshold b4")
     opt0 <- opt
-    opt <- roundwarnings(catchfit(thresholdopt(obj, opt, i4, lower, upper, ctrl, dd, start, fix), function() opt0), "first")
+    opt <- roundwarnings(catchfit(thresholdopt(tobj, opt, i4, lower, upper, ctrl, dd, start, fix), function() opt0), "first")
+    if (!is.null(prog)) prog$rounddone(opt)
   }
   # restart: once more from the estimates, if the optimiser did not report convergence or the gradient
   # is large; the better of the two optima is kept, and the improvement shows whether the first one
@@ -313,12 +338,19 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   if (isTRUE(control$restart) && is.finite(opt$objective)){
     gr0 <- tryCatch(max(abs(obj$gr(opt$par))), error=function(e) Inf)
     if (opt$convergence != 0 || !is.finite(gr0) || gr0 > 1e-3){
-      opt2 <- roundwarnings(tryCatch(nlminb(start=opt$par, objective=obj$fn, gradient=obj$gr, lower=lower, upper=upper, control=ctrl),
+      if (!is.null(prog)) prog$round("second round of fitting (restart from the estimates)")
+      opt2 <- roundwarnings(tryCatch(nlminb(start=opt$par, objective=tobj$fn, gradient=tobj$gr, lower=lower, upper=upper, control=ctrl),
                                      error=function(e) NULL), "second")
       improvement <- if (!is.null(opt2) && is.finite(opt2$objective)) opt$objective - opt2$objective else NA_real_
       restart <- list(improvement=improvement, convergence=opt$convergence, message=opt$message, maxgrad=gr0)
+      if (!is.null(prog)){
+        if (!is.null(opt2)) prog$rounddone(opt2)
+        prog$note(sprintf("the restart improved the log-likelihood by %.3g", improvement))
+      }
       if (!is.na(improvement) && improvement >= 0) opt <- opt2
       obj$fn(opt$par)
+    } else if (!is.null(prog)){
+      prog$note("no restart needed")
     }
   }
   if (!is.null(fiterror)){
@@ -364,12 +396,15 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   # sdreport use absolute steps, which fail for coefficients on a small scale
   # a failed optimisation has no covariance of the estimates; a failed sdreport gives the estimates
   # without standard errors
-  res$sdrl <- if (isFALSE(control$sdreport) || !is.null(fiterror)) nosdreport(obj, opt, dd$re$terms) else
+  dosdr <- !isFALSE(control$sdreport) && is.null(fiterror)
+  if (dosdr && !is.null(prog)) prog$step("covariance of the estimates (sdreport)")
+  res$sdrl <- if (!dosdr) nosdreport(obj, opt, dd$re$terms) else
     catchfit(sdreport(obj, par.fixed=opt$par, hessian.fixed=if (is.null(rform)) obj$he(opt$par)),
              function(){
                warning("the fit failed: ", fiterror[length(fiterror)], "; the object is returned without standard errors", call.=FALSE)
                nosdreport(obj, opt, dd$re$terms)
              })
+  if (dosdr && !is.null(prog)) prog$stepdone()
   res$fiterror <- fiterror
   # NaN standard errors of a Hessian that is not positive definite are reported by summary.gcTMB
   res$ssdrl <- if (inherits(res$sdrl, "nosdreport")) nosdrsummary(res$sdrl) else suppressWarnings(summary(res$sdrl))
@@ -380,7 +415,69 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
     if (rdf > 0) res$rdf <- rdf else warning("no residual degrees of freedom; the standard errors use the maximum likelihood estimate of the residual variance.", call.=FALSE)
   }
   class(res) <- "gcTMB"
+  if (!is.null(prog)) prog$total()
   return(res)
+}
+
+
+# progress messages of a fit with verbose (NULL without): a line at each stage of the fit, and during
+# the optimisation, every `every` iterations of nlminb (counted by its gradient evaluations, one per
+# iteration), the negative log-likelihood, the largest absolute gradient and the elapsed time. wrap gives
+# a copy of the TMB object whose fn and gr are counted; the fit keeps the original.
+fitprogress <- function(verbose){
+  ok <- length(verbose) == 1 && !is.na(verbose) &&
+    (is.logical(verbose) || (is.numeric(verbose) && verbose >= 0 && verbose == round(verbose)))
+  if (!ok) stop("verbose must be TRUE, FALSE or a whole number of iterations between the progress lines, e.g. verbose=5.", call.=FALSE)
+  every <- if (is.logical(verbose)) 10*verbose else verbose
+  if (every == 0) return(NULL)
+  now <- function() proc.time()[["elapsed"]]
+  t0 <- now()
+  tstage <- t0
+  niter <- 0L
+  lastx <- NULL
+  lastf <- NA_real_
+  secs <- function(t) sprintf("%.1f s", t)
+  # 8 significant digits, with trailing zeros
+  nll <- function(f) formatC(f, digits=8, format="fg", flag="#")
+  list(
+    # a stage without iterations: its name, then its time on the same line
+    step=function(text){
+      tstage <<- now()
+      message("gcTMB: ", text, " ... ", appendLF=FALSE)
+    },
+    stepdone=function() message(secs(now() - tstage)),
+    note=function(text) message("gcTMB: ", text),
+    # a stage of optimisation: its name, the progress lines, and a summary of its optimum
+    round=function(text){
+      tstage <<- now()
+      niter <<- 0L
+      message("gcTMB: ", text)
+    },
+    rounddone=function(opt){
+      message(sprintf("  %d iterations, -logLik %s, %s: %s", niter, nll(opt$objective), secs(now() - tstage), opt$message))
+    },
+    wrap=function(obj){
+      tobj <- obj
+      tobj$fn <- function(x, ...){
+        f <- obj$fn(x, ...)
+        lastx <<- x
+        lastf <<- as.numeric(f)
+        f
+      }
+      tobj$gr <- function(x, ...){
+        g <- obj$gr(x, ...)
+        niter <<- niter + 1L
+        if (niter %% every == 0){
+          # nlminb evaluates the function before the gradient at the same point
+          f <- if (identical(x, lastx)) lastf else NA_real_
+          message(sprintf("  iter %4d  -logLik %s  max|grad| %.2e  %s", niter, nll(f), max(abs(g)), secs(now() - t0)))
+        }
+        g
+      }
+      tobj
+    },
+    total=function() message("gcTMB: fitted in ", secs(now() - t0))
+  )
 }
 
 

@@ -24,7 +24,8 @@ gcTMB(
   gsl = NULL,
   gsu = NULL,
   gsn = NULL,
-  control = list()
+  control = list(),
+  verbose = FALSE
 )
 }
 \arguments{
@@ -88,6 +89,15 @@ weights of the log-likelihood; with a correlation structure, they are precision 
 \item{gsn}{Integer, a single number or a vector, or NULL. Number of grid points for each parameter, a single number or a vector with the same length as start. \code{gsn=10} alone runs a grid search over the default ranges; see gsl for NULL.}
 
 \item{control}{List. Control parameters, the arguments of \code{\link{gcTMBcontrol}}, e.g. \code{list(iter.max=2000)}. See \code{\link{gcTMBcontrol}} for details.}
+
+\item{verbose}{Logical or integer. Progress messages to follow a long fit: FALSE (default) for none;
+TRUE for a line at each stage of the fit (starting values, building the TMB objective, fitting,
+the refinement at the threshold b4, the restart of \code{control=list(restart=TRUE)} and the
+covariance of the estimates, sdreport) with the time it took, and, during the optimisation, the
+negative log-likelihood, the largest absolute gradient and the elapsed time every 10 iterations;
+a whole number n for these lines every n iterations. The iterations are counted by the gradient
+evaluations of nlminb, one per iteration. The messages can be suppressed by
+\code{\link{suppressMessages}}, and \code{\link{refit}} reuses the argument as any other.}
 }
 \value{
 A gcTMB object, with methods for \code{print}, \code{summary}, \code{coef}, \code{vcov},
@@ -247,6 +257,9 @@ partest(fitr, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 fitc <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25,
               correlation=corCAR1(form=~ DAS | Plant_ID))
 corpars(fitc)
+
+# progress of the fit: its stages, and every 5 iterations of the optimiser
+fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, verbose=5)
 
 # pod counts with a poisson distribution
 gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")
