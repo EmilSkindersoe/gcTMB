@@ -122,7 +122,7 @@ arguments reused, here without `fform`:
 ``` r
 
 fitre0 <- refit(fitre, fform = NULL)
-#> Warning in nlminb(start = obj$par, objective = obj$fn, gradient = obj$gr, :
+#> Warning in nlminb(start = obj$par, objective = tobj$fn, gradient = tobj$gr, :
 #> NA/NaN function evaluation
 anova(fitre0, fitre)
 #> Likelihood ratio tests of gcTMB models

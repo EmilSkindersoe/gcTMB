@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9028</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>gcTMB: an overview</h1>
             
-            <h4 data-toc-skip class="date">2026-11-29</h4>
+            <h4 data-toc-skip class="date">2026-11-30</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/gcTMB.rmd" class="external-link"><code>vignettes/gcTMB.rmd</code></a></small>
       <div class="d-none name"><code>gcTMB.rmd</code></div>
@@ -684,8 +684,12 @@ improved by less than <code>lltol</code>
 by default), since its maximum is stable. In a simulation study that
 does not need standard errors, <code>sdreport = FALSE</code> saves about
 a quarter of the time of each fit, but then the Hessian is not checked.
-The other vignettes use <code>restart = TRUE</code> for the fits with
-several random effects.</p>
+For a long fit, <code>verbose = TRUE</code> in <code><a href="../reference/gcTMB.html">gcTMB()</a></code>
+prints each stage of the fit with its time, and the negative
+log-likelihood and largest absolute gradient every 10 iterations of the
+optimiser (<code>verbose = 5</code> every 5). The other vignettes use
+<code>restart = TRUE</code> for the fits with several random
+effects.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

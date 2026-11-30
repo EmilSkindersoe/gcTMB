@@ -1,5 +1,20 @@
 # Changelog
 
+## gcTMB 0.1.0.9029 (2026-11-30)
+
+- New argument `verbose` of
+  [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)
+  to follow a long fit: `TRUE` prints a line at each stage (starting
+  values, building the TMB objective, fitting, the refinement at the
+  threshold b4, the restart of `restart = TRUE` and the covariance of
+  the estimates) with the time it took, and, during the optimisation,
+  the negative log-likelihood, the largest absolute gradient and the
+  elapsed time every 10 iterations; `verbose = n` every n iterations.
+  The messages can be suppressed with
+  [`suppressMessages()`](https://rdrr.io/r/base/message.html), and
+  [`refit()`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
+  reuses the argument. The fit itself is unchanged.
+
 ## gcTMB 0.1.0.9028 (2026-11-29)
 
 - [`df.residual()`](https://rdrr.io/r/stats/df.residual.html) returns

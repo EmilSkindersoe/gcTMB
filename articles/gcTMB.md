@@ -567,8 +567,12 @@ accepts a fit that the restart improved by less than `lltol`
 ($`10^{-6}`$ by default), since its maximum is stable. In a simulation
 study that does not need standard errors, `sdreport = FALSE` saves about
 a quarter of the time of each fit, but then the Hessian is not checked.
-The other vignettes use `restart = TRUE` for the fits with several
-random effects.
+For a long fit, `verbose = TRUE` in
+[`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)
+prints each stage of the fit with its time, and the negative
+log-likelihood and largest absolute gradient every 10 iterations of the
+optimiser (`verbose = 5` every 5). The other vignettes use
+`restart = TRUE` for the fits with several random effects.
 
 ## References
 

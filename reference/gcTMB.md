@@ -28,7 +28,8 @@ gcTMB(
   gsl = NULL,
   gsu = NULL,
   gsn = NULL,
-  control = list()
+  control = list(),
+  verbose = FALSE
 )
 ```
 
@@ -281,6 +282,22 @@ gcTMB(
   e.g. `list(iter.max=2000)`. See
   [`gcTMBcontrol`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md)
   for details.
+
+- verbose:
+
+  Logical or integer. Progress messages to follow a long fit: FALSE
+  (default) for none; TRUE for a line at each stage of the fit (starting
+  values, building the TMB objective, fitting, the refinement at the
+  threshold b4, the restart of `control=list(restart=TRUE)` and the
+  covariance of the estimates, sdreport) with the time it took, and,
+  during the optimisation, the negative log-likelihood, the largest
+  absolute gradient and the elapsed time every 10 iterations; a whole
+  number n for these lines every n iterations. The iterations are
+  counted by the gradient evaluations of nlminb, one per iteration. The
+  messages can be suppressed by
+  [`suppressMessages`](https://rdrr.io/r/base/message.html), and
+  [`refit`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
+  reuses the argument as any other.
 
 ## Value
 
@@ -637,6 +654,23 @@ fitc <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25,
 corpars(fitc)
 #>      rho 
 #> 0.953607 
+
+# progress of the fit: its stages, and every 5 iterations of the optimiser
+fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, verbose=5)
+#> gcTMB: starting values (linear models) ... 
+#> 0.0 s
+#> gcTMB: building the TMB objective ... 
+#> 0.1 s
+#> gcTMB: fitting
+#>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  0.2 s
+#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.3 s
+#>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  0.3 s
+#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.4 s
+#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.4 s
+#>   25 iterations, -logLik 513.67481, 0.3 s: relative convergence (4)
+#> gcTMB: covariance of the estimates (sdreport) ... 
+#> 0.1 s
+#> gcTMB: fitted in 0.5 s
 
 # pod counts with a poisson distribution
 gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")
