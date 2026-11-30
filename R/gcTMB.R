@@ -41,9 +41,9 @@
 #'   \code{weights} of nlme, which are variance functions (\code{varFunc}), these are numeric case
 #'   weights of the log-likelihood; with a correlation structure, they are precision weights, as
 #'   \code{weights=varFixed(~ 1/w)} in nlme.
-#' @param gsl Numeric vector or NULL. Lower bounds for a grid search, same length as start; NA for the default range. If gsl, gsu and gsn are all NULL (default), no grid search is performed and the starting values come from linear models (method "lm" of gcTMBstart); if any of them is given, NULL for the others means the default ranges and 10 grid points. See \code{\link{gcTMBstart}}.
-#' @param gsu Numeric vector or NULL. Upper bounds for a grid search, same length as start; NA for the default range, see gsl for NULL.
-#' @param gsn Integer, a single number or a vector, or NULL. Number of grid points for each parameter, a single number or a vector with the same length as start. \code{gsn=10} alone runs a grid search over the default ranges; see gsl for NULL.
+#' @param gsl Numeric vector, list or NULL. Lower bounds of a grid search for the starting values, in the form of start: the coefficients, or a list with \code{fixef}, \code{VarCorr} (the variances of the random effects) and \code{sigma}, e.g. \code{gsl=list(VarCorr=1, sigma=0.5)}; NA for no bound. If gsl, gsu and gsn are all NULL (default), no grid search is performed and the starting values come from linear models (method "lm" of gcTMBstart); if any of them is given, the grid search runs, with NULL for the others meaning no bounds (the default ranges of b2 and b3) and 10 grid points. A parameter is searched only with a range: both bounds, or the default ranges of b2 and b3. A grid with variances of the random effects or sigma is evaluated on the likelihood of the model with its random effects (much slower), otherwise without random effects. See \code{\link{gcTMBstart}} for how gsl, gsu and gsn combine.
+#' @param gsu Numeric vector, list or NULL. Upper bounds of a grid search, in the same form as gsl, e.g. \code{gsu=list(VarCorr=100, sigma=10)}; see gsl for NULL.
+#' @param gsn Integer or NULL. Number of grid points: a single number for all the searched parameters, a vector for the coefficients in the form of start, or a list with \code{fixef}, \code{VarCorr} and \code{sigma}, e.g. \code{gsn=list(fixef=1, VarCorr=5, sigma=5)}; NA for 10 points, and 1 for a parameter that is not searched. \code{gsn=10} alone runs a grid search over the default ranges of b2 and b3; see gsl for NULL.
 #' @param control List. Control parameters, the arguments of \code{\link{gcTMBcontrol}}, e.g. \code{list(iter.max=2000)}. See \code{\link{gcTMBcontrol}} for details.
 #' @param verbose Logical or integer. Progress messages to follow a long fit: FALSE (default) for none;
 #'   TRUE for a line at each stage of the fit (starting values, building the TMB objective, fitting,
@@ -251,7 +251,9 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   # starting values for parameters with NA in start
   method <- if (is.null(gsl) & is.null(gsu) & is.null(gsn)) "lm" else "grid"
   if (!is.null(prog)) prog$step(if (method == "lm") "starting values (linear models)" else "starting values (grid search)")
-  start <- gcTMBstartvals(dd, start, fix, method=method, gsl=gsl, gsu=gsu, gsn=gsn)
+  sv <- gcTMBstartvals(dd, start, fix, method=method, gsl=gsl, gsu=gsu, gsn=gsn, rform=rform, startvar=startvar)
+  start <- sv$fixef
+  startvar <- sv$startvar
   if (!is.null(prog)){
     prog$stepdone()
     prog$step("building the TMB objective")

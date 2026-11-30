@@ -7,6 +7,7 @@
 gcTMBstart(
   form,
   fform = NULL,
+  rform = NULL,
   data,
   start = NULL,
   fix = NULL,
@@ -27,9 +28,11 @@ gcTMBstart(
 
 \item{fform}{Formula, list of formulas, or NULL. Fixed effects for the model parameters: a formula of the form b1 + b2 ~ Treatment, or a list of such formulas, e.g. list(b1 ~ Treatment, b2 ~ Treatment + Site). Parameters not listed have a single intercept (~ 1); NULL (default) gives every parameter a single intercept. A list of five right-hand side formulas, one for each of b1-b5 (X1 = ~ 1, ..., X5 = ~ 1), is also accepted.}
 
+\item{rform}{Formula, list of formulas, or NULL. Random effects, as in \code{\link{gcTMB}}; only used by method "grid" when the grid includes the variances of the random effects or sigma, see Details. NULL (default) for none.}
+
 \item{data}{Data frame. Observations with missing values in the variables of the model or in the weights are left out.}
 
-\item{start}{Numeric vector, list or NULL. Starting values for each model coefficient, as in \code{\link{gcTMB}}. Only NA entries are replaced; NULL (default) computes all of them. Of a start list, only the coefficients (\code{fixef}) are used.}
+\item{start}{Numeric vector, list or NULL. Starting values for each model coefficient, as in \code{\link{gcTMB}}. Only NA entries are replaced; NULL (default) computes all of them. Of a start list, the coefficients (\code{fixef}) are used, and \code{VarCorr} and \code{sigma} only by a grid over the variances of the random effects or sigma, for the entries that are not searched.}
 
 \item{fix}{Logical vector or NULL. A vector with the same length as start. If TRUE, a model coefficient is fixed to the starting value. NULL (default) fixes only the parameters that are fixed by default. The threshold b4 and the asymmetry b5 are fixed by default, at 0 and 1 unless given in start (the intercept b4 of chapmanrichards and korf at 1.3; the rates b4 and b5 of preecebaines are estimated); fix=c(b4=FALSE) or fix=c(b5=FALSE) estimates them. Without truncation, b4 is not used and always fixed, at 0 unless given in start.}
 
@@ -47,14 +50,14 @@ gcTMBstart(
 
 \item{method}{Character string. One of "lm" or "grid".}
 
-\item{gsl}{Numeric vector or NULL. Lower bounds for the grid search, same length as start, on the scale of the coefficients (the rate 1/b3 for b3 with the inverse link); NA, or NULL (default) for all parameters, for the default range.}
+\item{gsl}{Numeric vector, list or NULL. Lower bounds of the grid search, in the form of start: the coefficients (on the scale of their links, e.g. the rate 1/b3 for b3 with the inverse link), or a list with \code{fixef}, \code{VarCorr} (variances of the random effects) and \code{sigma}, see Details. NA, or NULL (default) for all parameters, for no bound: the default ranges of b2 and b3, and no search of the other parameters.}
 
-\item{gsu}{Numeric vector or NULL. Upper bounds for the grid search, same length as start; NA, or NULL (default) for all parameters, for the default range.}
+\item{gsu}{Numeric vector, list or NULL. Upper bounds of the grid search, in the same form as gsl.}
 
-\item{gsn}{Integer, a single number or a vector, or NULL. Number of grid points for each parameter, a single number or a vector with the same length as start; NULL (default) for 10 points for each parameter. A parameter with gsn = 1 stays at its "lm" starting value.}
+\item{gsn}{Integer or NULL: a single number of grid points for all the searched parameters, a vector for the coefficients in the form of start, or a list with \code{fixef}, \code{VarCorr} and \code{sigma}, see Details. NA, or NULL (default), for 10 points. A parameter with 1 point stays at its "lm" starting value.}
 }
 \value{
-A named numeric vector of starting values, one for each model coefficient.
+A named numeric vector of starting values, one for each model coefficient. With method "grid" and variances of the random effects or sigma in the grid, a start list for \code{\link{gcTMB}}: the coefficients (\code{fixef}), the variances of the random effects (\code{VarCorr}: the best ones of the grid, those of a start list, and NA for the entries that gcTMB starts from the data) and \code{sigma}.
 }
 \description{
 Computes starting values for the fixed-effect parameters of a growth curve,
@@ -94,19 +97,63 @@ b4 at its value in start, or by default 1.3 (chapmanrichards, korf) or 0 (beta).
 from the shape b3 = 2, with the rate or coefficient b2 that puts the inflection point where the
 mean response is closest to the fraction of the asymptote reached there.
 
-Method "grid" evaluates the negative log-likelihood (without random effects) at all
-combinations of a grid of parameter values and returns the best grid point; parameters
-not included in the grid start at the values of method "lm".
-Without bounds in \code{gsl} and \code{gsu}, default ranges are used for b2 (the time range
-extended by a quarter at both ends, positive with the log link) and b3 (1/4 to 4 times
-its "lm" starting value, log-spaced; on the scale of its link). Default ranges are only used for parameters
-with a single coefficient in \code{fform}; the asymptote b1 is only included in the grid with
-user-specified bounds.
+Method "grid" evaluates the likelihood at all combinations of a grid of parameter values and
+returns the best grid point. The grid is set up in three steps:
+\enumerate{
+\item \emph{Which parameters are searched.} A coefficient is searched if it is estimated (not
+fixed), has at least 2 grid points in \code{gsn}, and has a range: both bounds given in
+\code{gsl} and \code{gsu}, or a default range. Default ranges exist only for b2 (the time range
+extended by a quarter at both ends, positive with the log link) and b3 (1/4 to 4 times its "lm"
+starting value, log-spaced; on the scale of its link), and only when the parameter has a single
+coefficient in \code{fform}; a bound given in \code{gsl} or \code{gsu} alone replaces that
+end of the default range. The asymptote b1, the other parameters and the coefficients of
+covariates are therefore only searched with both bounds. The variances of the random effects
+(component \code{VarCorr}) and the residual standard deviation or dispersion (\code{sigma}) have
+no default ranges and are only searched with both bounds.
+\item \emph{The values of each searched parameter.} \code{gsn} points from the lower to the
+upper bound: evenly spaced for the coefficients (log-spaced for the default range of b3 with
+the identity link), evenly spaced on the log scale of the standard deviation for the variances,
+and on the log scale for sigma, so that the bounds of these must be positive.
+\item \emph{The grid.} All combinations of these values, so that the number of evaluations is
+the product of the numbers of points of the searched parameters, e.g. 10 x 10 = 100 for the
+default grid of b2 and b3. The parameters that are not searched stay at their "lm" starting
+values (or the values given in \code{start}).
+}
+The grid is evaluated without random effects, unless it includes variances of the random effects
+or sigma of a model with random effects (\code{rform}): then each point is evaluated on the
+likelihood of that model, with the random effects integrated out by the Laplace approximation,
+which is much slower, as each point needs an inner optimisation. The correlations of the random
+effects and the parameters of \code{correlation} and \code{variance} of \code{\link{gcTMB}} are
+not searched.
+
+The arguments \code{gsl}, \code{gsu} and \code{gsn} take the forms of \code{start}: a numeric
+vector for the coefficients, with one entry for each coefficient, or named by parameter (e.g.
+\code{c(b2=20)} for all coefficients of b2), or named by coefficient as the output of
+\code{gcTMBstart}, so that \code{gsl=0.7*s} and \code{gsu=1.3*s} give a grid around the starting
+values \code{s}; or a list with the components \code{fixef} (the coefficients, as such a vector),
+\code{VarCorr} (the variances of the random effects: for each term, named as by
+\code{\link{VarCorr}}, a covariance matrix with NA off the diagonal, or a vector of the variances; a
+single matrix or vector for one term) and \code{sigma}. NA, or a component left out, means no bound
+(the default range of b2 and b3). \code{gsn} is a single number of points for all the searched
+parameters, a vector for the coefficients (the others get 10), or such a list, whose \code{VarCorr}
+may also be a single number for all the variances; NA, or NULL (default), gives 10 points. A
+parameter with 1 point is not searched.
 }
 \examples{
 gcTMBstart(Height ~ DAS, data=FabaHeights25, model="gompertz")
 # with a given asymptote, from which b2 and b3 are linearised
 gcTMBstart(Height ~ DAS, data=FabaHeights25, start=c(b1=120))
-# best point of a grid of b2 and b3 values
+# best point of a grid of b2 and b3 values: 10 x 10 points over the default ranges
 gcTMBstart(Height ~ DAS, data=FabaHeights25, method="grid", gsn=c(1, 10, 10, 1, 1))
+# a grid of 5 x 5 points within 20\\% of the "lm" starting values of b2 and b3
+s <- gcTMBstart(Height ~ DAS, data=FabaHeights25)
+gcTMBstart(Height ~ DAS, data=FabaHeights25, method="grid", gsl=0.8*s, gsu=1.2*s, gsn=c(b2=5, b3=5))
+# with a random asymptote of the plants: 5 variances of the asymptote from 1 to 100 and 5 values
+# of sigma from 0.5 to 10, with b2 and b3 at their "lm" starting values (1 point for the
+# coefficients), 25 points on the Laplace likelihood; the result is a start list
+st <- gcTMBstart(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25, method="grid",
+                 gsl=list(VarCorr=1, sigma=0.5), gsu=list(VarCorr=100, sigma=10),
+                 gsn=list(fixef=1, VarCorr=5, sigma=5))
+st
+fit <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25, start=st)
 }

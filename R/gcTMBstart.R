@@ -36,19 +36,53 @@
 #' from the shape b3 = 2, with the rate or coefficient b2 that puts the inflection point where the
 #' mean response is closest to the fraction of the asymptote reached there.
 #'
-#' Method "grid" evaluates the negative log-likelihood (without random effects) at all
-#' combinations of a grid of parameter values and returns the best grid point; parameters
-#' not included in the grid start at the values of method "lm".
-#' Without bounds in \code{gsl} and \code{gsu}, default ranges are used for b2 (the time range
-#' extended by a quarter at both ends, positive with the log link) and b3 (1/4 to 4 times
-#' its "lm" starting value, log-spaced; on the scale of its link). Default ranges are only used for parameters
-#' with a single coefficient in \code{fform}; the asymptote b1 is only included in the grid with
-#' user-specified bounds.
+#' Method "grid" evaluates the likelihood at all combinations of a grid of parameter values and
+#' returns the best grid point. The grid is set up in three steps:
+#' \enumerate{
+#'   \item \emph{Which parameters are searched.} A coefficient is searched if it is estimated (not
+#'     fixed), has at least 2 grid points in \code{gsn}, and has a range: both bounds given in
+#'     \code{gsl} and \code{gsu}, or a default range. Default ranges exist only for b2 (the time range
+#'     extended by a quarter at both ends, positive with the log link) and b3 (1/4 to 4 times its "lm"
+#'     starting value, log-spaced; on the scale of its link), and only when the parameter has a single
+#'     coefficient in \code{fform}; a bound given in \code{gsl} or \code{gsu} alone replaces that
+#'     end of the default range. The asymptote b1, the other parameters and the coefficients of
+#'     covariates are therefore only searched with both bounds. The variances of the random effects
+#'     (component \code{VarCorr}) and the residual standard deviation or dispersion (\code{sigma}) have
+#'     no default ranges and are only searched with both bounds.
+#'   \item \emph{The values of each searched parameter.} \code{gsn} points from the lower to the
+#'     upper bound: evenly spaced for the coefficients (log-spaced for the default range of b3 with
+#'     the identity link), evenly spaced on the log scale of the standard deviation for the variances,
+#'     and on the log scale for sigma, so that the bounds of these must be positive.
+#'   \item \emph{The grid.} All combinations of these values, so that the number of evaluations is
+#'     the product of the numbers of points of the searched parameters, e.g. 10 x 10 = 100 for the
+#'     default grid of b2 and b3. The parameters that are not searched stay at their "lm" starting
+#'     values (or the values given in \code{start}).
+#' }
+#' The grid is evaluated without random effects, unless it includes variances of the random effects
+#' or sigma of a model with random effects (\code{rform}): then each point is evaluated on the
+#' likelihood of that model, with the random effects integrated out by the Laplace approximation,
+#' which is much slower, as each point needs an inner optimisation. The correlations of the random
+#' effects and the parameters of \code{correlation} and \code{variance} of \code{\link{gcTMB}} are
+#' not searched.
+#'
+#' The arguments \code{gsl}, \code{gsu} and \code{gsn} take the forms of \code{start}: a numeric
+#' vector for the coefficients, with one entry for each coefficient, or named by parameter (e.g.
+#' \code{c(b2=20)} for all coefficients of b2), or named by coefficient as the output of
+#' \code{gcTMBstart}, so that \code{gsl=0.7*s} and \code{gsu=1.3*s} give a grid around the starting
+#' values \code{s}; or a list with the components \code{fixef} (the coefficients, as such a vector),
+#' \code{VarCorr} (the variances of the random effects: for each term, named as by
+#' \code{\link{VarCorr}}, a covariance matrix with NA off the diagonal, or a vector of the variances; a
+#' single matrix or vector for one term) and \code{sigma}. NA, or a component left out, means no bound
+#' (the default range of b2 and b3). \code{gsn} is a single number of points for all the searched
+#' parameters, a vector for the coefficients (the others get 10), or such a list, whose \code{VarCorr}
+#' may also be a single number for all the variances; NA, or NULL (default), gives 10 points. A
+#' parameter with 1 point is not searched.
 #'
 #' @param form Formula, with the names of the response and the explanatory variable x (usually time), e.g. \code{weight ~ day}, see \code{\link{gcTMB}}.
 #' @param fform Formula, list of formulas, or NULL. Fixed effects for the model parameters: a formula of the form b1 + b2 ~ Treatment, or a list of such formulas, e.g. list(b1 ~ Treatment, b2 ~ Treatment + Site). Parameters not listed have a single intercept (~ 1); NULL (default) gives every parameter a single intercept. A list of five right-hand side formulas, one for each of b1-b5 (X1 = ~ 1, ..., X5 = ~ 1), is also accepted.
+#' @param rform Formula, list of formulas, or NULL. Random effects, as in \code{\link{gcTMB}}; only used by method "grid" when the grid includes the variances of the random effects or sigma, see Details. NULL (default) for none.
 #' @param data Data frame. Observations with missing values in the variables of the model or in the weights are left out.
-#' @param start Numeric vector, list or NULL. Starting values for each model coefficient, as in \code{\link{gcTMB}}. Only NA entries are replaced; NULL (default) computes all of them. Of a start list, only the coefficients (\code{fixef}) are used.
+#' @param start Numeric vector, list or NULL. Starting values for each model coefficient, as in \code{\link{gcTMB}}. Only NA entries are replaced; NULL (default) computes all of them. Of a start list, the coefficients (\code{fixef}) are used, and \code{VarCorr} and \code{sigma} only by a grid over the variances of the random effects or sigma, for the entries that are not searched.
 #' @param fix Logical vector or NULL. A vector with the same length as start. If TRUE, a model coefficient is fixed to the starting value. NULL (default) fixes only the parameters that are fixed by default. The threshold b4 and the asymmetry b5 are fixed by default, at 0 and 1 unless given in start (the intercept b4 of chapmanrichards and korf at 1.3; the rates b4 and b5 of preecebaines are estimated); fix=c(b4=FALSE) or fix=c(b5=FALSE) estimates them. Without truncation, b4 is not used and always fixed, at 0 unless given in start.
 #' @param weights Numeric vector or NULL. Weights, one for each row of data; NULL (default) for a weight of 1 for every row.
 #' @param family Character string. The distribution of the response, see \code{\link{gcTMB}}.
@@ -57,30 +91,48 @@
 #' @param link Named character vector or NULL. Links of the parameters b1-b5; NULL (default) for the default links, see \code{\link{gcTMB}}.
 #' @param b1type Character string. The meaning of b1, "asymptote" (default) or "rate" for the maximum growth rate, see \code{\link{gcTMB}}.
 #' @param method Character string. One of "lm" or "grid".
-#' @param gsl Numeric vector or NULL. Lower bounds for the grid search, same length as start, on the scale of the coefficients (the rate 1/b3 for b3 with the inverse link); NA, or NULL (default) for all parameters, for the default range.
-#' @param gsu Numeric vector or NULL. Upper bounds for the grid search, same length as start; NA, or NULL (default) for all parameters, for the default range.
-#' @param gsn Integer, a single number or a vector, or NULL. Number of grid points for each parameter, a single number or a vector with the same length as start; NULL (default) for 10 points for each parameter. A parameter with gsn = 1 stays at its "lm" starting value.
+#' @param gsl Numeric vector, list or NULL. Lower bounds of the grid search, in the form of start: the coefficients (on the scale of their links, e.g. the rate 1/b3 for b3 with the inverse link), or a list with \code{fixef}, \code{VarCorr} (variances of the random effects) and \code{sigma}, see Details. NA, or NULL (default) for all parameters, for no bound: the default ranges of b2 and b3, and no search of the other parameters.
+#' @param gsu Numeric vector, list or NULL. Upper bounds of the grid search, in the same form as gsl.
+#' @param gsn Integer or NULL: a single number of grid points for all the searched parameters, a vector for the coefficients in the form of start, or a list with \code{fixef}, \code{VarCorr} and \code{sigma}, see Details. NA, or NULL (default), for 10 points. A parameter with 1 point stays at its "lm" starting value.
 #'
-#' @return A named numeric vector of starting values, one for each model coefficient.
+#' @return A named numeric vector of starting values, one for each model coefficient. With method "grid" and variances of the random effects or sigma in the grid, a start list for \code{\link{gcTMB}}: the coefficients (\code{fixef}), the variances of the random effects (\code{VarCorr}: the best ones of the grid, those of a start list, and NA for the entries that gcTMB starts from the data) and \code{sigma}.
 #' @examples
 #' gcTMBstart(Height ~ DAS, data=FabaHeights25, model="gompertz")
 #' # with a given asymptote, from which b2 and b3 are linearised
 #' gcTMBstart(Height ~ DAS, data=FabaHeights25, start=c(b1=120))
-#' # best point of a grid of b2 and b3 values
+#' # best point of a grid of b2 and b3 values: 10 x 10 points over the default ranges
 #' gcTMBstart(Height ~ DAS, data=FabaHeights25, method="grid", gsn=c(1, 10, 10, 1, 1))
+#' # a grid of 5 x 5 points within 20\% of the "lm" starting values of b2 and b3
+#' s <- gcTMBstart(Height ~ DAS, data=FabaHeights25)
+#' gcTMBstart(Height ~ DAS, data=FabaHeights25, method="grid", gsl=0.8*s, gsu=1.2*s, gsn=c(b2=5, b3=5))
+#' # with a random asymptote of the plants: 5 variances of the asymptote from 1 to 100 and 5 values
+#' # of sigma from 0.5 to 10, with b2 and b3 at their "lm" starting values (1 point for the
+#' # coefficients), 25 points on the Laplace likelihood; the result is a start list
+#' st <- gcTMBstart(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25, method="grid",
+#'                  gsl=list(VarCorr=1, sigma=0.5), gsu=list(VarCorr=100, sigma=10),
+#'                  gsn=list(fixef=1, VarCorr=5, sigma=5))
+#' st
+#' fit <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25, start=st)
 #' @export
 #'
-gcTMBstart <- function(form, fform=NULL, data, start=NULL, fix=NULL, weights=NULL, family="gaussian", model="logistic", truncated=TRUE, link=NULL, b1type=c("asymptote", "rate"), method="lm", gsl=NULL, gsu=NULL, gsn=NULL){
+gcTMBstart <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, weights=NULL, family="gaussian", model="logistic", truncated=TRUE, link=NULL, b1type=c("asymptote", "rate"), method="lm", gsl=NULL, gsu=NULL, gsn=NULL){
   b1type <- match.arg(b1type)
-  dd <- gcTMBdata(form, fform=fform, data=data, weights=weights, family=family, model=model, truncated=truncated, link=link, b1type=b1type)
-  if (is.list(start)) start <- start$fixef
-  start <- defaultstart(parvector(start, dd$npi, NA, "start"), dd)
+  method <- match.arg(method, c("lm", "grid"))
+  if (method == "lm" && !(is.null(gsl) && is.null(gsu) && is.null(gsn))) warning("gsl, gsu and gsn are only used by method=\"grid\".", call.=FALSE)
+  dd <- gcTMBdata(form, fform=fform, rform=rform, data=data, weights=weights, family=family, model=model, truncated=truncated, link=link, b1type=b1type)
+  startvar <- splitstart(start, dd, rform)
+  start <- defaultstart(parvector(startvar$fixef, dd$npi, NA, "start"), dd)
   fix <- defaultfix(fix, dd$npi, dd$mod)
   fix[dd$npi %in% unusedpars(dd$mod, dd$trunc)] <- TRUE
   checkb1rate(dd, start, fix)
-  sv <- gcTMBstartvals(dd, start, fix, method=method, gsl=gsl, gsu=gsu, gsn=gsn)
-  names(sv) <- coefnames(dd$Xs)
-  sv
+  sv <- gcTMBstartvals(dd, start, fix, method=method, gsl=gsl, gsu=gsu, gsn=gsn, rform=rform, startvar=startvar)
+  fe <- setNames(sv$fixef, coefnames(dd$Xs))
+  if (!sv$searched) return(fe)
+  # a grid with variances of the random effects or sigma: a start list for gcTMB
+  out <- list(fixef=fe)
+  if (!is.null(sv$startvar$VarCorr)) out$VarCorr <- sv$startvar$VarCorr
+  if (!is.null(sv$startvar$sigma)) out$sigma <- sv$startvar$sigma
+  out
 }
 
 
@@ -180,13 +232,15 @@ designmatrix <- function(ft, data){
 }
 
 
-# starting values for all fixed-effect parameters; only NA entries of start are replaced
-gcTMBstartvals <- function(dd, start, fix, method="lm", gsl=NULL, gsu=NULL, gsn=NULL){
+# starting values for all fixed-effect parameters; only NA entries of start are replaced. Returns the
+# coefficients (fixef), the start list components VarCorr and sigma (startvar), with those of the grid
+# search if it included them (searched)
+gcTMBstartvals <- function(dd, start, fix, method="lm", gsl=NULL, gsu=NULL, gsn=NULL, rform=NULL, startvar=NULL){
   method <- match.arg(method, c("lm", "grid"))
   sv <- lmstart(dd, start, fix)
   sv <- cellstart(dd, start, fix, sv)
-  if (method == "grid") sv <- gridstart(dd, sv, fix, gsl, gsu, gsn)
-  sv
+  if (method == "grid") return(gridstart(dd, sv, fix, gsl, gsu, gsn, rform=rform, startvar=startvar))
+  list(fixef=sv, startvar=startvar, searched=FALSE)
 }
 
 
@@ -577,43 +631,165 @@ projectstart <- function(dd, start, fix, pooled){
 }
 
 
-# best point of a grid of parameter values, evaluated without random effects
-gridstart <- function(dd, start, fix, gsl, gsu, gsn){
-  np <- length(start)
-  if (is.null(gsl)) gsl <- rep(NA, np)
-  if (is.null(gsu)) gsu <- rep(NA, np)
-  if (is.null(gsn)) gsn <- 10
-  if (length(gsl) != np | length(gsu) != np) stop("gsl and gsu must have the same length as start, with NA for default ranges.")
-  if (length(gsn) == 1) gsn <- rep(gsn, np)
-  if (length(gsn) != np) stop("gsn must be a single number or have the same length as start.")
-  gsn[is.na(gsn)] <- 10
+# the grid arguments gsl, gsu and gsn in the form of start: a coefficient vector (by position, or named
+# by parameter), or a list with fixef, VarCorr and sigma; VarCorr as a covariance matrix (only its
+# diagonal, the variances, is used) or a vector of the variances for each random effect term, named by
+# the terms; gsn also as a single number for all the searched parameters, and its VarCorr as a single
+# number for all the variances. Returns the coefficients (one entry each), the variances (a vector for
+# each term) and sigma, NA where not given.
+gridarg <- function(g, dd, terms, arg, count=FALSE){
+  np <- length(dd$npi)
+  tn <- make.unique(vapply(terms, function(tm) tm$group, character(1)))
+  tnp <- vapply(terms, function(tm) length(tm$pars), integer(1))
+  out <- list(fixef=rep(NA_real_, np), VarCorr=setNames(lapply(tnp, function(k) rep(NA_real_, k)), tn), sigma=NA_real_)
+  if (is.null(g)) return(out)
+  # a single number of grid points for all the parameters
+  if (count && !is.list(g) && length(g) == 1 && is.null(names(g))){
+    out$fixef[] <- g
+    out$VarCorr <- lapply(out$VarCorr, function(v) rep(g, length(v)))
+    out$sigma <- g
+    return(out)
+  }
+  if (!is.list(g)) g <- list(fixef=g)
+  if (length(g) > 0 && (is.null(names(g)) || any(names(g) == "") || any(!(names(g) %in% c("fixef", "VarCorr", "sigma"))))){
+    stop("a ", arg, " list can only have the components fixef, VarCorr and sigma, as the start list, e.g. ", arg, "=list(fixef=c(b2=20), sigma=1).")
+  }
+  if (!is.null(g$fixef)){
+    # the names of the coefficients, e.g. of 0.8 * gcTMBstart(...): by position
+    if (!is.null(names(g$fixef)) && identical(names(g$fixef), coefnames(dd$Xs))) g$fixef <- unname(g$fixef)
+    out$fixef <- if (count && length(g$fixef) == 1 && is.null(names(g$fixef))) rep(g$fixef, np) else parvector(g$fixef, dd$npi, NA, paste("the fixef of", arg))
+  }
+  if (!is.null(g$sigma)){
+    if (dd$family %in% c("poisson", "binomial")) stop("the ", dd$family, " family has no residual standard deviation or dispersion parameter for the sigma of ", arg, ".")
+    if (length(g$sigma) != 1 || !is.numeric(g$sigma)) stop("the sigma of ", arg, " must be a single number.")
+    out$sigma <- g$sigma
+  }
+  VC <- g$VarCorr
+  if (!is.null(VC)){
+    if (length(terms) == 0) stop("the VarCorr of ", arg, " needs random effects (rform).")
+    vcmsg <- paste("the VarCorr of ", arg, " must be a list of covariance matrices (or vectors of variances) named by the random effect terms: ",
+                   paste(tn, collapse=", "), if (count) ", or a single number" else "", ".", sep="")
+    if (count && !is.list(VC) && length(VC) == 1 && is.null(names(VC))){
+      out$VarCorr <- lapply(out$VarCorr, function(v) rep(VC, length(v)))
+      VC <- list()
+    } else if (!is.list(VC)){
+      if (length(tn) != 1) stop(vcmsg)
+      VC <- setNames(list(VC), tn)
+    }
+    if (length(VC) > 0 && (is.null(names(VC)) || any(!(names(VC) %in% tn)))) stop(vcmsg)
+    for (t in names(VC)){
+      S <- VC[[t]]
+      k <- tnp[match(t, tn)]
+      if (is.matrix(S)){
+        if (!all(dim(S) == k)) stop("the covariance matrix of ", t, " in the VarCorr of ", arg, " must be ", k, " x ", k, ".")
+        if (any(!is.na(S[row(S) != col(S)]))) stop("only the variances of the random effects can be searched: the VarCorr of ", arg, " must have NA off the diagonal.")
+        S <- diag(S)
+      }
+      if (!(is.numeric(S) || all(is.na(S))) || length(S) != k) stop("the variances of ", t, " in the VarCorr of ", arg, " must be a ", k, " x ", k, " matrix or a vector of ", k, " variances.")
+      out$VarCorr[[t]] <- as.numeric(S)
+    }
+  }
+  out
+}
 
-  # grid values for each parameter: user bounds, otherwise default ranges
+# best point of a grid of parameter values: the coefficients, the variances of the random effects and
+# sigma. The grid is evaluated without random effects, unless it includes variances of the random effects
+# or sigma of a model with random effects (rform), when it is evaluated on the likelihood of that model
+# (Laplace approximation). Returns the coefficients, and the start list components VarCorr and sigma
+# (startvar) with the best variances and sigma of the grid; searched tells whether the grid included them.
+gridstart <- function(dd, start, fix, gsl, gsu, gsn, rform=NULL, startvar=NULL){
+  np <- length(start)
+  terms <- if (is.null(rform)) list() else dd$re$terms
+  tn <- make.unique(vapply(terms, function(tm) tm$group, character(1)))
+  gl <- gridarg(gsl, dd, terms, "gsl")
+  gu <- gridarg(gsu, dd, terms, "gsu")
+  gn <- gridarg(gsn, dd, terms, "gsn", count=TRUE)
+  ncount <- function(n) ifelse(is.na(n), 10, n)
+
+  # grid values of the coefficients: the bounds of gsl and gsu, otherwise default ranges
   dflt <- gridrange(dd, start)
   gvals <- lapply(1:np, function(i){
-    if (fix[i] | gsn[i] < 2) return(NULL)
-    if (!is.na(gsl[i]) & !is.na(gsu[i])) return(seq(gsl[i], gsu[i], length.out=gsn[i]))
+    n <- ncount(gn$fixef[i])
+    lo <- gl$fixef[i]
+    up <- gu$fixef[i]
+    if (fix[i] | n < 2) return(NULL)
+    if (!is.na(lo) & !is.na(up)) return(seq(lo, up, length.out=n))
     if (is.null(dflt[[i]])) return(NULL)
     r <- dflt[[i]]
-    if (!is.na(gsl[i])) r$lower <- gsl[i]
-    if (!is.na(gsu[i])) r$upper <- gsu[i]
-    if (r$log) sign(r$lower) * exp(seq(log(abs(r$lower)), log(abs(r$upper)), length.out=gsn[i]))
-    else seq(r$lower, r$upper, length.out=gsn[i])
+    if (!is.na(lo)) r$lower <- lo
+    if (!is.na(up)) r$upper <- up
+    if (r$log) sign(r$lower) * exp(seq(log(abs(r$lower)), log(abs(r$upper)), length.out=n))
+    else seq(r$lower, r$upper, length.out=n)
   })
+  # positive bounds of a variance or sigma: log-spaced values, on the log scale of the standard
+  # deviation (or of sigma); both bounds needed, as they have no default range
+  logvals <- function(lo, up, n, name, half){
+    if (is.na(lo) && is.na(up)) return(NULL)
+    if (is.na(lo) || is.na(up)) stop("the grid of ", name, " needs both bounds, in gsl and gsu: it has no default range.")
+    if (!(lo > 0 && up > 0)) stop("the bounds of ", name, " in gsl and gsu must be positive.")
+    if (n < 2) return(NULL)
+    seq(log(lo), log(up), length.out=n) * if (half) 0.5 else 1
+  }
+  vvals <- list()
+  for (t in seq_along(terms)){
+    for (j in seq_along(terms[[t]]$pars)){
+      v <- logvals(gl$VarCorr[[t]][j], gu$VarCorr[[t]][j], ncount(gn$VarCorr[[t]][j]),
+                   paste("the variance of b", terms[[t]]$pars[j], " | ", tn[t], sep=""), half=TRUE)
+      if (!is.null(v)) vvals[[length(vvals) + 1]] <- list(term=t, j=j, vals=v)
+    }
+  }
+  svals <- logvals(gl$sigma, gu$sigma, ncount(gn$sigma), "sigma", half=FALSE)
   gid <- which(!sapply(gvals, is.null))
-  if (length(gid) == 0) return(start)
+  out <- list(fixef=start, startvar=startvar, searched=length(vvals) > 0 || !is.null(svals))
+  if (length(gid) == 0 && !out$searched) return(out)
 
-  obj <- gcTMBobj(dd, start, fix, rform=NULL)
-  # position of the grid parameters in obj$par (fixed parameters are mapped out)
-  ppos <- cumsum(!fix)[gid]
-  grid <- expand.grid(gvals[gid])
+  # with random effects and their variances or sigma in the grid: the Laplace likelihood
+  lap <- !is.null(rform) && out$searched
+  obj <- gcTMBobj(dd, start, fix, rform=if (lap) rform, startvar=if (lap) startvar)
+  pn <- names(obj$par)
+  # positions of the grid parameters in obj$par (fixed coefficients are mapped out); theta has the
+  # log standard deviations and then the correlation parameters of each term
+  toff <- cumsum(c(0, vapply(terms, function(tm){ k <- length(tm$pars); k + k*(k - 1)/2 }, numeric(1))))
+  ppos <- c(cumsum(!fix)[gid],
+            vapply(vvals, function(v) which(pn == "theta")[toff[v$term] + v$j], integer(1)),
+            if (!is.null(svals)) which(pn == "log_sigma"))
+  grid <- expand.grid(c(gvals[gid], lapply(vvals, function(v) v$vals), if (!is.null(svals)) list(svals)))
   objvals <- apply(grid, 1, function(g){
     par <- obj$par
     par[ppos] <- g
-    obj$fn(par)
+    tryCatch(suppressWarnings(as.numeric(obj$fn(par))), error=function(e) NA_real_)
   })
-  start[gid] <- as.numeric(grid[which.min(objvals), ])
-  start
+  if (!any(is.finite(objvals))){
+    warning("the likelihood is not finite at any point of the grid; the starting values are kept.", call.=FALSE)
+    return(out)
+  }
+  best <- as.numeric(grid[which.min(objvals), ])
+  start[gid] <- best[seq_along(gid)]
+  out$fixef <- start
+  if (!out$searched) return(out)
+
+  # the best variances and sigma as the start list components VarCorr and sigma
+  sv <- if (is.null(startvar)) list() else startvar
+  if (length(vvals) > 0){
+    VC <- sv$VarCorr
+    if (is.matrix(VC)) VC <- setNames(list(VC), tn)
+    if (is.null(VC)) VC <- list()
+    for (k in seq_along(vvals)){
+      t <- vvals[[k]]$term
+      j <- vvals[[k]]$j
+      np_t <- length(terms[[t]]$pars)
+      S <- if (!is.null(VC[[tn[t]]])) as.matrix(VC[[tn[t]]]) else matrix(NA_real_, np_t, np_t)
+      sd <- sqrt(diag(S))
+      sd[j] <- exp(best[length(gid) + k])
+      # a whole matrix keeps its correlations
+      S <- if (all(is.finite(S))) outer(sd, sd) * cov2cor(S) else { S[j, j] <- sd[j]^2; S }
+      VC[[tn[t]]] <- S
+    }
+    sv$VarCorr <- VC
+  }
+  if (!is.null(svals)) sv$sigma <- exp(best[length(best)])
+  out$startvar <- sv
+  out
 }
 # default grid ranges for b2 and b3 from the data and the "lm" starting values (on the scale of
 # their links); only for parameters with a single coefficient, and not for the asymptote b1
@@ -1076,7 +1252,9 @@ linkrange <- function(f, family){
 # coefficients (fixef), the covariance matrices of the random effects (VarCorr) and the residual
 # standard deviation or dispersion (sigma), checked against the model data dd and rform
 splitstart <- function(start, dd, rform){
-  if (!is.list(start)) return(list(fixef=start, VarCorr=NULL, sigma=NULL))
+  # coefficients named as the output of gcTMBstart, e.g. b1:(Intercept): by position
+  coefpos <- function(v) if (!is.null(names(v)) && identical(names(v), coefnames(dd$Xs))) unname(v) else v
+  if (!is.list(start)) return(list(fixef=coefpos(start), VarCorr=NULL, sigma=NULL))
   if (length(start) > 0 && (is.null(names(start)) || any(names(start) == "") || any(!(names(start) %in% c("fixef", "VarCorr", "sigma"))))){
     stop("a start list can only have the components fixef, VarCorr and sigma, e.g. start=list(fixef=c(b1=100), sigma=2).")
   }
@@ -1085,7 +1263,7 @@ splitstart <- function(start, dd, rform){
     if (dd$family %in% c("poisson", "binomial")) stop("the ", dd$family, " family has no residual standard deviation or dispersion parameter for the sigma of start.")
     if (length(start$sigma) != 1 || !is.finite(start$sigma) || start$sigma <= 0) stop("the sigma of start must be a single positive number.")
   }
-  list(fixef=start$fixef, VarCorr=start$VarCorr, sigma=start$sigma)
+  list(fixef=coefpos(start$fixef), VarCorr=start$VarCorr, sigma=start$sigma)
 }
 
 # starting values theta of the random effects from the covariance matrices VC (named by the terms, as

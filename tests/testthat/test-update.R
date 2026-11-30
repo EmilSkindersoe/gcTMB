@@ -229,7 +229,7 @@ test_that("start can be a list with the coefficients, the covariance matrices of
   d <- FabaHeights25
   dd <- gcTMBdata(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=d)
   fix <- defaultfix(NULL, dd$npi, dd$mod)
-  st <- gcTMBstartvals(dd, defaultstart(parvector(NULL, dd$npi, NA, "start"), dd), fix)
+  st <- gcTMBstartvals(dd, defaultstart(parvector(NULL, dd$npi, NA, "start"), dd), fix)$fixef
   S <- matrix(c(100, 6, 6, 4), 2)
   sv <- splitstart(list(fixef=NULL, VarCorr=list(Plant_ID=S), sigma=2), dd, b1 + b2 ~ 1 | Plant_ID)
   obj <- gcTMBobj(dd, st, fix, rform=b1 + b2 ~ 1 | Plant_ID, startvar=sv)
