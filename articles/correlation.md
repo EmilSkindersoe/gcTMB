@@ -128,7 +128,7 @@ anova(fitre, fitrec)
 #> 
 #>        npar    AIC    BIC  logLik deviance          LR Df Pr(>LR)
 #> fitre    15 962.53 1012.9 -466.27   932.53                       
-#> fitrec   16 964.53 1018.2 -466.27   932.53 -5.3218e-08  1       1
+#> fitrec   16 964.53 1018.2 -466.27   932.53 -5.3225e-08  1       1
 ```
 
 The estimate of $`\rho`$ moves far down from its starting value, to a
@@ -318,8 +318,8 @@ sapply(list(fitre1 = fitre1, fitre2 = fitre2, fitre1exp = fitre1exp), converged)
 #>    fitre1    fitre2 fitre1exp 
 #>      TRUE      TRUE      TRUE
 corpars(fitre1exp)
-#>   range 
-#> 3.04906
+#>    range 
+#> 3.049059
 AIC(fit0, fitexpn, fitre1, fitre2, fitre1exp)
 #>           df      AIC
 #> fit0       4 2733.321

@@ -1,5 +1,31 @@
 # Changelog
 
+## gcTMB 0.1.0.9030 (2026-11-30)
+
+- New
+  [`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md):
+  the fit with the sandwich (cluster-robust) covariance of its
+  estimates, `setvcov(fit, cluster = ~ Plot_ID)`, or back with the
+  model-based covariance, `setvcov(fit, "model")`. All Wald standard
+  errors, tests and intervals of the returned fit use it
+  ([`summary()`](https://rdrr.io/r/base/summary.html),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html),
+  [`confint()`](https://rdrr.io/r/stats/confint.html),
+  [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md),
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md));
+  the likelihood, likelihood ratio tests, profile intervals and
+  simulations are unchanged. The clusters are by default the groups of
+  the random effects (the outermost of nested groups) or the series of
+  the correlation structure, and otherwise the observations; the
+  small-sample adjustment `adjust = "HC1"` is the default. With random
+  effects, the score of a cluster is the gradient of the Laplace
+  approximation of its marginal likelihood.
+  [`summary()`](https://rdrr.io/r/base/summary.html) and
+  [`print()`](https://rdrr.io/r/base/print.html) name the covariance and
+  the clusters.
+
 ## gcTMB 0.1.0.9029 (2026-11-30)
 
 - New argument `verbose` of

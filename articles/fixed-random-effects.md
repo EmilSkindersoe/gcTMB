@@ -158,6 +158,43 @@ The model without random effects treats the 1678 trees as independent,
 while the trees of a plot are alike, so its tests are too optimistic;
 the test with the random effects is the one to use.
 
+### Sandwich standard errors
+
+The standard errors of
+[`summary()`](https://rdrr.io/r/base/summary.html) come from the inverse
+Hessian of the likelihood, and are correct when the model is: its random
+effects, variance function and correlation structure.
+[`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md)
+returns the fit with the sandwich (cluster-robust) covariance instead,
+from the scores of independent clusters, by default the groups of the
+random effects, here the plots. It remains approximately valid when the
+variance or the correlation within the plots is misspecified, as long as
+the mean curve is right, but it is more variable and too small with few
+clusters. All Wald standard errors, tests and intervals of the returned
+fit use it, from [`summary()`](https://rdrr.io/r/base/summary.html) and
+[`confint()`](https://rdrr.io/r/stats/confint.html) to
+[`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md),
+[`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+and
+[`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
+while the likelihood ratio tests and profile intervals are unchanged:
+
+``` r
+
+fitres <- setvcov(fitre)
+cbind(model = sqrt(diag(vcov(fitre))), sandwich = sqrt(diag(vcov(fitres))))[1:4, ]
+#>                     model   sandwich
+#> b1:(Intercept) 1.11737425 1.34026868
+#> b1:Dmean       0.06464257 0.06813826
+#> b2:(Intercept) 0.00951431 0.01634830
+#> b3:(Intercept) 0.06040789 0.13574496
+```
+
+The sandwich standard errors are larger here, most of all for the shape
+$`b_3`$; similar standard errors would support the model’s variance and
+correlation structure. `setvcov(fitres, "model")` gives the model-based
+covariance back.
+
 ### Testing the random effects
 
 The random effects are tested in the same way, by likelihood ratio tests
@@ -301,7 +338,7 @@ p$curves + labs(x = "Diameter at breast height (cm)", y = "Height (m)", colour =
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-10-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-11-1.png)
 
 ``` r
 
@@ -318,7 +355,7 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   theme_minimal()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-10-2.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-11-2.png)
 
 ## Non-normal responses
 
@@ -335,7 +372,6 @@ genotype, and a random asymptote for each plant:
 
 fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, data = FabaCounts23,
               family = "poisson", fix = c(b4 = FALSE))
-#> Warning: the optimiser did not converge: false convergence (8)
 summary(fitp)
 #> Call:
 #> gcTMB(form = Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 
@@ -371,8 +407,7 @@ summary(fitp)
 #>  Groups  Name Std.Dev.
 #>  Tube_ID b1   3.36    
 #> 
-#> Optimiser: false convergence (8), maximum absolute gradient 0.27
-#> Warning: the optimiser did not converge: false convergence (8)
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.27
 genotypes <- data.frame(Genotype = sort(unique(FabaCounts23$Genotype)))
 cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random = FALSE))
 #>   Genotype        b1       b2       b3 b4
@@ -399,7 +434,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods, colour = Genotype)) +
   theme_minimal()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-12-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-13-1.png)
 
 By genotype, the curves of the plants together with the population
 curves of the genotypes (`random = FALSE`), the fixed effects, with 95%
@@ -421,7 +456,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods)) +
   theme_minimal()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-13-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-14-1.png)
 
 The estimated threshold improves the fit over the default threshold at
 sowing:
@@ -453,7 +488,7 @@ draws are random, and `seed` makes the plots reproducible.
 plot(fitp, seed = 1)
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-15-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-16-1.png)
 
 The simulations of [`simulate()`](https://rdrr.io/r/stats/simulate.html)
 can also be used for simulation-based residuals, for example with the
