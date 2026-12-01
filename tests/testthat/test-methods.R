@@ -220,8 +220,10 @@ test_that("a Hessian that is not positive definite names the parameters the data
   d$B <- d$A
   # two identical covariates: only the sum of their coefficients is estimable
   f <- suppressWarnings(gcTMB(Height ~ DAS, fform=b1 ~ A + B, data=d))
-  expect_false(isTRUE(f$sdrl$pdHess))
+  # the singular Hessian may pass as positive definite through rounding, depending on the platform;
+  # it is caught either way: not positive definite, or nearly singular
   s <- summary(f)
+  expect_true(!isTRUE(f$sdrl$pdHess) || isTRUE(s$nearsingular))
   expect_length(s$flatdirs, 1)
   ld <- s$flatdirs[[1]]$loadings
   expect_setequal(names(ld), c("b1:A", "b1:B"))
@@ -236,8 +238,19 @@ test_that("a Hessian that is not positive definite names the parameters the data
   sr <- summary(fr)
   expect_setequal(names(sr$flatdirs[[1]]$loadings), c("b1:A", "b1:B"))
   expect_equal(fr$opt$objective, as.numeric(fr$obj$fn(fr$opt$par)))
+  # a Hessian that passed as positive definite but is nearly singular: the same directions, with
+  # their own warning
+  fp <- f
+  fp$sdrl$pdHess <- TRUE
+  fp$sdrl$cov.fixed <- solve(fixedhessian(f) + diag(1e-12, length(f$opt$par)))
+  sp <- summary(fp)
+  expect_true(sp$nearsingular)
+  expect_setequal(names(sp$flatdirs[[1]]$loadings), c("b1:A", "b1:B"))
+  expect_true(any(grepl("Warning: the Hessian is nearly singular", capture.output(print(sp)), fixed=TRUE)))
+  expect_true(any(startsWith(attr(converged(fp), "reasons"), "the Hessian is nearly singular; flat direction: b1:")))
   # a positive definite Hessian: no directions, and the Hessian is the inverse covariance
   g <- gcTMB(Height ~ DAS, data=d)
   expect_null(summary(g)$flatdirs)
+  expect_false(summary(g)$nearsingular)
   expect_equal(fixedhessian(g), solve(g$sdrl$cov.fixed), tolerance=1e-6, ignore_attr=TRUE)
 })

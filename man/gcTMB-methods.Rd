@@ -116,7 +116,9 @@ nlme (\code{coef} of an nlme corStruct), see \code{\link{corStruct}}.
 summary returns a summary.gcTMB object with the coefficient table (Estimate, Std. Error, and the
 Wald test of a coefficient of zero: the z value and its p-value, or the t value with small-sample
 inference, see \code{\link{gcTMB}}), the variance components, log-likelihood, AIC and BIC, sample
-sizes and convergence information. If the Hessian of the parameters is not positive definite,
+sizes and convergence information. If the Hessian of the parameters is not positive definite, or
+passed as positive definite but is nearly singular (\code{nearsingular}; rounding can make a singular
+Hessian pass, depending on the platform),
 \code{flatdirs} holds the directions in which the likelihood is flat or not at a maximum: the
 eigenvectors of the Hessian (scaled to a unit diagonal) with an eigenvalue below 1e-6, each with
 its \code{eigenvalue} and the \code{loadings} of the parameters of at least 0.2 in absolute value.

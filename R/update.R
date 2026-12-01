@@ -240,11 +240,13 @@ covtheta <- function(S, np, name){
 #' the data cannot separate (\code{flatdirs} of \code{summary}, see \code{\link{gcTMB-methods}}).
 #'
 #' A fit with \code{control=list(restart=TRUE)} (see \code{\link{gcTMBcontrol}}) that was optimised a
-#' second time from its estimates, and whose log-likelihood the restart improved by less than
-#' \code{lltol}, is at the maximum: the convergence message of the optimiser and the gradient are
-#' then not checked. With few groups and several correlated random effects, the likelihood is often
-#' too flat in some directions for nlminb to report convergence or reach a gradient below gradtol,
-#' although the maximum is reached.
+#' second time from its estimates, whose log-likelihood the restart changed by less than \code{lltol}
+#' (in either direction), and whose largest absolute gradient is at most \code{restartgradtol}, is at
+#' the maximum: the convergence message of the optimiser and the gradient are then not checked against
+#' gradtol. With few groups and several correlated random effects, the likelihood is often too flat in
+#' some directions for nlminb to report convergence or reach a gradient below gradtol, although the
+#' maximum is reached. A restart that made the log-likelihood worse (the first fit is then kept), or
+#' that leaves a gradient above restartgradtol, does not confirm the maximum.
 #'
 #' @param object A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param gradtol Numeric. The largest acceptable absolute gradient of the negative log-likelihood,
@@ -254,8 +256,11 @@ covtheta <- function(S, np, name){
 #' @param sdtol Numeric. With singular=TRUE, standard deviations of the random effects below sdtol
 #'   make the fit singular.
 #' @param lltol Numeric. For a fit restarted by \code{control=list(restart=TRUE)}: if the restart
-#'   improved the log-likelihood by less than lltol, the optimiser message and the gradient are not
-#'   checked.
+#'   changed the log-likelihood by less than lltol (and the gradient is at most restartgradtol), the
+#'   optimiser message and the gradient are not checked against gradtol.
+#' @param restartgradtol Numeric. For a fit restarted by \code{control=list(restart=TRUE)}: the
+#'   largest absolute gradient that a restart which hardly changed the log-likelihood can accept; a
+#'   larger gradient is reported, as the optimiser then stalled twice at a point that is not a maximum.
 #'
 #' @return TRUE or FALSE, with the attribute \code{reasons}, a character vector of the failed checks
 #'   (empty for a converged fit). NA for a model with parameters set by \code{\link{update.gcTMB}}.
@@ -265,20 +270,25 @@ covtheta <- function(S, np, name){
 #' converged(fit)
 #'
 #' @export
-converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e-6){
+converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e-6, restartgradtol=1){
   if (isTRUE(object$modified)) return(structure(NA, reasons="parameters set by update()"))
   s <- summary(object)
   sds <- unlist(lapply(s$varcor, function(vc) setNames(vc$sd, paste(vc$group, vc$labels))))
   small <- names(sds)[sds < sdtol]
-  # a restart (control restart=TRUE) that hardly changed the log-likelihood: the fit is at the maximum
-  stable <- !is.null(object$restart) && is.finite(object$restart$improvement) && object$restart$improvement < lltol
+  # a restart (control restart=TRUE) that hardly changed the log-likelihood, in either direction, and
+  # left a gradient that is only moderately large: the fit is at the maximum. A restart that made the
+  # fit worse (a negative improvement, the first fit is kept) confirms nothing, nor does one that stalls
+  # at the same point with a large gradient.
+  imp <- object$restart$improvement
+  stable <- !is.null(object$restart) && is.finite(imp) && abs(imp) < lltol &&
+    is.finite(s$maxgrad) && s$maxgrad <= restartgradtol
   # a fit that failed with an error (control onerror="warning"): its error is the reason
   if (!is.null(object$fiterror)) return(structure(FALSE, reasons=paste("the fit failed:", object$fiterror)))
   reasons <- c(
     if (!is.finite(as.numeric(s$logLik))) "the log-likelihood is not finite",
     if (!stable && s$convergence != 0) paste("the optimiser did not converge:", s$message),
-    if (!isTRUE(s$nosdreport) && !isTRUE(s$pdHess))
-      paste("the Hessian is not positive definite", if (length(s$flatdirs) > 0)
+    if (!isTRUE(s$nosdreport) && (!isTRUE(s$pdHess) || isTRUE(s$nearsingular)))
+      paste("the Hessian is", if (isTRUE(s$nearsingular)) " nearly singular" else " not positive definite", if (length(s$flatdirs) > 0)
         paste("; flat direction", if (length(s$flatdirs) > 1) "s", ": ", paste(flattext(s$flatdirs), collapse="; "), sep=""), sep=""),
     if (!stable && is.finite(s$maxgrad) && s$maxgrad > gradtol) paste("the largest absolute gradient is", format(s$maxgrad, digits=2)),
     if (!is.finite(s$maxgrad)) "the gradient is not finite",

@@ -9,7 +9,8 @@ converged(
   gradtol = 0.001,
   singular = FALSE,
   sdtol = 1e-08,
-  lltol = 1e-06
+  lltol = 1e-06,
+  restartgradtol = 1
 )
 }
 \arguments{
@@ -25,8 +26,12 @@ close to zero, count as not converged; FALSE (default) accepts them.}
 make the fit singular.}
 
 \item{lltol}{Numeric. For a fit restarted by \code{control=list(restart=TRUE)}: if the restart
-improved the log-likelihood by less than lltol, the optimiser message and the gradient are not
-checked.}
+changed the log-likelihood by less than lltol (and the gradient is at most restartgradtol), the
+optimiser message and the gradient are not checked against gradtol.}
+
+\item{restartgradtol}{Numeric. For a fit restarted by \code{control=list(restart=TRUE)}: the
+largest absolute gradient that a restart which hardly changed the log-likelihood can accept; a
+larger gradient is reported, as the optimiser then stalled twice at a point that is not a maximum.}
 }
 \value{
 TRUE or FALSE, with the attribute \code{reasons}, a character vector of the failed checks
@@ -47,11 +52,13 @@ the data cannot separate (\code{flatdirs} of \code{summary}, see \code{\link{gcT
 }
 \details{
 A fit with \code{control=list(restart=TRUE)} (see \code{\link{gcTMBcontrol}}) that was optimised a
-second time from its estimates, and whose log-likelihood the restart improved by less than
-\code{lltol}, is at the maximum: the convergence message of the optimiser and the gradient are
-then not checked. With few groups and several correlated random effects, the likelihood is often
-too flat in some directions for nlminb to report convergence or reach a gradient below gradtol,
-although the maximum is reached.
+second time from its estimates, whose log-likelihood the restart changed by less than \code{lltol}
+(in either direction), and whose largest absolute gradient is at most \code{restartgradtol}, is at
+the maximum: the convergence message of the optimiser and the gradient are then not checked against
+gradtol. With few groups and several correlated random effects, the likelihood is often too flat in
+some directions for nlminb to report convergence or reach a gradient below gradtol, although the
+maximum is reached. A restart that made the log-likelihood worse (the first fit is then kept), or
+that leaves a gradient above restartgradtol, does not confirm the maximum.
 }
 \examples{
 fit <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25)

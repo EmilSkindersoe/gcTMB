@@ -32,7 +32,9 @@
 #'
 #' The beta, beta_capped, chapmanrichards and korf curves are not linearised: b1-b3 are fitted by
 #' least squares to the mean responses (above the intercept b4 of chapmanrichards and korf), with
-#' b4 at its value in start, or by default 1.3 (chapmanrichards, korf) or 0 (beta). For chapmanrichards they start from the shape b3 = 3, for korf
+#' b4 at its value in start, or by default 1.3 (chapmanrichards, korf) or 0 (beta). For chapmanrichards and korf, the
+#' asymptote b1 is at most twice the largest mean response, as pooled over groups the least squares may
+#' have no finite asymptote. For chapmanrichards they start from the shape b3 = 3, for korf
 #' from the shape b3 = 2, with the rate or coefficient b2 that puts the inflection point where the
 #' mean response is closest to the fraction of the asymptote reached there.
 #'
@@ -412,8 +414,13 @@ lmstart <- function(dd, start, fix){
       r <- sum((yd - b[1] * m$G(td, b[2], b[3], 0))^2)
       if (is.finite(r)) r else 1e300
     }
+    # b1 at most twice the largest mean response: pooled over groups, the least squares may have no
+    # finite asymptote (the curve keeps rising over the observed range), and b1 would then drift to
+    # values the fit with random effects cannot recover from
+    up <- c(linkrange(2 * ymax, dd$family), Inf, Inf)
     if (any(free)){
-      o <- if (sum(free) == 1) optimize(rss, p0[free] + c(-5, 5)) else optim(p0[free], rss, control=list(maxit=2000))
+      o <- if (sum(free) == 1) optimize(rss, c(p0[free] - 5, min(p0[free] + 5, up[free]))) else
+        nlminb(p0[free], rss, upper=up[free], control=list(iter.max=2000, eval.max=4000))
       p <- if (sum(free) == 1) o$minimum else o$par
       if (rss(p) < rss(p0[free])) p0[free] <- p
     }

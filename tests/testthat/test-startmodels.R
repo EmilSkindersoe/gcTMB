@@ -320,3 +320,17 @@ test_that("beta fits agree with nls, with timeto and maxrate from the TMB templa
   fc <- gcTMB(y ~ day, data=d, model="beta_capped")
   expect_true(AIC(f) < AIC(fc) - 10)
 })
+
+test_that("the starting asymptote of korf and chapmanrichards is at most twice the largest mean response", {
+  # pooled over the plots, the Korf curve of the pine data has no finite asymptote: the least squares
+  # keep improving with b1, which drifted to about 116 m before the bound and left the fit with random
+  # effects stuck far from the maximum
+  s <- gcTMBstart(Height ~ DBH, data=PineHeightDiameter, model="korf")
+  hmax <- max(PineHeightDiameter$Height)
+  expect_lte(s[[1]], 2 * hmax)
+  sc <- gcTMBstart(Height ~ DBH, data=PineHeightDiameter, model="chapmanrichards")
+  expect_lte(sc[[1]], 2 * hmax)
+  f <- gcTMB(Height ~ DBH, rform=b1 + b2 ~ 1 | Plot, data=PineHeightDiameter, model="korf", control=list(sdreport=FALSE))
+  expect_equal(as.numeric(logLik(f)), -2584.941, tolerance=1e-6)
+  expect_lt(coef(f)[[1]], 25)
+})

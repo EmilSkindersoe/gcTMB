@@ -132,6 +132,27 @@ test_that("control restart=TRUE restarts a fit stopped by the iteration limit", 
   expect_gte(f1$restart$improvement, 0)
 })
 
+test_that("a restart that made the fit worse, or stalled with a large gradient, does not confirm convergence", {
+  # two iterations: the optimiser stops far from the maximum, with a large gradient
+  f <- suppressWarnings(gcTMB(Height ~ DAS, data = FabaHeights25, control = list(iter.max = 2, sdreport = FALSE)))
+  g <- summary(f)$maxgrad
+  expect_gt(g, 1)
+  expect_false(isTRUE(converged(f)))
+  # a restart that made the log-likelihood worse: the first fit was kept, so the checks still apply
+  f$restart <- list(improvement = -0.44, convergence = 1, message = "false convergence (8)", maxgrad = g)
+  cf <- converged(f)
+  expect_false(isTRUE(cf))
+  expect_true(any(grepl("largest absolute gradient", attr(cf, "reasons"))))
+  # a restart that stalled at the same point: no change, but the gradient is above restartgradtol
+  f$restart$improvement <- 0
+  expect_false(isTRUE(converged(f)))
+  # with a ceiling above the gradient, the unchanged restart confirms the optimum, as before
+  expect_true(isTRUE(converged(f, restartgradtol = 2 * g)))
+  # rounding: a restart worse by less than lltol still counts
+  f$restart$improvement <- -1e-12
+  expect_true(isTRUE(converged(f, restartgradtol = 2 * g)))
+})
+
 test_that("singular fits count as converged unless singular=TRUE", {
   fs <- gcTMB(Height ~ DAS, rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights25)
   fs$ssdrl[rownames(fs$ssdrl) == "theta", 1][1] <- log(1e-10)

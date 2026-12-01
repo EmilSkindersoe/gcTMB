@@ -1,3 +1,21 @@
+# gcTMB 0.1.0.9033 (2026-12-01)
+
+* A Hessian that passed as positive definite but is nearly singular (a
+  scaled eigenvalue below 1e-6), which rounding can make of a singular one
+  depending on the platform, gives the warning "the Hessian is nearly
+  singular" in `summary()` and `converged()`, with the directions of the
+  parameters that the data cannot separate (`nearsingular` in the summary).
+* `converged()` accepts a restarted fit (`control = list(restart = TRUE)`) as
+  at the maximum only if the restart changed the log-likelihood by less
+  than `lltol` in either direction and left a largest absolute gradient of
+  at most the new argument `restartgradtol` (default 1). Before, a restart
+  that made the fit worse, or that stalled twice at a point with a large
+  gradient, counted as confirming the maximum.
+* The starting values of `chapmanrichards` and `korf` keep the asymptote
+  `b1` at most twice the largest mean response, as pooled over groups the
+  least squares may have no finite asymptote and `b1` drifted to values
+  the fit with random effects could not recover from.
+
 # gcTMB 0.1.0.9032 (2026-12-01)
 
 * When the Hessian of the parameters is not positive definite, `summary()`
