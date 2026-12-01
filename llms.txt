@@ -522,6 +522,12 @@ GPL (\>= 2).
   : Extract the components of a gcTMB fit
 - [`plot(`*`<gcTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/plot.gcTMB.md)
   : Plots of gcTMB models: validation and fitted curves
+- [`gcTMBpalette()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
+  [`scale_colour_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
+  [`scale_color_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
+  [`scale_fill_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
+  [`theme_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
+  : Colours and theme of the gcTMB plots
 - [`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md)
   : Model selection criteria
 

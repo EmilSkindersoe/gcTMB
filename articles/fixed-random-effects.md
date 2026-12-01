@@ -53,10 +53,10 @@ summary(fit)
 #> Optimiser: relative convergence (4), maximum absolute gradient 0.00028
 ggplot(PineHeightDiameter, aes(x = DBH, y = Height, colour = Dmean)) +
   geom_point(size = 0.8) +
-  scale_colour_viridis_c(end = 0.9) +
+  scale_colour_gcTMB(discrete = FALSE) +
   labs(x = "Diameter at breast height (cm)", y = "Height (m)", colour = "Mean diameter\nof the plot (cm)",
        title = "1678 Scots pines on 56 plots") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](fixed-random-effects_files/figure-html/unnamed-chunk-1-1.png)
@@ -239,6 +239,8 @@ tests their correlation:
 
 fitred <- refit(fitre, rform = b1 + b2 ~ 1 || Plot, control = list(restart = TRUE))
 #> Warning: first round of fitting: NA/NaN function evaluation
+#> Warning: second round of fitting: the restart did not give the warning of the
+#> first round: "NA/NaN function evaluation"
 anova(fitred, fitre)
 #> Likelihood ratio tests of gcTMB models
 #> 
@@ -325,15 +327,16 @@ global one.
 ### Plotting the curves
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) with
-`type = "curves"` draws the curve of each plot and the population
-curves; [`predict()`](https://rdrr.io/r/stats/predict.html) gives the
-population curves with confidence intervals, here for plots with small,
-medium and large trees:
+`type = "curves"` draws the curve of each plot, the population curves
+and their growth rates;
+[`predict()`](https://rdrr.io/r/stats/predict.html) gives the population
+curves with confidence intervals, here for plots with small, medium and
+large trees:
 
 ``` r
 
 p <- plot(fitre, type = "curves", times = seq(0, 52, by = 0.2), draw = FALSE)
-p$curves + labs(x = "Diameter at breast height (cm)", y = "Height (m)", colour = "Mean diameter\nof the plot (cm)",
+p$curves + labs(x = "Diameter at breast height (cm)", colour = "Mean diameter\nof the plot (cm)",
                 title = "Curve of each plot (thin) and population curves (thick)",
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
 ```
@@ -348,14 +351,14 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   geom_point(colour = "grey80", size = 0.6) +
   geom_ribbon(data = nd, aes(x = DBH, ymin = lwr, ymax = upr, group = Dmean, fill = Dmean), inherit.aes = FALSE, alpha = 0.3) +
   geom_line(data = nd, aes(y = fit, group = Dmean, colour = Dmean), linewidth = 1) +
-  scale_colour_viridis_c(end = 0.9, breaks = c(10, 20, 30), aesthetics = c("colour", "fill")) +
+  scale_colour_gcTMB(discrete = FALSE, breaks = c(10, 20, 30), aesthetics = c("colour", "fill")) +
   labs(x = "Diameter at breast height (cm)", y = "Height (m)", colour = "Mean diameter\nof the plot (cm)",
        fill = "Mean diameter\nof the plot (cm)", title = "Population curves with 95% confidence intervals",
        subtitle = "Trees of the same diameter are taller in plots of larger trees") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-11-2.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-12-1.png)
 
 ## Non-normal responses
 
@@ -430,11 +433,12 @@ ndp$fit <- predict(fitp, newdata = ndp)
 ggplot(FabaCounts23, aes(x = DAS, y = Pods, colour = Genotype)) +
   geom_point() +
   geom_line(data = ndp, aes(y = fit, group = Tube_ID)) +
+  scale_colour_gcTMB() +
   labs(x = "Days after sowing", y = "Number of pods", colour = "Genotype") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-13-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-14-1.png)
 
 By genotype, the curves of the plants together with the population
 curves of the genotypes (`random = FALSE`), the fixed effects, with 95%
@@ -447,16 +451,16 @@ the mean are computed on the log scale, so that they stay positive.
 ndg <- merge(genotypes, data.frame(DAS = days))
 ndg <- cbind(ndg, predict(fitp, newdata = ndg, random = FALSE, interval = "confidence"))
 ggplot(FabaCounts23, aes(x = DAS, y = Pods)) +
-  geom_ribbon(data = ndg, aes(x = DAS, ymin = lwr, ymax = upr), inherit.aes = FALSE, fill = "blue", alpha = 0.2) +
+  geom_ribbon(data = ndg, aes(x = DAS, ymin = lwr, ymax = upr), inherit.aes = FALSE, fill = gcTMBpalette(1), alpha = 0.2) +
   geom_line(data = ndp, aes(y = fit, group = Tube_ID), colour = "grey50") +
-  geom_line(data = ndg, aes(y = fit), colour = "blue", linewidth = 1) +
+  geom_line(data = ndg, aes(y = fit), colour = gcTMBpalette(1), linewidth = 1) +
   geom_point(alpha = 0.6) +
   facet_wrap(~ Genotype) +
   labs(x = "Days after sowing", y = "Number of pods") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-14-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-15-1.png)
 
 The estimated threshold improves the fit over the default threshold at
 sowing:
@@ -488,7 +492,7 @@ draws are random, and `seed` makes the plots reproducible.
 plot(fitp, seed = 1)
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-16-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-17-1.png)
 
 The simulations of [`simulate()`](https://rdrr.io/r/stats/simulate.html)
 can also be used for simulation-based residuals, for example with the

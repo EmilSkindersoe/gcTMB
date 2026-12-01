@@ -60,9 +60,9 @@ summary(fitg)
 ages <- data.frame(Age = seq(2, 21, by = 0.05))
 ggplot(girls, aes(x = Age, y = Height)) +
   geom_line(aes(group = ID), colour = "grey70") +
-  geom_line(data = cbind(ages, Height = predict(fitg, newdata = ages)), colour = "blue", linewidth = 1) +
+  geom_line(data = cbind(ages, Height = predict(fitg, newdata = ages)), colour = gcTMBpalette(1), linewidth = 1) +
   labs(x = "Age (years)", y = "Height (cm)") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](timing-rates_files/figure-html/unnamed-chunk-1-1.png)
@@ -265,8 +265,9 @@ curves <- rbind(data.frame(nd[, c("Sex", "Age")], value = nd$Height, panel = "He
 ggplot(curves, aes(x = Age, y = value, colour = Sex)) +
   geom_line(na.rm = TRUE) +
   facet_wrap(~ panel, scales = "free_y") +
+  scale_colour_gcTMB() +
   labs(x = "Age (years)", y = NULL, colour = "Sex") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](timing-rates_files/figure-html/unnamed-chunk-8-1.png)
@@ -354,6 +355,8 @@ fitrr0 <- gcTMB(Height ~ Age, fform = b2 + b4 ~ Sex, rform = b1 + b2 + b4 ~ 1 | 
                 model = "chapmanrichards", start = c(b4 = 120), fix = c(b4 = FALSE), b1type = "rate",
                 link = c(b1 = "log", b3 = "log"), control = list(restart = TRUE))
 #> Warning: first round of fitting: NA/NaN function evaluation
+#> Warning: second round of fitting: the restart did not give the warning of the
+#> first round: "NA/NaN function evaluation"
 anova(fitrr0, fitrr)
 #> Likelihood ratio tests of gcTMB models
 #> 

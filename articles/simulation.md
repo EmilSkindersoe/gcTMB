@@ -25,8 +25,9 @@ ggplot(SorghumMaize, aes(x = DOY, y = Biomass, group = plot, colour = Input)) +
   geom_line() +
   geom_point() +
   facet_wrap(~ Crop) +
+  scale_colour_gcTMB() +
   labs(x = "Day of the year", y = "Biomass (Mg/ha)", colour = "Input") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](simulation_files/figure-html/unnamed-chunk-1-1.png)
@@ -219,7 +220,7 @@ ggplot(simdata, aes(DOY, Biomass, group = plot)) +
   geom_point(size = 0.8) +
   facet_wrap(~ Crop) +
   labs(x = "Day of the year", y = "Biomass (Mg/ha)") +
-  theme_bw()
+  theme_gcTMB()
 ```
 
 ![](simulation_files/figure-html/sim-plot-1.png)
@@ -337,9 +338,9 @@ colMeans(carsim[, c("rho", "lower", "upper", "covered")])
 
 ggplot(carsim, aes(x = rho)) +
   geom_histogram(bins = 10, fill = "grey70", colour = "grey30") +
-  geom_vline(xintercept = rho0, colour = "red") +
+  geom_vline(xintercept = rho0, colour = gcTMBpalette(7)[7]) +
   labs(x = expression(paste("Estimate of ", rho)), y = "Simulations") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](simulation_files/figure-html/sim-carplot-1.png)
@@ -421,9 +422,9 @@ colMeans(varsim[, c("power", "lower", "upper", "covered")])
 
 ggplot(varsim, aes(x = power)) +
   geom_histogram(bins = 10, fill = "grey70", colour = "grey30") +
-  geom_vline(xintercept = delta0, colour = "red") +
+  geom_vline(xintercept = delta0, colour = gcTMBpalette(7)[7]) +
   labs(x = expression(paste("Estimate of ", delta)), y = "Simulations") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](simulation_files/figure-html/sim-varplot-1.png)

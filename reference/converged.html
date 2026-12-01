@@ -8,7 +8,8 @@ largest absolute gradient is below gradtol. By default, fits with standard devia
 the random effects close to zero count as converged; with singular=TRUE such singular fits
 do not (a standard deviation below sdtol, or with a standard error of its log that is not
 finite or above 100, as in summary). Note that the Hessian of a singular fit is often not
-positive definite."><meta property="og:description" content="Whether the fit converged to a maximum of the likelihood. A fit that failed with an error and was
+positive definite. The reason for a Hessian that is not positive definite names the parameters that
+the data cannot separate (flatdirs of summary, see gcTMB-methods)."><meta property="og:description" content="Whether the fit converged to a maximum of the likelihood. A fit that failed with an error and was
 returned by control=list(onerror=&quot;warning&quot;) (see gcTMBcontrol) has not
 converged, with its error as the reason. Otherwise: the negative log-likelihood is finite,
 the optimiser reports convergence, the Hessian of the parameters is positive definite (not checked
@@ -17,7 +18,8 @@ largest absolute gradient is below gradtol. By default, fits with standard devia
 the random effects close to zero count as converged; with singular=TRUE such singular fits
 do not (a standard deviation below sdtol, or with a standard error of its log that is not
 finite or above 100, as in summary). Note that the Hessian of a singular fit is often not
-positive definite."><meta property="og:image" content="https://emilskindersoe.github.io/gcTMB/logo.png"></head><body>
+positive definite. The reason for a Hessian that is not positive definite names the parameters that
+the data cannot separate (flatdirs of summary, see gcTMB-methods)."><meta property="og:image" content="https://emilskindersoe.github.io/gcTMB/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -25,7 +27,7 @@ positive definite."><meta property="og:image" content="https://emilskindersoe.gi
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9031</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,7 +73,8 @@ largest absolute gradient is below <code>gradtol</code>. By default, fits with s
 the random effects close to zero count as converged; with <code>singular=TRUE</code> such singular fits
 do not (a standard deviation below <code>sdtol</code>, or with a standard error of its log that is not
 finite or above 100, as in <code>summary</code>). Note that the Hessian of a singular fit is often not
-positive definite.</p>
+positive definite. The reason for a Hessian that is not positive definite names the parameters that
+the data cannot separate (<code>flatdirs</code> of <code>summary</code>, see <code><a href="gcTMB-methods.html">gcTMB-methods</a></code>).</p>
     </div>
 
     <div class="section level2">

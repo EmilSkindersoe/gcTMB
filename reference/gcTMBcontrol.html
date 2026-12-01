@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9031</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -103,6 +103,8 @@ kept in the fit (<code>fit$restart$improvement</code>), and <code><a href="conve
 the restart improved by less than its argument lltol. Warnings of the optimiser during the fit, e.g.
 "NA/NaN function evaluation" (a trial step where the likelihood is not defined, from which nlminb
 steps back), start with "first round of fitting" or "second round of fitting" (the restart).
+Warnings of the first round that the restart did not give again are named in a last warning,
+"second round of fitting: the restart did not give the warnings of the first round: ...".
 The warnings about the convergence of the final fit have no such prefix. FALSE (default) for no restart.</p></dd>
 
 

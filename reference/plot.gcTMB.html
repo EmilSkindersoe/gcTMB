@@ -3,19 +3,19 @@
 fitted values, residuals against x (e.g. time) and a normal QQ plot of the residuals, with the data
 and the fitted curves drawn last on the same page, without a legend. Validation plots of the random
 effects (type=&quot;validation2&quot;, models with random effects only): normal QQ plots of the
-predicted random effects. Fitted curves (type=&quot;curves&quot;): for models with random effects, two
-panels with one legend, the data with the curves of the individuals, and the population curves of
-the fixed effects alone; for models without random effects, a single graph of the data with the
-fitted curves. Several types are drawn on one page, e.g. type=c(&quot;validation1&quot;, &quot;validation2&quot;);
+predicted random effects. Fitted curves (type=&quot;curves&quot;): for models with random effects,
+three panels with one legend, the data with the curves of the individuals, the population curves of
+the fixed effects alone, and the growth rates of the population curves; for models without random
+effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. type=c(&quot;validation1&quot;, &quot;validation2&quot;);
 with &quot;validation1&quot;, &quot;curves&quot; adds nothing, as the curves already end the page. The graphs are
 ggplot2 graphs."><meta property="og:description" content="Validation plots of the residuals (type=&quot;validation1&quot;, the default): residuals against the
 fitted values, residuals against x (e.g. time) and a normal QQ plot of the residuals, with the data
 and the fitted curves drawn last on the same page, without a legend. Validation plots of the random
 effects (type=&quot;validation2&quot;, models with random effects only): normal QQ plots of the
-predicted random effects. Fitted curves (type=&quot;curves&quot;): for models with random effects, two
-panels with one legend, the data with the curves of the individuals, and the population curves of
-the fixed effects alone; for models without random effects, a single graph of the data with the
-fitted curves. Several types are drawn on one page, e.g. type=c(&quot;validation1&quot;, &quot;validation2&quot;);
+predicted random effects. Fitted curves (type=&quot;curves&quot;): for models with random effects,
+three panels with one legend, the data with the curves of the individuals, the population curves of
+the fixed effects alone, and the growth rates of the population curves; for models without random
+effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. type=c(&quot;validation1&quot;, &quot;validation2&quot;);
 with &quot;validation1&quot;, &quot;curves&quot; adds nothing, as the curves already end the page. The graphs are
 ggplot2 graphs."><meta property="og:image" content="https://emilskindersoe.github.io/gcTMB/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -25,7 +25,7 @@ ggplot2 graphs."><meta property="og:image" content="https://emilskindersoe.githu
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9031</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,10 +66,10 @@ ggplot2 graphs."><meta property="og:image" content="https://emilskindersoe.githu
 fitted values, residuals against x (e.g. time) and a normal QQ plot of the residuals, with the data
 and the fitted curves drawn last on the same page, without a legend. Validation plots of the random
 effects (<code>type="validation2"</code>, models with random effects only): normal QQ plots of the
-predicted random effects. Fitted curves (<code>type="curves"</code>): for models with random effects, two
-panels with one legend, the data with the curves of the individuals, and the population curves of
-the fixed effects alone; for models without random effects, a single graph of the data with the
-fitted curves. Several types are drawn on one page, e.g. <code>type=c("validation1", "validation2")</code>;
+predicted random effects. Fitted curves (<code>type="curves"</code>): for models with random effects,
+three panels with one legend, the data with the curves of the individuals, the population curves of
+the fixed effects alone, and the growth rates of the population curves; for models without random
+effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. <code>type=c("validation1", "validation2")</code>;
 with "validation1", "curves" adds nothing, as the curves already end the page. The graphs are
 ggplot2 graphs.</p>
     </div>
@@ -104,7 +104,7 @@ ggplot2 graphs.</p>
 <dd><p>Character vector, one or more of "validation1" (default) for the validation plots of
 the residuals with the data and the fitted curves last, without a legend; "validation2" for the
 normal QQ plots of the predicted random effects; "curves" for the data with the curves of the
-individuals and the population curves in two panels with one legend</p></dd>
+individuals, the population curves and their growth rates in three panels with one legend</p></dd>
 
 
 <dt id="arg-which">which<a class="anchor" aria-label="anchor" href="#arg-which"></a></dt>
@@ -161,15 +161,18 @@ families are random; it has no effect for the continuous families. NULL (default
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>a list of ggplot objects, invisibly, for changing or drawing single graphs: fitted, time,
 and qq for "validation1", ranef for "validation2", and curves for the curves plot (with
-<code>type="curves"</code> and random effects, one graph with the two panels as facets)</p>
+<code>type="curves"</code>, one graph with the panels as facets)</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>In models with random effects, the <code>outliers</code> observations with the largest absolute
-residuals, the ones closest to being outliers, are drawn in red and labelled in the graphs of
+residuals, the ones closest to being outliers, are drawn as black points with a crimson ring and labelled in the graphs of
 <code>type="validation1"</code> by their individual: their level of the finest grouping factor of the
 random effects (the one with the most levels, e.g. the plant of plants nested in plots). Models
 without random effects have no labels.</p>
+<p>The points are more transparent the more of them a graph has (an opacity of about 8/sqrt(n) for n
+points, between 0.05 and 0.8), so that where many points overlap, e.g. on the line of a QQ plot,
+the graph is darker, and a few points off the line stand out from many on it.</p>
 <p>By default the gaussian and lognormal families show the normalized residuals, which are independent
 standard normal under the model also with a correlation structure, and the other families show the
 randomised quantile residuals. The randomised quantile residuals are standard normal under the model for all families,
@@ -177,7 +180,7 @@ so the QQ plot is compared with the identity line; for the discrete families the
 uniformly within the jump of the distribution function at each observation, and <code>seed</code>
 makes the plots reproducible. For <code>residuals="response"</code>, the QQ plot line goes through the
 quartiles. The Pearson and response residuals of the families other than gaussian and lognormal
-are not normally distributed under the model, so their QQ plot is drawn with a warning. A lowess smoother (red) shows trends of the residuals against the fitted values and
+are not normally distributed under the model, so their QQ plot is drawn with a warning. A lowess smoother (crimson) shows trends of the residuals against the fitted values and
 time.</p>
 <p>The simulations of <code><a href="gcTMB-methods.html">simulate.gcTMB</a></code> can also be used for simulation-based residuals,
 e.g. with <code>createDHARMa()</code> of the package DHARMa; with <code>random=FALSE</code>, the simulations
@@ -195,8 +198,13 @@ and the population curves, with the random effects at zero, as thick lines for e
 of the covariates of the fixed effects (<code>fform</code>). With <code>type="curves"</code>, the population
 curves are in a panel of their own, with their 95\<!-- % pointwise confidence intervals (by the delta -->
 method, see <code><a href="gcTMB-methods.html">predict.gcTMB</a></code>), next to the data and the curves of the individuals, and both
-panels share the colours and the legend. Points and curves are coloured by these
-covariates. A single numeric covariate is shown on a continuous colour scale, with the population
+panels share the colours and the legend. The last panel shows the growth rates of the population
+curves (the derivative of the mean in time, by a central difference) with their 95\<!-- % pointwise Wald -->
+confidence intervals by the delta method, as the rate of <code><a href="maxrate.html">maxrate</a></code> at the time of the
+maximum. Points and curves are coloured by these
+covariates. With two or more covariates, as in <code><a href="viewcurves.html">viewcurves</a></code>, the one with the fewest
+values (at most 6) sets the line type of the curves and the others the colour. A single numeric
+covariate of the colour is shown on a continuous colour scale, with the population
 curves at its 10\<!-- %, 50\\% and 90\\% quantiles. The covariates of an individual are taken from its -->
 first observation.</p>
     </div>
@@ -218,7 +226,7 @@ first observation.</p>
 <span class="r-in"><span><span class="va">p</span><span class="op">$</span><span class="va">time</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x<span class="op">=</span><span class="st">"Days after sowing"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot.gcTMB-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="co"># by treatment, with the confidence intervals of the population curves</span></span></span>
+<span class="r-in"><span><span class="co"># by treatment, with the confidence intervals of the population curves and their growth rates</span></span></span>
 <span class="r-in"><span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">Treatment</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fitt</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, rform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, data<span class="op">=</span><span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitt</span>, type<span class="op">=</span><span class="st">"curves"</span><span class="op">)</span></span></span>

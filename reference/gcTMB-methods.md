@@ -256,9 +256,21 @@ summary returns a summary.gcTMB object with the coefficient table
 value and its p-value, or the t value with small-sample inference, see
 [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)),
 the variance components, log-likelihood, AIC and BIC, sample sizes and
-convergence information. Whether the family suits the data, e.g.
-overdispersion of counts, is assessed with the quantile residuals
-(`residuals(fit, type="quantile")` and
+convergence information. If the Hessian of the parameters is not
+positive definite, `flatdirs` holds the directions in which the
+likelihood is flat or not at a maximum: the eigenvectors of the Hessian
+(scaled to a unit diagonal) with an eigenvalue below 1e-6, each with its
+`eigenvalue` and the `loadings` of the parameters of at least 0.2 in
+absolute value. Changing these parameters together in the proportions of
+the loadings hardly changes the likelihood, so the data cannot separate
+them, e.g. two identical covariates, or a parameter of the random
+effects that the data do not determine; the printed summary lists them.
+The parameters are named as in
+[`profile.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/profile.gcTMB.md):
+on the link scale, `log_sd:` and `corr_par:` for the random effects.
+Whether the family suits the data, e.g. overdispersion of counts, is
+assessed with the quantile residuals (`residuals(fit, type="quantile")`
+and
 [`plot.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/plot.gcTMB.md)),
 which are standard normal under the model for every family. The p-values
 of the coefficient table are not adjusted for the number of tests. With

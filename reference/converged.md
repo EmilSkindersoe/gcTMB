@@ -14,7 +14,10 @@ with standard deviations of the random effects close to zero count as
 converged; with `singular=TRUE` such singular fits do not (a standard
 deviation below `sdtol`, or with a standard error of its log that is not
 finite or above 100, as in `summary`). Note that the Hessian of a
-singular fit is often not positive definite.
+singular fit is often not positive definite. The reason for a Hessian
+that is not positive definite names the parameters that the data cannot
+separate (`flatdirs` of `summary`, see
+[`gcTMB-methods`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md)).
 
 ## Usage
 

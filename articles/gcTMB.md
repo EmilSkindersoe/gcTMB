@@ -155,7 +155,7 @@ ggplot(FabaHeights26, aes(x = DAS, y = Height)) +
   geom_point(colour = "grey60", size = 0.6, position = position_jitter(width = 0.5, height = 0)) +
   geom_line(data = cbind(nd, Height = predict(fit, newdata = nd)), colour = "black") +
   labs(x = "Days after sowing", y = "Height (cm)") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](gcTMB_files/figure-html/unnamed-chunk-3-1.png)
@@ -184,10 +184,10 @@ fithd <- gcTMB(Height ~ DBH, rform = b1 ~ 1 | Plot, data = PineHeightDiameter,
 nd <- data.frame(DBH = seq(0, 52, by = 0.5))
 ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   geom_point(colour = "grey60", size = 0.8) +
-  geom_line(data = cbind(nd, Height = predict(fithd, newdata = nd, random = FALSE)), colour = "blue") +
+  geom_line(data = cbind(nd, Height = predict(fithd, newdata = nd, random = FALSE)), colour = gcTMBpalette(1)) +
   labs(x = "Diameter at breast height (cm)", y = "Height (m)",
        title = "Scots pines: Chapman-Richards curve from breast height") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](gcTMB_files/figure-html/unnamed-chunk-4-1.png)
@@ -258,13 +258,13 @@ anova(fitre0, fitre)
 ```
 
 `plot(type = "curves")` draws the curves of the plants and, next to
-them, the population curves of each soil type and genotype with their
-95% confidence intervals:
+them, the population curves of each soil type and genotype and their
+growth rates, with their 95% confidence intervals:
 
 ``` r
 
 p <- plot(fitre, type = "curves", times = seq(0, 125, by = 0.5), draw = FALSE)
-p$curves + labs(x = "Days after sowing", y = "Height (cm)", colour = "Soil, genotype",
+p$curves + labs(x = "Days after sowing", colour = "Genotype", linetype = "Soil",
                 title = "Curve of each plant (thin) and of each soil and genotype (thick)")
 ```
 
@@ -531,8 +531,10 @@ ci$trt <- paste(ci$Soil, ci$Genotype, sep = ", ")
 ggplot(ci, aes(x = DAS, y = fit, colour = trt, fill = trt)) +
   geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.2, colour = NA) +
   geom_line() +
+  scale_colour_gcTMB() +
+  scale_fill_gcTMB() +
   labs(x = "Days after sowing", y = "Height (cm)", colour = "Soil, genotype", fill = "Soil, genotype") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](gcTMB_files/figure-html/unnamed-chunk-14-1.png)

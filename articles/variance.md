@@ -101,7 +101,7 @@ ggplot(bands, aes(Time)) +
   geom_point(data = scen, aes(y = y), size = 0.6, colour = "grey40") +
   facet_wrap(~ scenario, labeller = label_both) +
   labs(x = "Time", y = "Response") +
-  theme_bw()
+  theme_gcTMB()
 ```
 
 ![](variance_files/figure-html/scen-bands-1.png)
@@ -154,8 +154,9 @@ sdcurve <- do.call(rbind, lapply(c("poly", "power x exp"), function(nm){
 ggplot(sdcurve, aes(f, sd, colour = model)) +
   geom_line() +
   geom_function(fun = function(f) 1 + 0.12*f - 0.0012*f^2, colour = "black", linetype = "dashed") +
+  scale_colour_gcTMB() +
   labs(x = "Fitted curve", y = "Residual standard deviation", colour = NULL) +
-  theme_bw()
+  theme_gcTMB()
 ```
 
 ![](variance_files/figure-html/hump-sd-1.png)

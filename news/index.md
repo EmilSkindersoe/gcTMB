@@ -1,5 +1,58 @@
 # Changelog
 
+## gcTMB 0.1.0.9032 (2026-12-01)
+
+- When the Hessian of the parameters is not positive definite,
+  [`summary()`](https://rdrr.io/r/base/summary.html) names the
+  parameters that the data cannot separate: the directions in which the
+  likelihood is flat or not at a maximum (eigenvectors of the scaled
+  Hessian with an eigenvalue near zero), with the loadings of the
+  parameters. They are printed below the warning, returned as
+  `flatdirs`, and included in the reasons of
+  [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md).
+- The progress messages of `verbose` are coloured in the console of
+  RStudio or Positron and in terminals: green for a good start, a
+  converged optimiser and a small gradient, red for problems, and the
+  times by their size (green below 10 s, yellow below a minute, magenta
+  above, shown in minutes and seconds). A new first line of each
+  optimisation says whether it started from a finite likelihood.
+  `options(gcTMB.colour = FALSE)` (or the environment variable
+  `NO_COLOR`) turns the colours off.
+- `plot(type = "curves")` has a further panel with the growth rates of
+  the population curves over time, with their 95% pointwise confidence
+  intervals by the delta method (also without random effects). With two
+  or more covariates, the one with the fewest values sets the line type
+  and the others the colour, as in
+  [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md).
+- A palette and theme of its own for all plots of gcTMB
+  ([`plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md),
+  the plot of [`profile()`](https://rdrr.io/r/stats/profile.html)):
+  groups in the colours *Bloom* (lake, amber, moss, iris, rose, clay,
+  berry, sky, ash), numeric covariates in the gradient *Ember* (sand to
+  aubergine), single curves in lake, and
+  [`theme_bw()`](https://ggplot2.tidyverse.org/reference/ggtheme.html)
+  with light beige facet strips. The new
+  [`gcTMBpalette()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md),
+  [`scale_colour_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md),
+  [`scale_fill_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
+  and
+  [`theme_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
+  give them for other graphs, and the options `gcTMB.palette` and
+  `gcTMB.palette.numeric` set other colours for all gcTMB plots. New hex
+  sticker in the palette.
+- In the validation plots, the labelled outliers are black points with a
+  crimson ring, and the points are more transparent the more of them a
+  graph has, so that the density of overlapping points shows.
+- With `control = list(restart = TRUE)`, the warnings of the first round
+  of fitting that the restart did not give again are named in a last
+  warning, so that it shows when the restart removed them.
+- Covariates in `fform` of a parameter that is fixed by name (e.g.
+  `fix = c(b3 = TRUE)`) or by default (`b4`, `b5`) give a warning that
+  they are ignored, and their coefficients are fixed at zero. Before,
+  they were silently fixed at the value that a `start` named by
+  parameter gave the intercept.
+
 ## gcTMB 0.1.0.9031 (2026-11-30)
 
 - The grid search arguments `gsl`, `gsu` and `gsn` of

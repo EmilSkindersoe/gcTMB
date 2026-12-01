@@ -117,7 +117,11 @@ gcTMB(
   height of 1.3, while the rates b4 and b5 of the preecebaines model are
   estimated; fix=c(b4=FALSE) or fix=c(b5=FALSE), or an unnamed fix
   vector, estimates them. Without truncation, b4 is not used and always
-  fixed, at 0 unless given in start.
+  fixed, at 0 unless given in start. Covariates in fform of a parameter
+  fixed by name or by default are ignored, with a warning: the
+  coefficients of the covariates are fixed at zero (not at the value
+  that a start named by parameter gives the intercept), so that all
+  curves share the fixed value.
 
 - correlation:
 
@@ -304,8 +308,18 @@ gcTMB(
   during the optimisation, the negative log-likelihood, the largest
   absolute gradient and the elapsed time every 10 iterations; a whole
   number n for these lines every n iterations. The iterations are
-  counted by the gradient evaluations of nlminb, one per iteration. The
-  messages can be suppressed by
+  counted by the gradient evaluations of nlminb, one per iteration. At
+  the first iteration a line says whether the optimisation *started*
+  from a finite likelihood and gradient. In the console of RStudio or
+  Positron and in terminals the messages are coloured: green for a good
+  start, a converged optimiser and a largest absolute gradient below
+  1e-3 (the gradtol of
+  [`converged`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)),
+  red for a likelihood that is not finite and an optimiser that did not
+  converge, and the times green below 10 s, yellow below a minute and
+  magenta above. `options(gcTMB.colour = FALSE)` turns the colours off
+  (as does the environment variable NO_COLOR), `TRUE` on. The messages
+  can be suppressed by
   [`suppressMessages`](https://rdrr.io/r/base/message.html), and
   [`refit`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
   reuses the argument as any other.
@@ -673,15 +687,16 @@ fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, ve
 #> gcTMB: building the TMB objective ... 
 #> 0.1 s
 #> gcTMB: fitting
-#>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  0.1 s
-#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.1 s
+#>   started: -logLik 550.96207 at the starting values
+#>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  0.2 s
+#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.2 s
 #>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  0.2 s
-#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.2 s
-#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.2 s
-#>   25 iterations, -logLik 513.67481, 0.1 s: relative convergence (4)
+#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.3 s
+#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.3 s
+#>   25 iterations, -logLik 513.67481, 0.2 s: relative convergence (4)
 #> gcTMB: covariance of the estimates (sdreport) ... 
 #> 0.1 s
-#> gcTMB: fitted in 0.3 s
+#> gcTMB: fitted in 0.4 s
 
 # pod counts with a poisson distribution
 gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")

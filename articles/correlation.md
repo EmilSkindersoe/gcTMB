@@ -31,8 +31,9 @@ ggplot(SorghumMaize, aes(x = DOY, y = Biomass, group = plot, colour = Input)) +
   geom_line() +
   geom_point() +
   facet_wrap(~ Crop) +
+  scale_colour_gcTMB() +
   labs(x = "Day of the year", y = "Biomass (Mg/ha)", colour = "Input") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](correlation_files/figure-html/unnamed-chunk-1-1.png)
@@ -174,12 +175,12 @@ fit0 <- gcTMB(Height ~ DBH, data = pines, model = "chapmanrichards")
 pines$resid <- residuals(fit0, type = "response")
 ggplot(subset(pines, Plot %in% levels(pines$Plot)[1:4]), aes(X, Y, colour = resid, size = DBH)) +
   geom_point() +
-  scale_colour_gradient2(low = "blue", mid = "grey85", high = "red") +
+  scale_colour_gradient2(low = gcTMBpalette(1), mid = "grey85", high = gcTMBpalette(6)[6]) +
   scale_size_area(max_size = 3) +
   coord_equal() +
   facet_wrap(~ Plot, labeller = label_both) +
   labs(x = "X (m)", y = "Y (m)", colour = "Residual (m)", size = "DBH (cm)") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ![](correlation_files/figure-html/pine-fit0-1.png)
