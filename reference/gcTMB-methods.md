@@ -257,9 +257,11 @@ value and its p-value, or the t value with small-sample inference, see
 [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)),
 the variance components, log-likelihood, AIC and BIC, sample sizes and
 convergence information. If the Hessian of the parameters is not
-positive definite, `flatdirs` holds the directions in which the
-likelihood is flat or not at a maximum: the eigenvectors of the Hessian
-(scaled to a unit diagonal) with an eigenvalue below 1e-6, each with its
+positive definite, or passed as positive definite but is nearly singular
+(`nearsingular`; rounding can make a singular Hessian pass, depending on
+the platform), `flatdirs` holds the directions in which the likelihood
+is flat or not at a maximum: the eigenvectors of the Hessian (scaled to
+a unit diagonal) with an eigenvalue below 1e-6, each with its
 `eigenvalue` and the `loadings` of the parameters of at least 0.2 in
 absolute value. Changing these parameters together in the proportions of
 the loadings hardly changes the likelihood, so the data cannot separate

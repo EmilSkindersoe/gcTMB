@@ -184,5 +184,5 @@ fitn <- gcTMB(Height ~ DBH, rform=b1 ~ 1 | Plot, data=pines, model="chapmanricha
               correlation=corExp(form=~ X + Y | Plot, nugget=TRUE))
 corpars(fitn)
 #>     range    nugget 
-#> 8.4016652 0.2542902 
+#> 8.4015792 0.2542912 
 ```

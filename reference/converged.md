@@ -27,7 +27,8 @@ converged(
   gradtol = 0.001,
   singular = FALSE,
   sdtol = 1e-08,
-  lltol = 1e-06
+  lltol = 1e-06,
+  restartgradtol = 1
 )
 ```
 
@@ -57,8 +58,16 @@ converged(
 - lltol:
 
   Numeric. For a fit restarted by `control=list(restart=TRUE)`: if the
-  restart improved the log-likelihood by less than lltol, the optimiser
-  message and the gradient are not checked.
+  restart changed the log-likelihood by less than lltol (and the
+  gradient is at most restartgradtol), the optimiser message and the
+  gradient are not checked against gradtol.
+
+- restartgradtol:
+
+  Numeric. For a fit restarted by `control=list(restart=TRUE)`: the
+  largest absolute gradient that a restart which hardly changed the
+  log-likelihood can accept; a larger gradient is reported, as the
+  optimiser then stalled twice at a point that is not a maximum.
 
 ## Value
 
@@ -71,13 +80,17 @@ parameters set by
 
 A fit with `control=list(restart=TRUE)` (see
 [`gcTMBcontrol`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md))
-that was optimised a second time from its estimates, and whose
-log-likelihood the restart improved by less than `lltol`, is at the
-maximum: the convergence message of the optimiser and the gradient are
-then not checked. With few groups and several correlated random effects,
-the likelihood is often too flat in some directions for nlminb to report
-convergence or reach a gradient below gradtol, although the maximum is
-reached.
+that was optimised a second time from its estimates, whose
+log-likelihood the restart changed by less than `lltol` (in either
+direction), and whose largest absolute gradient is at most
+`restartgradtol`, is at the maximum: the convergence message of the
+optimiser and the gradient are then not checked against gradtol. With
+few groups and several correlated random effects, the likelihood is
+often too flat in some directions for nlminb to report convergence or
+reach a gradient below gradtol, although the maximum is reached. A
+restart that made the log-likelihood worse (the first fit is then kept),
+or that leaves a gradient above restartgradtol, does not confirm the
+maximum.
 
 ## Examples
 

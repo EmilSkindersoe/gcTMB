@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9032</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9033</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,13 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.0.9033" id="gctmb-0109033-2026-12-01">gcTMB 0.1.0.9033 (2026-12-01)<a class="anchor" aria-label="anchor" href="#gctmb-0109033-2026-12-01"></a></h2>
+<ul><li>A Hessian that passed as positive definite but is nearly singular (a scaled eigenvalue below 1e-6), which rounding can make of a singular one depending on the platform, gives the warning “the Hessian is nearly singular” in <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and <code><a href="../reference/converged.html">converged()</a></code>, with the directions of the parameters that the data cannot separate (<code>nearsingular</code> in the summary).</li>
+<li>
+<code><a href="../reference/converged.html">converged()</a></code> accepts a restarted fit (<code>control = list(restart = TRUE)</code>) as at the maximum only if the restart changed the log-likelihood by less than <code>lltol</code> in either direction and left a largest absolute gradient of at most the new argument <code>restartgradtol</code> (default 1). Before, a restart that made the fit worse, or that stalled twice at a point with a large gradient, counted as confirming the maximum.</li>
+<li>The starting values of <code>chapmanrichards</code> and <code>korf</code> keep the asymptote <code>b1</code> at most twice the largest mean response, as pooled over groups the least squares may have no finite asymptote and <code>b1</code> drifted to values the fit with random effects could not recover from.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0.9032" id="gctmb-0109032-2026-12-01">gcTMB 0.1.0.9032 (2026-12-01)<a class="anchor" aria-label="anchor" href="#gctmb-0109032-2026-12-01"></a></h2>
 <ul><li>When the Hessian of the parameters is not positive definite, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> names the parameters that the data cannot separate: the directions in which the likelihood is flat or not at a maximum (eigenvectors of the scaled Hessian with an eigenvalue near zero), with the loadings of the parameters. They are printed below the warning, returned as <code>flatdirs</code>, and included in the reasons of <code><a href="../reference/converged.html">converged()</a></code>.</li>

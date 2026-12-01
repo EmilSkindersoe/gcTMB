@@ -192,10 +192,12 @@ The beta, beta_capped, chapmanrichards and korf curves are not
 linearised: b1-b3 are fitted by least squares to the mean responses
 (above the intercept b4 of chapmanrichards and korf), with b4 at its
 value in start, or by default 1.3 (chapmanrichards, korf) or 0 (beta).
-For chapmanrichards they start from the shape b3 = 3, for korf from the
-shape b3 = 2, with the rate or coefficient b2 that puts the inflection
-point where the mean response is closest to the fraction of the
-asymptote reached there.
+For chapmanrichards and korf, the asymptote b1 is at most twice the
+largest mean response, as pooled over groups the least squares may have
+no finite asymptote. For chapmanrichards they start from the shape b3 =
+3, for korf from the shape b3 = 2, with the rate or coefficient b2 that
+puts the inflection point where the mean response is closest to the
+fraction of the asymptote reached there.
 
 Method "grid" evaluates the likelihood at all combinations of a grid of
 parameter values and returns the best grid point. The grid is set up in

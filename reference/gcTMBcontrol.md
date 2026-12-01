@@ -68,8 +68,10 @@ gcTMBcontrol(
   the log-likelihood. The improvement of the log-likelihood by the
   restart is kept in the fit (`fit$restart$improvement`), and
   [`converged`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
-  accepts a fit that the restart improved by less than its argument
-  lltol. Warnings of the optimiser during the fit, e.g. "NA/NaN function
+  accepts a fit whose log-likelihood the restart changed by less than
+  its argument lltol, with a gradient of at most its argument
+  restartgradtol; a restart that made the fit worse does not count.
+  Warnings of the optimiser during the fit, e.g. "NA/NaN function
   evaluation" (a trial step where the likelihood is not defined, from
   which nlminb steps back), start with "first round of fitting" or
   "second round of fitting" (the restart). Warnings of the first round

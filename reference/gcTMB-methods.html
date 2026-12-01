@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9032</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9033</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -196,7 +196,9 @@ nlme (<code>coef</code> of an nlme corStruct), see <code><a href="corStruct.html
 summary returns a summary.gcTMB object with the coefficient table (Estimate, Std. Error, and the
 Wald test of a coefficient of zero: the z value and its p-value, or the t value with small-sample
 inference, see <code><a href="gcTMB.html">gcTMB</a></code>), the variance components, log-likelihood, AIC and BIC, sample
-sizes and convergence information. If the Hessian of the parameters is not positive definite,
+sizes and convergence information. If the Hessian of the parameters is not positive definite, or
+passed as positive definite but is nearly singular (<code>nearsingular</code>; rounding can make a singular
+Hessian pass, depending on the platform),
 <code>flatdirs</code> holds the directions in which the likelihood is flat or not at a maximum: the
 eigenvectors of the Hessian (scaled to a unit diagonal) with an eigenvalue below 1e-6, each with
 its <code>eigenvalue</code> and the <code>loadings</code> of the parameters of at least 0.2 in absolute value.

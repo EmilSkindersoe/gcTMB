@@ -50,7 +50,7 @@ summary(fit)
 #> 
 #> Residual standard deviation: 2.434 on 1675 degrees of freedom
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.00028
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.00029
 ggplot(PineHeightDiameter, aes(x = DBH, y = Height, colour = Dmean)) +
   geom_point(size = 0.8) +
   scale_colour_gcTMB(discrete = FALSE) +
@@ -91,7 +91,7 @@ summary(fitre)
 #> 
 #> Coefficients:
 #>                Estimate Std. Error z value Pr(>|z|)    
-#> b1:(Intercept) 8.647053   1.117374   7.739 1.00e-14 ***
+#> b1:(Intercept) 8.647058   1.117374   7.739 1.00e-14 ***
 #> b1:Dmean       0.495045   0.064643   7.658 1.89e-14 ***
 #> b2:(Intercept) 0.138444   0.009514  14.551  < 2e-16 ***
 #> b3:(Intercept) 1.399270   0.060408  23.164  < 2e-16 ***
@@ -107,7 +107,7 @@ summary(fitre)
 #> 
 #> Residual standard deviation: 0.9868
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.00046
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.003
 ```
 
 ### Testing the fixed effects
@@ -122,8 +122,6 @@ arguments reused, here without `fform`:
 ``` r
 
 fitre0 <- refit(fitre, fform = NULL)
-#> Warning in nlminb(start = obj$par, objective = tobj$fn, gradient = tobj$gr, :
-#> NA/NaN function evaluation
 anova(fitre0, fitre)
 #> Likelihood ratio tests of gcTMB models
 #> 
@@ -183,11 +181,11 @@ while the likelihood ratio tests and profile intervals are unchanged:
 
 fitres <- setvcov(fitre)
 cbind(model = sqrt(diag(vcov(fitre))), sandwich = sqrt(diag(vcov(fitres))))[1:4, ]
-#>                     model   sandwich
-#> b1:(Intercept) 1.11737425 1.34026868
-#> b1:Dmean       0.06464257 0.06813826
-#> b2:(Intercept) 0.00951431 0.01634830
-#> b3:(Intercept) 0.06040789 0.13574496
+#>                      model   sandwich
+#> b1:(Intercept) 1.117374079 1.34026612
+#> b1:Dmean       0.064642571 0.06813807
+#> b2:(Intercept) 0.009514311 0.01634832
+#> b3:(Intercept) 0.060407852 0.13574484
 ```
 
 The sandwich standard errors are larger here, most of all for the shape
@@ -238,9 +236,6 @@ tests their correlation:
 ``` r
 
 fitred <- refit(fitre, rform = b1 + b2 ~ 1 || Plot, control = list(restart = TRUE))
-#> Warning: first round of fitting: NA/NaN function evaluation
-#> Warning: second round of fitting: the restart did not give the warning of the
-#> first round: "NA/NaN function evaluation"
 anova(fitred, fitre)
 #> Likelihood ratio tests of gcTMB models
 #> 
@@ -252,15 +247,15 @@ anova(fitred, fitre)
 VarCorr(fitre)
 #> $Plot
 #>            b1           b2
-#> b1 18.5670869 -0.192100461
-#> b2 -0.1921005  0.002467342
+#> b1 18.5670902 -0.192100149
+#> b2 -0.1921001  0.002467335
 #> attr(,"stddev")
 #>         b1         b2 
-#> 4.30895427 0.04967235 
+#> 4.30895465 0.04967227 
 #> attr(,"correlation")
-#>            b1         b2
-#> b1  1.0000000 -0.8975152
-#> b2 -0.8975152  1.0000000
+#>           b1        b2
+#> b1  1.000000 -0.897515
+#> b2 -0.897515  1.000000
 #> 
 #> attr(,"sc")
 #> [1] 0.9867602
@@ -310,7 +305,7 @@ fitre2 <- refit(fitre1, rform = b1 + b2 ~ 1 | Plot, startfrom = "fit")
 fitre2$call$start$VarCorr
 #> $Plot
 #>          [,1] [,2]
-#> [1,] 9.535284   NA
+#> [1,] 9.535271   NA
 #> [2,]       NA   NA
 c(logLik(fitre2), logLik(fitre))
 #> [1] -2549.320 -2541.161

@@ -320,7 +320,7 @@ sapply(list(fitre1 = fitre1, fitre2 = fitre2, fitre1exp = fitre1exp), converged)
 #>      TRUE      TRUE      TRUE
 corpars(fitre1exp)
 #>    range 
-#> 3.049059
+#> 3.049055
 AIC(fit0, fitexpn, fitre1, fitre2, fitre1exp)
 #>           df      AIC
 #> fit0       4 2733.321
