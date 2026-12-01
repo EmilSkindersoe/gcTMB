@@ -116,7 +116,15 @@ nlme (\code{coef} of an nlme corStruct), see \code{\link{corStruct}}.
 summary returns a summary.gcTMB object with the coefficient table (Estimate, Std. Error, and the
 Wald test of a coefficient of zero: the z value and its p-value, or the t value with small-sample
 inference, see \code{\link{gcTMB}}), the variance components, log-likelihood, AIC and BIC, sample
-sizes and convergence information. Whether the family suits the data, e.g. overdispersion of
+sizes and convergence information. If the Hessian of the parameters is not positive definite,
+\code{flatdirs} holds the directions in which the likelihood is flat or not at a maximum: the
+eigenvectors of the Hessian (scaled to a unit diagonal) with an eigenvalue below 1e-6, each with
+its \code{eigenvalue} and the \code{loadings} of the parameters of at least 0.2 in absolute value.
+Changing these parameters together in the proportions of the loadings hardly changes the
+likelihood, so the data cannot separate them, e.g. two identical covariates, or a parameter of the
+random effects that the data do not determine; the printed summary lists them. The parameters are
+named as in \code{\link{profile.gcTMB}}: on the link scale, \code{log_sd:} and \code{corr_par:} for
+the random effects. Whether the family suits the data, e.g. overdispersion of
 counts, is assessed with the quantile residuals (\code{residuals(fit, type="quantile")} and
 \code{\link{plot.gcTMB}}), which are standard normal under the model for every family. The p-values
 of the coefficient table are not adjusted for the number of tests. With treatment contrasts in

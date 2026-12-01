@@ -39,7 +39,7 @@ gcTMB(
 
 \item{start}{Numeric vector, list or NULL. Starting values for each model coefficient. NA entries are replaced by the starting values of \code{\link{gcTMBstart}}, and NULL (default) uses them for all coefficients; with covariates in fform, the coefficients of the covariates without a starting value are computed from starting values within each combination of the covariates (see \code{\link{gcTMBstart}}), and 0 for them gives the pooled starting values of all the data. Alternatively, a vector named by parameter, e.g. c(b1=10), gives the same starting value to all coefficients of each named parameter. A list gives starting values of the other parameters too, with the components \code{fixef} (the coefficients, as the numeric vector above), \code{VarCorr} (covariance matrices of the random effects, named by the terms as returned by \code{\link{VarCorr}}, or a single matrix for one term; NA entries, and the correlations of a matrix with NA entries, start from the data) and \code{sigma} (the residual standard deviation, or the dispersion of the other families), e.g. \code{start=list(fixef=c(b1=100), sigma=2)}; the components not given start from the data. \code{\link{update.gcTMB}} with \code{startfrom="fit"} gives such a list from a fit.}
 
-\item{fix}{Logical vector or NULL. One entry for each model coefficient. If TRUE, a model coefficient is fixed to its value in start. Alternatively, a vector named by parameter, e.g. c(b1=TRUE), fixes all coefficients of the named parameters; their values must then be given in start, e.g. start=c(b1=10). NULL (default) fixes only the parameters that are fixed by default. The threshold (start of growth) b4 and the asymmetry b5 are fixed by default, at b4 = 0 (the curve starts at zero at t = 0) and b5 = 1 (the symmetric curve) unless given in start; so is the intercept b4 of the chapmanrichards and korf models, at the breast height of 1.3, while the rates b4 and b5 of the preecebaines model are estimated; fix=c(b4=FALSE) or fix=c(b5=FALSE), or an unnamed fix vector, estimates them. Without truncation, b4 is not used and always fixed, at 0 unless given in start.}
+\item{fix}{Logical vector or NULL. One entry for each model coefficient. If TRUE, a model coefficient is fixed to its value in start. Alternatively, a vector named by parameter, e.g. c(b1=TRUE), fixes all coefficients of the named parameters; their values must then be given in start, e.g. start=c(b1=10). NULL (default) fixes only the parameters that are fixed by default. The threshold (start of growth) b4 and the asymmetry b5 are fixed by default, at b4 = 0 (the curve starts at zero at t = 0) and b5 = 1 (the symmetric curve) unless given in start; so is the intercept b4 of the chapmanrichards and korf models, at the breast height of 1.3, while the rates b4 and b5 of the preecebaines model are estimated; fix=c(b4=FALSE) or fix=c(b5=FALSE), or an unnamed fix vector, estimates them. Without truncation, b4 is not used and always fixed, at 0 unless given in start. Covariates in fform of a parameter fixed by name or by default are ignored, with a warning: the coefficients of the covariates are fixed at zero (not at the value that a start named by parameter gives the intercept), so that all curves share the fixed value.}
 
 \item{correlation}{A correlation structure or NULL. The autocorrelation of the residuals within
 groups over time, \code{\link{corAR1}}, \code{\link{corCAR1}}, \code{\link{corExp}} or
@@ -96,7 +96,13 @@ the refinement at the threshold b4, the restart of \code{control=list(restart=TR
 covariance of the estimates, sdreport) with the time it took, and, during the optimisation, the
 negative log-likelihood, the largest absolute gradient and the elapsed time every 10 iterations;
 a whole number n for these lines every n iterations. The iterations are counted by the gradient
-evaluations of nlminb, one per iteration. The messages can be suppressed by
+evaluations of nlminb, one per iteration. At the first iteration a line says whether the
+optimisation \emph{started} from a finite likelihood and gradient. In the console of RStudio or
+Positron and in terminals the messages are coloured: green for a good start, a converged
+optimiser and a largest absolute gradient below 1e-3 (the gradtol of \code{\link{converged}}), red
+for a likelihood that is not finite and an optimiser that did not converge, and the times green
+below 10 s, yellow below a minute and magenta above. \code{options(gcTMB.colour = FALSE)} turns the
+colours off (as does the environment variable NO_COLOR), \code{TRUE} on. The messages can be suppressed by
 \code{\link{suppressMessages}}, and \code{\link{refit}} reuses the argument as any other.}
 }
 \value{

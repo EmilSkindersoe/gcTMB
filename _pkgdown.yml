@@ -48,6 +48,7 @@ reference:
   - gcTMB-methods
   - gcTMB-extract
   - plot.gcTMB
+  - gcTMBpalette
   - criteria
 - title: Exploring data
   contents:

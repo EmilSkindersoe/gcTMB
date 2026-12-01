@@ -4,18 +4,22 @@
 #' fitted values, residuals against x (e.g. time) and a normal QQ plot of the residuals, with the data
 #' and the fitted curves drawn last on the same page, without a legend. Validation plots of the random
 #' effects (\code{type="validation2"}, models with random effects only): normal QQ plots of the
-#' predicted random effects. Fitted curves (\code{type="curves"}): for models with random effects, two
-#' panels with one legend, the data with the curves of the individuals, and the population curves of
-#' the fixed effects alone; for models without random effects, a single graph of the data with the
-#' fitted curves. Several types are drawn on one page, e.g. \code{type=c("validation1", "validation2")};
+#' predicted random effects. Fitted curves (\code{type="curves"}): for models with random effects,
+#' three panels with one legend, the data with the curves of the individuals, the population curves of
+#' the fixed effects alone, and the growth rates of the population curves; for models without random
+#' effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. \code{type=c("validation1", "validation2")};
 #' with "validation1", "curves" adds nothing, as the curves already end the page. The graphs are
 #' ggplot2 graphs.
 #'
 #' In models with random effects, the \code{outliers} observations with the largest absolute
-#' residuals, the ones closest to being outliers, are drawn in red and labelled in the graphs of
+#' residuals, the ones closest to being outliers, are drawn as black points with a crimson ring and labelled in the graphs of
 #' \code{type="validation1"} by their individual: their level of the finest grouping factor of the
 #' random effects (the one with the most levels, e.g. the plant of plants nested in plots). Models
 #' without random effects have no labels.
+#'
+#' The points are more transparent the more of them a graph has (an opacity of about 8/sqrt(n) for n
+#' points, between 0.05 and 0.8), so that where many points overlap, e.g. on the line of a QQ plot,
+#' the graph is darker, and a few points off the line stand out from many on it.
 #'
 #' By default the gaussian and lognormal families show the normalized residuals, which are independent
 #' standard normal under the model also with a correlation structure, and the other families show the
@@ -24,7 +28,7 @@
 #' uniformly within the jump of the distribution function at each observation, and \code{seed}
 #' makes the plots reproducible. For \code{residuals="response"}, the QQ plot line goes through the
 #' quartiles. The Pearson and response residuals of the families other than gaussian and lognormal
-#' are not normally distributed under the model, so their QQ plot is drawn with a warning. A lowess smoother (red) shows trends of the residuals against the fitted values and
+#' are not normally distributed under the model, so their QQ plot is drawn with a warning. A lowess smoother (crimson) shows trends of the residuals against the fitted values and
 #' time.
 #'
 #' The simulations of \code{\link{simulate.gcTMB}} can also be used for simulation-based residuals,
@@ -45,8 +49,13 @@
 #' of the covariates of the fixed effects (\code{fform}). With \code{type="curves"}, the population
 #' curves are in a panel of their own, with their 95\% pointwise confidence intervals (by the delta
 #' method, see \code{\link{predict.gcTMB}}), next to the data and the curves of the individuals, and both
-#' panels share the colours and the legend. Points and curves are coloured by these
-#' covariates. A single numeric covariate is shown on a continuous colour scale, with the population
+#' panels share the colours and the legend. The last panel shows the growth rates of the population
+#' curves (the derivative of the mean in time, by a central difference) with their 95\% pointwise Wald
+#' confidence intervals by the delta method, as the rate of \code{\link{maxrate}} at the time of the
+#' maximum. Points and curves are coloured by these
+#' covariates. With two or more covariates, as in \code{\link{viewcurves}}, the one with the fewest
+#' values (at most 6) sets the line type of the curves and the others the colour. A single numeric
+#' covariate of the colour is shown on a continuous colour scale, with the population
 #' curves at its 10\%, 50\% and 90\% quantiles. The covariates of an individual are taken from its
 #' first observation.
 #'
@@ -54,7 +63,7 @@
 #' @param type Character vector, one or more of "validation1" (default) for the validation plots of
 #'   the residuals with the data and the fitted curves last, without a legend; "validation2" for the
 #'   normal QQ plots of the predicted random effects; "curves" for the data with the curves of the
-#'   individuals and the population curves in two panels with one legend
+#'   individuals, the population curves and their growth rates in three panels with one legend
 #' @param which Integer vector, a subset of 1:3. The validation plots of \code{type="validation1"}
 #'   to draw before the curves: 1 residuals against fitted values, 2 residuals against x, 3 normal QQ
 #'   plot of the residuals
@@ -91,7 +100,7 @@
 #' p <- plot(fit, which=2, draw=FALSE)
 #' p$time + ggplot2::labs(x="Days after sowing")
 #' \donttest{
-#' # by treatment, with the confidence intervals of the population curves
+#' # by treatment, with the confidence intervals of the population curves and their growth rates
 #' FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 #' fitt <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25)
 #' plot(fitt, type="curves")
@@ -104,7 +113,7 @@
 #'
 #' @return a list of ggplot objects, invisibly, for changing or drawing single graphs: fitted, time,
 #'   and qq for "validation1", ranef for "validation2", and curves for the curves plot (with
-#'   \code{type="curves"} and random effects, one graph with the two panels as facets)
+#'   \code{type="curves"}, one graph with the panels as facets)
 #' @export
 plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves"), which=1:3, outliers=1, residuals=NULL, random=TRUE,
                        times=NULL, ncol=NULL, seed=NULL, draw=TRUE, ...){
@@ -206,25 +215,40 @@ curveplot <- function(x, times=NULL, ngrid=200, split=FALSE, label=NULL){
   covvars <- unique(unlist(lapply(x$fterms, function(ft) all.vars(ft$terms))))
   grpvars <- unique(unlist(lapply(x$reterms, function(tm) all.vars(str2lang(tm$name)[[3]]))))
   slopevars <- unique(unlist(lapply(x$reterms, function(tm) all.vars(tm$xterms$terms))))
+  # with two or more covariates, as in viewcurves: the line type by the covariate with the fewest values
+  # (at most 6; the later one on a tie), the colour by the others
+  ltvar <- NULL
+  if (length(covvars) >= 2){
+    nv <- vapply(covvars, function(v) length(unique(obs[[v]][!is.na(obs[[v]])])), numeric(1))
+    ok <- which(nv <= 6)
+    if (length(ok) > 0) ltvar <- covvars[max(ok[nv[ok] == min(nv[ok])])]
+  }
+  colvars <- setdiff(covvars, ltvar)
   # covariate combination of each row, for the colours
   covlab <- function(nd){
-    if (length(covvars) == 0) return(rep("all", nrow(nd)))
-    do.call(paste, c(lapply(covvars, function(v) as.character(nd[[v]])), sep=", "))
+    if (length(colvars) == 0) return(rep("all", nrow(nd)))
+    do.call(paste, c(lapply(colvars, function(v) as.character(nd[[v]])), sep=", "))
   }
   d$cov <- covlab(obs)
+  ltlab <- function(nd) if (is.null(ltvar)) NULL else factor(nd[[ltvar]], levels=sort(unique(obs[[ltvar]])))
+  d$lt <- ltlab(obs)
 
-  # a single numeric covariate: a continuous colour scale, and the population curves at its 10%, 50%
-  # and 90% quantiles
-  numcov <- length(covvars) == 1 && is.numeric(obs[[covvars]])
+  # a single numeric covariate of the colours: a continuous colour scale, and the population curves at
+  # its 10%, 50% and 90% quantiles
+  numcov <- length(colvars) == 1 && is.numeric(obs[[colvars]])
   if (numcov){
-    covlab <- function(nd) nd[[covvars]]
+    covlab <- function(nd) nd[[colvars]]
     d$cov <- covlab(obs)
   }
 
   # population curves
   if (numcov){
-    pc <- data.frame(signif(unique(stats::quantile(obs[[covvars]], c(0.1, 0.5, 0.9), na.rm=TRUE, names=FALSE)), 3))
-    names(pc) <- covvars
+    pc <- data.frame(signif(unique(stats::quantile(obs[[colvars]], c(0.1, 0.5, 0.9), na.rm=TRUE, names=FALSE)), 3))
+    names(pc) <- colvars
+    if (!is.null(ltvar)){
+      lv <- unique(obs[!is.na(obs[[ltvar]]), ltvar, drop=FALSE])
+      pc <- merge(pc, lv)
+    }
   } else if (length(covvars) > 0){
     pc <- unique(obs[, covvars, drop=FALSE])
     pc <- pc[stats::complete.cases(pc), , drop=FALSE]
@@ -234,6 +258,7 @@ curveplot <- function(x, times=NULL, ngrid=200, split=FALSE, label=NULL){
   pg$y <- predict(x, newdata=pg, random=FALSE)
   pg$time <- pg[[tvar]]
   pg$cov <- covlab(pg)
+  pg$lt <- ltlab(pg)
 
   # curves of the individuals, with the covariates of their first observation
   ig <- NULL
@@ -248,47 +273,127 @@ curveplot <- function(x, times=NULL, ngrid=200, split=FALSE, label=NULL){
     ig$y <- predict(x, newdata=ig, random=TRUE)
     ig$time <- ig[[tvar]]
     ig$cov <- covlab(ig)
+    ig$lt <- ltlab(ig)
   }
 
   yname <- deparse(x$formula[[2]])
+  # rates (type="curves" alone): a panel of the growth rates of the population curves
+  rates <- split
   split <- split && !is.null(ig)
   band <- NULL
-  if (split){
-    panels <- c("Individuals and data", "Population")
+  rg <- NULL
+  if (rates){
+    panels <- c(if (split) c(paste(yname, ": individuals and data", sep=""), paste(yname, ": population", sep=""))
+                else paste(yname, ": data and fitted curves", sep=""),
+                paste("Growth rate", if (split) ": population", " (", yname, " per ", tvar, ")", sep=""))
     d$panel <- factor(panels[1], levels=panels)
-    ig$panel <- factor(panels[1], levels=panels)
-    pg$panel <- factor(panels[2], levels=panels)
+    if (split) ig$panel <- factor(panels[1], levels=panels)
+    pg$panel <- factor(panels[length(panels) - 1], levels=panels)
+    # growth rates of the population curves, with their 95% pointwise confidence intervals
+    rg <- pg
+    rg[c("y", "lwr", "upr")] <- popratecurves(x, pg, tvar, h=1e-3*diff(range(grid[[tvar]])))
+    rg$panel <- factor(panels[length(panels)], levels=panels)
+  }
+  if (split){
     # 95% pointwise confidence intervals of the population curves, by the delta method
     ci <- predict(x, newdata=pg, random=FALSE, interval="confidence")
     pg$lwr <- ci$lwr
     pg$upr <- ci$upr
-    band <- if (length(covvars) > 0){
-      ggplot2::geom_ribbon(data=pg, ggplot2::aes(x=time, ymin=lwr, ymax=upr, group=curve, fill=cov), inherit.aes=FALSE,
+  }
+  # the confidence bands of the population curves and of their growth rates
+  bands <- function(bd){
+    if (is.null(bd)) return(NULL)
+    bd <- bd[is.finite(bd$lwr) & is.finite(bd$upr), , drop=FALSE]
+    if (nrow(bd) == 0) return(NULL)
+    if (length(covvars) > 0){
+      ggplot2::geom_ribbon(data=bd, ggplot2::aes(x=time, ymin=lwr, ymax=upr, group=curve, fill=cov), inherit.aes=FALSE,
                            alpha=0.2, colour=NA, show.legend=FALSE)
     } else {
-      ggplot2::geom_ribbon(data=pg, ggplot2::aes(x=time, ymin=lwr, ymax=upr, group=curve), inherit.aes=FALSE,
-                           fill="blue", alpha=0.2, colour=NA)
+      ggplot2::geom_ribbon(data=bd, ggplot2::aes(x=time, ymin=lwr, ymax=upr, group=curve), inherit.aes=FALSE,
+                           fill=singlecolour(), alpha=0.2, colour=NA)
     }
   }
+  if (split) band <- bands(pg)
+  lineaes <- if (is.null(ltvar)) ggplot2::aes(group=curve) else ggplot2::aes(group=curve, linetype=lt)
   if (length(covvars) > 0){
     p <- ggplot2::ggplot(d, ggplot2::aes(x=time, y=y, colour=cov)) +
-      ggplot2::geom_point(alpha=0.6)
-    if (!is.null(ig)) p <- p + ggplot2::geom_line(data=ig, ggplot2::aes(group=curve), alpha=0.35)
-    p <- p + band + ggplot2::geom_line(data=pg, ggplot2::aes(group=curve), linewidth=1.2) +
-      ggplot2::labs(colour=paste(covvars, collapse=", "))
-    if (numcov) p <- p + ggplot2::scale_colour_viridis_c(end=0.9) + if (split) ggplot2::scale_fill_viridis_c(end=0.9)
+      ggplot2::geom_point(alpha=pointalpha(nrow(d)))
+    if (!is.null(ig)) p <- p + ggplot2::geom_line(data=ig, lineaes, alpha=0.35)
+    p <- p + band + ggplot2::geom_line(data=pg, lineaes, linewidth=1.2)
+    if (!is.null(rg)) p <- p + bands(rg) + ggplot2::geom_line(data=rg, lineaes, linewidth=1.2)
+    p <- p + ggplot2::labs(colour=if (length(colvars) > 0) paste(colvars, collapse=", "), linetype=ltvar)
+    if (length(colvars) == 0) p <- p + ggplot2::guides(colour="none")
+    p <- p + if (numcov) list(scale_colour_gcTMB(discrete=FALSE), if (split || rates) scale_fill_gcTMB(discrete=FALSE))
+             else list(scale_colour_gcTMB(), scale_fill_gcTMB())
   } else {
     p <- ggplot2::ggplot(d, ggplot2::aes(x=time, y=y)) +
-      ggplot2::geom_point(alpha=0.6, colour="grey40")
+      ggplot2::geom_point(alpha=pointalpha(nrow(d)), colour="grey40")
     if (!is.null(ig)) p <- p + ggplot2::geom_line(data=ig, ggplot2::aes(group=curve), colour="grey50", alpha=0.49)
-    p <- p + band + ggplot2::geom_line(data=pg, ggplot2::aes(group=curve), colour="blue", linewidth=1.2)
+    p <- p + band + ggplot2::geom_line(data=pg, ggplot2::aes(group=curve), colour=singlecolour(), linewidth=1.2)
+    if (!is.null(rg)) p <- p + bands(rg) + ggplot2::geom_line(data=rg, ggplot2::aes(group=curve), colour=singlecolour(), linewidth=1.2)
   }
   # the label of the observation with the largest residual, on top of the curves
   p <- p + labeltext(d, "time", "y")
-  if (split) p <- p + ggplot2::facet_wrap(~ panel)
-  p + ggplot2::labs(x=tvar, y=yname,
+  if (rates){
+    # the panels of the curves on a common y axis, the growth rates on their own
+    if (split){
+      yr <- range(c(d$y, ig$y, pg$y, pg$lwr, pg$upr), na.rm=TRUE, finite=TRUE)
+      yb <- data.frame(time=min(pg$time), y=rep(yr, 2), panel=factor(rep(panels[1:2], each=2), levels=panels))
+      p <- p + ggplot2::geom_blank(data=yb, ggplot2::aes(x=time, y=y), inherit.aes=FALSE)
+    }
+    p <- p + ggplot2::facet_wrap(~ panel, nrow=1, scales="free_y")
+  }
+  p + ggplot2::labs(x=tvar, y=if (rates) NULL else yname,
                     title=if (!is.null(ig)) "Fitted curves: individuals and population" else if (nrow(pc) == 1) "Fitted curve" else "Fitted curves") +
-    ggplot2::theme_bw()
+    theme_gcTMB()
+}
+
+# growth rates of the population curves (random effects zero) at the rows of nd, by a central
+# difference of the mean with step h (one-sided at the first and last time of each curve), with their 95% pointwise Wald confidence intervals by the delta
+# method: the Jacobian of the rates in the free coefficients (by central differences) and their
+# covariance. A matrix with the columns rate, lwr and upr; NA limits without a covariance.
+popratecurves <- function(object, nd, tvar, h, level=0.95){
+  n <- nrow(nd)
+  # one-sided differences at the first and last time of each curve, e.g. at the start b4 of a truncated
+  # curve, where the curve has a kink
+  tt <- nd[[tvar]]
+  cv <- if (is.null(nd$curve)) rep(1, n) else nd$curve
+  ends <- ave(tt, cv, FUN=function(v) length(unique(v))) > 1
+  hi <- tt + ifelse(ends & tt == ave(tt, cv, FUN=max), 0, h)
+  lo <- tt - ifelse(ends & tt == ave(tt, cv, FUN=min), 0, h)
+  nd2 <- rbind(nd, nd)
+  nd2[[tvar]] <- c(hi, lo)
+  pd <- preddata(object, nd2, random=FALSE)
+  npi <- rep(1:5, vapply(pd$Xs, ncol, numeric(1)))
+  free <- which(!object$fix)
+  ests <- object$ssdrl
+  cest <- object$start
+  cest[free] <- ests[rownames(ests) %in% paste("b", 1:5, sep=""), 1]
+  ratefun <- function(b){
+    cf <- cest
+    cf[free] <- b
+    eta <- matrix(vapply(1:5, function(i) as.vector(pd$Xs[[i]] %*% cf[npi == i]), numeric(2*n)), nrow=2*n)
+    m <- predmean(pd, eta)
+    (m[seq_len(n)] - m[n + seq_len(n)])/(hi - lo)
+  }
+  b <- cest[free]
+  rate <- ratefun(b)
+  V <- tryCatch(fixedcov(object)[seq_along(free), seq_along(free), drop=FALSE], error=function(e) NULL)
+  se <- rep(NA_real_, n)
+  if (!is.null(V) && all(is.finite(V))){
+    J <- vapply(seq_along(free), function(j){
+      e <- 1e-5*max(1, abs(b[j]))
+      bp <- b
+      bm <- b
+      bp[j] <- b[j] + e
+      bm[j] <- b[j] - e
+      (ratefun(bp) - ratefun(bm))/(2*e)
+    }, numeric(n))
+    J <- matrix(J, nrow=n)
+    se <- sqrt(pmax(rowSums((J %*% V) * J), 0))
+  }
+  z <- zquant(object, level)
+  cbind(y=rate, lwr=rate - z*se, upr=rate + z*se)
 }
 
 # residuals against a variable, with a lowess smoother
@@ -296,13 +401,13 @@ residplot <- function(d, var, ylab){
   d$xv <- d[[var]]
   p <- ggplot2::ggplot(d, ggplot2::aes(x=xv, y=res)) +
     ggplot2::geom_hline(yintercept=0, colour="grey50") +
-    ggplot2::geom_point(alpha=0.7) +
+    ggplot2::geom_point(alpha=pointalpha(nrow(d))) +
     labeltext(d, "xv", "res")
   if (length(unique(d$xv)) >= 3){
     lw <- as.data.frame(lowess(d$xv, d$res))
-    p <- p + ggplot2::geom_line(data=lw, ggplot2::aes(x=x, y=y), colour="red")
+    p <- p + ggplot2::geom_line(data=lw, ggplot2::aes(x=x, y=y), colour=gcTMBcol$highlight)
   }
-  p + ggplot2::labs(y=ylab) + ggplot2::theme_bw()
+  p + ggplot2::labs(y=ylab) + theme_gcTMB()
 }
 
 # normal QQ plot of res, with the identity line or a line through the quartiles; by term if d has one
@@ -315,7 +420,7 @@ qqplot <- function(d, identity=TRUE){
   }
   p <- ggplot2::ggplot(d, ggplot2::aes(x=theo, y=res))
   if (identity){
-    p <- p + ggplot2::geom_abline(intercept=0, slope=1, colour="red")
+    p <- p + ggplot2::geom_abline(intercept=0, slope=1, colour=gcTMBcol$highlight)
   } else {
     ql <- do.call(rbind, lapply(unique(grp), function(g){
       r <- d$res[grp == g]
@@ -323,9 +428,9 @@ qqplot <- function(d, identity=TRUE){
       data.frame(term=g, slope=slope, intercept=quantile(r, 0.25, names=FALSE) - slope*qnorm(0.25))
     }))
     if (is.null(d$term)) ql$term <- NULL
-    p <- p + ggplot2::geom_abline(data=ql, ggplot2::aes(intercept=intercept, slope=slope), colour="red")
+    p <- p + ggplot2::geom_abline(data=ql, ggplot2::aes(intercept=intercept, slope=slope), colour=gcTMBcol$highlight)
   }
-  p + ggplot2::geom_point(alpha=0.7) + labeltext(d, "theo", "res") + ggplot2::theme_bw()
+  p + ggplot2::geom_point(alpha=pointalpha(nrow(d)/length(unique(grp)))) + labeltext(d, "theo", "res") + theme_gcTMB()
 }
 
 # the labelled points of d$label (none if d has no label) redrawn in red, with their text in red next
@@ -336,8 +441,10 @@ labeltext <- function(d, xvar, yvar){
   ld <- data.frame(x=d[[xvar]][i], y=d[[yvar]][i], label=d$label[i])
   if (!is.null(d$panel)) ld$panel <- d$panel[i]
   right <- ld$x < mean(range(d[[xvar]], na.rm=TRUE))
-  list(ggplot2::geom_point(data=ld, ggplot2::aes(x=x, y=y), inherit.aes=FALSE, colour="red", size=2.2),
-       ggplot2::geom_text(data=ld, ggplot2::aes(x=x, y=y, label=label), inherit.aes=FALSE, colour="red",
+  # a black point with a crimson ring, apart from the colours of the groups
+  list(ggplot2::geom_point(data=ld, ggplot2::aes(x=x, y=y), inherit.aes=FALSE, shape=21, fill="black",
+                           colour=gcTMBcol$highlight, size=2.6, stroke=1.3),
+       ggplot2::geom_text(data=ld, ggplot2::aes(x=x, y=y, label=label), inherit.aes=FALSE, colour=gcTMBcol$highlight,
                           hjust=ifelse(right, -0.25, 1.25), size=3.5))
 }
 
@@ -369,4 +476,8 @@ drawplots <- function(plots, ncol=NULL){
 }
 
 # columns of the plot data used in the aesthetics
-utils::globalVariables(c("xv", "res", "x", "y", "theo", "intercept", "slope", "time", "cov", "curve", "panel", "lwr", "upr"))
+utils::globalVariables(c("xv", "res", "x", "y", "theo", "intercept", "slope", "time", "cov", "curve", "panel", "lwr", "upr", "lt"))
+
+# opacity of the points of a graph with n points: nearly opaque for few points and fainter for many,
+# so that the density of overlapping points shows, e.g. how many residuals lie on the line of a QQ plot
+pointalpha <- function(n) min(0.8, max(0.05, 8/sqrt(max(n, 1))))

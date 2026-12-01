@@ -35,7 +35,15 @@
 #' summary returns a summary.gcTMB object with the coefficient table (Estimate, Std. Error, and the
 #' Wald test of a coefficient of zero: the z value and its p-value, or the t value with small-sample
 #' inference, see \code{\link{gcTMB}}), the variance components, log-likelihood, AIC and BIC, sample
-#' sizes and convergence information. Whether the family suits the data, e.g. overdispersion of
+#' sizes and convergence information. If the Hessian of the parameters is not positive definite,
+#' \code{flatdirs} holds the directions in which the likelihood is flat or not at a maximum: the
+#' eigenvectors of the Hessian (scaled to a unit diagonal) with an eigenvalue below 1e-6, each with
+#' its \code{eigenvalue} and the \code{loadings} of the parameters of at least 0.2 in absolute value.
+#' Changing these parameters together in the proportions of the loadings hardly changes the
+#' likelihood, so the data cannot separate them, e.g. two identical covariates, or a parameter of the
+#' random effects that the data do not determine; the printed summary lists them. The parameters are
+#' named as in \code{\link{profile.gcTMB}}: on the link scale, \code{log_sd:} and \code{corr_par:} for
+#' the random effects. Whether the family suits the data, e.g. overdispersion of
 #' counts, is assessed with the quantile residuals (\code{residuals(fit, type="quantile")} and
 #' \code{\link{plot.gcTMB}}), which are standard normal under the model for every family. The p-values
 #' of the coefficient table are not adjusted for the number of tests. With treatment contrasts in
@@ -175,6 +183,9 @@ summary.gcTMB <- function(object, ...){
               nosdreport=isFALSE(object$control$sdreport), correlation=object$correlation, corgroup=object$corgroup,
               reterms=object$reterms, corrho=corpars(object), variance=object$variance, varpars=varpars(object),
               vcovinfo=object$vcovinfo[c("type", "adjust", "cluster", "nclusters")])
+  # a Hessian that is not positive definite: the directions in which the likelihood is flat
+  if (!isTRUE(object$sdrl$pdHess) && !isTRUE(res$nosdreport) && is.null(object$fiterror) && !isTRUE(object$modified))
+    res$flatdirs <- flatdirections(object)
   class(res) <- "summary.gcTMB"
   res
 }
@@ -236,7 +247,14 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
   if (!is.finite(as.numeric(x$logLik))) cat("Warning: the negative log-likelihood is not finite at the estimates.\n")
   else if (!identical(as.integer(x$convergence), 0L)) cat("Warning: the optimiser did not converge: ", x$message, "\n", sep="")
   if (isTRUE(x$nosdreport)) cat("Standard errors not computed (control sdreport=FALSE).\n")
-  else if (!isTRUE(x$pdHess)) cat("Warning: the Hessian is not positive definite; the standard errors are not reliable.\n")
+  else if (!isTRUE(x$pdHess)){
+    cat("Warning: the Hessian is not positive definite; the standard errors are not reliable.\n")
+    if (length(x$flatdirs) > 0){
+      cat("The likelihood is flat, or not at a maximum, in ", if (length(x$flatdirs) == 1) "this direction" else "these directions",
+          " of the parameters (loadings of eigenvectors of the Hessian; the data cannot separate the parameters of a direction):\n", sep="")
+      cat(paste("  ", flattext(x$flatdirs), "\n", sep=""), sep="")
+    }
+  }
   invisible(x)
 }
 
@@ -1182,6 +1200,56 @@ parnames <- function(object){
   c(object$coefnames[!object$fix], renames,
     switch(object$family, gaussian=, lognormal="log_sigma", beta="log_phi", nbinom2="log_theta", nbinom1="log_phi", betabinomial="log_phi"),
     vn, cn)
+}
+
+# Hessian of the negative log-likelihood in the estimated parameters at the estimates: the inverse of
+# the model-based covariance when it was computed; otherwise by automatic differentiation without random
+# effects, and by finite differences of the gradient (as in sdreport) with random effects
+fixedhessian <- function(object){
+  V <- modelcov(object)
+  if (!is.null(V) && all(is.finite(V))){
+    H <- tryCatch(solve(V), error=function(e) NULL)
+    if (!is.null(H)) return((H + t(H))/2)
+  }
+  obj <- object$obj
+  par <- object$opt$par
+  H <- if (length(object$reterms) == 0) obj$he(par) else{
+    h <- stats::optimHess(par, obj$fn, obj$gr)
+    # back to the estimates for the inner optimisation of the random effects
+    obj$fn(par)
+    h
+  }
+  (H + t(H))/2
+}
+
+# directions in which the likelihood is flat or curves the wrong way, for a Hessian that is not positive
+# definite: eigenvectors of the Hessian scaled to a unit diagonal (independent of the scales of the
+# parameters) with an eigenvalue below tol. For each direction its eigenvalue and the parameters with
+# a loading of at least load in absolute value, largest first; moving these parameters together in the
+# proportions of the loadings hardly changes the likelihood, so the data cannot separate them.
+# NULL if the Hessian cannot be computed.
+flatdirections <- function(object, tol=1e-6, load=0.2){
+  H <- tryCatch(fixedhessian(object), error=function(e) NULL)
+  if (is.null(H) || !all(is.finite(H))) return(NULL)
+  nm <- parnames(object)
+  d <- sqrt(abs(diag(H)))
+  d[!is.finite(d) | d == 0] <- 1
+  e <- eigen(H/outer(d, d), symmetric=TRUE)
+  idx <- which(e$values < tol)
+  # chol failed in sdreport, but rounding left the smallest eigenvalue above tol: report it
+  if (length(idx) == 0) idx <- length(e$values)
+  lapply(rev(idx), function(i){
+    v <- e$vectors[, i]
+    v <- v*sign(v[which.max(abs(v))])
+    keep <- order(-abs(v))
+    keep <- keep[abs(v[keep]) >= load]
+    list(eigenvalue=e$values[i], loadings=setNames(v[keep], nm[keep]))
+  })
+}
+
+# one line per direction of flatdirections()
+flattext <- function(dirs, digits=2){
+  vapply(dirs, function(dr) paste(paste(names(dr$loadings), " (", sprintf(paste("%+.", digits, "f", sep=""), dr$loadings), ")", sep=""), collapse=", "), "")
 }
 
 # distribution function of the beta-binomial distribution with n trials, mean mu and precision phi

@@ -126,12 +126,12 @@ test_that("plot gives diagnostic ggplots", {
   }
   expect_setequal(Filter(istext, p3$time$layers)[[1]]$data$y, r[i3])
   # the labelled points are redrawn in red, and so are their labels
-  isred <- function(l) inherits(l$geom, "GeomPoint") && identical(l$aes_params$colour, "red")
+  isred <- function(l) inherits(l$geom, "GeomPoint") && identical(l$aes_params$colour, gcTMBcol$highlight)
   for (g in c("fitted", "time", "qq", "curves")){
     rp <- Filter(isred, p3[[g]]$layers)
     expect_length(rp, 1)
     expect_equal(nrow(rp[[1]]$data), 3)
-    expect_equal(Filter(istext, p3[[g]]$layers)[[1]]$aes_params$colour, "red")
+    expect_equal(Filter(istext, p3[[g]]$layers)[[1]]$aes_params$colour, gcTMBcol$highlight)
   }
   expect_setequal(Filter(isred, p3$time$layers)[[1]]$data$y, r[i3])
   p00 <- plot(f, outliers=0, draw=FALSE)
@@ -195,7 +195,17 @@ test_that("plot with type='curves' draws the curves of the individuals and the p
   expect_equal(p$layers[[3]]$data$lwr, ci$lwr)
   expect_equal(p$layers[[3]]$data$upr, ci$upr)
   expect_true(all(pg$lwr < pg$y & pg$y < pg$upr))
-  expect_true(all(p$layers[[3]]$data$panel == "Population"))
+  expect_true(all(p$layers[[3]]$data$panel == "y: population"))
+  # the growth rates of the population curve in a third panel, with their confidence band
+  expect_equal(levels(p$data$panel), c("y: individuals and data", "y: population", "Growth rate: population (y per day)"))
+  rg <- p$layers[[6]]$data
+  expect_true(all(rg$panel == "Growth rate: population (y per day)"))
+  expect_true(all(rg$lwr < rg$y & rg$y < rg$upr))
+  # at the time of the maximum rate: the rate and standard error of maxrate
+  mr <- maxrate(f, newdata=d[1, ], random=FALSE)
+  rm <- popratecurves(f, data.frame(day=coef(mr)[["tmax:1"]]), "day", h=1e-4)
+  expect_equal(rm[, "y"], coef(mr)[["rate:1"]], tolerance=1e-4, ignore_attr=TRUE)
+  expect_equal((rm[, "upr"] - rm[, "lwr"])/(2*qnorm(0.975)), sqrt(vcov(mr)["rate:1", "rate:1"]), tolerance=1e-3, ignore_attr=TRUE)
   # curves at given times
   pt <- plot(f, type="curves", draw=FALSE, times=seq(0, 5, by=0.5))$curves
   expect_equal(sort(unique(pt$layers[[4]]$data$time)), seq(0, 5, by=0.5))
@@ -211,10 +221,22 @@ test_that("plot with type='curves' draws the curves of the individuals and the p
   expect_equal(length(unique(pgp$layers[[3]]$data$curve)), 2)
   expect_false(pgp$layers[[3]]$show.legend)
 
+  # two covariates: the line type by the one with fewer values, the colour by the other
+  d$h <- factor(rep(c("x", "y", "z"), length.out=length(unique(d$id))))[as.integer(factor(d$id))]
+  d$k <- factor(rep(c("u", "v"), length.out=length(unique(d$id))))[as.integer(factor(d$id))]
+  f2 <- gcTMB(y ~ day, fform=b1 ~ h + k, truncated=FALSE, rform=b1 ~ 1 | id, data=d)
+  p2 <- plot(f2, type="curves", draw=FALSE)$curves
+  expect_equal(p2$labels$colour, "h")
+  expect_equal(p2$labels$linetype, "k")
+  expect_equal(nlevels(p2$layers[[4]]$data$lt), 2)
+  expect_equal(length(unique(p2$layers[[4]]$data$curve)), 6)
+
   # without random effects: only the population curve
   f0 <- gcTMB(y ~ day, truncated=FALSE, data=simgauss("logistic"))
   p0 <- plot(f0, type="curves", draw=FALSE)$curves
-  expect_equal(length(p0$layers), 2)
+  # the data with the curve, and the growth rate with its band
+  expect_equal(length(p0$layers), 4)
+  expect_equal(levels(p0$data$panel), c("y: data and fitted curves", "Growth rate (y per day)"))
   # titles: a single curve without random effects, curves with them or with covariates
   expect_equal(p0$labels$title, "Fitted curve")
   expect_equal(p$labels$title, "Fitted curves: individuals and population")
@@ -239,13 +261,17 @@ test_that("plot with type='curves' draws the curves of the individuals and the p
   expect_equal(names(pv), c("fitted", "time", "qq", "curves"))
   expect_equal(pv$curves$theme$legend.position, "none")
   expect_s3_class(pv$curves$facet, "FacetNull")
-  # curves alone: the individuals with the data and the population curves in two panels, one legend
+  # curves alone: the individuals with the data, the population curves and their growth rates in
+  # three panels, one legend
   expect_s3_class(pgp$facet, "FacetWrap")
   bg <- ggplot2::ggplot_build(pgp)
-  expect_equal(unique(bg$data[[1]]$PANEL), factor(1, levels=1:2))
-  expect_equal(unique(bg$data[[2]]$PANEL), factor(1, levels=1:2))
-  expect_equal(unique(bg$data[[3]]$PANEL), factor(2, levels=1:2))
+  expect_equal(unique(bg$data[[1]]$PANEL), factor(1, levels=1:3))
+  expect_equal(unique(bg$data[[2]]$PANEL), factor(1, levels=1:3))
+  expect_equal(unique(bg$data[[3]]$PANEL), factor(2, levels=1:3))
+  expect_equal(unique(bg$data[[6]]$PANEL), factor(3, levels=1:3))
   expect_false(identical(pgp$theme$legend.position, "none"))
-  # without random effects: a single graph
-  expect_s3_class(p0$facet, "FacetNull")
+  # the curves of the individuals and of the population on a common y axis
+  expect_equal(ggplot2::layer_scales(pgp, 1, 1)$y$range$range, ggplot2::layer_scales(pgp, 1, 2)$y$range$range)
+  # without random effects: the data with the curve, and the growth rate
+  expect_s3_class(p0$facet, "FacetWrap")
 })

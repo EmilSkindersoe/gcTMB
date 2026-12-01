@@ -175,3 +175,22 @@ test_that("poisson models with covariates and random effects (faba bean pods)", 
   pp <- predict(f1, newdata=nd, type="parameters")
   expect_equal(unname(pp[, "b1"]), unname(bcoef(f1)[1] + c(0, bcoef(f1)[2:6])))
 })
+
+test_that("covariates of a fixed parameter are ignored with a warning", {
+  d <- FabaHeights25
+  d$trt <- factor(d$Treatment > 0.5)
+  # fixed by name, with a start named by parameter: the effect is fixed at zero, not at the intercept
+  expect_warning(f <- gcTMB(Height ~ DAS, fform=b1 + b3 ~ trt, data=d, start=c(b3=12), fix=c(b3=TRUE)),
+                 "the covariates of b3 in fform are ignored, as b3 is fixed by fix; fix=c(b3=FALSE) estimates their effects.", fixed=TRUE)
+  expect_equal(unname(f$start[f$coefnames == "b3:trtTRUE"]), 0)
+  expect_equal(unname(f$start[f$coefnames == "b3:(Intercept)"]), 12)
+  # the same curves as without the covariates of b3
+  f0 <- gcTMB(Height ~ DAS, fform=b1 ~ trt, data=d, start=c(b3=12), fix=c(b3=TRUE))
+  expect_equal(f$opt$objective, f0$opt$objective, tolerance=1e-6)
+  # fixed by default: the asymmetry b5
+  expect_warning(gcTMB(Height ~ DAS, fform=b1 + b5 ~ trt, data=d), "covariates of b5 in fform are ignored, as b5 is fixed (by default, or by fix)", fixed=TRUE)
+  expect_warning(gcTMBstart(Height ~ DAS, fform=b5 ~ trt, data=d), "covariates of b5")
+  # estimated, or fixed coefficient by coefficient (an unnamed fix): no warning
+  expect_no_warning(gcTMBstart(Height ~ DAS, fform=b5 ~ trt, data=d, fix=c(b5=FALSE)))
+  expect_no_warning(gcTMBstart(Height ~ DAS, fform=b3 ~ trt, data=d, start=c(NA, NA, 12, 1, 0, 1), fix=c(FALSE, FALSE, TRUE, TRUE, TRUE, TRUE)))
+})

@@ -9,7 +9,7 @@
 #' @param rform Formula, list of formulas, or NULL. Random effects: a formula of the form b1 + b2 ~ 1 | ID for random intercepts, or b1 ~ x | ID for random intercepts and slopes in a covariate x, or a list of such formulas, e.g. list(b1 + b2 ~ 1 | ID, b1 ~ 1 | site). The random effects within a formula are correlated across the listed parameters and their intercepts and slopes; different formulas and the levels of nested factors (1 | site/ID) are independent terms. With a double bar, all the random coefficients of the formula are independent, across the parameters as well as their intercepts and slopes: b1 + b2 ~ 1 || ID is list(b1 ~ 1 | ID, b2 ~ 1 | ID), a diagonal covariance matrix as random=pdDiag(b1 + b2 ~ 1) in nlme. A list of formulas combines the two into a block-diagonal covariance matrix: list(b1 + b2 ~ 1 | ID, b3 ~ 1 | ID) gives correlated random effects of b1 and b2, and a random effect of b3 independent of both, as random=pdBlocked(list(pdSymm(b1 + b2 ~ 1), pdSymm(b3 ~ 1))) in nlme. The random slopes of a parameter usually go with a fixed effect of the covariate in fform. NULL (default) for no random effects.
 #' @param data Data frame. Observations with missing values in the variables of the model or in the weights are left out.
 #' @param start Numeric vector, list or NULL. Starting values for each model coefficient. NA entries are replaced by the starting values of \code{\link{gcTMBstart}}, and NULL (default) uses them for all coefficients; with covariates in fform, the coefficients of the covariates without a starting value are computed from starting values within each combination of the covariates (see \code{\link{gcTMBstart}}), and 0 for them gives the pooled starting values of all the data. Alternatively, a vector named by parameter, e.g. c(b1=10), gives the same starting value to all coefficients of each named parameter. A list gives starting values of the other parameters too, with the components \code{fixef} (the coefficients, as the numeric vector above), \code{VarCorr} (covariance matrices of the random effects, named by the terms as returned by \code{\link{VarCorr}}, or a single matrix for one term; NA entries, and the correlations of a matrix with NA entries, start from the data) and \code{sigma} (the residual standard deviation, or the dispersion of the other families), e.g. \code{start=list(fixef=c(b1=100), sigma=2)}; the components not given start from the data. \code{\link{update.gcTMB}} with \code{startfrom="fit"} gives such a list from a fit.
-#' @param fix Logical vector or NULL. One entry for each model coefficient. If TRUE, a model coefficient is fixed to its value in start. Alternatively, a vector named by parameter, e.g. c(b1=TRUE), fixes all coefficients of the named parameters; their values must then be given in start, e.g. start=c(b1=10). NULL (default) fixes only the parameters that are fixed by default. The threshold (start of growth) b4 and the asymmetry b5 are fixed by default, at b4 = 0 (the curve starts at zero at t = 0) and b5 = 1 (the symmetric curve) unless given in start; so is the intercept b4 of the chapmanrichards and korf models, at the breast height of 1.3, while the rates b4 and b5 of the preecebaines model are estimated; fix=c(b4=FALSE) or fix=c(b5=FALSE), or an unnamed fix vector, estimates them. Without truncation, b4 is not used and always fixed, at 0 unless given in start.
+#' @param fix Logical vector or NULL. One entry for each model coefficient. If TRUE, a model coefficient is fixed to its value in start. Alternatively, a vector named by parameter, e.g. c(b1=TRUE), fixes all coefficients of the named parameters; their values must then be given in start, e.g. start=c(b1=10). NULL (default) fixes only the parameters that are fixed by default. The threshold (start of growth) b4 and the asymmetry b5 are fixed by default, at b4 = 0 (the curve starts at zero at t = 0) and b5 = 1 (the symmetric curve) unless given in start; so is the intercept b4 of the chapmanrichards and korf models, at the breast height of 1.3, while the rates b4 and b5 of the preecebaines model are estimated; fix=c(b4=FALSE) or fix=c(b5=FALSE), or an unnamed fix vector, estimates them. Without truncation, b4 is not used and always fixed, at 0 unless given in start. Covariates in fform of a parameter fixed by name or by default are ignored, with a warning: the coefficients of the covariates are fixed at zero (not at the value that a start named by parameter gives the intercept), so that all curves share the fixed value.
 #' @param correlation A correlation structure or NULL. The autocorrelation of the residuals within
 #'   groups over time, \code{\link{corAR1}}, \code{\link{corCAR1}}, \code{\link{corExp}} or
 #'   \code{\link{corGaus}} (or the same structures of
@@ -51,7 +51,13 @@
 #'   covariance of the estimates, sdreport) with the time it took, and, during the optimisation, the
 #'   negative log-likelihood, the largest absolute gradient and the elapsed time every 10 iterations;
 #'   a whole number n for these lines every n iterations. The iterations are counted by the gradient
-#'   evaluations of nlminb, one per iteration. The messages can be suppressed by
+#'   evaluations of nlminb, one per iteration. At the first iteration a line says whether the
+#'   optimisation \emph{started} from a finite likelihood and gradient. In the console of RStudio or
+#'   Positron and in terminals the messages are coloured: green for a good start, a converged
+#'   optimiser and a largest absolute gradient below 1e-3 (the gradtol of \code{\link{converged}}), red
+#'   for a likelihood that is not finite and an optimiser that did not converge, and the times green
+#'   below 10 s, yellow below a minute and magenta above. \code{options(gcTMB.colour = FALSE)} turns the
+#'   colours off (as does the environment variable NO_COLOR), \code{TRUE} on. The messages can be suppressed by
 #'   \code{\link{suppressMessages}}, and \code{\link{refit}} reuses the argument as any other.
 #'
 #' @details The logistic, gompertz, hill, weibull, normal and gamma curves are sigmoid growth curves,
@@ -238,6 +244,7 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   dd <- gcTMBdata(form, fform=fform, rform=rform, data=data, weights=weights, family=family, model=model, truncated=truncated, link=link, b1type=b1type,
                   correlation=correlation, variance=variance)
   fixnamed <- !is.null(names(fix))
+  fix0 <- fix
   # a start list: the coefficients (fixef), and the variances of the random effects and sigma
   startvar <- splitstart(start, dd, rform)
   start <- defaultstart(parvector(startvar$fixef, dd$npi, NA, "start"), dd)
@@ -246,6 +253,7 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
     stop("give the values of the fixed parameters in start, e.g. start=c(b1=10), fix=c(b1=TRUE).")
   }
   fix[dd$npi %in% unusedpars(dd$mod, dd$trunc)] <- TRUE
+  start <- fixedcovariates(dd, start, fix, fixbyname=is.null(fix0) || fixnamed)
   checkb1rate(dd, start, fix)
 
   # starting values for parameters with NA in start
@@ -263,7 +271,7 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   # random effects: if the Laplace approximation fails at the starting values, e.g. starting values
   # far from the population curve, start from the fit without random effects
   if (!is.null(rform) && !is.finite(suppressWarnings(obj$fn(obj$par)))){
-    if (!is.null(prog)) prog$step("the likelihood is not finite at the starting values; starting values from the fit without random effects")
+    if (!is.null(prog)) prog$step("the likelihood is not finite at the starting values; starting values from the fit without random effects", warn=TRUE)
     fit0 <- tryCatch(suppressWarnings(gcTMB(form, fform=fform, rform=NULL, data=data, start=start, fix=fix, weights=weights,
                                             lower=lower, upper=upper, family=family, model=model, truncated=truncated,
                                             link=link, b1type=b1type, control=control)),
@@ -304,9 +312,12 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   }
   # with control restart=TRUE, the warnings of the optimiser (e.g. "NA/NaN function evaluation") name
   # the round of fitting they come from: the first fit or the restart
+  # (kept in rwarn, to report the warnings of the first round that the restart did not give again)
+  rwarn <- list(first=character(), second=character())
   roundwarnings <- function(expr, round){
     if (!isTRUE(control$restart)) return(expr)
     withCallingHandlers(expr, warning=function(w){
+      rwarn[[round]] <<- c(rwarn[[round]], conditionMessage(w))
       warning(round, " round of fitting: ", conditionMessage(w), call.=FALSE)
       invokeRestart("muffleWarning")
     })
@@ -348,6 +359,12 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
       if (!is.null(prog)){
         if (!is.null(opt2)) prog$rounddone(opt2)
         prog$note(sprintf("the restart improved the log-likelihood by %.3g", improvement))
+      }
+      # the warnings of the first round that the restart did not give again
+      gone <- setdiff(unique(rwarn$first), rwarn$second)
+      if (length(gone) > 0 && !is.null(opt2)){
+        warning("second round of fitting: the restart did not give the warning", if (length(gone) > 1) "s", " of the first round: ",
+                paste0("\"", gone, "\"", collapse=", "), call.=FALSE)
       }
       if (!is.na(improvement) && improvement >= 0) opt <- opt2
       obj$fn(opt$par)
@@ -438,25 +455,36 @@ fitprogress <- function(verbose){
   niter <- 0L
   lastx <- NULL
   lastf <- NA_real_
-  secs <- function(t) sprintf("%.1f s", t)
-  # 8 significant digits, with trailing zeros
-  nll <- function(f) formatC(f, digits=8, format="fg", flag="#")
+  col <- progcolours(usecolour())
+  # times: seconds below a minute, minutes and seconds above; coloured by their size, green below 10 s,
+  # yellow below a minute, magenta above
+  secs <- function(t){
+    s <- if (t < 60) sprintf("%.1f s", t) else sprintf("%d min %02d s", as.integer(t %/% 60), as.integer(round(t %% 60)))
+    (if (t < 10) col$green else if (t < 60) col$yellow else col$magenta)(s)
+  }
+  # 8 significant digits, with trailing zeros; red if not finite
+  nll <- function(f) if (is.finite(f)) formatC(f, digits=8, format="fg", flag="#") else col$red(format(f))
+  # the largest absolute gradient: green below the gradtol of converged(), 1e-3
+  grad <- function(g) (if (is.finite(g) && g < 1e-3) col$green else identity)(sprintf("%.2e", g))
+  head <- col$cyan("gcTMB:")
   list(
     # a stage without iterations: its name, then its time on the same line
-    step=function(text){
+    step=function(text, warn=FALSE){
       tstage <<- now()
-      message("gcTMB: ", text, " ... ", appendLF=FALSE)
+      message(head, " ", if (warn) col$yellow(text) else text, " ... ", appendLF=FALSE)
     },
     stepdone=function() message(secs(now() - tstage)),
-    note=function(text) message("gcTMB: ", text),
+    note=function(text) message(head, " ", text),
     # a stage of optimisation: its name, the progress lines, and a summary of its optimum
     round=function(text){
       tstage <<- now()
       niter <<- 0L
-      message("gcTMB: ", text)
+      message(head, " ", col$bold(text))
     },
     rounddone=function(opt){
-      message(sprintf("  %d iterations, -logLik %s, %s: %s", niter, nll(opt$objective), secs(now() - tstage), opt$message))
+      ok <- identical(as.integer(opt$convergence), 0L) && is.finite(opt$objective)
+      message(sprintf("  %d iterations, -logLik %s, %s: %s", niter, nll(opt$objective), secs(now() - tstage),
+                      (if (ok) col$green else col$red)(opt$message)))
     },
     wrap=function(obj){
       tobj <- obj
@@ -469,17 +497,39 @@ fitprogress <- function(verbose){
       tobj$gr <- function(x, ...){
         g <- obj$gr(x, ...)
         niter <<- niter + 1L
-        if (niter %% every == 0){
-          # nlminb evaluates the function before the gradient at the same point
-          f <- if (identical(x, lastx)) lastf else NA_real_
-          message(sprintf("  iter %4d  -logLik %s  max|grad| %.2e  %s", niter, nll(f), max(abs(g)), secs(now() - t0)))
+        # nlminb evaluates the function before the gradient at the same point
+        f <- if (identical(x, lastx)) lastf else NA_real_
+        # the first iteration: whether the optimisation started from a finite likelihood and gradient
+        if (niter == 1L){
+          if (is.finite(f) && all(is.finite(g))) message("  ", col$green("started"), ": -logLik ", nll(f), " at the starting values")
+          else message("  ", col$red("not finite"), " at the starting values: -logLik ", nll(f), ", max|grad| ", format(max(abs(g))))
         }
+        if (niter %% every == 0)
+          message(sprintf("  iter %4d  -logLik %s  max|grad| %s  %s", niter, nll(f), grad(max(abs(g))), secs(now() - t0)))
         g
       }
       tobj
     },
-    total=function() message("gcTMB: fitted in ", secs(now() - t0))
+    total=function() message(head, " ", col$bold(col$green("fitted")), " in ", secs(now() - t0))
   )
+}
+
+# whether the progress messages of verbose are coloured: option gcTMB.colour (TRUE or FALSE) if set;
+# otherwise not with the environment variable NO_COLOR, in knitr or with the messages diverted by sink;
+# in the console of RStudio or Positron, and in a terminal that supports colours
+usecolour <- function(){
+  o <- getOption("gcTMB.colour")
+  if (!is.null(o)) return(isTRUE(o))
+  if (nzchar(Sys.getenv("NO_COLOR")) || isTRUE(getOption("knitr.in.progress")) || sink.number(type="message") != 2L) return(FALSE)
+  if (nzchar(Sys.getenv("RSTUDIO_CONSOLE_COLOR")) || nzchar(Sys.getenv("POSITRON"))) return(interactive())
+  term <- Sys.getenv("TERM")
+  isatty(stderr()) && term != "dumb" && (nzchar(term) || nzchar(Sys.getenv("WT_SESSION")))
+}
+
+# functions that wrap text in ANSI colours, or leave it as it is without colour
+progcolours <- function(colour){
+  ansi <- function(code) if (colour) function(s) paste("\033[", code, "m", s, "\033[0m", sep="") else identity
+  list(green=ansi("32"), yellow=ansi("33"), red=ansi("31"), magenta=ansi("35"), cyan=ansi("36"), bold=ansi("1"))
 }
 
 

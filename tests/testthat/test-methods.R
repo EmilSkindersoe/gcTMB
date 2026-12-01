@@ -192,6 +192,15 @@ test_that("with restart, the warnings of the optimiser name the round of fitting
   w0 <- fitw(FALSE)
   expect_true("NA/NaN function evaluation" %in% w0)
   expect_false(any(grepl("round of fitting", w0)))
+  # a warning of the first round that the restart did not give again is named at the end
+  wr <- character()
+  withCallingHandlers(gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson", fix=c(b4=FALSE), start=c(b1=5.956, b2=25.304, b3=8.65),
+                            control=list(restart=TRUE, sdreport=FALSE)),
+                      warning=function(x){ wr <<- c(wr, conditionMessage(x)); invokeRestart("muffleWarning") })
+  expect_true("first round of fitting: NA/NaN function evaluation" %in% wr)
+  expect_identical(wr[length(wr)], "second round of fitting: the restart did not give the warning of the first round: \"NA/NaN function evaluation\"")
+  # no restart (a likelihood that is not finite): no such warning
+  expect_false(any(grepl("did not give", w)))
 })
 
 test_that("methods warn about arguments they do not use", {
@@ -203,4 +212,32 @@ test_that("methods warn about arguments they do not use", {
   expect_warning(simulate(f, seed=1, bar=2), "not used by simulate()", fixed=TRUE)
   expect_no_warning(c(nobs(f, use.fallback=TRUE), AIC(f), BIC(f)))
   expect_no_warning(vcov(f))
+})
+
+test_that("a Hessian that is not positive definite names the parameters the data cannot separate", {
+  d <- FabaHeights25
+  d$A <- as.numeric(d$Treatment > 0.7)
+  d$B <- d$A
+  # two identical covariates: only the sum of their coefficients is estimable
+  f <- suppressWarnings(gcTMB(Height ~ DAS, fform=b1 ~ A + B, data=d))
+  expect_false(isTRUE(f$sdrl$pdHess))
+  s <- summary(f)
+  expect_length(s$flatdirs, 1)
+  ld <- s$flatdirs[[1]]$loadings
+  expect_setequal(names(ld), c("b1:A", "b1:B"))
+  expect_equal(abs(unname(ld)), rep(sqrt(1/2), 2), tolerance=1e-3)
+  expect_equal(sign(prod(ld)), -1)
+  out <- capture.output(print(s))
+  expect_true(any(grepl("The likelihood is flat, or not at a maximum, in this direction", out)))
+  expect_true(any(grepl("b1:B (+0.71), b1:A (-0.71)", out, fixed=TRUE)) || any(grepl("b1:A (+0.71), b1:B (-0.71)", out, fixed=TRUE)))
+  expect_true(any(grepl("flat direction: b1:", attr(converged(f), "reasons"), fixed=TRUE)))
+  # with random effects: a singular Hessian has no covariance, so the Hessian by finite differences
+  fr <- suppressWarnings(gcTMB(Height ~ DAS, fform=b1 ~ A + B, rform=b1 ~ 1 | Plant_ID, data=d))
+  sr <- summary(fr)
+  expect_setequal(names(sr$flatdirs[[1]]$loadings), c("b1:A", "b1:B"))
+  expect_equal(fr$opt$objective, as.numeric(fr$obj$fn(fr$opt$par)))
+  # a positive definite Hessian: no directions, and the Hessian is the inverse covariance
+  g <- gcTMB(Height ~ DAS, data=d)
+  expect_null(summary(g)$flatdirs)
+  expect_equal(fixedhessian(g), solve(g$sdrl$cov.fixed), tolerance=1e-6, ignore_attr=TRUE)
 })

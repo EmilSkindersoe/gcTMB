@@ -184,7 +184,8 @@ plot.profile.gcTMB <- function(x, level=0.95, ...){
                         ggplot2::aes(yintercept=cutoff), linetype="dashed") +
     ggplot2::geom_vline(data=est, ggplot2::aes(xintercept=par), linetype="dotted") +
     ggplot2::facet_wrap(~ parameter, scales="free_x") +
-    ggplot2::labs(x=NULL, y="Deviance")
+    ggplot2::labs(x=NULL, y="Deviance") +
+    theme_gcTMB()
 }
 
 # columns of the profile data used in the aesthetics of plot.profile.gcTMB

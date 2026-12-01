@@ -79,7 +79,7 @@ test_that("output='jpeg' maps the first two covariates and highlights the steepe
   expect_equal(vc$curves$labels$linetype, "trt")
   expect_equal(vc$rate$labels$colour, "g")
   # the highlighted curves in red, labelled by their id
-  red <- Filter(function(l) identical(l$aes_params$colour, "red"), vc$curves$layers)
+  red <- Filter(function(l) identical(l$aes_params$colour, gcTMBcol$highlight), vc$curves$layers)
   expect_length(red, 2)
   expect_setequal(red[[2]]$data$id, c("b", "c"))
   # reported in the console, not in the graph
@@ -88,7 +88,7 @@ test_that("output='jpeg' maps the first two covariates and highlights the steepe
   expect_equal(suppressMessages(viewcurves(d, "t", "h", "id", output="jpeg", outliers=2))$outliers$id, c("b", "d", "c"))
   v0 <- viewcurves(d, "t", "h", "id", output="jpeg", outliers=0)
   expect_equal(nrow(v0$outliers), 0)
-  expect_length(Filter(function(l) identical(l$aes_params$colour, "red"), v0$curves$layers), 0)
+  expect_length(Filter(function(l) identical(l$aes_params$colour, gcTMBcol$highlight), v0$curves$layers), 0)
   expect_null(v0$curves$labels$colour)
   # explicit colour and line type are kept
   vx <- suppressMessages(viewcurves(d, "t", "h", "id", covariates=c("trt", "g"), colour="trt", output="jpeg"))

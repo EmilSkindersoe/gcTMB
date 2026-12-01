@@ -24,7 +24,7 @@
 \item{type}{Character vector, one or more of "validation1" (default) for the validation plots of
 the residuals with the data and the fitted curves last, without a legend; "validation2" for the
 normal QQ plots of the predicted random effects; "curves" for the data with the curves of the
-individuals and the population curves in two panels with one legend}
+individuals, the population curves and their growth rates in three panels with one legend}
 
 \item{which}{Integer vector, a subset of 1:3. The validation plots of \code{type="validation1"}
 to draw before the curves: 1 residuals against fitted values, 2 residuals against x, 3 normal QQ
@@ -61,26 +61,30 @@ families are random; it has no effect for the continuous families. NULL (default
 \value{
 a list of ggplot objects, invisibly, for changing or drawing single graphs: fitted, time,
 and qq for "validation1", ranef for "validation2", and curves for the curves plot (with
-\code{type="curves"} and random effects, one graph with the two panels as facets)
+\code{type="curves"}, one graph with the panels as facets)
 }
 \description{
 Validation plots of the residuals (\code{type="validation1"}, the default): residuals against the
 fitted values, residuals against x (e.g. time) and a normal QQ plot of the residuals, with the data
 and the fitted curves drawn last on the same page, without a legend. Validation plots of the random
 effects (\code{type="validation2"}, models with random effects only): normal QQ plots of the
-predicted random effects. Fitted curves (\code{type="curves"}): for models with random effects, two
-panels with one legend, the data with the curves of the individuals, and the population curves of
-the fixed effects alone; for models without random effects, a single graph of the data with the
-fitted curves. Several types are drawn on one page, e.g. \code{type=c("validation1", "validation2")};
+predicted random effects. Fitted curves (\code{type="curves"}): for models with random effects,
+three panels with one legend, the data with the curves of the individuals, the population curves of
+the fixed effects alone, and the growth rates of the population curves; for models without random
+effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. \code{type=c("validation1", "validation2")};
 with "validation1", "curves" adds nothing, as the curves already end the page. The graphs are
 ggplot2 graphs.
 }
 \details{
 In models with random effects, the \code{outliers} observations with the largest absolute
-residuals, the ones closest to being outliers, are drawn in red and labelled in the graphs of
+residuals, the ones closest to being outliers, are drawn as black points with a crimson ring and labelled in the graphs of
 \code{type="validation1"} by their individual: their level of the finest grouping factor of the
 random effects (the one with the most levels, e.g. the plant of plants nested in plots). Models
 without random effects have no labels.
+
+The points are more transparent the more of them a graph has (an opacity of about 8/sqrt(n) for n
+points, between 0.05 and 0.8), so that where many points overlap, e.g. on the line of a QQ plot,
+the graph is darker, and a few points off the line stand out from many on it.
 
 By default the gaussian and lognormal families show the normalized residuals, which are independent
 standard normal under the model also with a correlation structure, and the other families show the
@@ -89,7 +93,7 @@ so the QQ plot is compared with the identity line; for the discrete families the
 uniformly within the jump of the distribution function at each observation, and \code{seed}
 makes the plots reproducible. For \code{residuals="response"}, the QQ plot line goes through the
 quartiles. The Pearson and response residuals of the families other than gaussian and lognormal
-are not normally distributed under the model, so their QQ plot is drawn with a warning. A lowess smoother (red) shows trends of the residuals against the fitted values and
+are not normally distributed under the model, so their QQ plot is drawn with a warning. A lowess smoother (crimson) shows trends of the residuals against the fitted values and
 time.
 
 The simulations of \code{\link{simulate.gcTMB}} can also be used for simulation-based residuals,
@@ -110,8 +114,13 @@ and the population curves, with the random effects at zero, as thick lines for e
 of the covariates of the fixed effects (\code{fform}). With \code{type="curves"}, the population
 curves are in a panel of their own, with their 95\\% pointwise confidence intervals (by the delta
 method, see \code{\link{predict.gcTMB}}), next to the data and the curves of the individuals, and both
-panels share the colours and the legend. Points and curves are coloured by these
-covariates. A single numeric covariate is shown on a continuous colour scale, with the population
+panels share the colours and the legend. The last panel shows the growth rates of the population
+curves (the derivative of the mean in time, by a central difference) with their 95\\% pointwise Wald
+confidence intervals by the delta method, as the rate of \code{\link{maxrate}} at the time of the
+maximum. Points and curves are coloured by these
+covariates. With two or more covariates, as in \code{\link{viewcurves}}, the one with the fewest
+values (at most 6) sets the line type of the curves and the others the colour. A single numeric
+covariate of the colour is shown on a continuous colour scale, with the population
 curves at its 10\\%, 50\\% and 90\\% quantiles. The covariates of an individual are taken from its
 first observation.
 }
@@ -127,7 +136,7 @@ plot(fit, type="curves", times=seq(0, 61, by=0.1))
 p <- plot(fit, which=2, draw=FALSE)
 p$time + ggplot2::labs(x="Days after sowing")
 \donttest{
-# by treatment, with the confidence intervals of the population curves
+# by treatment, with the confidence intervals of the population curves and their growth rates
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fitt <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25)
 plot(fitt, type="curves")

@@ -86,7 +86,7 @@ ggplot(bands, aes(Time)) +
   geom_point(data = scen, aes(y = y), size = 0.6, colour = "grey40") +
   facet_wrap(~ scenario, labeller = label_both) +
   labs(x = "Time", y = "Response") +
-  theme_bw()
+  theme_gcTMB()
 ```
 
 The variance function gives the observations where they vary little more weight, so the curve is estimated more precisely there: early on in B, before and after growth in C, and around the inflection point in D. A constant variance spreads the uncertainty evenly over the curve, too narrow where the observations vary most and too wide where they vary least.
@@ -116,8 +116,9 @@ sdcurve <- do.call(rbind, lapply(c("poly", "power x exp"), function(nm){
 ggplot(sdcurve, aes(f, sd, colour = model)) +
   geom_line() +
   geom_function(fun = function(f) 1 + 0.12*f - 0.0012*f^2, colour = "black", linetype = "dashed") +
+  scale_colour_gcTMB() +
   labs(x = "Fitted curve", y = "Residual standard deviation", colour = NULL) +
-  theme_bw()
+  theme_gcTMB()
 ```
 
 The polynomial is symmetric around its maximum, while the product of the power and the exponential can be skewed, rising quickly from 0 and falling slowly. The polynomial can be 0 or below outside the data, where `predict()` and `simulate()` give an error; the product is positive everywhere.

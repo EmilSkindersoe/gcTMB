@@ -233,19 +233,19 @@ viewcurves <- function(data, x, y, id=NULL, covariates=NULL, colour=NULL, linety
         g <- g + ggplot2::geom_line(data=p1, colour="black", linewidth=2.6, show.legend=FALSE) +
           ggplot2::geom_line(data=p1, linewidth=1.4) +
           ggplot2::geom_point(data=p1, ggplot2::aes(fill=colour), shape=21, colour="black", size=3, show.legend=FALSE)
-        if (is.numeric(p1$colour)) g <- g + ggplot2::scale_fill_viridis_c(end=0.9)
-        else g <- g + ggplot2::scale_fill_discrete(drop=FALSE)
+        if (is.numeric(p1$colour)) g <- g + scale_fill_gcTMB(discrete=FALSE)
+        else g <- g + scale_fill_gcTMB(drop=FALSE)
       } else {
-        g <- g + ggplot2::geom_line(data=p1, linewidth=1.3, colour="steelblue") +
-          ggplot2::geom_point(data=p1, size=2.5, colour="steelblue")
+        g <- g + ggplot2::geom_line(data=p1, linewidth=1.3, colour=singlecolour()) +
+          ggplot2::geom_point(data=p1, size=2.5, colour=singlecolour())
       }
-      if (hascol && is.numeric(p1$colour)) g <- g + ggplot2::scale_colour_viridis_c(end=0.9)
-      if (hascol && is.factor(p1$colour)) g <- g + ggplot2::scale_colour_discrete(drop=FALSE)
+      if (hascol && is.numeric(p1$colour)) g <- g + scale_colour_gcTMB(discrete=FALSE)
+      if (hascol && is.factor(p1$colour)) g <- g + scale_colour_gcTMB(drop=FALSE)
       if (haslt) g <- g + ggplot2::scale_linetype_discrete(drop=FALSE)
       sub <- if (length(covariates) > 0) paste(paste(covariates, vapply(covariates, function(v) as.character(p1[[v]][1]), ""), sep=": "), collapse=", ")
       g <- g + ggplot2::labs(title=paste(idname, input$ind), subtitle=sub, x=x, y=y,
                              colour=if (hascol) input$colour, linetype=if (haslt) input$linetype) +
-        ggplot2::theme_bw(base_size=14)
+        theme_gcTMB(base_size=14)
       if (input$fixy) g <- g + ggplot2::coord_cartesian(xlim=xr, ylim=yr)
       g
     })
@@ -255,10 +255,10 @@ viewcurves <- function(data, x, y, id=NULL, covariates=NULL, colour=NULL, linety
       shiny::req(nrow(r) > 0)
       g <- ggplot2::ggplot(r, ggplot2::aes(x=mid, y=rate)) +
         ggplot2::geom_hline(yintercept=0, colour="grey50") +
-        ggplot2::geom_line(colour="darkorange", linewidth=1) +
-        ggplot2::geom_point(colour="darkorange", size=2.5) +
+        ggplot2::geom_line(colour=unname(gcTMBpalette(2)[2]), linewidth=1) +
+        ggplot2::geom_point(colour=unname(gcTMBpalette(2)[2]), size=2.5) +
         ggplot2::labs(x=paste(x, "(middle of interval)"), y=paste("Growth rate of", y, "per unit of", x)) +
-        ggplot2::theme_bw(base_size=14)
+        theme_gcTMB(base_size=14)
       if (input$fixy) g <- g + ggplot2::coord_cartesian(xlim=xr, ylim=rr)
       g
     })
@@ -435,8 +435,8 @@ staticcurves <- function(d, xname, yname, idname, colour, linetype, numx, outlie
           else ggplot2::aes(x=x, y=y, group=id)
   lines <- function(alpha) if (hascol) ggplot2::geom_line(alpha=alpha) else ggplot2::geom_line(alpha=alpha, colour="grey40")
   styled <- function(g){
-    if (hascol && is.numeric(d$colour)) g <- g + ggplot2::scale_colour_viridis_c(end=0.9)
-    g + ggplot2::labs(colour=colour, linetype=linetype) + ggplot2::theme_bw()
+    if (hascol) g <- g + scale_colour_gcTMB(discrete=!is.numeric(d$colour))
+    g + ggplot2::labs(colour=colour, linetype=linetype) + theme_gcTMB()
   }
 
   hl <- largestchanges(d, outliers)
@@ -445,8 +445,8 @@ staticcurves <- function(d, xname, yname, idname, colour, linetype, numx, outlie
   gc <- ggplot2::ggplot(d, aesl) + lines(if (nrow(hd) > 0) 0.35 else 0.7)
   if (nrow(hd) > 0){
     last <- hd[!duplicated(hd$id, fromLast=TRUE), , drop=FALSE]
-    gc <- gc + ggplot2::geom_line(data=hd, colour="red", linewidth=1.1, show.legend=FALSE) +
-      ggplot2::geom_text(data=last, ggplot2::aes(label=id), colour="red", hjust=-0.15, size=3.5, show.legend=FALSE) +
+    gc <- gc + ggplot2::geom_line(data=hd, colour=gcTMBcol$highlight, linewidth=1.1, show.legend=FALSE) +
+      ggplot2::geom_text(data=last, ggplot2::aes(label=id), colour=gcTMBcol$highlight, hjust=-0.15, size=3.5, show.legend=FALSE) +
       ggplot2::scale_x_continuous(expand=ggplot2::expansion(mult=c(0.05, 0.12)))
   }
   gc <- styled(gc) + ggplot2::labs(title=paste("Observed curves of", yname), x=xname, y=yname)

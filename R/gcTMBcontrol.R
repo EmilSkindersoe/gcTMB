@@ -23,6 +23,8 @@
 #'   the restart improved by less than its argument lltol. Warnings of the optimiser during the fit, e.g.
 #'   "NA/NaN function evaluation" (a trial step where the likelihood is not defined, from which nlminb
 #'   steps back), start with "first round of fitting" or "second round of fitting" (the restart).
+#'   Warnings of the first round that the restart did not give again are named in a last warning,
+#'   "second round of fitting: the restart did not give the warnings of the first round: ...".
 #'   The warnings about the convergence of the final fit have no such prefix. FALSE (default) for no restart.
 #' @param onerror Character string. What a fit does when the fitting itself fails with an error, e.g.
 #'   the optimiser stops at a point where the likelihood cannot be evaluated, or the covariance of the

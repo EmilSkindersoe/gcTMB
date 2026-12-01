@@ -236,7 +236,8 @@ covtheta <- function(S, np, name){
 #' the random effects close to zero count as converged; with \code{singular=TRUE} such singular fits
 #' do not (a standard deviation below \code{sdtol}, or with a standard error of its log that is not
 #' finite or above 100, as in \code{summary}). Note that the Hessian of a singular fit is often not
-#' positive definite.
+#' positive definite. The reason for a Hessian that is not positive definite names the parameters that
+#' the data cannot separate (\code{flatdirs} of \code{summary}, see \code{\link{gcTMB-methods}}).
 #'
 #' A fit with \code{control=list(restart=TRUE)} (see \code{\link{gcTMBcontrol}}) that was optimised a
 #' second time from its estimates, and whose log-likelihood the restart improved by less than
@@ -276,7 +277,9 @@ converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e
   reasons <- c(
     if (!is.finite(as.numeric(s$logLik))) "the log-likelihood is not finite",
     if (!stable && s$convergence != 0) paste("the optimiser did not converge:", s$message),
-    if (!isTRUE(s$nosdreport) && !isTRUE(s$pdHess)) "the Hessian is not positive definite",
+    if (!isTRUE(s$nosdreport) && !isTRUE(s$pdHess))
+      paste("the Hessian is not positive definite", if (length(s$flatdirs) > 0)
+        paste("; flat direction", if (length(s$flatdirs) > 1) "s", ": ", paste(flattext(s$flatdirs), collapse="; "), sep=""), sep=""),
     if (!stable && is.finite(s$maxgrad) && s$maxgrad > gradtol) paste("the largest absolute gradient is", format(s$maxgrad, digits=2)),
     if (!is.finite(s$maxgrad)) "the gradient is not finite",
     if (singular && length(union(s$singular, small)) > 0) paste("singular fit:", paste(union(s$singular, small), collapse=", ")))

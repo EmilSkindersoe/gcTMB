@@ -42,7 +42,8 @@ largest absolute gradient is below \code{gradtol}. By default, fits with standar
 the random effects close to zero count as converged; with \code{singular=TRUE} such singular fits
 do not (a standard deviation below \code{sdtol}, or with a standard error of its log that is not
 finite or above 100, as in \code{summary}). Note that the Hessian of a singular fit is often not
-positive definite.
+positive definite. The reason for a Hessian that is not positive definite names the parameters that
+the data cannot separate (\code{flatdirs} of \code{summary}, see \code{\link{gcTMB-methods}}).
 }
 \details{
 A fit with \code{control=list(restart=TRUE)} (see \code{\link{gcTMBcontrol}}) that was optimised a

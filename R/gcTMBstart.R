@@ -122,8 +122,10 @@ gcTMBstart <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL,
   dd <- gcTMBdata(form, fform=fform, rform=rform, data=data, weights=weights, family=family, model=model, truncated=truncated, link=link, b1type=b1type)
   startvar <- splitstart(start, dd, rform)
   start <- defaultstart(parvector(startvar$fixef, dd$npi, NA, "start"), dd)
+  fixbyname <- is.null(fix) || !is.null(names(fix))
   fix <- defaultfix(fix, dd$npi, dd$mod)
   fix[dd$npi %in% unusedpars(dd$mod, dd$trunc)] <- TRUE
+  start <- fixedcovariates(dd, start, fix, fixbyname)
   checkb1rate(dd, start, fix)
   sv <- gcTMBstartvals(dd, start, fix, method=method, gsl=gsl, gsu=gsu, gsn=gsn, rform=rform, startvar=startvar)
   fe <- setNames(sv$fixef, coefnames(dd$Xs))
@@ -1064,6 +1066,27 @@ fforms <- function(fform){
     res[pars] <- list(rhs)
   }
   res
+}
+
+# covariates in fform of a parameter fixed by name or by default (fixbyname: fix NULL or named by
+# parameter): the parameter is not estimated, so its covariates have no effect. A warning, and with an
+# intercept the coefficients of the covariates are fixed at zero (a start named by parameter would give
+# them the value of the intercept); without an intercept all coefficients share the value of start
+fixedcovariates <- function(dd, start, fix, fixbyname=TRUE){
+  if (!fixbyname) return(start)
+  cn <- coefnames(dd$Xs)
+  # parameters the model does not use (e.g. b4 without truncation) are fixed anyway
+  unused <- unusedpars(dd$mod, dd$trunc)
+  for (p in 1:5){
+    id <- which(dd$npi == p)
+    if (length(id) < 2 || !all(fix[id]) || p %in% unused) next
+    icpt <- grepl(":\\(Intercept\\)$", cn[id])
+    warning("the covariates of b", p, " in fform are ignored, as b", p, " is fixed",
+            if (p %in% 4:5 || !is.null(gcmodel(dd$mod)$defaults[[paste("b", p, sep="")]])) " (by default, or by fix)" else " by fix",
+            "; fix=c(b", p, "=FALSE) estimates their effects.", call.=FALSE)
+    if (any(icpt)) start[id[!icpt]] <- 0
+  }
+  start
 }
 
 # coefficient names of the form b2:Stressdrought

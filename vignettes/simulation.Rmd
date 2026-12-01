@@ -44,8 +44,9 @@ ggplot(SorghumMaize, aes(x = DOY, y = Biomass, group = plot, colour = Input)) +
   geom_line() +
   geom_point() +
   facet_wrap(~ Crop) +
+  scale_colour_gcTMB() +
   labs(x = "Day of the year", y = "Biomass (Mg/ha)", colour = "Input") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ## The model with autocorrelation
@@ -135,7 +136,7 @@ ggplot(simdata, aes(DOY, Biomass, group = plot)) +
   geom_point(size = 0.8) +
   facet_wrap(~ Crop) +
   labs(x = "Day of the year", y = "Biomass (Mg/ha)") +
-  theme_bw()
+  theme_gcTMB()
 ```
 
 The simulated biomass is positive, and varies with the size of the plants, as the observed biomass does: the lognormal residual standard deviation, `r round(sigma(fitsim), 2)` on the log scale, is a coefficient of variation of about `r round(100 * sigma(fitsim))`%. A simulation study reproduces the fitted model, not the process that generated the data, so its conclusions only carry over to the real data as far as the model describes them; with the gaussian family, about a tenth of the simulated biomass values would be negative.
@@ -189,9 +190,9 @@ colMeans(carsim[, c("rho", "lower", "upper", "covered")])
 ```{r sim-carplot, fig.width = 5, fig.height = 3}
 ggplot(carsim, aes(x = rho)) +
   geom_histogram(bins = 10, fill = "grey70", colour = "grey30") +
-  geom_vline(xintercept = rho0, colour = "red") +
+  geom_vline(xintercept = rho0, colour = gcTMBpalette(7)[7]) +
   labs(x = expression(paste("Estimate of ", rho)), y = "Simulations") +
-  theme_minimal()
+  theme_gcTMB()
 ```
 
 ### Recovering a variance function
@@ -239,7 +240,7 @@ colMeans(varsim[, c("power", "lower", "upper", "covered")])
 ```{r sim-varplot, fig.width = 5, fig.height = 3}
 ggplot(varsim, aes(x = power)) +
   geom_histogram(bins = 10, fill = "grey70", colour = "grey30") +
-  geom_vline(xintercept = delta0, colour = "red") +
+  geom_vline(xintercept = delta0, colour = gcTMBpalette(7)[7]) +
   labs(x = expression(paste("Estimate of ", delta)), y = "Simulations") +
-  theme_minimal()
+  theme_gcTMB()
 ```
