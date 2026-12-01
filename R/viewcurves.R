@@ -470,3 +470,16 @@ staticcurves <- function(d, xname, yname, idname, colour, linetype, numx, outlie
 }
 
 utils::globalVariables(c("mid", "rate", "id", "colour", "linetype", "label"))
+
+# draw ggplot objects on one page, in ncol columns (also used by plot.gcTMB())
+drawplots <- function(plots, ncol=NULL){
+  n <- length(plots)
+  if (is.null(ncol)) ncol <- ceiling(sqrt(n))
+  nrow <- ceiling(n/ncol)
+  grid::grid.newpage()
+  grid::pushViewport(grid::viewport(layout=grid::grid.layout(nrow, ncol)))
+  for (i in seq_len(n)){
+    print(plots[[i]], vp=grid::viewport(layout.pos.row=(i - 1) %/% ncol + 1, layout.pos.col=(i - 1) %% ncol + 1))
+  }
+  grid::popViewport()
+}

@@ -462,19 +462,6 @@ ranefdata <- function(object){
   }))
 }
 
-# draw ggplot objects on one page, in ncol columns
-drawplots <- function(plots, ncol=NULL){
-  n <- length(plots)
-  if (is.null(ncol)) ncol <- ceiling(sqrt(n))
-  nrow <- ceiling(n/ncol)
-  grid::grid.newpage()
-  grid::pushViewport(grid::viewport(layout=grid::grid.layout(nrow, ncol)))
-  for (i in seq_len(n)){
-    print(plots[[i]], vp=grid::viewport(layout.pos.row=(i - 1) %/% ncol + 1, layout.pos.col=(i - 1) %% ncol + 1))
-  }
-  grid::popViewport()
-}
-
 # columns of the plot data used in the aesthetics
 utils::globalVariables(c("xv", "res", "x", "y", "theo", "intercept", "slope", "time", "cov", "curve", "panel", "lwr", "upr", "lt"))
 
