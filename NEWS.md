@@ -1,3 +1,9 @@
+# gcTMB 0.1.0.9034 (2026-12-02)
+
+* The palette Bloom has berry as its second colour, before amber, as it
+  contrasts better with the first colour, lake: lake, berry, amber, moss,
+  iris, rose, clay, sky, ash. Two groups are now drawn in lake and berry.
+
 # gcTMB 0.1.0.9033 (2026-12-01)
 
 * A Hessian that passed as positive definite but is nearly singular (a

@@ -38,8 +38,8 @@ gradient of numeric covariates.}
 \description{
 The plots of gcTMB (\code{\link{plot.gcTMB}}, \code{\link{viewcurves}} and the plot of
 \code{\link{profile.gcTMB}}) share a palette and a theme, which these functions make available
-for other graphs. Groups (factors) are coloured by the discrete palette \emph{Bloom}: lake, amber,
-moss, iris, rose, clay, berry, sky and ash, in that order; more than nine groups get colours
+for other graphs. Groups (factors) are coloured by the discrete palette \emph{Bloom}: lake, berry,
+amber, moss, iris, rose, clay, sky and ash, in that order; more than nine groups get colours
 interpolated between these. Numeric covariates are coloured by the gradient \emph{Ember}, from sand
 through rust and wine to aubergine. A single curve is drawn in lake. The theme is
 \code{\link[ggplot2]{theme_bw}} with light beige facet strips.
