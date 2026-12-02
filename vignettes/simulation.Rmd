@@ -195,6 +195,34 @@ ggplot(carsim, aes(x = rho)) +
   theme_gcTMB()
 ```
 
+### The semivariogram with and without the autocorrelation
+
+The semivariogram of the residuals (see the vignette *Correlation structures*) shows what a missed autocorrelation looks like. We simulate one data set with a stronger autocorrelation, $\rho = 0.95$ per day, a correlation of $0.95^{10} \approx 0.6$ between samplings 10 days apart, and fit the model to it without and with the correlation structure:
+
+```{r sim-vgfits}
+dat95 <- cbind(design, Biomass = simulate(update(fitrec, corpar = 0.95), nsim = 1, seed = 2,
+                                          newdata = design)[[1]])
+fitind <- gcTMB(Biomass ~ DOY, fform = b1 + b2 ~ Crop * Input, rform = b1 ~ 1 | plot, data = dat95,
+                model = "beta", start = c(b4 = 141), family = "lognormal")
+fitar <- refit(fitind, correlation = corCAR1(value = 0.9, form = ~ DOY | plot))
+corpars(fitar)
+AIC(fitind, fitar)
+```
+
+Without the correlation structure, the semivariogram of the residuals is far below 1 at short time differences: residuals of a plot 10 days apart are much more alike than independent residuals. It rises with the time difference, as the correlation fades, and levels off slightly above 1, as the random asymptote takes up the average deviation of each plot, so that its residuals far apart are slightly negatively correlated. This is the pattern of an autocorrelation that the model misses:
+
+```{r sim-vgind, fig.width = 6, fig.height = 3.5}
+plot(fitind, type = "correlation")
+```
+
+With the correlation structure, the semivariogram of the fitted structure, $1 - \rho^{d}$, follows the points of the Pearson residuals, and the semivariogram of the normalized residuals, decorrelated by the fitted structure, is flat at 1: the structure describes the autocorrelation.
+
+```{r sim-vgar, fig.width = 7, fig.height = 3.5}
+plot(fitar, type = "correlation")
+```
+
+With the weaker autocorrelation of the simulations above, $\rho = 0.8$ per day, the correlation of 0.11 between samplings hardly lowers the semivariogram at 10 days, and the plot is close to flat even though the fits recover $\rho$: a semivariogram shows strong autocorrelation at a glance, while a weak one is better judged by the likelihood ratio test or the AIC of the fits with and without it.
+
 ### Recovering a variance function
 
 A variance function (see `?varFunc` and the vignette *Variance functions*) makes the residual standard deviation depend on a covariate, here on the fitted curve: with `variance = varPower()`, the standard deviation of $\log(y)$ is $\sigma f(t)^\delta$. A negative power $\delta$ makes the small plants relatively more variable than the large ones. We fit it to the biomass:
