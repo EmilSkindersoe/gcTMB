@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9036</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9037</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -153,13 +153,18 @@ correlation fades; for the AR(1) correlation above,
 Pearson residuals, with the random effects, at each distance between
 observations of a group (each time difference, or with more than 20 of
 them, 20 bins of about equal numbers of pairs), with points sized by the
-number of pairs. Without a correlation structure, the distances are in
-the x of the model (here the day of the year) within the groups of the
-random effects, or <code>form</code> gives them,
-e.g. <code>form = ~ DOY | plot</code>. The semivariogram of the fit
-without autocorrelation scatters around 1, without a rise from short to
-long time differences, so there is no sign of residuals that are more
-alike a sampling apart:</p>
+number of pairs. The legend <em>Pairs of residuals</em> gives these
+numbers: a point averages the half squared differences of that many
+pairs, so a large point is a precise average and a small one a noisy
+average, and the eye should follow the large points. When all points
+average about as many pairs, as with the bins of about equal numbers of
+pairs, they have one size and the plot has no legend. Without a
+correlation structure, the distances are in the x of the model (here the
+day of the year) within the groups of the random effects, or
+<code>form</code> gives them, e.g. <code>form = ~ DOY | plot</code>. The
+semivariogram of the fit without autocorrelation scatters around 1,
+without a rise from short to long time differences, so there is no sign
+of residuals that are more alike a sampling apart:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitre</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="correlation_files/figure-html/sm-variogram-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>

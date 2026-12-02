@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9036</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9037</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,11 +80,11 @@ structures</em>.</p>
 <div class="section level2">
 <h2 id="the-sorghum-and-maize-data">The sorghum and maize data<a class="anchor" aria-label="anchor" href="#the-sorghum-and-maize-data"></a>
 </h2>
-<p>The examples use the biomass of <code>SorghumMaize</code> (see
-<code><a href="../reference/SorghumMaize.html">?SorghumMaize</a></code>), with the lognormal beta growth function of
-the vignette <em>Correlation structures</em>: each combination of crop,
-input level and block is a plot, and the zero biomass at sowing is left
-out.</p>
+<p>The examples, except those of the autocorrelation, use the biomass of
+<code>SorghumMaize</code> (see <code><a href="../reference/SorghumMaize.html">?SorghumMaize</a></code>), with the
+lognormal beta growth function of the vignette <em>Correlation
+structures</em>: each combination of crop, input level and block is a
+plot, and the zero biomass at sowing is left out.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://emilskindersoe.github.io/gcTMB/">gcTMB</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
@@ -98,28 +98,6 @@ out.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Day of the year"</span>, y <span class="op">=</span> <span class="st">"Biomass (Mg/ha)"</span>, colour <span class="op">=</span> <span class="st">"Input"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="simulation_files/figure-html/unnamed-chunk-1-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
-</div>
-<div class="section level2">
-<h2 id="the-model-with-autocorrelation">The model with autocorrelation<a class="anchor" aria-label="anchor" href="#the-model-with-autocorrelation"></a>
-</h2>
-<p>The residuals of a plot have the continuous-time AR(1) correlation
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ρ</mi><mrow><mi>d</mi><mi>t</mi></mrow></msup><annotation encoding="application/x-tex">\rho^{dt}</annotation></semantics></math>
-between samplings
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">dt</annotation></semantics></math>
-days apart, <code>corCAR1(form = ~ DOY | plot)</code> (see the vignette
-<em>Correlation structures</em>):</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fitrec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span> <span class="op">*</span> <span class="va">Input</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">sm</span>,</span>
-<span>                model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span>,</span>
-<span>                correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">0.9</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DOY</span> <span class="op">|</span> <span class="va">plot</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/gcTMB-extract.html">corpars</a></span><span class="op">(</span><span class="va">fitrec</span><span class="op">)</span></span>
-<span><span class="co">#&gt;        rho </span></span>
-<span><span class="co">#&gt; 0.09005289</span></span></code></pre></div>
-<p>The estimate of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
-is a correlation of practically zero between consecutive samplings.
-Below, simulations with a true autocorrelation show that the model finds
-it when it is there.</p>
 </div>
 <div class="section level2">
 <h2 id="simulation">Simulation<a class="anchor" aria-label="anchor" href="#simulation"></a>
@@ -137,7 +115,7 @@ asymptote of each plot. The start of growth is fixed at sowing,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mn>4</mn></msub><mo>=</mo><mn>141</mn></mrow><annotation encoding="application/x-tex">b_4 = 141</annotation></semantics></math>;
 the beta curve has no asymmetry
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitsim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">sm</span>,</span>
 <span>                model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span><span class="op">)</span></span>
 <span><span class="va">fitsim</span></span>
@@ -167,7 +145,7 @@ the beta curve has no asymmetry
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>The fitted model is the true model of the simulation. Its parameters
 are:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/gcTMB-extract.html">fixef</a></span><span class="op">(</span><span class="va">fitsim</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       b1:(Intercept)         b1:CropMaize b1:CropSweet sorghum </span></span>
 <span><span class="co">#&gt;           36.2385683          -12.5752974            0.6891833 </span></span>
@@ -208,7 +186,7 @@ curve, with its own random effect drawn from the fitted variance:
 plots in the fitted data, for new observations of the same plots, and
 <code>re = "none"</code> simulates around the population curve without
 random effects.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">simdata</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DOY <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">300</span>, by <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>, plot <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"plot"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">60</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">simdata</span><span class="op">$</span><span class="va">Crop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Crop</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">simdata</span><span class="op">$</span><span class="va">plot</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">simdata</span><span class="op">$</span><span class="va">Biomass</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fitsim</span>, nsim <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">1</span>, newdata <span class="op">=</span> <span class="va">simdata</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
@@ -225,7 +203,7 @@ random effects.</p>
 <h3 id="refitting-the-model">Refitting the model<a class="anchor" aria-label="anchor" href="#refitting-the-model"></a>
 </h3>
 <p>The same model is fitted to the simulated data.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">simfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">simdata</span>,</span>
 <span>                model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/converged.html">converged</a></span><span class="op">(</span><span class="va">simfit</span><span class="op">)</span></span>
@@ -239,7 +217,7 @@ deviation of the random effects and the residual standard deviation on
 their natural scale, while <code>coef</code> has them on the log scale,
 so the true values and the estimates are transformed in the same
 way.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ci</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">simfit</span>, method <span class="op">=</span> <span class="st">"boot"</span>, nsim <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Computing bootstrap confidence intervals (50 simulations) ...</span></span>
 <span><span class="va">natural</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span><span class="op">{</span></span>
@@ -265,7 +243,7 @@ way.</p>
 <span><span class="co">#&gt; sd:b1|plot             3.5817730   2.8538639   1.7905614   3.4507593   FALSE</span></span>
 <span><span class="co">#&gt; sigma                  0.3005549   0.3154058   0.3011982   0.3311471   FALSE</span></span></code></pre></div>
 <p>The simulated biomass and the estimated curves of the 60 plots:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DOY <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">141</span>, <span class="fl">300</span>, length.out <span class="op">=</span> <span class="fl">200</span><span class="op">)</span>, plot <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">simdata</span><span class="op">$</span><span class="va">plot</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">grid</span><span class="op">$</span><span class="va">Crop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Crop</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">grid</span><span class="op">$</span><span class="va">plot</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">grid</span><span class="op">$</span><span class="va">Biomass</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">simfit</span>, newdata <span class="op">=</span> <span class="va">grid</span><span class="op">)</span></span>
@@ -293,7 +271,7 @@ below for the autocorrelation.</p>
 </h3>
 <p>With a correlation structure, <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> draws the
 residuals of each group with the autocorrelation of the fit: within a
-plot in <code>newdata</code>, ordered in time, each residual given the
+plant in <code>newdata</code>, ordered in time, each residual given the
 previous one,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">dt</annotation></semantics></math>
 earlier, is normal with mean
@@ -308,18 +286,33 @@ the coefficients, <code>VarCorr</code> for the covariance matrices of
 the random effects, <code>sigma</code> for the residual standard
 deviation, <code>rho</code> for the autocorrelation, and
 <code>varpar</code> for the parameters of a variance function.</p>
-<p>Here the true model is the lognormal fit <code>fitrec</code> from
-above, with crop and input effects, random asymptotes of the plots and
-continuous-time AR(1) residuals of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log(y)</annotation></semantics></math>.
-Its autocorrelation,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.09</mn></mrow><annotation encoding="application/x-tex">\rho = 0.09</annotation></semantics></math>
-per day, is set to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.8</mn></mrow><annotation encoding="application/x-tex">\rho = 0.8</annotation></semantics></math>
-with <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, a correlation of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0.8</mn><mn>10</mn></msup><mo>≈</mo><mn>0.11</mn></mrow><annotation encoding="application/x-tex">0.8^{10} \approx 0.11</annotation></semantics></math>
-between samplings 10 days apart, and all other parameters keep their
-estimates:</p>
+<p>The autocorrelation examples use the heights of the faba bean plants
+of <code>FabaHeights26</code> (see <code><a href="../reference/FabaHeights26.html">?FabaHeights26</a></code>),
+measured about weekly. The true model is the logistic curve with an
+asymptote and a time of the fastest growth for each soil, a random
+asymptote of each plant, and residuals of a plant with the
+continuous-time AR(1) correlation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ρ</mi><mrow><mi>d</mi><mi>t</mi></mrow></msup><annotation encoding="application/x-tex">\rho^{dt}</annotation></semantics></math>
+between measurements
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">dt</annotation></semantics></math>
+days apart, <code>corCAR1(form = ~ DAS | Plant_ID)</code> (see the
+vignette <em>Correlation structures</em>):</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fitrec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Soil</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, data <span class="op">=</span> <span class="va">FabaHeights26</span>,</span>
+<span>                model <span class="op">=</span> <span class="st">"logistic"</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">0.8</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/converged.html">converged</a></span><span class="op">(</span><span class="va">fitrec</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="fu"><a href="../reference/gcTMB-extract.html">corpars</a></span><span class="op">(</span><span class="va">fitrec</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       rho </span></span>
+<span><span class="co">#&gt; 0.9284785</span></span></code></pre></div>
+<p>The heights of a plant are strongly autocorrelated,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.93</mn></mrow><annotation encoding="application/x-tex">\rho = 0.93</annotation></semantics></math>
+per day, a correlation of 0.59 between measurements a week apart. For
+the simulations,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+is set to 0.8 with <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, a correlation of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0.8</mn><mn>7</mn></msup><mo>≈</mo><mn>0.21</mn></mrow><annotation encoding="application/x-tex">0.8^{7} \approx 0.21</annotation></semantics></math>
+a week apart, and all other parameters keep their estimates:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rho0</span> <span class="op">&lt;-</span> <span class="fl">0.8</span></span>
 <span><span class="va">fitcar</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">fitrec</span>, corpar <span class="op">=</span> <span class="va">rho0</span><span class="op">)</span></span></code></pre></div>
@@ -327,7 +320,7 @@ estimates:</p>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
 and nothing else, so the other parameters are those estimated together
 with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.09</mn></mrow><annotation encoding="application/x-tex">\rho = 0.09</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.93</mn></mrow><annotation encoding="application/x-tex">\rho = 0.93</annotation></semantics></math>.
 Alternatively, <code><a href="../reference/refit.html">refit()</a></code> fits the model again with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
 fixed at 0.8, <code>corCAR1(value = 0.8, fixed = TRUE)</code>, and
@@ -342,35 +335,34 @@ to go when only
 should differ from the fitted model, e.g. to compare simulations with
 different autocorrelations and otherwise the same parameters.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fitfix</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitrec</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="va">rho0</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DOY</span> <span class="op">|</span> <span class="va">plot</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fitfix</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitrec</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="va">rho0</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">pars</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="../reference/gcTMB-extract.html">fixef</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"b1:(Intercept)"</span>, <span class="st">"b2:(Intercept)"</span>, <span class="st">"b3:(Intercept)"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>                      sigma <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span>, <span class="fu"><a href="../reference/gcTMB-extract.html">corpars</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span>, logLik <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>estimated <span class="op">=</span> <span class="fu">pars</span><span class="op">(</span><span class="va">fitrec</span><span class="op">)</span>, updated <span class="op">=</span> <span class="fu">pars</span><span class="op">(</span><span class="va">fitcar</span><span class="op">)</span>, refitted <span class="op">=</span> <span class="fu">pars</span><span class="op">(</span><span class="va">fitfix</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;           b1:(Intercept) b2:(Intercept) b3:(Intercept)     sigma        rho</span></span>
-<span><span class="co">#&gt; estimated       32.67956       237.4210       278.3070 0.2904354 0.09005289</span></span>
-<span><span class="co">#&gt; updated         32.67956       237.4210       278.3070 0.2904354 0.80000000</span></span>
-<span><span class="co">#&gt; refitted        32.60727       237.4475       278.3419 0.2938293 0.80000000</span></span>
+<span><span class="co">#&gt;           b1:(Intercept) b2:(Intercept) b3:(Intercept)    sigma       rho</span></span>
+<span><span class="co">#&gt; estimated       78.74955       59.90849       8.181751 5.244146 0.9284785</span></span>
+<span><span class="co">#&gt; updated         78.74955       59.90849       8.181751 5.244146 0.8000000</span></span>
+<span><span class="co">#&gt; refitted        78.58882       59.64329       8.139104 4.593951 0.8000000</span></span>
 <span><span class="co">#&gt;              logLik</span></span>
-<span><span class="co">#&gt; estimated -466.2650</span></span>
-<span><span class="co">#&gt; updated   -468.4116</span></span>
-<span><span class="co">#&gt; refitted  -468.3101</span></span></code></pre></div>
-<p>We simulate from the updated model: 50 data sets of 10 new plots of
-each combination of crop and input level, each sampled every 10 days
-from day 150 to day 300. We fit the model to each data set, now with
+<span><span class="co">#&gt; estimated -12869.02</span></span>
+<span><span class="co">#&gt; updated   -13258.43</span></span>
+<span><span class="co">#&gt; refitted  -13189.39</span></span></code></pre></div>
+<p>We simulate from the updated model: 50 data sets of 10 new plants on
+each soil, measured on the days of <code>FabaHeights26</code>. We fit
+the model to each data set, now with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
 estimated. <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> computes the Wald interval of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
 on the logit scale and transforms it back.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DOY <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">300</span>, by <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>, rep <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, Crop <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Crop</span><span class="op">)</span>,</span>
-<span>                      Input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Input</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">design</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">rep</span>, <span class="va">design</span><span class="op">$</span><span class="va">Crop</span>, <span class="va">design</span><span class="op">$</span><span class="va">Input</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">FabaHeights26</span><span class="op">$</span><span class="va">DAS</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DAS <span class="op">=</span> <span class="va">days</span>, rep <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, Soil <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Loamy"</span>, <span class="st">"Sandy"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">design</span><span class="op">$</span><span class="va">Plant_ID</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">rep</span>, <span class="va">design</span><span class="op">$</span><span class="va">Soil</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">sims</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fitcar</span>, nsim <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span>, newdata <span class="op">=</span> <span class="va">design</span><span class="op">)</span></span>
 <span><span class="va">carsim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">sims</span>, <span class="kw">function</span><span class="op">(</span><span class="va">y</span><span class="op">)</span><span class="op">{</span></span>
-<span>  <span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">design</span>, Biomass <span class="op">=</span> <span class="va">y</span><span class="op">)</span></span>
-<span>  <span class="va">f1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span> <span class="op">*</span> <span class="va">Input</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">dat</span>,</span>
-<span>              model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span>,</span>
-<span>              correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">0.9</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DOY</span> <span class="op">|</span> <span class="va">plot</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">design</span>, Height <span class="op">=</span> <span class="va">y</span><span class="op">)</span></span>
+<span>  <span class="va">f1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Soil</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, data <span class="op">=</span> <span class="va">dat</span>,</span>
+<span>              model <span class="op">=</span> <span class="st">"logistic"</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">0.9</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="va">ci</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">f1</span>, parm <span class="op">=</span> <span class="st">"cor_par:CAR1"</span>, method <span class="op">=</span> <span class="st">"wald"</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>rho <span class="op">=</span> <span class="fu"><a href="../reference/gcTMB-extract.html">corpars</a></span><span class="op">(</span><span class="va">f1</span><span class="op">)</span><span class="op">[[</span><span class="st">"rho"</span><span class="op">]</span><span class="op">]</span>, lower <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, upper <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>,</span>
 <span>             covered <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;=</span> <span class="va">rho0</span> <span class="op">&amp;</span> <span class="va">rho0</span> <span class="op">&lt;=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
@@ -382,7 +374,7 @@ intervals, against the true value 0.8:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">carsim</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rho"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span>, <span class="st">"covered"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       rho     lower     upper   covered </span></span>
-<span><span class="co">#&gt; 0.7740709       NaN       NaN        NA</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.7905577 0.6938664 0.8634358 0.9600000</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">carsim</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">rho</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html" class="external-link">geom_histogram</a></span><span class="op">(</span>bins <span class="op">=</span> <span class="fl">10</span>, fill <span class="op">=</span> <span class="st">"grey70"</span>, colour <span class="op">=</span> <span class="st">"grey30"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -396,30 +388,33 @@ intervals, against the true value 0.8:</p>
 </h3>
 <p>The semivariogram of the residuals (see the vignette <em>Correlation
 structures</em>) shows what a missed autocorrelation looks like. We
-simulate one data set with a stronger autocorrelation,
+simulate one data set of 40 new plants on each soil with a stronger
+autocorrelation,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.95</mn></mrow><annotation encoding="application/x-tex">\rho = 0.95</annotation></semantics></math>
 per day, a correlation of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0.95</mn><mn>10</mn></msup><mo>≈</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">0.95^{10} \approx 0.6</annotation></semantics></math>
-between samplings 10 days apart, and fit the model to it without and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0.95</mn><mn>7</mn></msup><mo>≈</mo><mn>0.7</mn></mrow><annotation encoding="application/x-tex">0.95^{7} \approx 0.7</annotation></semantics></math>
+between measurements a week apart, and fit the model to it without and
 with the correlation structure:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dat95</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">design</span>, Biomass <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">fitrec</span>, corpar <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span>, nsim <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>                                          newdata <span class="op">=</span> <span class="va">design</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">fitind</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span> <span class="op">*</span> <span class="va">Input</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">dat95</span>,</span>
-<span>                model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span><span class="op">)</span></span>
-<span><span class="va">fitar</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitind</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">0.9</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DOY</span> <span class="op">|</span> <span class="va">plot</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">design40</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DAS <span class="op">=</span> <span class="va">days</span>, rep <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">40</span>, Soil <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Loamy"</span>, <span class="st">"Sandy"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">design40</span><span class="op">$</span><span class="va">Plant_ID</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction</a></span><span class="op">(</span><span class="va">design40</span><span class="op">$</span><span class="va">rep</span>, <span class="va">design40</span><span class="op">$</span><span class="va">Soil</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">dat95</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">design40</span>, Height <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">fitrec</span>, corpar <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span>, nsim <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>                                           newdata <span class="op">=</span> <span class="va">design40</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">fitind</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Soil</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, data <span class="op">=</span> <span class="va">dat95</span>,</span>
+<span>                model <span class="op">=</span> <span class="st">"logistic"</span><span class="op">)</span></span>
+<span><span class="va">fitar</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitind</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">0.9</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/gcTMB-extract.html">corpars</a></span><span class="op">(</span><span class="va">fitar</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       rho </span></span>
-<span><span class="co">#&gt; 0.9530515</span></span>
+<span><span class="co">#&gt; 0.9504681</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">fitind</span>, <span class="va">fitar</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        df      AIC</span></span>
-<span><span class="co">#&gt; fitind 15 3697.194</span></span>
-<span><span class="co">#&gt; fitar  16 3356.155</span></span></code></pre></div>
+<span><span class="co">#&gt; fitind  7 6901.526</span></span>
+<span><span class="co">#&gt; fitar   8 6417.041</span></span></code></pre></div>
 <p>Without the correlation structure, the semivariogram of the residuals
-is far below 1 at short time differences: residuals of a plot 10 days
+is far below 1 at short time differences: residuals of a plant a week
 apart are much more alike than independent residuals. It rises with the
 time difference, as the correlation fades, and levels off slightly above
-1, as the random asymptote takes up the average deviation of each plot,
+1, as the random asymptote takes up the average deviation of each plant,
 so that its residuals far apart are slightly negatively correlated. This
 is the pattern of an autocorrelation that the model misses:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
@@ -430,15 +425,77 @@ structure,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mi>ρ</mi><mi>d</mi></msup></mrow><annotation encoding="application/x-tex">1 - \rho^{d}</annotation></semantics></math>,
 follows the points of the Pearson residuals, and the semivariogram of
 the normalized residuals, decorrelated by the fitted structure, is flat
-at 1: the structure describes the autocorrelation.</p>
+at 1: the structure describes the autocorrelation. The Pearson residuals
+far apart lie below the curve, as the random asymptote takes up part of
+the late deviations of each plant.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitar</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="simulation_files/figure-html/sim-vgar-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
-<p>With the weaker autocorrelation of the simulations above,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.8</mn></mrow><annotation encoding="application/x-tex">\rho = 0.8</annotation></semantics></math>
-per day, the correlation of 0.11 between samplings hardly lowers the
-semivariogram at 10 days, and the plot is close to flat even though the
-fits recover
+</div>
+<div class="section level3">
+<h3 id="a-wrong-autocorrelation-parameter">A wrong autocorrelation parameter<a class="anchor" aria-label="anchor" href="#a-wrong-autocorrelation-parameter"></a>
+</h3>
+<p>A correlation structure of the right form with a wrong parameter
+shows in the semivariogram too. We fix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+(<code>fixed = TRUE</code>) at a value too weak, 0.8 per day
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0.8</mn><mn>7</mn></msup><mo>≈</mo><mn>0.21</mn></mrow><annotation encoding="application/x-tex">0.8^{7} \approx 0.21</annotation></semantics></math>
+a week apart), and at one too strong, 0.99 per day
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0.99</mn><mn>7</mn></msup><mo>≈</mo><mn>0.93</mn></mrow><annotation encoding="application/x-tex">0.99^{7} \approx 0.93</annotation></semantics></math>),
+where the estimate above is 0.95:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fitlo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitind</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">0.8</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fithi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitind</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">0.99</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">fitind</span>, <span class="va">fitar</span>, <span class="va">fitlo</span>, <span class="va">fithi</span><span class="op">)</span></span>
+<span><span class="co">#&gt;        df      AIC</span></span>
+<span><span class="co">#&gt; fitind  7 6901.526</span></span>
+<span><span class="co">#&gt; fitar   8 6417.041</span></span>
+<span><span class="co">#&gt; fitlo   7 6677.182</span></span>
+<span><span class="co">#&gt; fithi   7 6501.881</span></span></code></pre></div>
+<p>With
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+too weak, the fitted semivariogram rises to 1 within about 20 days,
+above the points of the Pearson residuals, and the normalized residuals
+are still below 1 at short time differences: the structure removes only
+part of the autocorrelation, and the rest shows as in the fit without
+it.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitlo</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="simulation_files/figure-html/sim-vglo-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p>With
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+too strong, the fitted semivariogram lies far above the points beyond
+the first weeks, and the normalized residuals are above 1 at short time
+differences: the structure removes more correlation than there is, so
+that the normalized residuals of consecutive measurements are negatively
+correlated. The residual standard deviation is estimated at 11 instead
+of 5.2, and the Pearson residuals, divided by it, level off far below
+1.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fithi</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="simulation_files/figure-html/sim-vghi-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p>The autocorrelation also changes the standard errors of the fixed
+effects. Without the correlation structure, or with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+too weak, the standard error of the time of the fastest growth
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>
+is much smaller than with the estimated
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>:
+the model treats the heights of a plant as more independent information
+than they are, and its intervals are too narrow. With
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+too strong, the standard errors are larger:</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">se</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"b1:(Intercept)"</span>, <span class="st">"b2:(Intercept)"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>none <span class="op">=</span> <span class="fu">se</span><span class="op">(</span><span class="va">fitind</span><span class="op">)</span>, estimated <span class="op">=</span> <span class="fu">se</span><span class="op">(</span><span class="va">fitar</span><span class="op">)</span>, <span class="st">"rho = 0.8"</span> <span class="op">=</span> <span class="fu">se</span><span class="op">(</span><span class="va">fitlo</span><span class="op">)</span>, <span class="st">"rho = 0.99"</span> <span class="op">=</span> <span class="fu">se</span><span class="op">(</span><span class="va">fithi</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;            b1:(Intercept) b2:(Intercept)</span></span>
+<span><span class="co">#&gt; none             2.141588      0.1832267</span></span>
+<span><span class="co">#&gt; estimated        2.140275      0.3161721</span></span>
+<span><span class="co">#&gt; rho = 0.8        2.137771      0.2032969</span></span>
+<span><span class="co">#&gt; rho = 0.99       2.249909      0.3730815</span></span></code></pre></div>
+<p>A weaker autocorrelation lowers the semivariogram less, and with
+measurements far apart compared with the range of the correlation the
+plot is close to flat even when the fits recover
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>:
 a semivariogram shows strong autocorrelation at a glance, while a weak
 one is better judged by the likelihood ratio test or the AIC of the fits
@@ -458,7 +515,7 @@ A negative power
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
 makes the small plants relatively more variable than the large ones. We
 fit it to the biomass:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitvar</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">sm</span>,</span>
 <span>                model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span>, variance <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varPower</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/gcTMB-extract.html">varpars</a></span><span class="op">(</span><span class="va">fitvar</span><span class="op">)</span></span>
@@ -482,13 +539,13 @@ deviation of the variance function at each simulated curve. The true
 model sets the power to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mi>−</mi><mn>0.3</mn></mrow><annotation encoding="application/x-tex">\delta = -0.3</annotation></semantics></math>
 with <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> and keeps the other estimates:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">delta0</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="fl">0.3</span></span>
 <span><span class="va">fitvartrue</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">fitvar</span>, varpar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>power <span class="op">=</span> <span class="va">delta0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>We simulate 50 data sets of 10 new plots of each crop, each sampled
 every 10 days from day 150 to day 300, and fit the model to each, with
 the power estimated:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DOY <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">300</span>, by <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>, rep <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, Crop <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Crop</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">design</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">rep</span>, <span class="va">design</span><span class="op">$</span><span class="va">Crop</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">sims</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fitvartrue</span>, nsim <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span>, newdata <span class="op">=</span> <span class="va">design</span><span class="op">)</span></span>
@@ -505,11 +562,11 @@ the power estimated:</p>
 and of the bounds of their 95% Wald intervals, and the coverage of the
 intervals, against the true value
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.3</mn></mrow><annotation encoding="application/x-tex">-0.3</annotation></semantics></math>:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">varsim</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"power"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span>, <span class="st">"covered"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      power      lower      upper    covered </span></span>
 <span><span class="co">#&gt; -0.3004623 -0.3325021 -0.2684226  0.9200000</span></span></code></pre></div>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">varsim</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">power</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html" class="external-link">geom_histogram</a></span><span class="op">(</span>bins <span class="op">=</span> <span class="fl">10</span>, fill <span class="op">=</span> <span class="st">"grey70"</span>, colour <span class="op">=</span> <span class="st">"grey30"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="va">delta0</span>, colour <span class="op">=</span> <span class="fu"><a href="../reference/gcTMBpalette.html">gcTMBpalette</a></span><span class="op">(</span><span class="fl">7</span><span class="op">)</span><span class="op">[</span><span class="fl">7</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>

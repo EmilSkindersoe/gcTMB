@@ -81,12 +81,18 @@ AR(1) correlation above, $`\gamma(d) = 1 - \rho^d`$.
 residuals, with the random effects, at each distance between
 observations of a group (each time difference, or with more than 20 of
 them, 20 bins of about equal numbers of pairs), with points sized by the
-number of pairs. Without a correlation structure, the distances are in
-the x of the model (here the day of the year) within the groups of the
-random effects, or `form` gives them, e.g. `form = ~ DOY | plot`. The
-semivariogram of the fit without autocorrelation scatters around 1,
-without a rise from short to long time differences, so there is no sign
-of residuals that are more alike a sampling apart:
+number of pairs. The legend *Pairs of residuals* gives these numbers: a
+point averages the half squared differences of that many pairs, so a
+large point is a precise average and a small one a noisy average, and
+the eye should follow the large points. When all points average about as
+many pairs, as with the bins of about equal numbers of pairs, they have
+one size and the plot has no legend. Without a correlation structure,
+the distances are in the x of the model (here the day of the year)
+within the groups of the random effects, or `form` gives them,
+e.g. `form = ~ DOY | plot`. The semivariogram of the fit without
+autocorrelation scatters around 1, without a rise from short to long
+time differences, so there is no sign of residuals that are more alike a
+sampling apart:
 
 ``` r
 

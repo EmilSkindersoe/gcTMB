@@ -1,5 +1,11 @@
 # Changelog
 
+## gcTMB 0.1.0.9037 (2026-12-03)
+
+- The legend of the point sizes in the semivariogram plot
+  (`plot(type = "correlation")`) is titled “Pairs of residuals” instead
+  of “Pairs”: the number of pairs of residuals each point averages.
+
 ## gcTMB 0.1.0.9036 (2026-12-02)
 
 - [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md)
