@@ -238,7 +238,7 @@ correlationplot <- function(x, form=NULL){
   }
   sub <- if (hascor) paste("Correlation structure:", cortext(x)) else "No correlation structure"
   if (hascor && !attr(vd, "fitted")) sub <- paste(sub, "(not drawn: form gives other distances)")
-  p <- p + sizescale(vd$n, "Pairs") +
+  p <- p + sizescale(vd$n, "Pairs of\nresiduals") +
     ggplot2::expand_limits(y=0) +
     ggplot2::labs(x=xlab, y="Semivariance", title="Semivariogram of the residuals", subtitle=sub) +
     theme_gcTMB()

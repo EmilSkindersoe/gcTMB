@@ -11,8 +11,9 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-# cairo renders the Greek letters of the axis labels; on macOS it needs X11 libraries, so it is used
-# only if a cairo device opens, and the pdf device otherwise
+# in the PDF vignette, cairo renders the Greek letters of the axis labels; on macOS it needs X11
+# libraries, so it is used only if a cairo device opens, and the pdf device otherwise. The website
+# (HTML) needs PNG figures, which browsers can show
 cairo <- tryCatch({
   grDevices::cairo_pdf(tempfile(fileext = ".pdf"))
   grDevices::dev.off()
@@ -25,7 +26,7 @@ knitr::opts_chunk$set(
   fig.retina = 2,
   fig.align = "center",
   out.width = "100%",
-  dev = if (cairo) "cairo_pdf" else "pdf"
+  dev = if (!knitr::is_latex_output()) "png" else if (cairo) "cairo_pdf" else "pdf"
 )
 ```
 
@@ -33,7 +34,7 @@ This vignette covers simulation studies: simulating data from a fitted model, re
 
 ## The sorghum and maize data
 
-The examples use the biomass of `SorghumMaize` (see `?SorghumMaize`), with the lognormal beta growth function of the vignette *Correlation structures*: each combination of crop, input level and block is a plot, and the zero biomass at sowing is left out.
+The examples, except those of the autocorrelation, use the biomass of `SorghumMaize` (see `?SorghumMaize`), with the lognormal beta growth function of the vignette *Correlation structures*: each combination of crop, input level and block is a plot, and the zero biomass at sowing is left out.
 
 ```{r, fig.width = 7, fig.height = 4}
 library(gcTMB)
@@ -48,19 +49,6 @@ ggplot(SorghumMaize, aes(x = DOY, y = Biomass, group = plot, colour = Input)) +
   labs(x = "Day of the year", y = "Biomass (Mg/ha)", colour = "Input") +
   theme_gcTMB()
 ```
-
-## The model with autocorrelation
-
-The residuals of a plot have the continuous-time AR(1) correlation $\rho^{dt}$ between samplings $dt$ days apart, `corCAR1(form = ~ DOY | plot)` (see the vignette *Correlation structures*):
-
-```{r}
-fitrec <- gcTMB(Biomass ~ DOY, fform = b1 + b2 ~ Crop * Input, rform = b1 ~ 1 | plot, data = sm,
-                model = "beta", start = c(b4 = 141), family = "lognormal",
-                correlation = corCAR1(value = 0.9, form = ~ DOY | plot))
-corpars(fitrec)
-```
-
-The estimate of $\rho$ is a correlation of practically zero between consecutive samplings. Below, simulations with a true autocorrelation show that the model finds it when it is there.
 
 ## Simulation
 
@@ -145,36 +133,44 @@ In a full simulation study, these steps are repeated for many simulated data set
 
 ### Recovering the autocorrelation
 
-With a correlation structure, `simulate()` draws the residuals of each group with the autocorrelation of the fit: within a plot in `newdata`, ordered in time, each residual given the previous one, $dt$ earlier, is normal with mean $\rho^{dt}$ times the previous residual and variance $\sigma^2 (1 - \rho^{2 dt})$. `update()` is designed for simulation studies like this one: it sets some of the parameters of a fitted model to chosen values and keeps the others, without refitting, so that the result can serve as the true model of the simulation. Its arguments are `fixef` for the coefficients, `VarCorr` for the covariance matrices of the random effects, `sigma` for the residual standard deviation, `rho` for the autocorrelation, and `varpar` for the parameters of a variance function.
+With a correlation structure, `simulate()` draws the residuals of each group with the autocorrelation of the fit: within a plant in `newdata`, ordered in time, each residual given the previous one, $dt$ earlier, is normal with mean $\rho^{dt}$ times the previous residual and variance $\sigma^2 (1 - \rho^{2 dt})$. `update()` is designed for simulation studies like this one: it sets some of the parameters of a fitted model to chosen values and keeps the others, without refitting, so that the result can serve as the true model of the simulation. Its arguments are `fixef` for the coefficients, `VarCorr` for the covariance matrices of the random effects, `sigma` for the residual standard deviation, `rho` for the autocorrelation, and `varpar` for the parameters of a variance function.
 
-Here the true model is the lognormal fit `fitrec` from above, with crop and input effects, random asymptotes of the plots and continuous-time AR(1) residuals of $\log(y)$. Its autocorrelation, $\rho = `r round(corpars(fitrec), 2)`$ per day, is set to $\rho = 0.8$ with `update()`, a correlation of $0.8^{10} \approx 0.11$ between samplings 10 days apart, and all other parameters keep their estimates:
+The autocorrelation examples use the heights of the faba bean plants of `FabaHeights26` (see `?FabaHeights26`), measured about weekly. The true model is the logistic curve with an asymptote and a time of the fastest growth for each soil, a random asymptote of each plant, and residuals of a plant with the continuous-time AR(1) correlation $\rho^{dt}$ between measurements $dt$ days apart, `corCAR1(form = ~ DAS | Plant_ID)` (see the vignette *Correlation structures*):
+
+```{r sim-carfit}
+fitrec <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Soil, rform = b1 ~ 1 | Plant_ID, data = FabaHeights26,
+                model = "logistic", correlation = corCAR1(value = 0.8, form = ~ DAS | Plant_ID))
+converged(fitrec)
+corpars(fitrec)
+```
+
+The heights of a plant are strongly autocorrelated, $\rho = `r round(corpars(fitrec)[["rho"]], 2)`$ per day, a correlation of `r round(corpars(fitrec)[["rho"]]^7, 2)` between measurements a week apart. For the simulations, $\rho$ is set to 0.8 with `update()`, a correlation of $0.8^{7} \approx 0.21$ a week apart, and all other parameters keep their estimates:
 
 ```{r sim-cartrue}
 rho0 <- 0.8
 fitcar <- update(fitrec, corpar = rho0)
 ```
 
-`update()` changes $\rho$ and nothing else, so the other parameters are those estimated together with $\rho = `r round(corpars(fitrec), 2)`$. Alternatively, `refit()` fits the model again with $\rho$ fixed at 0.8, `corCAR1(value = 0.8, fixed = TRUE)`, and estimates the other parameters given $\rho = 0.8$. This is the way to go when the true model should fit the data as well as possible with the chosen $\rho$, and it has the higher log-likelihood; `update()` is the way to go when only $\rho$ should differ from the fitted model, e.g. to compare simulations with different autocorrelations and otherwise the same parameters.
+`update()` changes $\rho$ and nothing else, so the other parameters are those estimated together with $\rho = `r round(corpars(fitrec)[["rho"]], 2)`$. Alternatively, `refit()` fits the model again with $\rho$ fixed at 0.8, `corCAR1(value = 0.8, fixed = TRUE)`, and estimates the other parameters given $\rho = 0.8$. This is the way to go when the true model should fit the data as well as possible with the chosen $\rho$, and it has the higher log-likelihood; `update()` is the way to go when only $\rho$ should differ from the fitted model, e.g. to compare simulations with different autocorrelations and otherwise the same parameters.
 
 ```{r sim-carfixed}
-fitfix <- refit(fitrec, correlation = corCAR1(value = rho0, form = ~ DOY | plot, fixed = TRUE))
+fitfix <- refit(fitrec, correlation = corCAR1(value = rho0, form = ~ DAS | Plant_ID, fixed = TRUE))
 pars <- function(f) c(fixef(f)[c("b1:(Intercept)", "b2:(Intercept)", "b3:(Intercept)")],
                       sigma = sigma(f), corpars(f), logLik = as.numeric(logLik(f)))
 rbind(estimated = pars(fitrec), updated = pars(fitcar), refitted = pars(fitfix))
 ```
 
-We simulate from the updated model: 50 data sets of 10 new plots of each combination of crop and input level, each sampled every 10 days from day 150 to day 300. We fit the model to each data set, now with $\rho$ estimated. `confint()` computes the Wald interval of $\rho$ on the logit scale and transforms it back.
+We simulate from the updated model: 50 data sets of 10 new plants on each soil, measured on the days of `FabaHeights26`. We fit the model to each data set, now with $\rho$ estimated. `confint()` computes the Wald interval of $\rho$ on the logit scale and transforms it back.
 
 ```{r sim-carrun, warning = FALSE}
-design <- expand.grid(DOY = seq(150, 300, by = 10), rep = 1:10, Crop = levels(SorghumMaize$Crop),
-                      Input = levels(SorghumMaize$Input))
-design$plot <- interaction(design$rep, design$Crop, design$Input, drop = TRUE)
+days <- sort(unique(FabaHeights26$DAS))
+design <- expand.grid(DAS = days, rep = 1:10, Soil = c("Loamy", "Sandy"))
+design$Plant_ID <- interaction(design$rep, design$Soil, drop = TRUE)
 sims <- simulate(fitcar, nsim = 50, seed = 1, newdata = design)
 carsim <- do.call(rbind, lapply(sims, function(y){
-  dat <- cbind(design, Biomass = y)
-  f1 <- gcTMB(Biomass ~ DOY, fform = b1 + b2 ~ Crop * Input, rform = b1 ~ 1 | plot, data = dat,
-              model = "beta", start = c(b4 = 141), family = "lognormal",
-              correlation = corCAR1(value = 0.9, form = ~ DOY | plot))
+  dat <- cbind(design, Height = y)
+  f1 <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Soil, rform = b1 ~ 1 | Plant_ID, data = dat,
+              model = "logistic", correlation = corCAR1(value = 0.9, form = ~ DAS | Plant_ID))
   ci <- confint(f1, parm = "cor_par:CAR1", method = "wald")
   data.frame(rho = corpars(f1)[["rho"]], lower = ci[1], upper = ci[2],
              covered = ci[1] <= rho0 & rho0 <= ci[2])
@@ -197,31 +193,62 @@ ggplot(carsim, aes(x = rho)) +
 
 ### The semivariogram with and without the autocorrelation
 
-The semivariogram of the residuals (see the vignette *Correlation structures*) shows what a missed autocorrelation looks like. We simulate one data set with a stronger autocorrelation, $\rho = 0.95$ per day, a correlation of $0.95^{10} \approx 0.6$ between samplings 10 days apart, and fit the model to it without and with the correlation structure:
+The semivariogram of the residuals (see the vignette *Correlation structures*) shows what a missed autocorrelation looks like. We simulate one data set of 40 new plants on each soil with a stronger autocorrelation, $\rho = 0.95$ per day, a correlation of $0.95^{7} \approx 0.7$ between measurements a week apart, and fit the model to it without and with the correlation structure:
 
 ```{r sim-vgfits}
-dat95 <- cbind(design, Biomass = simulate(update(fitrec, corpar = 0.95), nsim = 1, seed = 2,
-                                          newdata = design)[[1]])
-fitind <- gcTMB(Biomass ~ DOY, fform = b1 + b2 ~ Crop * Input, rform = b1 ~ 1 | plot, data = dat95,
-                model = "beta", start = c(b4 = 141), family = "lognormal")
-fitar <- refit(fitind, correlation = corCAR1(value = 0.9, form = ~ DOY | plot))
+design40 <- expand.grid(DAS = days, rep = 1:40, Soil = c("Loamy", "Sandy"))
+design40$Plant_ID <- interaction(design40$rep, design40$Soil, drop = TRUE)
+dat95 <- cbind(design40, Height = simulate(update(fitrec, corpar = 0.95), nsim = 1, seed = 2,
+                                           newdata = design40)[[1]])
+fitind <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Soil, rform = b1 ~ 1 | Plant_ID, data = dat95,
+                model = "logistic")
+fitar <- refit(fitind, correlation = corCAR1(value = 0.9, form = ~ DAS | Plant_ID))
 corpars(fitar)
 AIC(fitind, fitar)
 ```
 
-Without the correlation structure, the semivariogram of the residuals is far below 1 at short time differences: residuals of a plot 10 days apart are much more alike than independent residuals. It rises with the time difference, as the correlation fades, and levels off slightly above 1, as the random asymptote takes up the average deviation of each plot, so that its residuals far apart are slightly negatively correlated. This is the pattern of an autocorrelation that the model misses:
+Without the correlation structure, the semivariogram of the residuals is far below 1 at short time differences: residuals of a plant a week apart are much more alike than independent residuals. It rises with the time difference, as the correlation fades, and levels off slightly above 1, as the random asymptote takes up the average deviation of each plant, so that its residuals far apart are slightly negatively correlated. This is the pattern of an autocorrelation that the model misses:
 
 ```{r sim-vgind, fig.width = 6, fig.height = 3.5}
 plot(fitind, type = "correlation")
 ```
 
-With the correlation structure, the semivariogram of the fitted structure, $1 - \rho^{d}$, follows the points of the Pearson residuals, and the semivariogram of the normalized residuals, decorrelated by the fitted structure, is flat at 1: the structure describes the autocorrelation.
+With the correlation structure, the semivariogram of the fitted structure, $1 - \rho^{d}$, follows the points of the Pearson residuals, and the semivariogram of the normalized residuals, decorrelated by the fitted structure, is flat at 1: the structure describes the autocorrelation. The Pearson residuals far apart lie below the curve, as the random asymptote takes up part of the late deviations of each plant.
 
 ```{r sim-vgar, fig.width = 7, fig.height = 3.5}
 plot(fitar, type = "correlation")
 ```
 
-With the weaker autocorrelation of the simulations above, $\rho = 0.8$ per day, the correlation of 0.11 between samplings hardly lowers the semivariogram at 10 days, and the plot is close to flat even though the fits recover $\rho$: a semivariogram shows strong autocorrelation at a glance, while a weak one is better judged by the likelihood ratio test or the AIC of the fits with and without it.
+### A wrong autocorrelation parameter
+
+A correlation structure of the right form with a wrong parameter shows in the semivariogram too. We fix $\rho$ (`fixed = TRUE`) at a value too weak, 0.8 per day ($0.8^{7} \approx 0.21$ a week apart), and at one too strong, 0.99 per day ($0.99^{7} \approx 0.93$), where the estimate above is `r round(corpars(fitar)[["rho"]], 3)`:
+
+```{r sim-vgwrong}
+fitlo <- refit(fitind, correlation = corCAR1(value = 0.8, form = ~ DAS | Plant_ID, fixed = TRUE))
+fithi <- refit(fitind, correlation = corCAR1(value = 0.99, form = ~ DAS | Plant_ID, fixed = TRUE))
+AIC(fitind, fitar, fitlo, fithi)
+```
+
+With $\rho$ too weak, the fitted semivariogram rises to 1 within about 20 days, above the points of the Pearson residuals, and the normalized residuals are still below 1 at short time differences: the structure removes only part of the autocorrelation, and the rest shows as in the fit without it.
+
+```{r sim-vglo, fig.width = 7, fig.height = 3.5}
+plot(fitlo, type = "correlation")
+```
+
+With $\rho$ too strong, the fitted semivariogram lies far above the points beyond the first weeks, and the normalized residuals are above 1 at short time differences: the structure removes more correlation than there is, so that the normalized residuals of consecutive measurements are negatively correlated. The residual standard deviation is estimated at `r signif(sigma(fithi), 2)` instead of `r signif(sigma(fitar), 2)`, and the Pearson residuals, divided by it, level off far below 1.
+
+```{r sim-vghi, fig.width = 7, fig.height = 3.5}
+plot(fithi, type = "correlation")
+```
+
+The autocorrelation also changes the standard errors of the fixed effects. Without the correlation structure, or with $\rho$ too weak, the standard error of the time of the fastest growth $b_2$ is much smaller than with the estimated $\rho$: the model treats the heights of a plant as more independent information than they are, and its intervals are too narrow. With $\rho$ too strong, the standard errors are larger:
+
+```{r sim-vgse}
+se <- function(f) sqrt(diag(vcov(f)))[c("b1:(Intercept)", "b2:(Intercept)")]
+rbind(none = se(fitind), estimated = se(fitar), "rho = 0.8" = se(fitlo), "rho = 0.99" = se(fithi))
+```
+
+A weaker autocorrelation lowers the semivariogram less, and with measurements far apart compared with the range of the correlation the plot is close to flat even when the fits recover $\rho$: a semivariogram shows strong autocorrelation at a glance, while a weak one is better judged by the likelihood ratio test or the AIC of the fits with and without it.
 
 ### Recovering a variance function
 
