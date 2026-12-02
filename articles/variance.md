@@ -35,6 +35,23 @@ inflection point.
 [`?varFunc`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md)
 has the details.
 
+### The variance plot
+
+`plot(type = "variance")` draws the residual standard deviation
+$`\sigma g`$ against x (here the time) at the x values of `xgrid`, for
+the population curves, with the random effects at zero. For `fitted(.)`,
+$`g`$ is evaluated at the population curve $`f(x)`$, and for `rate(.)`
+at its growth rate $`f'(x)`$, so the plot shows how the standard
+deviation changes over the course of growth, whatever the covariate of
+$`g`$; with groups in the fixed effects or in the variance function, it
+draws a line for each. The points are the empirical standard deviations
+of the residuals at each time, the root mean square of the residuals
+around the curve of each individual, sized by the number of
+observations. Without a variance function the line is the constant
+$`\sigma`$, and points that rise or fall with the time show that a
+variance function is needed; with one, the line follows the points when
+it describes them.
+
 ## Confidence intervals of a single curve
 
 We simulate a logistic curve, $`b_1 = 100`$, $`b_2 = 30`$ and
@@ -112,6 +129,27 @@ before and after growth in C, and around the inflection point in D. A
 constant variance spreads the uncertainty evenly over the curve, too
 narrow where the observations vary most and too wide where they vary
 least.
+
+The variance plots of scenario C, with a constant variance and with the
+power of the growth rate. With a constant variance, the standard
+deviations of the residuals at each time rise to a peak at the
+inflection point, $`b_2 = 30`$, far above the constant line, and lie far
+below it before and after growth: the residuals call for a variance
+function. The power of the growth rate follows them:
+
+``` r
+
+plot(scenfits$C$constant, type = "variance")
+```
+
+![](variance_files/figure-html/scen-variance-1.png)
+
+``` r
+
+plot(scenfits$C$rate, type = "variance", xgrid = seq(5, 50, by = 0.25))
+```
+
+![](variance_files/figure-html/scen-variance-2.png)
 
 ## A standard deviation largest in the middle of growth
 
@@ -224,8 +262,20 @@ the inflection point (the power of the growth rate is close to 0):
 
 sapply(fits[c("random + power", "random + rate")], varpars)
 #> random + power.power  random + rate.power 
-#>           0.38151624           0.08682909
+#>            0.3815162            0.0868291
 ```
+
+The variance plot of the random effects with a constant variance shows
+both: the standard deviation of the residuals around the curves of the
+plants grows with the time, from about 1 cm to 3 cm, and one day, 83,
+stands far above the others.
+
+``` r
+
+plot(fits[["random"]], type = "variance")
+```
+
+![](variance_files/figure-html/faba-variance0-1.png)
 
 A variance for each day lowers the AIC the most, with or without the
 autocorrelation of the residuals of a plant. Its ratios show a single
@@ -246,3 +296,14 @@ to 0, probably because its residuals hardly differ from those of the
 previous day, so that given them almost no variance is left. Such a
 ratio makes the AIC of the model optimistic, and a variance for each day
 needs many observations per day.
+
+With a variance for each day, the plot draws the standard deviation at
+the observed days only, as $`g`$ is not defined between them, and it
+follows the points, day 83 included:
+
+``` r
+
+plot(fits[["random + day"]], type = "variance")
+```
+
+![](variance_files/figure-html/faba-variance-day-1.png)

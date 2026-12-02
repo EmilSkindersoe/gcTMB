@@ -243,11 +243,17 @@ curve without truncation. By default $`b_4`$ is fixed at 0, so that the
 curve starts at zero at $`t = 0`$, e.g. at sowing; `fix = c(b4 = FALSE)`
 estimates it, and `truncated = FALSE` gives the curves without
 truncation. The Hill and Weibull curves are zero up to $`t = 0`$ anyway,
-so a threshold at or below 0 does not change them. The Chapman-Richards,
-beta and Korf curves are never truncated: the beta curve is zero up to
-its start $`b_4`$ anyway, and $`b_4`$ is the intercept of the other two.
-For the Chapman-Richards and Korf curves, $`b_1`$ is the growth above
-the intercept $`b_4`$, so that the levels of
+so a threshold at or below 0 does not change them. The beta and
+beta_capped curves belong to the sigmoid curves above, but are never
+truncated, as they need no truncation: the start of growth, which the
+truncation at $`b_4`$ adds to the other sigmoid curves, is already
+modelled in the beta function, which is zero up to its start of growth
+$`b_4`$ and grows from there. Their $`b_4`$ thus has the same meaning as
+the threshold of the truncated curves, and is fixed at 0 by default as
+well. The Chapman-Richards and Korf curves are never truncated either,
+as their $`b_4`$ is the intercept. For the Chapman-Richards and Korf
+curves, $`b_1`$ is the growth above the intercept $`b_4`$, so that the
+levels of
 [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
 in percent and the results of
 [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
@@ -427,29 +433,26 @@ intervals use t quantiles.
 
 ### Model comparison
 
-All the growth models are fitted to the height data with four sets of
+All the growth models are fitted to the height data with two sets of
 estimated parameters:
 
 - $`b_1`$, $`b_2`$ and $`b_3`$, the default: $`b_4 = 0`$ and $`b_5 = 1`$
   are fixed;
-- $`b_1`$ to $`b_4`$, with an estimated threshold,
-  `fix = c(b4 = FALSE)`;
-- $`b_1`$, $`b_2`$, $`b_3`$ and $`b_5`$, with an estimated asymmetry,
-  `fix = c(b5 = FALSE)`, on the log scale;
-- all five parameters, `fix = c(b4 = FALSE, b5 = FALSE)`.
+- all five parameters, with an estimated threshold and asymmetry (on the
+  log scale), `fix = c(b4 = FALSE, b5 = FALSE)`.
 
 The beta, beta_capped, Chapman-Richards and Korf curves have no
-asymmetry, so their fits with $`b_5`$ are those without it; their
-$`b_4`$ is the start of growth (beta, beta_capped) or the intercept
-(Chapman-Richards, Korf). The Chapman-Richards and Korf curves start
-from zero, $`b_4 = 0`$ instead of their default breast height of 1.3, as
-the other curves. The heights of the faba beans do not decline within
-the observed days, so the beta curve puts its end of growth beyond them.
-The Preece-Baines curve, a model of human growth over two decades rather
-than of the growth of a plant over a season, estimates all five
-parameters in every set. The straight line, which has only the slope
-$`b_1`$ and the intercept $`b_2`$, is shown with the first set. The
-coefficients are printed for the logistic model only.
+asymmetry, so their fits with all parameters estimate $`b_4`$ only;
+their $`b_4`$ is the start of growth (beta, beta_capped) or the
+intercept (Chapman-Richards, Korf). The Chapman-Richards and Korf curves
+start from zero, $`b_4 = 0`$ instead of their default breast height of
+1.3, as the other curves. The heights of the faba beans do not decline
+within the observed days, so the beta curve puts its end of growth
+beyond them. The Preece-Baines curve, a model of human growth over two
+decades rather than of the growth of a plant over a season, estimates
+all five parameters in both sets. The straight line, which has only the
+slope $`b_1`$ and the intercept $`b_2`$, is shown with the first set.
+The coefficients are printed for the logistic model only.
 
 ``` r
 
@@ -457,10 +460,8 @@ growth <- c(logistic = "logistic", gompertz = "gompertz", hill = "hill", weibull
             beta_capped = "beta_capped", normal = "normal", gamma = "gamma", chapmanrichards = "chapmanrichards", korf = "korf",
             preecebaines = "preecebaines")
 sets <- list("b1, b2, b3" = list(),
-             "b1, b2, b3, b4" = list(fix = c(b4 = FALSE)),
-             "b1, b2, b3, b5" = list(fix = c(b5 = FALSE), link = c(b5 = "log")),
              "b1, b2, b3, b4, b5" = list(fix = c(b4 = FALSE, b5 = FALSE), link = c(b5 = "log")))
-# the models of each set; non-converged fits are reported below instead of warning here
+# the models of both sets; non-converged fits are reported below instead of warning here
 allfits <- lapply(sets, function(s) lapply(growth, function(m)
   suppressWarnings(do.call(gcTMB, c(list(Height ~ DAS, data = FabaHeights25, model = m,
                                          start = if (m %in% c("chapmanrichards", "korf")) c(b4 = 0)), s)))))
@@ -469,14 +470,6 @@ lapply(allfits, function(f) coef(f$logistic))
 #> $`b1, b2, b3`
 #> b1:(Intercept) b2:(Intercept) b3:(Intercept)      log_sigma 
 #>     120.785118      30.729981      12.880774       2.077235 
-#> 
-#> $`b1, b2, b3, b4`
-#> b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept)      log_sigma 
-#>     121.180638      30.548021      13.067656       0.673159       2.077208 
-#> 
-#> $`b1, b2, b3, b5`
-#> b1:(Intercept) b2:(Intercept) b3:(Intercept) b5:(Intercept)      log_sigma 
-#>   120.95254567    30.66574706    12.98441981    -0.02752325     2.07723410 
 #> 
 #> $`b1, b2, b3, b4, b5`
 #> b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept) b5:(Intercept) 
@@ -493,56 +486,75 @@ the optimiser did not converge are marked with an asterisk.
 aictab <- sapply(allfits, function(fs) sapply(names(growth), function(m)
   paste0(format(round(AIC(fs[[m]]), 1), nsmall = 1), if (fs[[m]]$opt$convergence != 0) "*" else "")))
 noquote(aictab)
-#>                 b1, b2, b3 b1, b2, b3, b4 b1, b2, b3, b5 b1, b2, b3, b4, b5
-#> logistic        1406.5     1408.5         1408.5         1410.4            
-#> gompertz        1407.7     1409.3         1408.4         1410.4            
-#> hill            1409.9     1411.9         1408.4         1410.4*           
-#> weibull         1407.8     1409.8*        1408.4         1410.4*           
-#> beta            1406.8     1408.7         1406.8         1408.7            
-#> beta_capped     1406.8     1408.7         1406.8         1408.7            
-#> normal          1406.4     1408.4         1408.4         1410.4            
-#> gamma           1409.7     1411.7         1410.2*        1412.2*           
-#> chapmanrichards 1410.1     1409.0         1410.1         1409.0            
-#> korf            1415.3     1410.2         1415.3         1410.2            
-#> preecebaines    1410.4     1410.4         1410.4         1410.4
+#>                 b1, b2, b3 b1, b2, b3, b4, b5
+#> logistic        1406.5     1410.4            
+#> gompertz        1407.7     1410.4            
+#> hill            1409.9     1410.4*           
+#> weibull         1407.8     1410.4*           
+#> beta            1406.8     1408.7            
+#> beta_capped     1406.8     1408.7            
+#> normal          1406.4     1410.4            
+#> gamma           1409.7     1412.2*           
+#> chapmanrichards 1410.1     1409.0            
+#> korf            1415.3     1410.2            
+#> preecebaines    1410.4     1410.4
 AIC(allfits[["b1, b2, b3"]]$linear)
 #> [1] 1443.592
 ```
 
+The curves of both sets, each model in the same colour in both plots;
+the colours of Set1 of ColorBrewer (without its yellow and grey),
+extended to the twelve models:
+
 ``` r
 
 ndm <- data.frame(DAS = seq(0, 80, by = 0.1))
+modelcolours <- setNames(c("#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00", "#A65628", "#F781BF",
+                           "#17BECF", "#BCBD22", "#000080", "#000000", "#666666"),
+                         c(names(growth), "linear"))
 curveplot <- function(set){
   fs <- allfits[[set]]
   curves <- do.call(rbind, lapply(names(fs), function(m)
     data.frame(ndm, Height = predict(fs[[m]], newdata = ndm), model = m)))
+  curves$model <- factor(curves$model, levels = names(modelcolours))
   ggplot(FabaHeights25, aes(x = DAS, y = Height)) +
-    geom_point(colour = "grey50") +
-    geom_line(data = curves, aes(colour = model)) +
-    scale_colour_gcTMB() +
+    geom_point(colour = "grey80") +
+    geom_line(data = curves, aes(colour = model), linewidth = 0.8) +
+    scale_colour_manual(values = modelcolours, drop = TRUE) +
     labs(x = "Days after sowing", y = "Height", colour = "Model", title = paste("Estimated parameters:", set)) +
     theme_gcTMB()
 }
-for (set in names(sets)) print(curveplot(set))
+print(curveplot("b1, b2, b3"))
 ```
 
-![](growth-models_files/figure-html/unnamed-chunk-6-1.png)![](growth-models_files/figure-html/unnamed-chunk-6-2.png)![](growth-models_files/figure-html/unnamed-chunk-6-3.png)![](growth-models_files/figure-html/unnamed-chunk-6-4.png)
+![](growth-models_files/figure-html/unnamed-chunk-6-1.png)
+
+``` r
+
+print(curveplot("b1, b2, b3, b4, b5"))
+```
+
+![](growth-models_files/figure-html/unnamed-chunk-6-2.png)
 
 The curves of the eleven growth models are close to each other within
-the observed days, and differ mostly in their extrapolation. The
-estimated threshold $`b_4`$ is only identified by observations near it,
-such as zero responses before the growth starts. The heights are
-positive at all observation times, from day 14, so the threshold of the
-logistic curve stays near zero, and that of the Gompertz curve moves far
-below zero, where the curve is no longer truncated. For the Hill,
-Weibull and gamma curves, which are zero up to $`t = 0`$ anyway, a
-threshold below zero has no effect at all; the optimiser may then stop
-with the threshold at zero and report no convergence, with the same
-curve as without the threshold. The asymmetry of the gamma curve is not
-identified on these data either: its shape grows without bound, towards
-the normal curve. An estimated threshold is more useful for counts with
-zeros before the growth starts, as for the pods in the vignette *Fixed
-and random effects*.
+the observed days, and differ mostly in their extrapolation. Estimating
+$`b_4`$ and $`b_5`$ as well improves the AIC only of the
+Chapman-Richards and Korf curves, through their intercept. The estimated
+threshold $`b_4`$ is only identified by observations near it, such as
+zero responses before the growth starts. The heights are positive at all
+observation times, from day 14, so the thresholds of the logistic,
+Gompertz and normal curves stay within a few days of zero, and the start
+of growth of the beta curves just below it. For the Hill and Weibull
+curves, which are zero up to $`t = 0`$ anyway, a threshold below zero
+has no effect at all; the optimiser stops with the threshold at zero and
+reports singular convergence, as the likelihood is flat in that
+direction. The gamma curve, which is also zero up to $`t = 0`$, moves
+its threshold far below zero and stops with false convergence. The
+intercepts $`b_4`$ of the Chapman-Richards and Korf curves move well
+above zero instead, to the height of the first observations. An
+estimated threshold is more useful for counts with zeros before the
+growth starts, as for the pods in the vignette *Fixed and random
+effects*.
 
 ### Predictions
 

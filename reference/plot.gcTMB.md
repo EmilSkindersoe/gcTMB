@@ -1,4 +1,4 @@
-# Plots of gcTMB models: validation and fitted curves
+# Plots of gcTMB models: validation, fitted curves, variance function and correlation structure
 
 Validation plots of the residuals (`type="validation1"`, the default):
 residuals against the fitted values, residuals against x (e.g. time) and
@@ -13,7 +13,11 @@ population curves; for models without random effects, two panels, the
 data with the fitted curves and their growth rates. Several types are
 drawn on one page, e.g. `type=c("validation1", "validation2")`; with
 "validation1", "curves" adds nothing, as the curves already end the
-page. The graphs are ggplot2 graphs.
+page. The residual standard deviation (`type="variance"`) and the
+semivariogram of the residuals (`type="correlation"`) show the variance
+function and the correlation structure of the fit next to what the
+residuals show, and, for a fit without one, whether it needs one. The
+graphs are ggplot2 graphs.
 
 ## Usage
 
@@ -21,12 +25,13 @@ page. The graphs are ggplot2 graphs.
 # S3 method for class 'gcTMB'
 plot(
   x,
-  type = c("validation1", "validation2", "curves"),
+  type = c("validation1", "validation2", "curves", "variance", "correlation"),
   which = 1:3,
   outliers = 1,
   residuals = NULL,
   random = TRUE,
-  times = NULL,
+  xgrid = NULL,
+  form = NULL,
   ncol = NULL,
   seed = NULL,
   draw = TRUE,
@@ -48,7 +53,10 @@ plot(
   last, without a legend; "validation2" for the normal QQ plots of the
   predicted random effects; "curves" for the data with the curves of the
   individuals, the population curves and their growth rates in three
-  panels with one legend
+  panels with one legend; "variance" for the residual standard deviation
+  of the variance function against x; "correlation" for the
+  semivariogram of the residuals with the one of the correlation
+  structure
 
 - which:
 
@@ -85,11 +93,26 @@ plot(
   Logical. If TRUE, residuals and fitted values of the validation plots
   include the predicted random effects
 
-- times:
+- xgrid:
 
-  Numeric vector or NULL. The times at which the curves are drawn, e.g.
-  `seq(0, 61, by=0.1)` to draw them from time 0; NULL (default) for 200
-  times over the range of the observed times
+  Numeric vector or NULL. The values of x (the variable on the
+  right-hand side of the formula of the fit, e.g. the time) at which the
+  curves are drawn, e.g. `seq(0, 61, by=0.1)` to draw them from x = 0;
+  NULL (default) for 200 values over the range of the observed x. The
+  former name `times` still works, with a warning. Also the x values of
+  the variance plot.
+
+- form:
+
+  One-sided formula or NULL. The distances and groups of the
+  semivariogram of `type="correlation"`, as the form of a correlation
+  structure (see
+  [`corStruct`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)),
+  e.g. `~ DAS | Plant_ID`, or `~ X + Y | Plot` for distances in space;
+  NULL (default) for the form of the correlation structure of the fit,
+  or without one the x of the model within the finest grouping factor of
+  the random effects. With another form than that of the structure, its
+  semivariogram is not drawn
 
 - ncol:
 
@@ -116,8 +139,8 @@ plot(
 
 a list of ggplot objects, invisibly, for changing or drawing single
 graphs: fitted, time, and qq for "validation1", ranef for "validation2",
-and curves for the curves plot (with `type="curves"`, one graph with the
-panels as facets)
+variance and correlation, and curves for the curves plot (with
+`type="curves"`, one graph with the panels as facets)
 
 ## Details
 
@@ -164,14 +187,14 @@ grouping factor leaves its panel empty. They are shrunk towards zero, so
 their spread is smaller than the estimated standard deviation, and with
 few groups they say little about the normality of the random effects.
 
-The curves plot shows the data with the fitted curves at `times`, by
-default over the range of the observed times: for models with random
-effects, the curve of each individual (each combination of the grouping
-variables of the random effects) with its predicted random effects, and
-the population curves, with the random effects at zero, as thick lines
-for each combination of the covariates of the fixed effects (`fform`).
-With `type="curves"`, the population curves are in a panel of their own,
-with their 95\\ method, see
+The curves plot shows the data with the fitted curves at the x values of
+`xgrid`, by default over the range of the observed x: for models with
+random effects, the curve of each individual (each combination of the
+grouping variables of the random effects) with its predicted random
+effects, and the population curves, with the random effects at zero, as
+thick lines for each combination of the covariates of the fixed effects
+(`fform`). With `type="curves"`, the population curves are in a panel of
+their own, with their 95\\ method, see
 [`predict.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md)),
 next to the data and the curves of the individuals, and both panels
 share the colours and the legend. The last panel shows the growth rates
@@ -184,8 +207,60 @@ covariates. With two or more covariates, as in
 [`viewcurves`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md),
 the one with the fewest values (at most 6) sets the line type of the
 curves and the others the colour. A single numeric covariate of the
-colour is shown on a continuous colour scale, with the population curves
-at its 10\\ first observation.
+colour is shown on a continuous colour scale.
+
+**Population curves of a numeric covariate.** A numeric covariate has no
+levels to draw a population curve for, so the plot draws three: at the
+10\\ covariate in the observations (rounded to three significant
+digits), i.e. for a low, a typical and a high value. The subtitle of the
+plot says so. Other values are drawn with
+[`predict.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md)
+and `newdata`, as in
+[`vignette("fixed-random-effects")`](https://emilskindersoe.github.io/gcTMB/articles/fixed-random-effects.md).
+
+The covariates of an individual are taken from its first observation.
+
+**Variance function.** `type="variance"` draws the residual standard
+deviation \\\sigma g\\ of the variance function (see
+[`varFunc`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md))
+against x at the x values of `xgrid`, for the population curves, with
+the random effects at zero: for `fitted(.)` the covariate is the
+population curve at x, and for `rate(.)` its growth rate. There is a
+line for each combination of the covariates of the fixed effects and of
+the grouping variables of the variance function (numeric covariates at
+their 10\\ variance function the line is the constant \\\sigma\\. A
+variance function of another numeric variable of the data, e.g.
+`varPower(form=~ Temperature)`, is drawn against that variable, with
+`xgrid` its values. With a variance for each value of x, e.g.
+`varIdent(form=~ 1 | DAS)`, the standard deviations are drawn at the
+observed values of x (those of `xgrid` only, if given). The points are
+the empirical standard deviations of the residuals, the root mean square
+of the residuals with the random effects, for each value of x (with more
+than 30 values, in 10 bins of about equal numbers of observations) and
+each line of the categorical variables, sized by the number of
+observations; the residuals are on the scale of the variance function
+(log(y) for the lognormal family) and scaled to unit weight. The
+variance plot is for the gaussian and lognormal families.
+
+**Correlation structure.** `type="correlation"` draws the empirical
+semivariogram of the residuals, as `Variogram()` of the package nlme:
+for the pairs of observations of the same group at the distance d (in
+time, or in space), half the mean of the squared difference of their
+residuals, \\\gamma(d) = E(r_i - r_j)^2/2\\, which for residuals of
+variance 1 is \\1 - cor(d)\\. Each distance is a bin when there are at
+most 20 of them (e.g. the lags between measurement days), and otherwise
+20 bins of about equal numbers of pairs; the points are sized by the
+number of pairs. The distances and the groups are those of the
+correlation structure of the fit, of the form given in `form`, or
+without either, the x of the model within the groups of the finest
+grouping factor of the random effects. The semivariogram of the Pearson
+residuals (with the random effects) rises with the distance when close
+residuals are more alike than distant ones, from the nugget at distance
+zero to 1, the dashed line; flat at 1, the residuals are uncorrelated.
+With a correlation structure, the plot draws its semivariogram \\1 -
+cor(d)\\ over the Pearson residuals, and in a second panel the
+semivariogram of the normalized residuals, which is flat at 1 when the
+structure describes the correlation of the residuals.
 
 ## Examples
 
@@ -198,7 +273,7 @@ plot(fit)
 plot(fit, type="validation2")
 
 # the data with the curves of the plants, and the population curve, from sowing
-plot(fit, type="curves", times=seq(0, 61, by=0.1))
+plot(fit, type="curves", xgrid=seq(0, 61, by=0.1))
 
 # a single graph, changed
 p <- plot(fit, which=2, draw=FALSE)
@@ -216,6 +291,12 @@ plot(fit, outliers=3)
 # counts: the randomised quantile residuals are reproducible with a seed
 fitp <- gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson", fix=c(b4=FALSE))
 plot(fitp, seed=1)
+
+# the residual standard deviation, and the semivariogram of the residuals of the plants
+fitv <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25, variance=varPower())
+plot(fitv, type="variance", xgrid=seq(0, 61, by=0.5))
+
+plot(fitv, type="correlation")
 
 # }
 ```

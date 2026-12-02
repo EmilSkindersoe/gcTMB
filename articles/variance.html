@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9034</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Variance functions</h1>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-02</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/variance.Rmd" class="external-link"><code>vignettes/variance.Rmd</code></a></small>
       <div class="d-none name"><code>variance.Rmd</code></div>
@@ -132,6 +132,33 @@ its growth rate <code>rate(.)</code>, the slope
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>f</mi><mo>′</mo></msup><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f'(t)</annotation></semantics></math>
 of the curve. A variance that follows the growth rate is largest at the
 inflection point. <code><a href="../reference/varFunc.html">?varFunc</a></code> has the details.</p>
+<div class="section level3">
+<h3 id="the-variance-plot">The variance plot<a class="anchor" aria-label="anchor" href="#the-variance-plot"></a>
+</h3>
+<p><code>plot(type = "variance")</code> draws the residual standard
+deviation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>g</mi></mrow><annotation encoding="application/x-tex">\sigma g</annotation></semantics></math>
+against x (here the time) at the x values of <code>xgrid</code>, for the
+population curves, with the random effects at zero. For
+<code>fitted(.)</code>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+is evaluated at the population curve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(x)</annotation></semantics></math>,
+and for <code>rate(.)</code> at its growth rate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>f</mi><mo>′</mo></msup><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f'(x)</annotation></semantics></math>,
+so the plot shows how the standard deviation changes over the course of
+growth, whatever the covariate of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>;
+with groups in the fixed effects or in the variance function, it draws a
+line for each. The points are the empirical standard deviations of the
+residuals at each time, the root mean square of the residuals around the
+curve of each individual, sized by the number of observations. Without a
+variance function the line is the constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
+and points that rise or fall with the time show that a variance function
+is needed; with one, the line follows the points when it describes
+them.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="confidence-intervals-of-a-single-curve">Confidence intervals of a single curve<a class="anchor" aria-label="anchor" href="#confidence-intervals-of-a-single-curve"></a>
@@ -211,6 +238,20 @@ B, before and after growth in C, and around the inflection point in D. A
 constant variance spreads the uncertainty evenly over the curve, too
 narrow where the observations vary most and too wide where they vary
 least.</p>
+<p>The variance plots of scenario C, with a constant variance and with
+the power of the growth rate. With a constant variance, the standard
+deviations of the residuals at each time rise to a peak at the
+inflection point,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mn>2</mn></msub><mo>=</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">b_2 = 30</annotation></semantics></math>,
+far above the constant line, and lie far below it before and after
+growth: the residuals call for a variance function. The power of the
+growth rate follows them:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">scenfits</span><span class="op">$</span><span class="va">C</span><span class="op">$</span><span class="va">constant</span>, type <span class="op">=</span> <span class="st">"variance"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="variance_files/figure-html/scen-variance-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">scenfits</span><span class="op">$</span><span class="va">C</span><span class="op">$</span><span class="va">rate</span>, type <span class="op">=</span> <span class="st">"variance"</span>, xgrid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">50</span>, by <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="variance_files/figure-html/scen-variance-2.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level2">
 <h2 id="a-standard-deviation-largest-in-the-middle-of-growth">A standard deviation largest in the middle of growth<a class="anchor" aria-label="anchor" href="#a-standard-deviation-largest-in-the-middle-of-growth"></a>
@@ -230,7 +271,7 @@ We simulate the curve above with the standard deviation
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><mn>0.12</mn><mi>f</mi><mo>−</mo><mn>0.0012</mn><msup><mi>f</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">1 + 0.12 f - 0.0012 f^2</annotation></semantics></math>,
 which is 1 at the start and at the asymptote and 4 at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">f = 50</annotation></semantics></math>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">Time2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">55</span>, by <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="va">b</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">/</span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="op">(</span><span class="va">Time2</span> <span class="op">-</span> <span class="va">b</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">/</span><span class="va">b</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
@@ -245,7 +286,7 @@ which is 1 at the start and at the asymptote and 4 at
 the curve. Their standard deviations,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>g</mi></mrow><annotation encoding="application/x-tex">\sigma g</annotation></semantics></math>,
 against the curve, with the true one dashed:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sdcurve</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"poly"</span>, <span class="st">"power x exp"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">nm</span><span class="op">)</span><span class="op">{</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="va">humpfits</span><span class="op">[[</span><span class="va">nm</span><span class="op">]</span><span class="op">]</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">nm</span>, f <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">*</span><span class="fu">gcTMB</span><span class="fu">:::</span><span class="fu">fitvarmult</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span>
@@ -273,7 +314,7 @@ spread around the population curve grow as the plants grow, even when
 the residuals have a constant variance; a variance function changes the
 variance of the residuals themselves. We fit a single curve to the
 heights of 20 plants of <code>FabaHeights26</code>:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fh</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/droplevels.html" class="external-link">droplevels</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">FabaHeights26</span>, <span class="va">Genotype</span> <span class="op">==</span> <span class="st">"Navarra"</span> <span class="op">&amp;</span> <span class="va">Soil</span> <span class="op">==</span> <span class="st">"Loamy"</span> <span class="op">&amp;</span></span>
 <span>                          <span class="va">Treatment</span> <span class="op">==</span> <span class="st">"Irrigated"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">re</span> <span class="op">&lt;-</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span></span>
@@ -313,15 +354,22 @@ is about twice as large. The random effects come first; a variance
 function then describes the residuals around the curve of each plant.
 These still grow with the height, and are not largest at the inflection
 point (the power of the growth rate is close to 0):</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"random + power"</span>, <span class="st">"random + rate"</span><span class="op">)</span><span class="op">]</span>, <span class="va">varpars</span><span class="op">)</span></span>
 <span><span class="co">#&gt; random + power.power  random + rate.power </span></span>
-<span><span class="co">#&gt;           0.38151624           0.08682909</span></span></code></pre></div>
+<span><span class="co">#&gt;            0.3815162            0.0868291</span></span></code></pre></div>
+<p>The variance plot of the random effects with a constant variance
+shows both: the standard deviation of the residuals around the curves of
+the plants grows with the time, from about 1 cm to 3 cm, and one day,
+83, stands far above the others.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[[</span><span class="st">"random"</span><span class="op">]</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"variance"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="variance_files/figure-html/faba-variance0-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p>A variance for each day lowers the AIC the most, with or without the
 autocorrelation of the residuals of a plant. Its ratios show a single
 day, 83, with much larger residuals than the others, which no smooth
 function of the curve can follow:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>day <span class="op">=</span> <span class="fu"><a href="../reference/gcTMB-extract.html">varpars</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[[</span><span class="st">"random + day"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>            <span class="st">"CAR(1) + day"</span> <span class="op">=</span> <span class="fu"><a href="../reference/gcTMB-extract.html">varpars</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[[</span><span class="st">"random + CAR(1) + day"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;              28   35   42   49   56   63   69   83   90   98  106  114  122</span></span>
@@ -332,6 +380,14 @@ close to 0, probably because its residuals hardly differ from those of
 the previous day, so that given them almost no variance is left. Such a
 ratio makes the AIC of the model optimistic, and a variance for each day
 needs many observations per day.</p>
+<p>With a variance for each day, the plot draws the standard deviation
+at the observed days only, as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+is not defined between them, and it follows the points, day 83
+included:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[[</span><span class="st">"random + day"</span><span class="op">]</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"variance"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="variance_files/figure-html/faba-variance-day-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

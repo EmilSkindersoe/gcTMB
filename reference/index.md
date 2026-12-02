@@ -50,7 +50,8 @@
   [`varpars()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md)
   : Extract the components of a gcTMB fit
 - [`plot(`*`<gcTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/plot.gcTMB.md)
-  : Plots of gcTMB models: validation and fitted curves
+  : Plots of gcTMB models: validation, fitted curves, variance function
+  and correlation structure
 - [`gcTMBpalette()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
   [`scale_colour_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
   [`scale_color_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)

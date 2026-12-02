@@ -95,11 +95,19 @@ gcTMB(
   `VarCorr` (covariance matrices of the random effects, named by the
   terms as returned by
   [`VarCorr`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md),
-  or a single matrix for one term; NA entries, and the correlations of a
-  matrix with NA entries, start from the data) and `sigma` (the residual
-  standard deviation, or the dispersion of the other families), e.g.
-  `start=list(fixef=c(b1=100), sigma=2)`; the components not given start
-  from the data.
+  or a single matrix for one term; nested random effects, e.g.
+  `rform=b1 ~ 1 | Block/Plant`, are two terms with a matrix each,
+  `VarCorr=list("Plant:Block"=..., Block=...)`; NA entries, and the
+  correlations of a matrix with NA entries, start from the data) and
+  `sigma` (the residual standard deviation, or the dispersion of the
+  other families), e.g. `start=list(fixef=c(b1=100), sigma=2)`; the
+  components not given start from the data. A start list has only these
+  three components: the components `correlation` and `variance` of
+  `fit$startvalues` are ignored, as the correlation structure and the
+  variance function start from their `value` (see
+  [`corAR1`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
+  and
+  [`varFunc`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md)).
   [`update.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/update.gcTMB.md)
   with `startfrom="fit"` gives such a list from a fit.
 
@@ -271,7 +279,9 @@ gcTMB(
   bounds, or the default ranges of b2 and b3. A grid with variances of
   the random effects or sigma is evaluated on the likelihood of the
   model with its random effects (much slower), otherwise without random
-  effects. See
+  effects. The grid search evaluates the likelihood at every point of
+  the grid, without optimising, and the fit is a single optimisation
+  from the best point. See
   [`gcTMBstart`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBstart.md)
   for how gsl, gsu and gsn combine.
 
@@ -310,16 +320,23 @@ gcTMB(
   number n for these lines every n iterations. The iterations are
   counted by the gradient evaluations of nlminb, one per iteration. At
   the first iteration a line says whether the optimisation *started*
-  from a finite likelihood and gradient. In the console of RStudio or
-  Positron and in terminals the messages are coloured: green for a good
-  start, a converged optimiser and a largest absolute gradient below
-  1e-3 (the gradtol of
+  from a finite likelihood and gradient. A grid search of the starting
+  values (gsl, gsu, gsn) says that it checks the likelihood at the grid
+  points, and every 10 (or n) points the lowest negative log-likelihood
+  so far; the fit starts from the best point, kept in `fit$startvalues`.
+  In the console of RStudio or Positron and in terminals the messages
+  are coloured: green for a good start, a converged optimiser and a
+  largest absolute gradient below 1e-3 (the gradtol of
   [`converged`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)),
   red for a likelihood that is not finite and an optimiser that did not
   converge, and the times green below 10 s, yellow below a minute and
-  magenta above. `options(gcTMB.colour = FALSE)` turns the colours off
-  (as does the environment variable NO_COLOR), `TRUE` on. The messages
-  can be suppressed by
+  magenta above: the time of a stage by its duration, and the elapsed
+  time of a progress line by the time since the previous line (e.g. the
+  last 10 iterations), so that a colour other than green shows at a
+  glance that the optimiser or the grid search slows down.
+  `options(gcTMB.colour = FALSE)` turns the colours off (as does the
+  environment variable NO_COLOR), `TRUE` on. The messages can be
+  suppressed by
   [`suppressMessages`](https://rdrr.io/r/base/message.html), and
   [`refit`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
   reuses the argument as any other.
@@ -329,6 +346,18 @@ gcTMB(
 A gcTMB object, with methods for `print`, `summary`, `coef`, `vcov`,
 `predict`, `confint`, `anova`, `plot` and others, see
 [`gcTMB-methods`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md).
+The starting values of the fit are kept in `fit$startvalues`, a start
+list: the coefficients (`fixef`), the covariance matrices of the random
+effects (`VarCorr`) and `sigma` (the residual standard deviation, or the
+dispersion parameter of the family; absent for poisson and binomial),
+whether they come from `start`, the grid search or the data, and, as a
+record, the parameters of the correlation structure (`correlation`) and
+of the variance function (`variance`) on their natural scales, as
+[`corpars`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md)
+and
+[`varpars`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md).
+It can be given as `start` to another fit, which ignores `correlation`
+and `variance`.
 
 ## Details
 
@@ -689,14 +718,14 @@ fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, ve
 #> gcTMB: fitting
 #>   started: -logLik 550.96207 at the starting values
 #>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  0.2 s
-#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.3 s
+#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.2 s
 #>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  0.3 s
-#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.4 s
-#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.4 s
-#>   25 iterations, -logLik 513.67481, 0.3 s: relative convergence (4)
+#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.3 s
+#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.3 s
+#>   25 iterations, -logLik 513.67481, 0.2 s: relative convergence (4)
 #> gcTMB: covariance of the estimates (sdreport) ... 
 #> 0.1 s
-#> gcTMB: fitted in 0.5 s
+#> gcTMB: fitted in 0.4 s
 
 # pod counts with a poisson distribution
 gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")

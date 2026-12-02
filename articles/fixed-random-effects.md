@@ -107,7 +107,7 @@ summary(fitre)
 #> 
 #> Residual standard deviation: 0.9868
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.0031
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.003
 ```
 
 ### Testing the fixed effects
@@ -182,7 +182,7 @@ while the likelihood ratio tests and profile intervals are unchanged:
 fitres <- setvcov(fitre)
 cbind(model = sqrt(diag(vcov(fitre))), sandwich = sqrt(diag(vcov(fitres))))[1:4, ]
 #>                      model   sandwich
-#> b1:(Intercept) 1.117374082 1.34026613
+#> b1:(Intercept) 1.117374079 1.34026612
 #> b1:Dmean       0.064642571 0.06813807
 #> b2:(Intercept) 0.009514311 0.01634832
 #> b3:(Intercept) 0.060407852 0.13574484
@@ -247,11 +247,11 @@ anova(fitred, fitre)
 VarCorr(fitre)
 #> $Plot
 #>            b1           b2
-#> b1 18.5670899 -0.192100145
+#> b1 18.5670902 -0.192100149
 #> b2 -0.1921001  0.002467335
 #> attr(,"stddev")
 #>         b1         b2 
-#> 4.30895462 0.04967227 
+#> 4.30895465 0.04967227 
 #> attr(,"correlation")
 #>           b1        b2
 #> b1  1.000000 -0.897515
@@ -330,7 +330,7 @@ large trees:
 
 ``` r
 
-p <- plot(fitre, type = "curves", times = seq(0, 52, by = 0.2), draw = FALSE)
+p <- plot(fitre, type = "curves", xgrid = seq(0, 52, by = 0.2), draw = FALSE)
 p$curves + labs(x = "Diameter at breast height (cm)", colour = "Mean diameter\nof the plot (cm)",
                 title = "Curve of each plot (thin) and population curves (thick)",
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
@@ -346,7 +346,7 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   geom_point(colour = "grey80", size = 0.6) +
   geom_ribbon(data = nd, aes(x = DBH, ymin = lwr, ymax = upr, group = Dmean, fill = Dmean), inherit.aes = FALSE, alpha = 0.3) +
   geom_line(data = nd, aes(y = fit, group = Dmean, colour = Dmean), linewidth = 1) +
-  scale_colour_gcTMB(discrete = FALSE, breaks = c(10, 20, 30), aesthetics = c("colour", "fill")) +
+  scale_colour_gcTMB(discrete = FALSE, breaks = c(10, 20, 30), aesthetics = c("colour", "fill"), guide = "legend") +
   labs(x = "Diameter at breast height (cm)", y = "Height (m)", colour = "Mean diameter\nof the plot (cm)",
        fill = "Mean diameter\nof the plot (cm)", title = "Population curves with 95% confidence intervals",
        subtitle = "Trees of the same diameter are taller in plots of larger trees") +
@@ -370,7 +370,6 @@ genotype, and a random asymptote for each plant:
 
 fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, data = FabaCounts23,
               family = "poisson", fix = c(b4 = FALSE))
-#> Warning: the optimiser did not converge: false convergence (8)
 summary(fitp)
 #> Call:
 #> gcTMB(form = Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 
@@ -406,8 +405,7 @@ summary(fitp)
 #>  Groups  Name Std.Dev.
 #>  Tube_ID b1   3.36    
 #> 
-#> Optimiser: false convergence (8), maximum absolute gradient 0.27
-#> Warning: the optimiser did not converge: false convergence (8)
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.27
 genotypes <- data.frame(Genotype = sort(unique(FabaCounts23$Genotype)))
 cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random = FALSE))
 #>   Genotype        b1       b2       b3 b4

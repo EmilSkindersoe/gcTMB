@@ -1,5 +1,65 @@
 # Changelog
 
+## gcTMB 0.1.0.9035 (2026-12-02)
+
+- A fit whose optimiser did not converge explains the message of nlminb
+  in its warning, in [`summary()`](https://rdrr.io/r/base/summary.html)
+  and in
+  [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md),
+  e.g. what “false convergence (8)” means and what to try. The new
+  section “Messages of the optimiser” of
+  [`?converged`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
+  describes all the codes, from 3 to 10.
+- The fit keeps its starting values in `fit$startvalues`, a start list
+  with the coefficients (`fixef`), the covariance matrices of the random
+  effects (`VarCorr`) and `sigma`, whether they come from `start`, the
+  grid search or the data, and, as a record, the starting parameters of
+  the correlation structure (`correlation`) and of the variance function
+  (`variance`), on the scales of
+  [`corpars()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md)
+  and
+  [`varpars()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md).
+  It can be given as `start` to another fit, which ignores `correlation`
+  and `variance`: these start from the `value` of the structure.
+- With `verbose`, a grid search of the starting values says that it
+  checks the likelihood at the grid points, and every 10 (or n) points
+  gives the lowest negative log-likelihood so far; the fit starts from
+  the best point, kept in `fit$startvalues`.
+- The elapsed time of a progress line of `verbose` (every n iterations
+  of the optimiser, or n points of the grid search) is coloured by the
+  time since the previous line: green below 10 s, yellow below a minute,
+  magenta above, so that the colour shows whether the fit slows down.
+- `plot(type = "curves")` draws its panel titles in smaller text,
+  wrapped over two lines when long, so that “Growth rate: population
+  (…)” fits narrow panels. With a numeric covariate, a subtitle says
+  that the population curves are at its 10%, 50% and 90% quantiles in
+  the observations, which
+  [`?plot.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/plot.gcTMB.md)
+  now explains in a paragraph of its own.
+- `Treatment` of `FabaHeights25` is now a factor, with the levels 0.1,
+  0.3, 0.5, 0.6 and 0.8, so that `fform = b1 ~ Treatment` gives an
+  effect for each treatment; `factor(FabaHeights25$Treatment)` still
+  works as before.
+- The argument `times` of
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) is renamed
+  `xgrid`, the values of x at which the curves are drawn, in line with
+  the x and y of the rest of the package; `times` still works, with a
+  warning.
+- `plot(type = "variance")` draws the residual standard deviation of the
+  variance function, sigma g, against x at the values of `xgrid`, for
+  the population curves of each group (for `fitted(.)` and `rate(.)`, of
+  the curve and the growth rate at x), with the empirical standard
+  deviations of the residuals at each time as points; without a variance
+  function, the constant sigma, so that the plot also shows whether a
+  fit needs one.
+- `plot(type = "correlation")` draws the empirical semivariogram of the
+  Pearson residuals, as `Variogram()` of nlme, with the semivariogram
+  1 - cor(d) of the correlation structure of the fit and, in a second
+  panel, that of the normalized residuals, flat at 1 when the structure
+  describes the correlation. The new argument `form`,
+  e.g. `~ X + Y | Plot`, gives the distances for a fit without a
+  correlation structure, to see whether it needs one.
+
 ## gcTMB 0.1.0.9034 (2026-12-02)
 
 - The palette Bloom has berry as its second colour, before amber, as it

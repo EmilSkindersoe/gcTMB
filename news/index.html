@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9034</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,22 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.0.9035" id="gctmb-0109035-2026-12-02">gcTMB 0.1.0.9035 (2026-12-02)<a class="anchor" aria-label="anchor" href="#gctmb-0109035-2026-12-02"></a></h2>
+<ul><li>A fit whose optimiser did not converge explains the message of nlminb in its warning, in <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and in <code><a href="../reference/converged.html">converged()</a></code>, e.g. what “false convergence (8)” means and what to try. The new section “Messages of the optimiser” of <code><a href="../reference/converged.html">?converged</a></code> describes all the codes, from 3 to 10.</li>
+<li>The fit keeps its starting values in <code>fit$startvalues</code>, a start list with the coefficients (<code>fixef</code>), the covariance matrices of the random effects (<code>VarCorr</code>) and <code>sigma</code>, whether they come from <code>start</code>, the grid search or the data, and, as a record, the starting parameters of the correlation structure (<code>correlation</code>) and of the variance function (<code>variance</code>), on the scales of <code><a href="../reference/gcTMB-extract.html">corpars()</a></code> and <code><a href="../reference/gcTMB-extract.html">varpars()</a></code>. It can be given as <code>start</code> to another fit, which ignores <code>correlation</code> and <code>variance</code>: these start from the <code>value</code> of the structure.</li>
+<li>With <code>verbose</code>, a grid search of the starting values says that it checks the likelihood at the grid points, and every 10 (or n) points gives the lowest negative log-likelihood so far; the fit starts from the best point, kept in <code>fit$startvalues</code>.</li>
+<li>The elapsed time of a progress line of <code>verbose</code> (every n iterations of the optimiser, or n points of the grid search) is coloured by the time since the previous line: green below 10 s, yellow below a minute, magenta above, so that the colour shows whether the fit slows down.</li>
+<li>
+<code>plot(type = "curves")</code> draws its panel titles in smaller text, wrapped over two lines when long, so that “Growth rate: population (…)” fits narrow panels. With a numeric covariate, a subtitle says that the population curves are at its 10%, 50% and 90% quantiles in the observations, which <code><a href="../reference/plot.gcTMB.html">?plot.gcTMB</a></code> now explains in a paragraph of its own.</li>
+<li>
+<code>Treatment</code> of <code>FabaHeights25</code> is now a factor, with the levels 0.1, 0.3, 0.5, 0.6 and 0.8, so that <code>fform = b1 ~ Treatment</code> gives an effect for each treatment; <code>factor(FabaHeights25$Treatment)</code> still works as before.</li>
+<li>The argument <code>times</code> of <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> is renamed <code>xgrid</code>, the values of x at which the curves are drawn, in line with the x and y of the rest of the package; <code>times</code> still works, with a warning.</li>
+<li>
+<code>plot(type = "variance")</code> draws the residual standard deviation of the variance function, sigma g, against x at the values of <code>xgrid</code>, for the population curves of each group (for <code>fitted(.)</code> and <code>rate(.)</code>, of the curve and the growth rate at x), with the empirical standard deviations of the residuals at each time as points; without a variance function, the constant sigma, so that the plot also shows whether a fit needs one.</li>
+<li>
+<code>plot(type = "correlation")</code> draws the empirical semivariogram of the Pearson residuals, as <code>Variogram()</code> of nlme, with the semivariogram 1 - cor(d) of the correlation structure of the fit and, in a second panel, that of the normalized residuals, flat at 1 when the structure describes the correlation. The new argument <code>form</code>, e.g. <code>~ X + Y | Plot</code>, gives the distances for a fit without a correlation structure, to see whether it needs one.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0.9034" id="gctmb-0109034-2026-12-02">gcTMB 0.1.0.9034 (2026-12-02)<a class="anchor" aria-label="anchor" href="#gctmb-0109034-2026-12-02"></a></h2>
 <ul><li>The palette Bloom has berry as its second colour, before amber, as it contrasts better with the first colour, lake: lake, berry, amber, moss, iris, rose, clay, sky, ash. Two groups are now drawn in lake and berry.</li>

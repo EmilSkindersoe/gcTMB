@@ -20,7 +20,7 @@ A data frame with 200 rows and 7 variables:
 
 - Treatment:
 
-  treatment level: 0.1, 0.3, 0.5, 0.6 or 0.8
+  treatment, a factor with the levels 0.1, 0.3, 0.5, 0.6 and 0.8
 
 - Date:
 

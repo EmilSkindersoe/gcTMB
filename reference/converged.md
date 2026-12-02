@@ -92,6 +92,73 @@ restart that made the log-likelihood worse (the first fit is then kept),
 or that leaves a gradient above restartgradtol, does not confirm the
 maximum.
 
+## Messages of the optimiser
+
+The optimiser, [`nlminb`](https://rdrr.io/r/stats/nlminb.html) (the PORT
+routines), ends with a message and its code in brackets, shown by
+`summary` (`Optimiser:`) and kept in `fit$opt$message`. The codes 3 to 6
+are convergence (`fit$opt$convergence` is 0), the others are not:
+
+- X-convergence (3):
+
+  the parameters changed by less than their relative tolerance in the
+  last steps.
+
+- relative convergence (4):
+
+  the negative log-likelihood can decrease by less than its relative
+  tolerance, the usual message of a converged fit.
+
+- both X-convergence and relative convergence (5):
+
+  both of 3 and 4.
+
+- absolute function convergence (6):
+
+  the negative log-likelihood is close to zero.
+
+- singular convergence (7):
+
+  the Hessian is (nearly) singular at the point where the optimiser
+  stopped: the likelihood is flat in some direction, so that some
+  parameters, or combinations of them, are not determined by the data,
+  e.g. a variance of random effects close to zero, more random effects
+  than the groups can support, or parameters that can trade off against
+  each other. `summary` names these directions (`flatdirs`).
+
+- false convergence (8):
+
+  the steps became so small that the optimiser could not continue,
+  although the gradient is not close enough to zero for convergence: the
+  likelihood decreased less than the optimiser predicted from its
+  gradient and Hessian. Usual causes are a likelihood that is very flat
+  in some direction (as for code 7), a likelihood that is not smooth
+  (e.g. the threshold b4 of a truncated curve at an observation time),
+  parameters on very different scales, or a likelihood that cannot be
+  evaluated precisely (e.g. a Laplace approximation with extreme random
+  effects). The fit is often at, or close to, the maximum nonetheless.
+
+- function evaluation limit reached without convergence (9):
+
+  more evaluations are needed: raise `eval.max` of
+  [`gcTMBcontrol`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md).
+
+- iteration limit reached without convergence (10):
+
+  more iterations are needed: raise `iter.max` of
+  [`gcTMBcontrol`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md).
+
+For the codes 7 and 8: optimise once more from the estimates with
+`control=list(restart=TRUE)` (see
+[`gcTMBcontrol`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md));
+a restart that hardly changes the log-likelihood shows that the fit is
+at the maximum, which `converged` then accepts. Otherwise, look at the
+flat directions of `summary`, try other starting values (`start`, or a
+grid search with `gsl`, `gsu` and `gsn` of
+[`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)), a
+log link for a parameter on a large scale, or a simpler model, e.g.
+fewer or uncorrelated random effects.
+
 ## Examples
 
 ``` r

@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9034</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Growth models and their parameters</h1>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-02</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/growth-models.Rmd" class="external-link"><code>vignettes/growth-models.Rmd</code></a></small>
       <div class="d-none name"><code>growth-models.Rmd</code></div>
@@ -453,14 +453,21 @@ e.g. at sowing; <code>fix = c(b4 = FALSE)</code> estimates it, and
 <code>truncated = FALSE</code> gives the curves without truncation. The
 Hill and Weibull curves are zero up to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t = 0</annotation></semantics></math>
-anyway, so a threshold at or below 0 does not change them. The
-Chapman-Richards, beta and Korf curves are never truncated: the beta
-curve is zero up to its start
+anyway, so a threshold at or below 0 does not change them. The beta and
+beta_capped curves belong to the sigmoid curves above, but are never
+truncated, as they need no truncation: the start of growth, which the
+truncation at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>
-anyway, and
+adds to the other sigmoid curves, is already modelled in the beta
+function, which is zero up to its start of growth
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>
-is the intercept of the other two. For the Chapman-Richards and Korf
-curves,
+and grows from there. Their
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>
+thus has the same meaning as the threshold of the truncated curves, and
+is fixed at 0 by default as well. The Chapman-Richards and Korf curves
+are never truncated either, as their
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>
+is the intercept. For the Chapman-Richards and Korf curves,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
 is the growth above the intercept
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>,
@@ -775,7 +782,7 @@ quantiles.</p>
 <div class="section level3">
 <h3 id="model-comparison">Model comparison<a class="anchor" aria-label="anchor" href="#model-comparison"></a>
 </h3>
-<p>All the growth models are fitted to the height data with four sets of
+<p>All the growth models are fitted to the height data with two sets of
 estimated parameters:</p>
 <ul>
 <li>
@@ -788,26 +795,13 @@ the default:
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mn>5</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">b_5 = 1</annotation></semantics></math>
 are fixed;</li>
-<li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
-to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>,
-with an estimated threshold, <code>fix = c(b4 = FALSE)</code>;</li>
-<li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>3</mn></msub><annotation encoding="application/x-tex">b_3</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>,
-with an estimated asymmetry, <code>fix = c(b5 = FALSE)</code>, on the
-log scale;</li>
-<li>all five parameters,
-<code>fix = c(b4 = FALSE, b5 = FALSE)</code>.</li>
+<li>all five parameters, with an estimated threshold and asymmetry (on
+the log scale), <code>fix = c(b4 = FALSE, b5 = FALSE)</code>.</li>
 </ul>
 <p>The beta, beta_capped, Chapman-Richards and Korf curves have no
-asymmetry, so their fits with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>
-are those without it; their
+asymmetry, so their fits with all parameters estimate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>
+only; their
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>
 is the start of growth (beta, beta_capped) or the intercept
 (Chapman-Richards, Korf). The Chapman-Richards and Korf curves start
@@ -817,8 +811,8 @@ instead of their default breast height of 1.3, as the other curves. The
 heights of the faba beans do not decline within the observed days, so
 the beta curve puts its end of growth beyond them. The Preece-Baines
 curve, a model of human growth over two decades rather than of the
-growth of a plant over a season, estimates all five parameters in every
-set. The straight line, which has only the slope
+growth of a plant over a season, estimates all five parameters in both
+sets. The straight line, which has only the slope
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
 and the intercept
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>,
@@ -829,10 +823,8 @@ logistic model only.</p>
 <span>            beta_capped <span class="op">=</span> <span class="st">"beta_capped"</span>, normal <span class="op">=</span> <span class="st">"normal"</span>, gamma <span class="op">=</span> <span class="st">"gamma"</span>, chapmanrichards <span class="op">=</span> <span class="st">"chapmanrichards"</span>, korf <span class="op">=</span> <span class="st">"korf"</span>,</span>
 <span>            preecebaines <span class="op">=</span> <span class="st">"preecebaines"</span><span class="op">)</span></span>
 <span><span class="va">sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"b1, b2, b3"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>             <span class="st">"b1, b2, b3, b4"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>             <span class="st">"b1, b2, b3, b5"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5 <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>             <span class="st">"b1, b2, b3, b4, b5"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="cn">FALSE</span>, b5 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5 <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co"># the models of each set; non-converged fits are reported below instead of warning here</span></span>
+<span><span class="co"># the models of both sets; non-converged fits are reported below instead of warning here</span></span>
 <span><span class="va">allfits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">sets</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">growth</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">gcTMB</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span>, model <span class="op">=</span> <span class="va">m</span>,</span>
 <span>                                         start <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">m</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"chapmanrichards"</span>, <span class="st">"korf"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span>, <span class="va">s</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -841,14 +833,6 @@ logistic model only.</p>
 <span><span class="co">#&gt; $`b1, b2, b3`</span></span>
 <span><span class="co">#&gt; b1:(Intercept) b2:(Intercept) b3:(Intercept)      log_sigma </span></span>
 <span><span class="co">#&gt;     120.785118      30.729981      12.880774       2.077235 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $`b1, b2, b3, b4`</span></span>
-<span><span class="co">#&gt; b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept)      log_sigma </span></span>
-<span><span class="co">#&gt;     121.180638      30.548021      13.067656       0.673159       2.077208 </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $`b1, b2, b3, b5`</span></span>
-<span><span class="co">#&gt; b1:(Intercept) b2:(Intercept) b3:(Intercept) b5:(Intercept)      log_sigma </span></span>
-<span><span class="co">#&gt;   120.95254567    30.66574706    12.98441981    -0.02752325     2.07723410 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`b1, b2, b3, b4, b5`</span></span>
 <span><span class="co">#&gt; b1:(Intercept) b2:(Intercept) b3:(Intercept) b4:(Intercept) b5:(Intercept) </span></span>
@@ -861,53 +845,72 @@ where the optimiser did not converge are marked with an asterisk.</p>
 <code class="sourceCode R"><span><span class="va">aictab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">allfits</span>, <span class="kw">function</span><span class="op">(</span><span class="va">fs</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">growth</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">fs</span><span class="op">[[</span><span class="va">m</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span>, nsmall <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="kw">if</span> <span class="op">(</span><span class="va">fs</span><span class="op">[[</span><span class="va">m</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">opt</span><span class="op">$</span><span class="va">convergence</span> <span class="op">!=</span> <span class="fl">0</span><span class="op">)</span> <span class="st">"*"</span> <span class="kw">else</span> <span class="st">""</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/noquote.html" class="external-link">noquote</a></span><span class="op">(</span><span class="va">aictab</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                 b1, b2, b3 b1, b2, b3, b4 b1, b2, b3, b5 b1, b2, b3, b4, b5</span></span>
-<span><span class="co">#&gt; logistic        1406.5     1408.5         1408.5         1410.4            </span></span>
-<span><span class="co">#&gt; gompertz        1407.7     1409.3         1408.4         1410.4            </span></span>
-<span><span class="co">#&gt; hill            1409.9     1411.9         1408.4         1410.4*           </span></span>
-<span><span class="co">#&gt; weibull         1407.8     1409.8*        1408.4         1410.4*           </span></span>
-<span><span class="co">#&gt; beta            1406.8     1408.7         1406.8         1408.7            </span></span>
-<span><span class="co">#&gt; beta_capped     1406.8     1408.7         1406.8         1408.7            </span></span>
-<span><span class="co">#&gt; normal          1406.4     1408.4         1408.4         1410.4            </span></span>
-<span><span class="co">#&gt; gamma           1409.7     1411.7         1410.2*        1412.2*           </span></span>
-<span><span class="co">#&gt; chapmanrichards 1410.1     1409.0         1410.1         1409.0            </span></span>
-<span><span class="co">#&gt; korf            1415.3     1410.2         1415.3         1410.2            </span></span>
-<span><span class="co">#&gt; preecebaines    1410.4     1410.4         1410.4         1410.4</span></span>
+<span><span class="co">#&gt;                 b1, b2, b3 b1, b2, b3, b4, b5</span></span>
+<span><span class="co">#&gt; logistic        1406.5     1410.4            </span></span>
+<span><span class="co">#&gt; gompertz        1407.7     1410.4            </span></span>
+<span><span class="co">#&gt; hill            1409.9     1410.4*           </span></span>
+<span><span class="co">#&gt; weibull         1407.8     1410.4*           </span></span>
+<span><span class="co">#&gt; beta            1406.8     1408.7            </span></span>
+<span><span class="co">#&gt; beta_capped     1406.8     1408.7            </span></span>
+<span><span class="co">#&gt; normal          1406.4     1410.4            </span></span>
+<span><span class="co">#&gt; gamma           1409.7     1412.2*           </span></span>
+<span><span class="co">#&gt; chapmanrichards 1410.1     1409.0            </span></span>
+<span><span class="co">#&gt; korf            1415.3     1410.2            </span></span>
+<span><span class="co">#&gt; preecebaines    1410.4     1410.4</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">allfits</span><span class="op">[[</span><span class="st">"b1, b2, b3"</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">linear</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 1443.592</span></span></code></pre></div>
+<p>The curves of both sets, each model in the same colour in both plots;
+the colours of Set1 of ColorBrewer (without its yellow and grey),
+extended to the twelve models:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ndm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>DAS <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">80</span>, by <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">modelcolours</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#E41A1C"</span>, <span class="st">"#377EB8"</span>, <span class="st">"#4DAF4A"</span>, <span class="st">"#984EA3"</span>, <span class="st">"#FF7F00"</span>, <span class="st">"#A65628"</span>, <span class="st">"#F781BF"</span>,</span>
+<span>                           <span class="st">"#17BECF"</span>, <span class="st">"#BCBD22"</span>, <span class="st">"#000080"</span>, <span class="st">"#000000"</span>, <span class="st">"#666666"</span><span class="op">)</span>,</span>
+<span>                         <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">growth</span><span class="op">)</span>, <span class="st">"linear"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">curveplot</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">set</span><span class="op">)</span><span class="op">{</span></span>
 <span>  <span class="va">fs</span> <span class="op">&lt;-</span> <span class="va">allfits</span><span class="op">[[</span><span class="va">set</span><span class="op">]</span><span class="op">]</span></span>
 <span>  <span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fs</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">ndm</span>, Height <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fs</span><span class="op">[[</span><span class="va">m</span><span class="op">]</span><span class="op">]</span>, newdata <span class="op">=</span> <span class="va">ndm</span><span class="op">)</span>, model <span class="op">=</span> <span class="va">m</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">curves</span><span class="op">$</span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">curves</span><span class="op">$</span><span class="va">model</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">modelcolours</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">FabaHeights25</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">DAS</span>, y <span class="op">=</span> <span class="va">Height</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"grey50"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">curves</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="../reference/gcTMBpalette.html">scale_colour_gcTMB</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"grey80"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">curves</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="va">modelcolours</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Days after sowing"</span>, y <span class="op">=</span> <span class="st">"Height"</span>, colour <span class="op">=</span> <span class="st">"Model"</span>, title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Estimated parameters:"</span>, <span class="va">set</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">set</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sets</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">curveplot</span><span class="op">(</span><span class="va">set</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="growth-models_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"><img src="growth-models_files/figure-html/unnamed-chunk-6-2.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"><img src="growth-models_files/figure-html/unnamed-chunk-6-3.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"><img src="growth-models_files/figure-html/unnamed-chunk-6-4.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">curveplot</span><span class="op">(</span><span class="st">"b1, b2, b3"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="growth-models_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">curveplot</span><span class="op">(</span><span class="st">"b1, b2, b3, b4, b5"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="growth-models_files/figure-html/unnamed-chunk-6-2.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p>The curves of the eleven growth models are close to each other within
-the observed days, and differ mostly in their extrapolation. The
-estimated threshold
+the observed days, and differ mostly in their extrapolation. Estimating
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>
+as well improves the AIC only of the Chapman-Richards and Korf curves,
+through their intercept. The estimated threshold
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>
 is only identified by observations near it, such as zero responses
 before the growth starts. The heights are positive at all observation
-times, from day 14, so the threshold of the logistic curve stays near
-zero, and that of the Gompertz curve moves far below zero, where the
-curve is no longer truncated. For the Hill, Weibull and gamma curves,
-which are zero up to
+times, from day 14, so the thresholds of the logistic, Gompertz and
+normal curves stay within a few days of zero, and the start of growth of
+the beta curves just below it. For the Hill and Weibull curves, which
+are zero up to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t = 0</annotation></semantics></math>
-anyway, a threshold below zero has no effect at all; the optimiser may
-then stop with the threshold at zero and report no convergence, with the
-same curve as without the threshold. The asymmetry of the gamma curve is
-not identified on these data either: its shape grows without bound,
-towards the normal curve. An estimated threshold is more useful for
-counts with zeros before the growth starts, as for the pods in the
-vignette <em>Fixed and random effects</em>.</p>
+anyway, a threshold below zero has no effect at all; the optimiser stops
+with the threshold at zero and reports singular convergence, as the
+likelihood is flat in that direction. The gamma curve, which is also
+zero up to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t = 0</annotation></semantics></math>,
+moves its threshold far below zero and stops with false convergence. The
+intercepts
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>
+of the Chapman-Richards and Korf curves move well above zero instead, to
+the height of the first observations. An estimated threshold is more
+useful for counts with zeros before the growth starts, as for the pods
+in the vignette <em>Fixed and random effects</em>.</p>
 </div>
 <div class="section level3">
 <h3 id="predictions">Predictions<a class="anchor" aria-label="anchor" href="#predictions"></a>
@@ -917,7 +920,7 @@ adds standard errors and confidence intervals for the mean response by
 the delta method; with <code>interval = "prediction"</code>, the
 intervals are for a new observation (shown in
 <code><a href="../articles/gcTMB.html">vignette("gcTMB")</a></code>).</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>DAS <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">80</span>, by <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ci</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">nd</span>, interval <span class="op">=</span> <span class="st">"confidence"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">FabaHeights25</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">DAS</span>, y <span class="op">=</span> <span class="va">Height</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -939,7 +942,7 @@ intervals are the percentile intervals of the bootstrap curves, and
 <code>se.fit</code> is their standard deviation. The same bootstrap
 sample can be reused for the confidence intervals of the coefficients
 and of <code><a href="../reference/timeto.html">timeto()</a></code>, without fitting the models again.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap.html">bootstrap</a></span><span class="op">(</span><span class="va">fit</span>, nsim <span class="op">=</span> <span class="fl">500</span>, seed <span class="op">=</span> <span class="fl">1</span>, progress <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">cib</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">nd</span>, interval <span class="op">=</span> <span class="st">"confidence"</span>, boot <span class="op">=</span> <span class="va">bt</span><span class="op">)</span></span>
 <span><span class="co"># delta method: shaded; bootstrap: dashed limits</span></span>
@@ -956,7 +959,7 @@ and of <code><a href="../reference/timeto.html">timeto()</a></code>, without fit
 determined by 200 observations. Their widths show the differences, which
 are largest beyond the observed days, where the curve depends on the
 extrapolated asymptote:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">widths</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">nd</span>, width <span class="op">=</span> <span class="va">ci</span><span class="op">$</span><span class="va">upr</span> <span class="op">-</span> <span class="va">ci</span><span class="op">$</span><span class="va">lwr</span>, method <span class="op">=</span> <span class="st">"delta method"</span><span class="op">)</span>,</span>
 <span>                <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">nd</span>, width <span class="op">=</span> <span class="va">cib</span><span class="op">$</span><span class="va">upr</span> <span class="op">-</span> <span class="va">cib</span><span class="op">$</span><span class="va">lwr</span>, method <span class="op">=</span> <span class="st">"bootstrap"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">widths</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">DAS</span>, y <span class="op">=</span> <span class="va">width</span>, linetype <span class="op">=</span> <span class="va">method</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -964,7 +967,7 @@ extrapolated asymptote:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Days after sowing"</span>, y <span class="op">=</span> <span class="st">"Width of the 95% interval"</span>, linetype <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="growth-models_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, boot <span class="op">=</span> <span class="va">bt</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                     2.5 %     97.5 %</span></span>
 <span><span class="co">#&gt; b1:(Intercept) 114.964247 128.191830</span></span>
@@ -986,7 +989,7 @@ Without covariates and random effects on
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>3</mn></msub><annotation encoding="application/x-tex">b_3</annotation></semantics></math>
 the fit is the same; with them, covariates and random effects act
 additively on the rate instead of the scale.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span>, link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b3 <span class="op">=</span> <span class="st">"inverse"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fitr</span><span class="op">)</span></span>
 <span><span class="co">#&gt; b1:(Intercept) b2:(Intercept) b3:(Intercept)      log_sigma </span></span>
@@ -1030,7 +1033,7 @@ fitted curve are added as the last graph; <code>type = "curves"</code>
 draws the curves alone. The repeated measurements of the same plants are
 not independent; the random effects of the plants (vignette <em>Fixed
 and random effects</em>) account for that.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <p><img src="growth-models_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 </div>
@@ -1048,7 +1051,7 @@ and <code>b1:trt0.3</code> etc. the differences of the other levels from
 it. Without random effects, the repeated measurements of the plants are
 treated as independent; the next vignette, <em>Fixed and random
 effects</em>, accounts for them.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">Treatment</span><span class="op">)</span></span>
 <span><span class="va">trts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>trt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fittrt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span><span class="op">)</span></span>
@@ -1063,7 +1066,7 @@ effects</em>, accounts for them.</p>
 the parameters of the curve of each treatment, and <code>newdata</code>
 with the treatment and the time the curves with their confidence
 intervals:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">trts</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fittrt</span>, newdata <span class="op">=</span> <span class="va">trts</span>, type <span class="op">=</span> <span class="st">"parameters"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   trt       b1       b2       b3</span></span>
 <span><span class="co">#&gt; 1 0.1 115.4809 30.43240 12.95397</span></span>

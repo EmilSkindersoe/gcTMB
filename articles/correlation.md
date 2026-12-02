@@ -61,6 +61,40 @@ unconstrained scale, e.g. `cor_par:CAR1`, the logit of $`\rho`$, and
 [`confint()`](https://rdrr.io/r/stats/confint.html) report $`\rho`$
 itself.
 
+### The semivariogram
+
+The semivariogram shows whether residuals close in time are more alike
+than distant ones. For each pair of residuals of the same group, $`d`$
+apart, it takes half their squared difference, and it averages these
+over the pairs at each distance:
+
+``` math
+\gamma(d) = \tfrac{1}{2} \mathrm{E}\left[(r_i - r_j)^2\right] = 1 - \mathrm{cor}(d),
+```
+
+where the second equality holds for residuals $`r`$ of mean 0 and
+variance 1, such as the Pearson residuals. Uncorrelated residuals give a
+semivariogram flat at 1. Correlated ones give a semivariogram below 1 at
+short distances, which rises towards 1 as the correlation fades; for the
+AR(1) correlation above, $`\gamma(d) = 1 - \rho^d`$.
+`plot(type = "correlation")` draws the semivariogram of the Pearson
+residuals, with the random effects, at each distance between
+observations of a group (each time difference, or with more than 20 of
+them, 20 bins of about equal numbers of pairs), with points sized by the
+number of pairs. Without a correlation structure, the distances are in
+the x of the model (here the day of the year) within the groups of the
+random effects, or `form` gives them, e.g. `form = ~ DOY | plot`. The
+semivariogram of the fit without autocorrelation scatters around 1,
+without a rise from short to long time differences, so there is no sign
+of residuals that are more alike a sampling apart:
+
+``` r
+
+plot(fitre, type = "correlation")
+```
+
+![](correlation_files/figure-html/sm-variogram-1.png)
+
 The plots are sampled about every 15 days, at unequal intervals, so
 `corCAR1(form = ~ DOY | plot)` is the structure to use, with $`\rho`$
 the correlation per day. By default, its starting value is the $`\rho`$
@@ -129,14 +163,15 @@ anova(fitre, fitrec)
 #> 
 #>        npar    AIC    BIC  logLik deviance          LR Df Pr(>LR)
 #> fitre    15 962.53 1012.9 -466.27   932.53                       
-#> fitrec   16 964.53 1018.2 -466.27   932.53 -5.3219e-08  1       1
+#> fitrec   16 964.53 1018.2 -466.27   932.53 -5.3225e-08  1       1
 ```
 
 The estimate of $`\rho`$ moves far down from its starting value, to a
 correlation of practically zero between consecutive samplings, and the
-likelihood ratio test finds no autocorrelation. The Wald interval of
-$`\rho`$, computed on the logit scale, spans the whole range from 0 to
-1: the likelihood is flat in $`\rho`$.
+likelihood ratio test finds no autocorrelation, as the flat
+semivariogram suggested. The Wald interval of $`\rho`$, computed on the
+logit scale, spans the whole range from 0 to 1: the likelihood is flat
+in $`\rho`$.
 
 ``` r
 
@@ -184,6 +219,22 @@ ggplot(subset(pines, Plot %in% levels(pines$Plot)[1:4]), aes(X, Y, colour = resi
 ```
 
 ![](correlation_files/figure-html/pine-fit0-1.png)
+
+The semivariogram of the residuals in space, with `form` giving the
+distances between the trees of a plot, measures this clustering. Close
+trees have residuals that are much more alike than the uncorrelated
+residuals of the dashed line at 1: at 2 m apart, the semivariance is
+about 0.4, a correlation of about 0.6. The semivariance rises with the
+distance but stays below 1 across the plot, so the residuals of a plot
+are correlated even far apart. A correlation structure that decreases
+with the distance is needed:
+
+``` r
+
+plot(fit0, type = "correlation", form = ~ X + Y | Plot)
+```
+
+![](correlation_files/figure-html/pine-variogram0-1.png)
 
 ### Exponential and Gaussian correlation
 
@@ -293,6 +344,26 @@ confint(fitexpn, parm = c("cor_par:range", "cor_par:nugget"), method = "wald")
 #> nugget  0.1961161   0.3909378
 ```
 
+With a correlation structure, the plot draws its semivariogram,
+$`1 - \mathrm{cor}(d) = 1 - (1 - n) \exp(-d/r)`$, over that of the
+Pearson residuals, starting from the nugget at distance zero. Its second
+panel is the semivariogram of the normalized residuals, the residuals
+decorrelated by the fitted structure, which are independent under the
+model, so that their semivariogram is flat at 1 when the structure
+describes the correlation. The fitted semivariogram follows the points,
+and the normalized residuals lie much closer to 1 than the Pearson
+residuals of the fit without correlation, from about 0.8 at short
+distances. They still rise slightly with the distance: the long range
+describes a correlation across the whole plot only approximately, which
+the next section takes up.
+
+``` r
+
+plot(fitexpn, type = "correlation")
+```
+
+![](correlation_files/figure-html/pine-variogram1-1.png)
+
 ### Spatial correlation or random effects
 
 A range longer than the plots means that the correlation stays large
@@ -336,14 +407,29 @@ the trees of a plot is a shift of the whole plot, not a correlation that
 decreases with the distance. With the random asymptote, the exponential
 correlation still improves the fit, but its range drops to 3 m: what is
 left is a correlation between close neighbours, 0.52 between trees 2 m
-apart, which falls to practically zero across a plot. The random
-asymptotes and rates, without correlation, have the smallest AIC: the
-plots differ not only in the height the trees reach, but also in how
-fast the height increases with the diameter, and these differences
-between the plots capture the dependence of their trees better than the
-spatial correlation, alone or with a random asymptote. The spatial
-correlation without random effects describes these differences only
-through its long range, as deviations that the trees of a plot share.
+apart, which falls to practically zero across a plot. The semivariogram
+of the random asymptote with the exponential correlation shows what is
+left: the Pearson residuals, around the curve of each plot, are
+correlated only over the first ten metres or so, and the normalized
+residuals are flat, close to 1, up to 20 m apart, as with a correlation
+structure that describes the residuals. Only the pairs of trees more
+than 20 m apart lie above 1.
+
+``` r
+
+plot(fitre1exp, type = "correlation")
+```
+
+![](correlation_files/figure-html/pine-variogram-re-1.png)
+
+The random asymptotes and rates, without correlation, have the smallest
+AIC: the plots differ not only in the height the trees reach, but also
+in how fast the height increases with the diameter, and these
+differences between the plots capture the dependence of their trees
+better than the spatial correlation, alone or with a random asymptote.
+The spatial correlation without random effects describes these
+differences only through its long range, as deviations that the trees of
+a plot share.
 
 ## References
 
