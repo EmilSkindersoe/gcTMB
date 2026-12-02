@@ -1,0 +1,139 @@
+# the plots of the variance function and of the correlation structure: plot(type="variance") and
+# plot(type="correlation"), with the semivariogram of variogramdata()
+
+# half the mean squared difference of r over the pairs of the same group, by distance: brute force
+bruteforce <- function(r, pos, g){
+  out <- NULL
+  for (i in seq_along(r)) for (j in seq_along(r)){
+    if (i < j && g[i] == g[j]) out <- rbind(out, data.frame(d=abs(pos[i] - pos[j]), sv=(r[i] - r[j])^2/2))
+  }
+  out <- out[out$d > 0, ]
+  agg <- aggregate(sv ~ d, out, mean)
+  agg$n <- as.vector(table(out$d))
+  agg
+}
+
+test_that("the semivariogram is half the mean squared difference of residuals of the same group", {
+  d <- simre()
+  f <- gcTMB(y ~ day, truncated=FALSE, rform=b1 + b2 ~ 1 | id, data=d, correlation=corCAR1(form=~ day | id))
+  vd <- gcTMB:::variogramdata(f)
+  # pearson and normalized residuals, each at the 12 lags of 2 days between the times 0, 2, ..., 24
+  expect_setequal(vd$resid, c("pearson", "normalized"))
+  vp <- vd[vd$resid == "pearson", ]
+  bf <- bruteforce(residuals(f, type="pearson"), d$day, d$id)
+  expect_equal(vp$dist, bf$d)
+  expect_equal(vp$gamma, bf$sv)
+  expect_equal(vp$n, bf$n)
+  vn <- vd[vd$resid == "normalized", ]
+  expect_equal(vn$gamma, bruteforce(residuals(f, type="normalized"), d$day, d$id)$sv)
+  # pairs never cross groups: with one observation per group there are none
+  expect_error(gcTMB:::variogramdata(f, form=~ day | interaction(id, day)), "no group has two or more observations")
+})
+
+test_that("without a correlation structure, the semivariogram is in the x of the model within the random effects groups", {
+  d <- simre()
+  f <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d)
+  vd <- gcTMB:::variogramdata(f)
+  expect_identical(unique(vd$resid), "pearson")
+  expect_false(attr(vd, "fitted"))
+  expect_equal(vd$gamma, bruteforce(residuals(f, type="pearson"), d$day, d$id)$sv)
+  # a form gives other distances and groups: the positions within the group, in the order of the data
+  vl <- gcTMB:::variogramdata(f, form=~ 1 | id)
+  expect_equal(vl$dist, 1:12)
+  expect_equal(vl$gamma, bruteforce(residuals(f, type="pearson"), d$day/2, d$id)$sv)
+})
+
+test_that("continuous distances are binned into nint bins of about equal numbers of pairs", {
+  set.seed(4)
+  d <- simgauss("logistic", nrep=2)
+  d$px <- runif(nrow(d), 0, 50)
+  d$py <- runif(nrow(d), 0, 50)
+  d$plot <- factor(rep(1:2, length.out=nrow(d)))
+  f <- gcTMB(y ~ day, truncated=FALSE, data=d)
+  vd <- gcTMB:::variogramdata(f, form=~ px + py | plot, nint=10)
+  expect_equal(nrow(vd), 10)
+  npairs <- sum(choose(table(d$plot), 2))
+  expect_equal(sum(vd$n), npairs)
+  expect_true(all(diff(vd$dist) > 0))
+  # the mean of all squared differences is the pair-weighted mean of the bins
+  D <- lapply(split(seq_len(nrow(d)), d$plot), function(i){
+    r <- residuals(f, type="pearson")[i]
+    outer(r, r, "-")[lower.tri(diag(length(i)))]^2/2
+  })
+  expect_equal(sum(vd$gamma*vd$n)/npairs, mean(unlist(D)))
+})
+
+test_that("the fitted semivariogram is one minus the correlation of the structure", {
+  d <- simre()
+  f <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d, correlation=corCAR1(form=~ day | id))
+  rho <- corpars(f)[["rho"]]
+  expect_equal(gcTMB:::corvariogram(f, c(0, 2, 5)), c(0, 1 - rho^2, 1 - rho^5))
+  set.seed(5)
+  d$px <- runif(nrow(d), 0, 20)
+  d$py <- runif(nrow(d), 0, 20)
+  fe <- gcTMB(y ~ day, truncated=FALSE, data=d, correlation=corExp(c(5, 0.2), form=~ px + py | id, nugget=TRUE))
+  cp <- corpars(fe)
+  dd <- c(0, 1, 7)
+  R <- gcTMB:::spatialcor(3, matrix(c(0, 1, 7), 1, 3), cp)
+  expect_equal(gcTMB:::corvariogram(fe, dd), c(0, 1 - R[1, 2:3]))
+  # just above zero, the semivariogram is the nugget
+  expect_equal(gcTMB:::corvariogram(fe, 1e-10), cp[["nugget"]], tolerance=1e-8)
+})
+
+test_that("plot draws the semivariogram with the curve of the structure and a panel of the normalized residuals", {
+  d <- simre()
+  f <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d, correlation=corCAR1(form=~ day | id))
+  p <- plot(f, type="correlation", draw=FALSE)
+  expect_named(p, "correlation")
+  expect_s3_class(p$correlation, "ggplot")
+  expect_setequal(levels(p$correlation$data$panel), c("Pearson residuals", "Normalized residuals"))
+  # the fitted curve is a layer of its own
+  expect_true(any(vapply(p$correlation$layers, function(l) inherits(l$geom, "GeomLine"), logical(1))))
+  # without a structure: one panel and no curve
+  f0 <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d)
+  p0 <- plot(f0, type="correlation", draw=FALSE)$correlation
+  expect_identical(levels(p0$data$panel), "Pearson residuals")
+  expect_false(any(vapply(p0$layers, function(l) inherits(l$geom, "GeomLine"), logical(1))))
+  # with the validation plots, the curves stay last
+  expect_named(plot(f, type=c("validation1", "correlation"), draw=FALSE), c("fitted", "time", "qq", "correlation", "curves"))
+})
+
+test_that("the variance plot draws sigma g of the population curves at xgrid", {
+  d <- simre()
+  f <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d, variance=varPower())
+  p <- plot(f, type="variance", xgrid=seq(1, 24, by=0.5), draw=FALSE)$variance
+  pd <- p$data
+  expect_equal(pd$day, seq(1, 24, by=0.5))
+  mu <- predict(f, newdata=data.frame(day=pd$day), random=FALSE)
+  expect_equal(pd$sd, sigma(f)*abs(mu)^varpars(f)[["power"]])
+  # the empirical standard deviation of each time: the root mean square of the residuals
+  emp <- p$layers[[1]]$data
+  e <- residuals(f, type="response")
+  expect_equal(emp$sd, as.vector(sqrt(tapply(e^2, d$day, mean))))
+  expect_equal(emp$xv, sort(unique(d$day)))
+  # without a variance function: sigma
+  f0 <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d)
+  expect_equal(plot(f0, type="variance", draw=FALSE)$variance$data$sd, rep(sigma(f0), 200))
+})
+
+test_that("the variance plot draws a line for each stratum and group, and varIdent of x at the observed x", {
+  d <- simre()
+  d$trt <- factor(ifelse(as.integer(d$id) <= 6, "a", "b"))
+  f <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d, variance=varIdent(form=~ 1 | trt))
+  pd <- plot(f, type="variance", draw=FALSE)$variance$data
+  expect_setequal(as.character(pd$cov), c("a", "b"))
+  ratio <- varpars(f)
+  expect_equal(pd$sd[pd$cov == "b"], rep(sigma(f)*ratio[["b"]], 200))
+  # a variance for each time: at the observed times only, those of xgrid among them
+  fd <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d, variance=varIdent(form=~ 1 | day))
+  expect_equal(plot(fd, type="variance", draw=FALSE)$variance$data$day, sort(unique(d$day)))
+  expect_equal(plot(fd, type="variance", xgrid=c(3, 4, 6), draw=FALSE)$variance$data$day, c(4, 6))
+  expect_error(plot(fd, type="variance", xgrid=c(3, 5), draw=FALSE), "none of the observed values")
+})
+
+test_that("the variance plot is for the gaussian and lognormal families", {
+  f <- gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson", fix=c(b4=FALSE))
+  expect_error(plot(f, type="variance", draw=FALSE), "gaussian and lognormal")
+  # with other types, it is left out
+  expect_named(plot(f, type=c("validation1", "variance"), draw=FALSE), c("fitted", "time", "qq", "curves"))
+})

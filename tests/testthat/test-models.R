@@ -178,7 +178,7 @@ test_that("poisson models with covariates and random effects (faba bean pods)", 
 
 test_that("covariates of a fixed parameter are ignored with a warning", {
   d <- FabaHeights25
-  d$trt <- factor(d$Treatment > 0.5)
+  d$trt <- factor(as.numeric(as.character(d$Treatment)) > 0.5)
   # fixed by name, with a start named by parameter: the effect is fixed at zero, not at the intercept
   expect_warning(f <- gcTMB(Height ~ DAS, fform=b1 + b3 ~ trt, data=d, start=c(b3=12), fix=c(b3=TRUE)),
                  "the covariates of b3 in fform are ignored, as b3 is fixed by fix; fix=c(b3=FALSE) estimates their effects.", fixed=TRUE)

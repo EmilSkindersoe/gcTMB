@@ -125,7 +125,7 @@ anova(fitre0, fitre)
 `plot(type = "curves")` draws the curves of the plants and, next to them, the population curves of each soil type and genotype and their growth rates, with their 95% confidence intervals:
 
 ```{r, fig.width = 10, fig.height = 4.5}
-p <- plot(fitre, type = "curves", times = seq(0, 125, by = 0.5), draw = FALSE)
+p <- plot(fitre, type = "curves", xgrid = seq(0, 125, by = 0.5), draw = FALSE)
 p$curves + labs(x = "Days after sowing", colour = "Genotype", linetype = "Soil",
                 title = "Curve of each plant (thin) and of each soil and genotype (thick)")
 ```
@@ -178,6 +178,12 @@ corpars(fitrec)
 anova(fitre, fitrec)
 ```
 
+`plot(type = "correlation")` draws the semivariogram of the residuals, half the mean squared difference of two residuals of a plant by the time between them, with that of the fitted structure; the vignette *Correlation structures* explains how to read it:
+
+```{r, fig.width = 7, fig.height = 3.5}
+plot(fitrec, type = "correlation")
+```
+
 In space, `corExp()` and `corGaus()` have the correlation $(1 - n) \exp(-d/r)$ and $(1 - n) \exp(-(d/r)^2)$ of residuals a distance $d$ apart, with a range $r$ and, with `nugget = TRUE`, a nugget $n$: the share of the residual variance that is independent between observations, such as measurement error. With the positions of trees in their plots, e.g. `corExp(form = ~ X + Y | Plot, nugget = TRUE)`, the residuals of neighbouring trees are correlated. `residuals(type = "normalized")` gives residuals that are independent under the model. The vignette *Correlation structures* describes the models and their likelihood, with an example of spatial correlation.
 
 ## Variance functions
@@ -188,6 +194,12 @@ The residual variance of the gaussian and lognormal families can change over the
 fitrev <- refit(fitre, variance = varConstPower(), control = gcTMBcontrol(restart = TRUE))
 varpars(fitrev)
 anova(fitre, fitrev)
+```
+
+`plot(type = "variance")` draws the residual standard deviation of the population curves at the x values of `xgrid`, with the standard deviation of the residuals of each day as points:
+
+```{r, fig.width = 7, fig.height = 3.5}
+plot(fitrev, type = "variance", xgrid = seq(0, 125, by = 0.5))
 ```
 
 `predict()` gives confidence intervals of the population curves by the delta method, here of the soil types and genotypes:

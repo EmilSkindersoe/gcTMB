@@ -8,7 +8,7 @@
 #' @param fform Formula, list of formulas, or NULL. Fixed effects for the model parameters: a formula of the form b1 + b2 ~ Treatment, or a list of such formulas, e.g. list(b1 ~ Treatment, b2 ~ Treatment + Site). Parameters not listed have a single intercept (~ 1); NULL (default) gives every parameter a single intercept, one curve for all the data. A list of five right-hand side formulas, one for each of b1-b5 (X1 = ~ 1, ..., X5 = ~ 1), is also accepted.
 #' @param rform Formula, list of formulas, or NULL. Random effects: a formula of the form b1 + b2 ~ 1 | ID for random intercepts, or b1 ~ x | ID for random intercepts and slopes in a covariate x, or a list of such formulas, e.g. list(b1 + b2 ~ 1 | ID, b1 ~ 1 | site). The random effects within a formula are correlated across the listed parameters and their intercepts and slopes; different formulas and the levels of nested factors (1 | site/ID) are independent terms. With a double bar, all the random coefficients of the formula are independent, across the parameters as well as their intercepts and slopes: b1 + b2 ~ 1 || ID is list(b1 ~ 1 | ID, b2 ~ 1 | ID), a diagonal covariance matrix as random=pdDiag(b1 + b2 ~ 1) in nlme. A list of formulas combines the two into a block-diagonal covariance matrix: list(b1 + b2 ~ 1 | ID, b3 ~ 1 | ID) gives correlated random effects of b1 and b2, and a random effect of b3 independent of both, as random=pdBlocked(list(pdSymm(b1 + b2 ~ 1), pdSymm(b3 ~ 1))) in nlme. The random slopes of a parameter usually go with a fixed effect of the covariate in fform. NULL (default) for no random effects.
 #' @param data Data frame. Observations with missing values in the variables of the model or in the weights are left out.
-#' @param start Numeric vector, list or NULL. Starting values for each model coefficient. NA entries are replaced by the starting values of \code{\link{gcTMBstart}}, and NULL (default) uses them for all coefficients; with covariates in fform, the coefficients of the covariates without a starting value are computed from starting values within each combination of the covariates (see \code{\link{gcTMBstart}}), and 0 for them gives the pooled starting values of all the data. Alternatively, a vector named by parameter, e.g. c(b1=10), gives the same starting value to all coefficients of each named parameter. A list gives starting values of the other parameters too, with the components \code{fixef} (the coefficients, as the numeric vector above), \code{VarCorr} (covariance matrices of the random effects, named by the terms as returned by \code{\link{VarCorr}}, or a single matrix for one term; NA entries, and the correlations of a matrix with NA entries, start from the data) and \code{sigma} (the residual standard deviation, or the dispersion of the other families), e.g. \code{start=list(fixef=c(b1=100), sigma=2)}; the components not given start from the data. \code{\link{update.gcTMB}} with \code{startfrom="fit"} gives such a list from a fit.
+#' @param start Numeric vector, list or NULL. Starting values for each model coefficient. NA entries are replaced by the starting values of \code{\link{gcTMBstart}}, and NULL (default) uses them for all coefficients; with covariates in fform, the coefficients of the covariates without a starting value are computed from starting values within each combination of the covariates (see \code{\link{gcTMBstart}}), and 0 for them gives the pooled starting values of all the data. Alternatively, a vector named by parameter, e.g. c(b1=10), gives the same starting value to all coefficients of each named parameter. A list gives starting values of the other parameters too, with the components \code{fixef} (the coefficients, as the numeric vector above), \code{VarCorr} (covariance matrices of the random effects, named by the terms as returned by \code{\link{VarCorr}}, or a single matrix for one term; nested random effects, e.g. \code{rform=b1 ~ 1 | Block/Plant}, are two terms with a matrix each, \code{VarCorr=list("Plant:Block"=..., Block=...)}; NA entries, and the correlations of a matrix with NA entries, start from the data) and \code{sigma} (the residual standard deviation, or the dispersion of the other families), e.g. \code{start=list(fixef=c(b1=100), sigma=2)}; the components not given start from the data. A start list has only these three components: the components \code{correlation} and \code{variance} of \code{fit$startvalues} are ignored, as the correlation structure and the variance function start from their \code{value} (see \code{\link{corAR1}} and \code{\link{varFunc}}). \code{\link{update.gcTMB}} with \code{startfrom="fit"} gives such a list from a fit.
 #' @param fix Logical vector or NULL. One entry for each model coefficient. If TRUE, a model coefficient is fixed to its value in start. Alternatively, a vector named by parameter, e.g. c(b1=TRUE), fixes all coefficients of the named parameters; their values must then be given in start, e.g. start=c(b1=10). NULL (default) fixes only the parameters that are fixed by default. The threshold (start of growth) b4 and the asymmetry b5 are fixed by default, at b4 = 0 (the curve starts at zero at t = 0) and b5 = 1 (the symmetric curve) unless given in start; so is the intercept b4 of the chapmanrichards and korf models, at the breast height of 1.3, while the rates b4 and b5 of the preecebaines model are estimated; fix=c(b4=FALSE) or fix=c(b5=FALSE), or an unnamed fix vector, estimates them. Without truncation, b4 is not used and always fixed, at 0 unless given in start. Covariates in fform of a parameter fixed by name or by default are ignored, with a warning: the coefficients of the covariates are fixed at zero (not at the value that a start named by parameter gives the intercept), so that all curves share the fixed value.
 #' @param correlation A correlation structure or NULL. The autocorrelation of the residuals within
 #'   groups over time, \code{\link{corAR1}}, \code{\link{corCAR1}}, \code{\link{corExp}} or
@@ -41,7 +41,7 @@
 #'   \code{weights} of nlme, which are variance functions (\code{varFunc}), these are numeric case
 #'   weights of the log-likelihood; with a correlation structure, they are precision weights, as
 #'   \code{weights=varFixed(~ 1/w)} in nlme.
-#' @param gsl Numeric vector, list or NULL. Lower bounds of a grid search for the starting values, in the form of start: the coefficients, or a list with \code{fixef}, \code{VarCorr} (the variances of the random effects) and \code{sigma}, e.g. \code{gsl=list(VarCorr=1, sigma=0.5)}; NA for no bound. If gsl, gsu and gsn are all NULL (default), no grid search is performed and the starting values come from linear models (method "lm" of gcTMBstart); if any of them is given, the grid search runs, with NULL for the others meaning no bounds (the default ranges of b2 and b3) and 10 grid points. A parameter is searched only with a range: both bounds, or the default ranges of b2 and b3. A grid with variances of the random effects or sigma is evaluated on the likelihood of the model with its random effects (much slower), otherwise without random effects. See \code{\link{gcTMBstart}} for how gsl, gsu and gsn combine.
+#' @param gsl Numeric vector, list or NULL. Lower bounds of a grid search for the starting values, in the form of start: the coefficients, or a list with \code{fixef}, \code{VarCorr} (the variances of the random effects) and \code{sigma}, e.g. \code{gsl=list(VarCorr=1, sigma=0.5)}; NA for no bound. If gsl, gsu and gsn are all NULL (default), no grid search is performed and the starting values come from linear models (method "lm" of gcTMBstart); if any of them is given, the grid search runs, with NULL for the others meaning no bounds (the default ranges of b2 and b3) and 10 grid points. A parameter is searched only with a range: both bounds, or the default ranges of b2 and b3. A grid with variances of the random effects or sigma is evaluated on the likelihood of the model with its random effects (much slower), otherwise without random effects. The grid search evaluates the likelihood at every point of the grid, without optimising, and the fit is a single optimisation from the best point. See \code{\link{gcTMBstart}} for how gsl, gsu and gsn combine.
 #' @param gsu Numeric vector, list or NULL. Upper bounds of a grid search, in the same form as gsl, e.g. \code{gsu=list(VarCorr=100, sigma=10)}; see gsl for NULL.
 #' @param gsn Integer or NULL. Number of grid points: a single number for all the searched parameters, a vector for the coefficients in the form of start, or a list with \code{fixef}, \code{VarCorr} and \code{sigma}, e.g. \code{gsn=list(fixef=1, VarCorr=5, sigma=5)}; NA for 10 points, and 1 for a parameter that is not searched. \code{gsn=10} alone runs a grid search over the default ranges of b2 and b3; see gsl for NULL.
 #' @param control List. Control parameters, the arguments of \code{\link{gcTMBcontrol}}, e.g. \code{list(iter.max=2000)}. See \code{\link{gcTMBcontrol}} for details.
@@ -52,11 +52,17 @@
 #'   negative log-likelihood, the largest absolute gradient and the elapsed time every 10 iterations;
 #'   a whole number n for these lines every n iterations. The iterations are counted by the gradient
 #'   evaluations of nlminb, one per iteration. At the first iteration a line says whether the
-#'   optimisation \emph{started} from a finite likelihood and gradient. In the console of RStudio or
+#'   optimisation \emph{started} from a finite likelihood and gradient. A grid search of the
+#'   starting values (gsl, gsu, gsn) says that it checks the likelihood at the grid points, and every
+#'   10 (or n) points the lowest negative log-likelihood so far; the fit starts from the best point,
+#'   kept in \code{fit$startvalues}. In the console of RStudio or
 #'   Positron and in terminals the messages are coloured: green for a good start, a converged
 #'   optimiser and a largest absolute gradient below 1e-3 (the gradtol of \code{\link{converged}}), red
 #'   for a likelihood that is not finite and an optimiser that did not converge, and the times green
-#'   below 10 s, yellow below a minute and magenta above. \code{options(gcTMB.colour = FALSE)} turns the
+#'   below 10 s, yellow below a minute and magenta above: the time of a stage by its duration, and the
+#'   elapsed time of a progress line by the time since the previous line (e.g. the last 10
+#'   iterations), so that a colour other than green shows at a glance that the optimiser or the grid
+#'   search slows down. \code{options(gcTMB.colour = FALSE)} turns the
 #'   colours off (as does the environment variable NO_COLOR), \code{TRUE} on. The messages can be suppressed by
 #'   \code{\link{suppressMessages}}, and \code{\link{refit}} reuses the argument as any other.
 #'
@@ -161,6 +167,14 @@
 #'
 #' @return A gcTMB object, with methods for \code{print}, \code{summary}, \code{coef}, \code{vcov},
 #'   \code{predict}, \code{confint}, \code{anova}, \code{plot} and others, see \code{\link{gcTMB-methods}}.
+#'   The starting values of the fit are kept in \code{fit$startvalues}, a start list: the
+#'   coefficients (\code{fixef}), the covariance matrices of the random effects (\code{VarCorr}) and
+#'   \code{sigma} (the residual standard deviation, or the dispersion parameter of the family; absent
+#'   for poisson and binomial), whether they come from \code{start}, the grid search or the data, and,
+#'   as a record, the parameters of the correlation structure (\code{correlation}) and of the variance
+#'   function (\code{variance}) on their natural scales, as \code{\link{corpars}} and
+#'   \code{\link{varpars}}. It can be given as \code{start} to another fit, which ignores
+#'   \code{correlation} and \code{variance}.
 #' @references Pinheiro, J.C. and Bates, D.M. (2000). Mixed-Effects Models in S and S-PLUS.
 #'   Springer, New York.
 #'
@@ -258,12 +272,13 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
 
   # starting values for parameters with NA in start
   method <- if (is.null(gsl) & is.null(gsu) & is.null(gsn)) "lm" else "grid"
-  if (!is.null(prog)) prog$step(if (method == "lm") "starting values (linear models)" else "starting values (grid search)")
-  sv <- gcTMBstartvals(dd, start, fix, method=method, gsl=gsl, gsu=gsu, gsn=gsn, rform=rform, startvar=startvar)
+  # the grid search reports its points itself
+  if (!is.null(prog) && method == "lm") prog$step("starting values (linear models)")
+  sv <- gcTMBstartvals(dd, start, fix, method=method, gsl=gsl, gsu=gsu, gsn=gsn, rform=rform, startvar=startvar, prog=prog)
   start <- sv$fixef
   startvar <- sv$startvar
   if (!is.null(prog)){
-    prog$stepdone()
+    if (method == "lm") prog$stepdone()
     prog$step("building the TMB objective")
   }
   obj <- gcTMBobj(dd, start, fix, rform=rform, startvar=startvar)
@@ -378,7 +393,7 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   } else if (!is.finite(opt$objective)){
     warning("the negative log-likelihood is not finite at the estimates; some observations may be impossible under the model, e.g. positive counts where the curve is zero.", call.=FALSE)
   } else if (opt$convergence != 0){
-    warning("the optimiser did not converge: ", opt$message, call.=FALSE)
+    warning("the optimiser did not converge: ", optexplain(opt$message), call.=FALSE)
   }
   res <- list()
   res$call <- match.call()
@@ -390,6 +405,7 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   res$b1type <- b1type
   res$link <- dd$link
   res$start <- start
+  res$startvalues <- startlist(obj, dd, start, rform, coefnames(dd$Xs))
   res$fix <- fix
   res$Xs <- dd$Xs
   res$fform <- dd$fform
@@ -443,24 +459,37 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
 # the optimisation, every `every` iterations of nlminb (counted by its gradient evaluations, one per
 # iteration), the negative log-likelihood, the largest absolute gradient and the elapsed time. wrap gives
 # a copy of the TMB object whose fn and gr are counted; the fit keeps the original.
-fitprogress <- function(verbose){
+# clock: the elapsed time in seconds (replaced in the tests)
+fitprogress <- function(verbose, clock=function() proc.time()[["elapsed"]]){
   ok <- length(verbose) == 1 && !is.na(verbose) &&
     (is.logical(verbose) || (is.numeric(verbose) && verbose >= 0 && verbose == round(verbose)))
   if (!ok) stop("verbose must be TRUE, FALSE or a whole number of iterations between the progress lines, e.g. verbose=5.", call.=FALSE)
   every <- if (is.logical(verbose)) 10*verbose else verbose
   if (every == 0) return(NULL)
-  now <- function() proc.time()[["elapsed"]]
+  now <- clock
   t0 <- now()
   tstage <- t0
+  # the time of the last progress line of a round or grid search
+  tline <- t0
   niter <- 0L
   lastx <- NULL
   lastf <- NA_real_
+  gridbest <- Inf
+  gridn <- 0L
   col <- progcolours(usecolour())
-  # times: seconds below a minute, minutes and seconds above; coloured by their size, green below 10 s,
-  # yellow below a minute, magenta above
-  secs <- function(t){
+  # times: seconds below a minute, minutes and seconds above; coloured by the duration d, green below
+  # 10 s, yellow below a minute, magenta above. The time of a stage is its duration; a progress line
+  # gives the elapsed time, coloured by the time since the previous line (sincelast), so that the colour
+  # shows whether the optimiser or the grid search slows down
+  secs <- function(t, d=t){
     s <- if (t < 60) sprintf("%.1f s", t) else sprintf("%d min %02d s", as.integer(t %/% 60), as.integer(round(t %% 60)))
-    (if (t < 10) col$green else if (t < 60) col$yellow else col$magenta)(s)
+    (if (d < 10) col$green else if (d < 60) col$yellow else col$magenta)(s)
+  }
+  elapsed <- function(){
+    tn <- now()
+    d <- tn - tline
+    tline <<- tn
+    secs(tn - t0, d)
   }
   # 8 significant digits, with trailing zeros; red if not finite
   nll <- function(f) if (is.finite(f)) formatC(f, digits=8, format="fg", flag="#") else col$red(format(f))
@@ -478,6 +507,7 @@ fitprogress <- function(verbose){
     # a stage of optimisation: its name, the progress lines, and a summary of its optimum
     round=function(text){
       tstage <<- now()
+      tline <<- tstage
       niter <<- 0L
       message(head, " ", col$bold(text))
     },
@@ -505,10 +535,27 @@ fitprogress <- function(verbose){
           else message("  ", col$red("not finite"), " at the starting values: -logLik ", nll(f), ", max|grad| ", format(max(abs(g))))
         }
         if (niter %% every == 0)
-          message(sprintf("  iter %4d  -logLik %s  max|grad| %s  %s", niter, nll(f), grad(max(abs(g))), secs(now() - t0)))
+          message(sprintf("  iter %4d  -logLik %s  max|grad| %s  %s", niter, nll(f), grad(max(abs(g))), elapsed()))
         g
       }
       tobj
+    },
+    # the grid search of the starting values: the likelihood at each grid point, and every `every`
+    # points the lowest negative log-likelihood so far
+    gridstart=function(n, lap){
+      tstage <<- now()
+      tline <<- tstage
+      gridn <<- n
+      gridbest <<- Inf
+      message(head, " ", col$bold("starting values (grid search)"), sprintf(": checking the likelihood at %d grid point%s%s",
+              n, if (n > 1) "s" else "", if (lap) ", with the random effects" else ""))
+    },
+    gridpoint=function(k, f){
+      if (is.finite(f) && f < gridbest) gridbest <<- f
+      if (k %% every == 0) message(sprintf("  checked %d of %d, lowest -logLik %s  %s", k, gridn, nll(gridbest), elapsed()))
+    },
+    griddone=function(f){
+      message(sprintf("  lowest -logLik %s, %s: the fit starts there (fit$startvalues)", nll(f), secs(now() - tstage)))
     },
     total=function() message(head, " ", col$bold(col$green("fitted")), " in ", secs(now() - t0))
   )

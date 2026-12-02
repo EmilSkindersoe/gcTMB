@@ -207,9 +207,9 @@ test_that("plot with type='curves' draws the curves of the individuals and the p
   expect_equal(rm[, "y"], coef(mr)[["rate:1"]], tolerance=1e-4, ignore_attr=TRUE)
   expect_equal((rm[, "upr"] - rm[, "lwr"])/(2*qnorm(0.975)), sqrt(vcov(mr)["rate:1", "rate:1"]), tolerance=1e-3, ignore_attr=TRUE)
   # curves at given times
-  pt <- plot(f, type="curves", draw=FALSE, times=seq(0, 5, by=0.5))$curves
+  pt <- plot(f, type="curves", draw=FALSE, xgrid=seq(0, 5, by=0.5))$curves
   expect_equal(sort(unique(pt$layers[[4]]$data$time)), seq(0, 5, by=0.5))
-  expect_error(plot(f, type="curves", times=1), "at least two times")
+  expect_error(plot(f, type="curves", xgrid=1), "at least two x values")
 
   # covariates: a population curve for each level, coloured
   d$grp <- factor(rep(c("a", "b"), length.out=length(unique(d$id))))[as.integer(factor(d$id))]
@@ -274,4 +274,49 @@ test_that("plot with type='curves' draws the curves of the individuals and the p
   expect_equal(ggplot2::layer_scales(pgp, 1, 1)$y$range$range, ggplot2::layer_scales(pgp, 1, 2)$y$range$range)
   # without random effects: the data with the curve, and the growth rate
   expect_s3_class(p0$facet, "FacetWrap")
+})
+
+test_that("the curves plot of a numeric covariate says which quantiles its population curves are at, with small wrapped strips", {
+  f <- gcTMB(Height ~ DBH, fform=b1 ~ Dmean, data=PineHeightDiameter, model="chapmanrichards")
+  p <- plot(f, type="curves", draw=FALSE)$curves
+  expect_identical(p$labels$subtitle, "Population curves at the 10%, 50% and 90% quantiles of Dmean in the observations")
+  q <- signif(quantile(PineHeightDiameter$Dmean, c(0.1, 0.5, 0.9), names=FALSE), 3)
+  expect_equal(sort(unique(p$layers[[2]]$data$Dmean)), sort(unique(q)))
+  # the strip text is smaller than that of theme_bw, and long panel titles are wrapped
+  expect_equal(unclass(p$theme$strip.text$size), 0.75)
+  lab <- ggplot2::ggplot_build(p)$layout$layout$panel
+  expect_true(any(grepl("\n", as.character(p$facet$params$labeller(data.frame(panel=levels(lab)))[[1]]))))
+  # a factor covariate has no such subtitle
+  df <- FabaHeights25
+  df$trt <- factor(df$Treatment)
+  pf <- plot(gcTMB(Height ~ DAS, fform=b1 ~ trt, data=df), type="curves", draw=FALSE)$curves
+  expect_null(pf$labels$subtitle)
+})
+
+test_that("the curves plot treats a numeric column in factor() as discrete, with a curve for each value", {
+  d <- FabaHeights25
+  d$dose <- as.numeric(as.character(d$Treatment))
+  f <- gcTMB(Height ~ DAS, fform=b1 ~ factor(dose), data=d)
+  expect_identical(numericcovariates(f$fterms), character(0))
+  p <- plot(f, type="curves", draw=FALSE)$curves
+  pop <- p$layers[[2]]$data
+  expect_setequal(unique(pop$dose), c(0.1, 0.3, 0.5, 0.6, 0.8))
+  expect_null(p$labels$subtitle)
+  # the colours in the order of the values
+  expect_identical(levels(pop$cov), c("0.1", "0.3", "0.5", "0.6", "0.8"))
+  # a numeric term, also in a function of the column, keeps the continuous scale and the quantiles
+  expect_identical(numericcovariates(gcTMB(Height ~ DAS, fform=b1 ~ log(dose), data=d)$fterms), "dose")
+  # the factor Treatment of FabaHeights25: a curve for each level
+  pt <- plot(gcTMB(Height ~ DAS, fform=b1 ~ Treatment, data=FabaHeights25), type="curves", draw=FALSE)$curves
+  expect_identical(levels(pt$layers[[2]]$data$cov), levels(FabaHeights25$Treatment))
+})
+
+test_that("plot() takes the grid of the curves as xgrid, and the former name times with a warning", {
+  f <- gcTMB(Height ~ DAS, data=FabaHeights25)
+  p1 <- plot(f, type="curves", draw=FALSE, xgrid=seq(0, 70, by=1))$curves
+  expect_equal(range(p1$layers[[2]]$data$DAS), c(0, 70))
+  expect_warning(p2 <- plot(f, type="curves", draw=FALSE, times=seq(0, 70, by=1))$curves, "now called xgrid")
+  expect_equal(p2$layers[[2]]$data$DAS, p1$layers[[2]]$data$DAS)
+  # other unknown arguments are still reported
+  expect_warning(plot(f, type="curves", draw=FALSE, timez=1), "timez")
 })

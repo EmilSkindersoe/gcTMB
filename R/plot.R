@@ -1,4 +1,4 @@
-#' Plots of gcTMB models: validation and fitted curves
+#' Plots of gcTMB models: validation, fitted curves, variance function and correlation structure
 #'
 #' Validation plots of the residuals (\code{type="validation1"}, the default): residuals against the
 #' fitted values, residuals against x (e.g. time) and a normal QQ plot of the residuals, with the data
@@ -8,8 +8,10 @@
 #' three panels with one legend, the data with the curves of the individuals, the population curves of
 #' the fixed effects alone, and the growth rates of the population curves; for models without random
 #' effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. \code{type=c("validation1", "validation2")};
-#' with "validation1", "curves" adds nothing, as the curves already end the page. The graphs are
-#' ggplot2 graphs.
+#' with "validation1", "curves" adds nothing, as the curves already end the page. The residual standard
+#' deviation (\code{type="variance"}) and the semivariogram of the residuals (\code{type="correlation"})
+#' show the variance function and the correlation structure of the fit next to what the residuals show,
+#' and, for a fit without one, whether it needs one. The graphs are ggplot2 graphs.
 #'
 #' In models with random effects, the \code{outliers} observations with the largest absolute
 #' residuals, the ones closest to being outliers, are drawn as black points with a crimson ring and labelled in the graphs of
@@ -42,8 +44,8 @@
 #' estimated standard deviation, and with few groups they say little about the normality of the
 #' random effects.
 #'
-#' The curves plot shows the data with the fitted curves at \code{times}, by default over the range
-#' of the observed times: for models with random effects, the curve of each individual (each
+#' The curves plot shows the data with the fitted curves at the x values of \code{xgrid}, by default
+#' over the range of the observed x: for models with random effects, the curve of each individual (each
 #' combination of the grouping variables of the random effects) with its predicted random effects,
 #' and the population curves, with the random effects at zero, as thick lines for each combination
 #' of the covariates of the fixed effects (\code{fform}). With \code{type="curves"}, the population
@@ -55,15 +57,54 @@
 #' maximum. Points and curves are coloured by these
 #' covariates. With two or more covariates, as in \code{\link{viewcurves}}, the one with the fewest
 #' values (at most 6) sets the line type of the curves and the others the colour. A single numeric
-#' covariate of the colour is shown on a continuous colour scale, with the population
-#' curves at its 10\%, 50\% and 90\% quantiles. The covariates of an individual are taken from its
-#' first observation.
+#' covariate of the colour is shown on a continuous colour scale.
+#'
+#' \strong{Population curves of a numeric covariate.} A numeric covariate has no levels to draw a
+#' population curve for, so the plot draws three: at the 10\%, 50\% and 90\% quantiles of the
+#' covariate in the observations (rounded to three significant digits), i.e. for a low, a typical
+#' and a high value. The subtitle of the plot says so. Other values are drawn with
+#' \code{\link{predict.gcTMB}} and \code{newdata}, as in \code{vignette("fixed-random-effects")}.
+#'
+#' The covariates of an individual are taken from its first observation.
+#'
+#' \strong{Variance function.} \code{type="variance"} draws the residual standard deviation
+#' \eqn{\sigma g}{sigma g} of the variance function (see \code{\link{varFunc}}) against x at the x values of
+#' \code{xgrid}, for the population curves, with the random effects at zero: for \code{fitted(.)} the
+#' covariate is the population curve at x, and for \code{rate(.)} its growth rate. There is a line for each
+#' combination of the covariates of the fixed effects and of the grouping variables of the variance
+#' function (numeric covariates at their 10\%, 50\% and 90\% quantiles, by the line type), and without a
+#' variance function the line is the constant \eqn{\sigma}{sigma}. A variance function of another numeric variable of the
+#' data, e.g. \code{varPower(form=~ Temperature)}, is drawn against that variable, with \code{xgrid} its
+#' values. With a variance for each value of x, e.g. \code{varIdent(form=~ 1 | DAS)}, the standard deviations
+#' are drawn at the observed values of x (those of \code{xgrid} only, if given). The points are the
+#' empirical standard deviations of the residuals, the root mean square of the residuals with the random
+#' effects, for each value of x (with more than 30 values, in 10 bins of about equal numbers of
+#' observations) and each line of the categorical variables, sized by the number of observations; the
+#' residuals are on the scale of the variance function (log(y) for the lognormal family) and scaled to unit weight.
+#' The variance plot is for the gaussian and lognormal families.
+#'
+#' \strong{Correlation structure.} \code{type="correlation"} draws the empirical semivariogram of the
+#' residuals, as \code{Variogram()} of the package nlme: for the pairs of observations of the same group at
+#' the distance d (in time, or in space), half the mean of the squared difference of their residuals,
+#' \eqn{\gamma(d) = E(r_i - r_j)^2/2}{gamma(d) = E(r_i - r_j)^2/2}, which for residuals of variance 1 is
+#' \eqn{1 - cor(d)}{1 - cor(d)}. Each distance is a bin when there are at most 20 of them (e.g. the lags
+#' between measurement days), and otherwise 20 bins of about equal numbers of pairs; the points are sized by
+#' the number of pairs. The distances and the groups are those of the correlation structure of the fit, of
+#' the form given in \code{form}, or without either, the x of the model within the groups of the finest
+#' grouping factor of the random effects. The semivariogram of the Pearson residuals (with the random
+#' effects) rises with the distance when close residuals are more alike than distant ones, from the
+#' nugget at distance zero to 1, the dashed line; flat at 1, the residuals are uncorrelated. With a correlation
+#' structure, the plot draws its semivariogram \eqn{1 - cor(d)}{1 - cor(d)} over the Pearson residuals,
+#' and in a second panel the semivariogram of the normalized residuals, which is flat at 1 when the
+#' structure describes the correlation of the residuals.
 #'
 #' @param x A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param type Character vector, one or more of "validation1" (default) for the validation plots of
 #'   the residuals with the data and the fitted curves last, without a legend; "validation2" for the
 #'   normal QQ plots of the predicted random effects; "curves" for the data with the curves of the
-#'   individuals, the population curves and their growth rates in three panels with one legend
+#'   individuals, the population curves and their growth rates in three panels with one legend;
+#'   "variance" for the residual standard deviation of the variance function against x; "correlation"
+#'   for the semivariogram of the residuals with the one of the correlation structure
 #' @param which Integer vector, a subset of 1:3. The validation plots of \code{type="validation1"}
 #'   to draw before the curves: 1 residuals against fitted values, 2 residuals against x, 3 normal QQ
 #'   plot of the residuals
@@ -79,9 +120,15 @@
 #'   residuals differ from them only by the decorrelation and suit the scatter plots and the QQ plot alike
 #' @param random Logical. If TRUE, residuals and fitted values of the validation plots include the
 #'   predicted random effects
-#' @param times Numeric vector or NULL. The times at which the curves are drawn, e.g.
-#'   \code{seq(0, 61, by=0.1)} to draw them from time 0; NULL (default) for 200 times over the range of the
-#'   observed times
+#' @param xgrid Numeric vector or NULL. The values of x (the variable on the right-hand side of the
+#'   formula of the fit, e.g. the time) at which the curves are drawn, e.g. \code{seq(0, 61, by=0.1)}
+#'   to draw them from x = 0; NULL (default) for 200 values over the range of the observed x. The
+#'   former name \code{times} still works, with a warning. Also the x values of the variance plot.
+#' @param form One-sided formula or NULL. The distances and groups of the semivariogram of
+#'   \code{type="correlation"}, as the form of a correlation structure (see \code{\link{corStruct}}), e.g.
+#'   \code{~ DAS | Plant_ID}, or \code{~ X + Y | Plot} for distances in space; NULL (default) for the form of
+#'   the correlation structure of the fit, or without one the x of the model within the finest grouping factor
+#'   of the random effects. With another form than that of the structure, its semivariogram is not drawn
 #' @param ncol Integer or NULL. Number of columns of the page; NULL (default) for about as many columns as rows, the square root of the number of graphs rounded up
 #' @param seed Integer or NULL. Seed for the randomised quantile residuals, which for the discrete
 #'   families are random; it has no effect for the continuous families. NULL (default) sets no seed: the draws continue from the current state of the random number generator
@@ -95,7 +142,7 @@
 #' # QQ plots of the predicted random effects
 #' plot(fit, type="validation2")
 #' # the data with the curves of the plants, and the population curve, from sowing
-#' plot(fit, type="curves", times=seq(0, 61, by=0.1))
+#' plot(fit, type="curves", xgrid=seq(0, 61, by=0.1))
 #' # a single graph, changed
 #' p <- plot(fit, which=2, draw=FALSE)
 #' p$time + ggplot2::labs(x="Days after sowing")
@@ -109,15 +156,26 @@
 #' # counts: the randomised quantile residuals are reproducible with a seed
 #' fitp <- gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson", fix=c(b4=FALSE))
 #' plot(fitp, seed=1)
+#' # the residual standard deviation, and the semivariogram of the residuals of the plants
+#' fitv <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25, variance=varPower())
+#' plot(fitv, type="variance", xgrid=seq(0, 61, by=0.5))
+#' plot(fitv, type="correlation")
 #' }
 #'
 #' @return a list of ggplot objects, invisibly, for changing or drawing single graphs: fitted, time,
-#'   and qq for "validation1", ranef for "validation2", and curves for the curves plot (with
+#'   and qq for "validation1", ranef for "validation2", variance and correlation, and curves for the curves plot (with
 #'   \code{type="curves"}, one graph with the panels as facets)
 #' @export
-plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves"), which=1:3, outliers=1, residuals=NULL, random=TRUE,
-                       times=NULL, ncol=NULL, seed=NULL, draw=TRUE, ...){
-  warnunused(match.call(expand.dots=FALSE)$..., "plot")
+plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves", "variance", "correlation"), which=1:3, outliers=1, residuals=NULL, random=TRUE,
+                       xgrid=NULL, form=NULL, ncol=NULL, seed=NULL, draw=TRUE, ...){
+  dots <- match.call(expand.dots=FALSE)$...
+  # the former name of xgrid
+  if ("times" %in% names(dots)){
+    warning("the argument times of plot() is now called xgrid; use xgrid=.", call.=FALSE)
+    if (is.null(xgrid)) xgrid <- list(...)$times
+    dots$times <- NULL
+  }
+  warnunused(dots, "plot")
   type <- if (missing(type)) "validation1" else unique(match.arg(type, several.ok=TRUE))
   if (!is.numeric(outliers) || length(outliers) != 1 || is.na(outliers) || outliers < 0 || outliers != round(outliers)){
     stop("outliers must be a non-negative integer.")
@@ -129,6 +187,10 @@ plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves"), which=
   if ("validation2" %in% type && !hasre){
     if (length(type) == 1) stop("the model has no random effects.")
     type <- setdiff(type, "validation2")
+  }
+  if ("variance" %in% type && !(x$family %in% c("gaussian", "lognormal"))){
+    if (length(type) == 1) stop("the variance plot is for the gaussian and lognormal families, which have variance functions.")
+    type <- setdiff(type, "variance")
   }
   plots <- list()
   d <- NULL
@@ -179,11 +241,13 @@ plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves"), which=
       ggplot2::facet_wrap(~ term, ncol=length(pars), scales="free_y", drop=FALSE) +
       ggplot2::labs(x="Theoretical quantiles", y="Predicted random effects", title="Random effects")
   }
+  if ("variance" %in% type) plots$variance <- varianceplot(x, xgrid)
+  if ("correlation" %in% type) plots$correlation <- correlationplot(x, form)
   # the curves last: with the validation plots a single graph without a legend; alone, the individuals
   # with the data and the population curves side by side, with one legend; none with validation2 alone
   if ("validation1" %in% type){
-    plots$curves <- curveplot(x, times, label=d$label) + ggplot2::theme(legend.position="none")
-  } else if ("curves" %in% type) plots$curves <- curveplot(x, times, split=TRUE)
+    plots$curves <- curveplot(x, xgrid, label=d$label) + ggplot2::theme(legend.position="none")
+  } else if ("curves" %in% type) plots$curves <- curveplot(x, xgrid, split=TRUE)
   if (draw){
     if (length(plots) == 1) print(plots[[1]]) else drawplots(plots, ncol)
   }
@@ -192,12 +256,22 @@ plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves"), which=
 
 # the data with the fitted curves: for models with random effects the curve of each individual (each
 # combination of the grouping variables) with its predicted random effects, and the population curves
-# (random effects zero) of each combination of the covariates of the fixed effects, at the times, by
-# default over the range of the observed times. Points and curves are coloured by the covariates of the fixed effects.
+# (random effects zero) of each combination of the covariates of the fixed effects, at the x values of
+# xgrid, by default over the range of the observed x. Points and curves are coloured by the covariates of the fixed effects.
 # split=TRUE (models with random effects): two panels with one legend and colour scale, the data with the
 # curves of the individuals, and the population curves alone.
 # label: NULL, or a character vector over the observations, NA except for the one labelled in the graph
-curveplot <- function(x, times=NULL, ngrid=200, split=FALSE, label=NULL){
+# the variables that enter the fixed effects as numbers: in a term whose model frame column is numeric
+# (e.g. x, log(x), poly(x, 2)), not only in factor(x) or as a factor or character column
+numericcovariates <- function(fterms){
+  unique(as.character(unlist(lapply(fterms, function(ft){
+    dc <- attr(ft$terms, "dataClasses")
+    num <- names(dc)[dc == "numeric" | startsWith(dc, "nmatrix")]
+    unlist(lapply(num, function(e) all.vars(str2lang(e))))
+  }))))
+}
+
+curveplot <- function(x, xgrid=NULL, ngrid=200, split=FALSE, label=NULL){
   tvar <- all.vars(x$formula[[3]])
   if (length(tvar) != 1) stop("the time of the model must be a single variable for fit=TRUE.")
   mf <- model.frame(x$formula, data=x$data, na.action=na.omit)
@@ -207,9 +281,9 @@ curveplot <- function(x, times=NULL, ngrid=200, split=FALSE, label=NULL){
   obs <- x$data[rownames(mf), , drop=FALSE]
   d <- data.frame(time=obs[[tvar]], y=as.vector(y))
   d$label <- if (!is.null(label) && length(label) == nrow(d)) label else NA_character_
-  if (is.null(times)) times <- seq(min(d$time), max(d$time), length.out=ngrid)
-  if (!is.numeric(times) || length(times) < 2 || anyNA(times)) stop("times must be a numeric vector of at least two times without missing values.")
-  grid <- data.frame(sort(unique(times)))
+  if (is.null(xgrid)) xgrid <- seq(min(d$time), max(d$time), length.out=ngrid)
+  if (!is.numeric(xgrid) || length(xgrid) < 2 || anyNA(xgrid)) stop("xgrid must be a numeric vector of at least two x values without missing values.")
+  grid <- data.frame(sort(unique(xgrid)))
   names(grid) <- tvar
 
   covvars <- unique(unlist(lapply(x$fterms, function(ft) all.vars(ft$terms))))
@@ -224,9 +298,14 @@ curveplot <- function(x, times=NULL, ngrid=200, split=FALSE, label=NULL){
     if (length(ok) > 0) ltvar <- covvars[max(ok[nv[ok] == min(nv[ok])])]
   }
   colvars <- setdiff(covvars, ltvar)
-  # covariate combination of each row, for the colours
+  # covariate combination of each row, for the colours; a single covariate in the order of its values
   covlab <- function(nd){
     if (length(colvars) == 0) return(rep("all", nrow(nd)))
+    if (length(colvars) == 1){
+      v <- obs[[colvars]]
+      lev <- if (is.factor(v)) levels(v) else as.character(sort(unique(v[!is.na(v)])))
+      return(factor(as.character(nd[[colvars]]), levels=lev))
+    }
     do.call(paste, c(lapply(colvars, function(v) as.character(nd[[v]])), sep=", "))
   }
   d$cov <- covlab(obs)
@@ -234,8 +313,9 @@ curveplot <- function(x, times=NULL, ngrid=200, split=FALSE, label=NULL){
   d$lt <- ltlab(obs)
 
   # a single numeric covariate of the colours: a continuous colour scale, and the population curves at
-  # its 10%, 50% and 90% quantiles
-  numcov <- length(colvars) == 1 && is.numeric(obs[[colvars]])
+  # its 10%, 50% and 90% quantiles. Numeric as the fixed effects use it, not as stored in the data: a
+  # numeric column in factor(x) has a curve for each value
+  numcov <- length(colvars) == 1 && colvars %in% numericcovariates(x$fterms)
   if (numcov){
     covlab <- function(nd) nd[[colvars]]
     d$cov <- covlab(obs)
@@ -341,11 +421,16 @@ curveplot <- function(x, times=NULL, ngrid=200, split=FALSE, label=NULL){
       yb <- data.frame(time=min(pg$time), y=rep(yr, 2), panel=factor(rep(panels[1:2], each=2), levels=panels))
       p <- p + ggplot2::geom_blank(data=yb, ggplot2::aes(x=time, y=y), inherit.aes=FALSE)
     }
-    p <- p + ggplot2::facet_wrap(~ panel, nrow=1, scales="free_y")
+    # the panel titles, e.g. "Growth rate: population (Height per DBH)", in smaller text and wrapped
+    # over two lines if long, so that they fit the strips of narrow panels
+    p <- p + ggplot2::facet_wrap(~ panel, nrow=1, scales="free_y", labeller=ggplot2::label_wrap_gen(width=30))
   }
-  p + ggplot2::labs(x=tvar, y=if (rates) NULL else yname,
-                    title=if (!is.null(ig)) "Fitted curves: individuals and population" else if (nrow(pc) == 1) "Fitted curve" else "Fitted curves") +
+  p <- p + ggplot2::labs(x=tvar, y=if (rates) NULL else yname,
+                         title=if (!is.null(ig)) "Fitted curves: individuals and population" else if (nrow(pc) == 1) "Fitted curve" else "Fitted curves",
+                         subtitle=if (numcov) paste("Population curves at the 10%, 50% and 90% quantiles of", colvars, "in the observations")) +
     theme_gcTMB()
+  if (rates) p <- p + ggplot2::theme(strip.text=ggplot2::element_text(size=ggplot2::rel(0.75)))
+  p
 }
 
 # growth rates of the population curves (random effects zero) at the rows of nd, by a central

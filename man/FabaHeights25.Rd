@@ -8,7 +8,7 @@
 A data frame with 200 rows and 7 variables:
 \describe{
 \item{Tube_ID}{identifier of the tube the plant grows in}
-\item{Treatment}{treatment level: 0.1, 0.3, 0.5, 0.6 or 0.8}
+\item{Treatment}{treatment, a factor with the levels 0.1, 0.3, 0.5, 0.6 and 0.8}
 \item{Date}{date of the measurement}
 \item{DAS}{days after sowing}
 \item{Height}{plant height}

@@ -37,7 +37,7 @@ gcTMB(
 
 \item{data}{Data frame. Observations with missing values in the variables of the model or in the weights are left out.}
 
-\item{start}{Numeric vector, list or NULL. Starting values for each model coefficient. NA entries are replaced by the starting values of \code{\link{gcTMBstart}}, and NULL (default) uses them for all coefficients; with covariates in fform, the coefficients of the covariates without a starting value are computed from starting values within each combination of the covariates (see \code{\link{gcTMBstart}}), and 0 for them gives the pooled starting values of all the data. Alternatively, a vector named by parameter, e.g. c(b1=10), gives the same starting value to all coefficients of each named parameter. A list gives starting values of the other parameters too, with the components \code{fixef} (the coefficients, as the numeric vector above), \code{VarCorr} (covariance matrices of the random effects, named by the terms as returned by \code{\link{VarCorr}}, or a single matrix for one term; NA entries, and the correlations of a matrix with NA entries, start from the data) and \code{sigma} (the residual standard deviation, or the dispersion of the other families), e.g. \code{start=list(fixef=c(b1=100), sigma=2)}; the components not given start from the data. \code{\link{update.gcTMB}} with \code{startfrom="fit"} gives such a list from a fit.}
+\item{start}{Numeric vector, list or NULL. Starting values for each model coefficient. NA entries are replaced by the starting values of \code{\link{gcTMBstart}}, and NULL (default) uses them for all coefficients; with covariates in fform, the coefficients of the covariates without a starting value are computed from starting values within each combination of the covariates (see \code{\link{gcTMBstart}}), and 0 for them gives the pooled starting values of all the data. Alternatively, a vector named by parameter, e.g. c(b1=10), gives the same starting value to all coefficients of each named parameter. A list gives starting values of the other parameters too, with the components \code{fixef} (the coefficients, as the numeric vector above), \code{VarCorr} (covariance matrices of the random effects, named by the terms as returned by \code{\link{VarCorr}}, or a single matrix for one term; nested random effects, e.g. \code{rform=b1 ~ 1 | Block/Plant}, are two terms with a matrix each, \code{VarCorr=list("Plant:Block"=..., Block=...)}; NA entries, and the correlations of a matrix with NA entries, start from the data) and \code{sigma} (the residual standard deviation, or the dispersion of the other families), e.g. \code{start=list(fixef=c(b1=100), sigma=2)}; the components not given start from the data. A start list has only these three components: the components \code{correlation} and \code{variance} of \code{fit$startvalues} are ignored, as the correlation structure and the variance function start from their \code{value} (see \code{\link{corAR1}} and \code{\link{varFunc}}). \code{\link{update.gcTMB}} with \code{startfrom="fit"} gives such a list from a fit.}
 
 \item{fix}{Logical vector or NULL. One entry for each model coefficient. If TRUE, a model coefficient is fixed to its value in start. Alternatively, a vector named by parameter, e.g. c(b1=TRUE), fixes all coefficients of the named parameters; their values must then be given in start, e.g. start=c(b1=10). NULL (default) fixes only the parameters that are fixed by default. The threshold (start of growth) b4 and the asymmetry b5 are fixed by default, at b4 = 0 (the curve starts at zero at t = 0) and b5 = 1 (the symmetric curve) unless given in start; so is the intercept b4 of the chapmanrichards and korf models, at the breast height of 1.3, while the rates b4 and b5 of the preecebaines model are estimated; fix=c(b4=FALSE) or fix=c(b5=FALSE), or an unnamed fix vector, estimates them. Without truncation, b4 is not used and always fixed, at 0 unless given in start. Covariates in fform of a parameter fixed by name or by default are ignored, with a warning: the coefficients of the covariates are fixed at zero (not at the value that a start named by parameter gives the intercept), so that all curves share the fixed value.}
 
@@ -82,7 +82,7 @@ A link that a model does not allow gives an error naming the allowed ones. The c
 weights of the log-likelihood; with a correlation structure, they are precision weights, as
 \code{weights=varFixed(~ 1/w)} in nlme.}
 
-\item{gsl}{Numeric vector, list or NULL. Lower bounds of a grid search for the starting values, in the form of start: the coefficients, or a list with \code{fixef}, \code{VarCorr} (the variances of the random effects) and \code{sigma}, e.g. \code{gsl=list(VarCorr=1, sigma=0.5)}; NA for no bound. If gsl, gsu and gsn are all NULL (default), no grid search is performed and the starting values come from linear models (method "lm" of gcTMBstart); if any of them is given, the grid search runs, with NULL for the others meaning no bounds (the default ranges of b2 and b3) and 10 grid points. A parameter is searched only with a range: both bounds, or the default ranges of b2 and b3. A grid with variances of the random effects or sigma is evaluated on the likelihood of the model with its random effects (much slower), otherwise without random effects. See \code{\link{gcTMBstart}} for how gsl, gsu and gsn combine.}
+\item{gsl}{Numeric vector, list or NULL. Lower bounds of a grid search for the starting values, in the form of start: the coefficients, or a list with \code{fixef}, \code{VarCorr} (the variances of the random effects) and \code{sigma}, e.g. \code{gsl=list(VarCorr=1, sigma=0.5)}; NA for no bound. If gsl, gsu and gsn are all NULL (default), no grid search is performed and the starting values come from linear models (method "lm" of gcTMBstart); if any of them is given, the grid search runs, with NULL for the others meaning no bounds (the default ranges of b2 and b3) and 10 grid points. A parameter is searched only with a range: both bounds, or the default ranges of b2 and b3. A grid with variances of the random effects or sigma is evaluated on the likelihood of the model with its random effects (much slower), otherwise without random effects. The grid search evaluates the likelihood at every point of the grid, without optimising, and the fit is a single optimisation from the best point. See \code{\link{gcTMBstart}} for how gsl, gsu and gsn combine.}
 
 \item{gsu}{Numeric vector, list or NULL. Upper bounds of a grid search, in the same form as gsl, e.g. \code{gsu=list(VarCorr=100, sigma=10)}; see gsl for NULL.}
 
@@ -97,17 +97,31 @@ covariance of the estimates, sdreport) with the time it took, and, during the op
 negative log-likelihood, the largest absolute gradient and the elapsed time every 10 iterations;
 a whole number n for these lines every n iterations. The iterations are counted by the gradient
 evaluations of nlminb, one per iteration. At the first iteration a line says whether the
-optimisation \emph{started} from a finite likelihood and gradient. In the console of RStudio or
+optimisation \emph{started} from a finite likelihood and gradient. A grid search of the
+starting values (gsl, gsu, gsn) says that it checks the likelihood at the grid points, and every
+10 (or n) points the lowest negative log-likelihood so far; the fit starts from the best point,
+kept in \code{fit$startvalues}. In the console of RStudio or
 Positron and in terminals the messages are coloured: green for a good start, a converged
 optimiser and a largest absolute gradient below 1e-3 (the gradtol of \code{\link{converged}}), red
 for a likelihood that is not finite and an optimiser that did not converge, and the times green
-below 10 s, yellow below a minute and magenta above. \code{options(gcTMB.colour = FALSE)} turns the
+below 10 s, yellow below a minute and magenta above: the time of a stage by its duration, and the
+elapsed time of a progress line by the time since the previous line (e.g. the last 10
+iterations), so that a colour other than green shows at a glance that the optimiser or the grid
+search slows down. \code{options(gcTMB.colour = FALSE)} turns the
 colours off (as does the environment variable NO_COLOR), \code{TRUE} on. The messages can be suppressed by
 \code{\link{suppressMessages}}, and \code{\link{refit}} reuses the argument as any other.}
 }
 \value{
 A gcTMB object, with methods for \code{print}, \code{summary}, \code{coef}, \code{vcov},
 \code{predict}, \code{confint}, \code{anova}, \code{plot} and others, see \code{\link{gcTMB-methods}}.
+The starting values of the fit are kept in \code{fit$startvalues}, a start list: the
+coefficients (\code{fixef}), the covariance matrices of the random effects (\code{VarCorr}) and
+\code{sigma} (the residual standard deviation, or the dispersion parameter of the family; absent
+for poisson and binomial), whether they come from \code{start}, the grid search or the data, and,
+as a record, the parameters of the correlation structure (\code{correlation}) and of the variance
+function (\code{variance}) on their natural scales, as \code{\link{corpars}} and
+\code{\link{varpars}}. It can be given as \code{start} to another fit, which ignores
+\code{correlation} and \code{variance}.
 }
 \description{
 Fits a nonlinear growth curve over time by maximum likelihood with the Template Model Builder

@@ -8,6 +8,8 @@ FabaHeights25$Date <- as.Date(FabaHeights25$Date)
 # every column name starts with a capital letter, as in the other datasets
 names(FabaHeights25)[names(FabaHeights25) == "height"] <- "Height"
 names(FabaHeights25)[names(FabaHeights25) == "plant_ID"] <- "Plant_ID"
+# the treatment is a factor, with its levels in increasing order
+FabaHeights25$Treatment <- factor(FabaHeights25$Treatment)
 
 # flower and pod counts: without the row numbers and the duplicate column Genoype (identical to
 # Genotype)

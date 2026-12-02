@@ -23,6 +23,10 @@ test_that("verbose reports the stages and iterations of the fit without changing
   out <- paste(capture_messages(gcTMB(Height ~ DAS, data=d, gsn=3, verbose=TRUE,
                                       control=list(restart=TRUE, sdreport=FALSE))), collapse="")
   expect_match(out, "starting values (grid search)", fixed=TRUE)
+  expect_match(out, "checking the likelihood at 9 grid points", fixed=TRUE)
+  # fewer than 10 points: only the lowest negative log-likelihood at the end
+  expect_no_match(out, "checked [0-9]+ of 9")
+  expect_match(out, "  lowest -logLik [0-9.]+, [0-9.]+ s: the fit starts there")
   expect_match(out, "first round of fitting", fixed=TRUE)
   expect_match(out, "no restart needed|second round of fitting")
   expect_no_match(out, "sdreport")
@@ -54,4 +58,25 @@ test_that("the progress messages are coloured on request", {
   expect_no_match(paste(capture_messages(gcTMB(Height ~ DAS, data=FabaHeights25, verbose=TRUE)), collapse=""), "\033[", fixed=TRUE)
   expect_identical(progcolours(TRUE)$yellow("x"), "\033[33mx\033[0m")
   expect_identical(progcolours(FALSE)$red("x"), "x")
+})
+
+test_that("the elapsed time of a progress line is coloured by the time since the previous line", {
+  old <- options(gcTMB.colour=TRUE)
+  on.exit(options(old))
+  # a clock that returns the given times in turn
+  times <- c(0, 0, 5, 30, 200, 205)
+  k <- 0
+  clock <- function(){ k <<- k + 1; times[k] }
+  prog <- fitprogress(1, clock=clock)
+  out <- capture_messages({
+    prog$gridstart(4, FALSE)            # 0
+    for (i in 1:4) prog$gridpoint(i, 100 - i)   # 5, 30, 200, 205
+  })
+  green <- "\033[32m"; yellow <- "\033[33m"; magenta <- "\033[35m"
+  # 5 s after the start: green; 25 s after it: yellow, although 30 s elapsed in all
+  expect_match(out[2], paste0(green, "5.0 s"), fixed=TRUE)
+  expect_match(out[3], paste0(yellow, "30.0 s"), fixed=TRUE)
+  # 170 s since the previous line: magenta; then 5 s: green, although more than 3 minutes elapsed
+  expect_match(out[4], paste0(magenta, "3 min 20 s"), fixed=TRUE)
+  expect_match(out[5], paste0(green, "3 min 25 s"), fixed=TRUE)
 })

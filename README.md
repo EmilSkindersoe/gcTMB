@@ -368,7 +368,7 @@ anova(fit2, fit1)
 The curves of the plants and the population curves of the treatments:
 
 ``` r
-plot(fit1, type = "curves", times = seq(0, 61, by = 0.5))
+plot(fit1, type = "curves", xgrid = seq(0, 61, by = 0.5))
 ```
 
 <img src="man/figures/README-curves-1.png" alt="Fitted growth curves of the faba bean plants and the population curves of the treatments"  />

@@ -239,11 +239,11 @@ designmatrix <- function(ft, data){
 # starting values for all fixed-effect parameters; only NA entries of start are replaced. Returns the
 # coefficients (fixef), the start list components VarCorr and sigma (startvar), with those of the grid
 # search if it included them (searched)
-gcTMBstartvals <- function(dd, start, fix, method="lm", gsl=NULL, gsu=NULL, gsn=NULL, rform=NULL, startvar=NULL){
+gcTMBstartvals <- function(dd, start, fix, method="lm", gsl=NULL, gsu=NULL, gsn=NULL, rform=NULL, startvar=NULL, prog=NULL){
   method <- match.arg(method, c("lm", "grid"))
   sv <- lmstart(dd, start, fix)
   sv <- cellstart(dd, start, fix, sv)
-  if (method == "grid") return(gridstart(dd, sv, fix, gsl, gsu, gsn, rform=rform, startvar=startvar))
+  if (method == "grid") return(gridstart(dd, sv, fix, gsl, gsu, gsn, rform=rform, startvar=startvar, prog=prog))
   list(fixef=sv, startvar=startvar, searched=FALSE)
 }
 
@@ -706,7 +706,7 @@ gridarg <- function(g, dd, terms, arg, count=FALSE){
 # or sigma of a model with random effects (rform), when it is evaluated on the likelihood of that model
 # (Laplace approximation). Returns the coefficients, and the start list components VarCorr and sigma
 # (startvar) with the best variances and sigma of the grid; searched tells whether the grid included them.
-gridstart <- function(dd, start, fix, gsl, gsu, gsn, rform=NULL, startvar=NULL){
+gridstart <- function(dd, start, fix, gsl, gsu, gsn, rform=NULL, startvar=NULL, prog=NULL){
   np <- length(start)
   terms <- if (is.null(rform)) list() else dd$re$terms
   tn <- make.unique(vapply(terms, function(tm) tm$group, character(1)))
@@ -750,7 +750,10 @@ gridstart <- function(dd, start, fix, gsl, gsu, gsn, rform=NULL, startvar=NULL){
   svals <- logvals(gl$sigma, gu$sigma, ncount(gn$sigma), "sigma", half=FALSE)
   gid <- which(!sapply(gvals, is.null))
   out <- list(fixef=start, startvar=startvar, searched=length(vvals) > 0 || !is.null(svals))
-  if (length(gid) == 0 && !out$searched) return(out)
+  if (length(gid) == 0 && !out$searched){
+    if (!is.null(prog)) prog$note("starting values (grid search): no parameter to search")
+    return(out)
+  }
 
   # with random effects and their variances or sigma in the grid: the Laplace likelihood
   lap <- !is.null(rform) && out$searched
@@ -763,16 +766,20 @@ gridstart <- function(dd, start, fix, gsl, gsu, gsn, rform=NULL, startvar=NULL){
             vapply(vvals, function(v) which(pn == "theta")[toff[v$term] + v$j], integer(1)),
             if (!is.null(svals)) which(pn == "log_sigma"))
   grid <- expand.grid(c(gvals[gid], lapply(vvals, function(v) v$vals), if (!is.null(svals)) list(svals)))
-  objvals <- apply(grid, 1, function(g){
+  if (!is.null(prog)) prog$gridstart(nrow(grid), lap)
+  objvals <- vapply(seq_len(nrow(grid)), function(k){
     par <- obj$par
-    par[ppos] <- g
-    tryCatch(suppressWarnings(as.numeric(obj$fn(par))), error=function(e) NA_real_)
-  })
+    par[ppos] <- as.numeric(grid[k, ])
+    f <- tryCatch(suppressWarnings(as.numeric(obj$fn(par))), error=function(e) NA_real_)
+    if (!is.null(prog)) prog$gridpoint(k, f)
+    f
+  }, numeric(1))
   if (!any(is.finite(objvals))){
     warning("the likelihood is not finite at any point of the grid; the starting values are kept.", call.=FALSE)
     return(out)
   }
   best <- as.numeric(grid[which.min(objvals), ])
+  if (!is.null(prog)) prog$griddone(min(objvals, na.rm=TRUE))
   start[gid] <- best[seq_along(gid)]
   out$fixef <- start
   if (!out$searched) return(out)
@@ -800,6 +807,37 @@ gridstart <- function(dd, start, fix, gsl, gsu, gsn, rform=NULL, startvar=NULL){
   out$startvar <- sv
   out
 }
+# the starting values of a fit as a start list (see gcTMB): the coefficients (fixef, with the fixed
+# ones), the covariance matrices of the random effects (VarCorr, named by the grouping factors of the
+# terms) and sigma (the residual standard deviation, precision, size or dispersion of the family; not
+# for poisson and binomial), as the TMB object obj starts from them
+startlist <- function(obj, dd, start, rform, coefnames){
+  pl <- obj$env$parList(obj$par)
+  out <- list(fixef=setNames(start, coefnames))
+  terms <- if (is.null(rform)) list() else dd$re$terms
+  if (length(terms) > 0){
+    toff <- 0
+    VC <- lapply(terms, function(tm){
+      np <- length(tm$pars)
+      th <- pl$theta[toff + seq_len(np + np*(np - 1)/2)]
+      toff <<- toff + np + np*(np - 1)/2
+      sd <- exp(th[seq_len(np)])
+      S <- outer(sd, sd) * (if (np > 1) corrmatrix(th[np + seq_len(np*(np - 1)/2)], np) else 1)
+      S <- as.matrix(S)
+      dimnames(S) <- list(relabels(tm), relabels(tm))
+      S
+    })
+    out$VarCorr <- setNames(VC, make.unique(vapply(terms, function(tm) tm$group, character(1))))
+  }
+  if (!(dd$family %in% c("poisson", "binomial")) && !is.null(pl$log_sigma)) out$sigma <- exp(pl$log_sigma)
+  # the correlation structure and the variance function on their natural scales, as corpars and
+  # varpars; a record only, ignored by a start list (they start from the value of the structure)
+  ct <- cortypeindex(dd$correlation)
+  if (ct > 0) out$correlation <- corrho(ct, pl$cor_par)
+  if (vartypeindex(dd$variance) > 0) out$variance <- varnatural(dd$variance, pl$var_par, dd$var$levels)
+  out
+}
+
 # default grid ranges for b2 and b3 from the data and the "lm" starting values (on the scale of
 # their links); only for parameters with a single coefficient, and not for the asymptote b1
 gridrange <- function(dd, start){
@@ -1285,6 +1323,9 @@ splitstart <- function(start, dd, rform){
   # coefficients named as the output of gcTMBstart, e.g. b1:(Intercept): by position
   coefpos <- function(v) if (!is.null(names(v)) && identical(names(v), coefnames(dd$Xs))) unname(v) else v
   if (!is.list(start)) return(list(fixef=coefpos(start), VarCorr=NULL, sigma=NULL))
+  # the components correlation and variance of fit$startvalues are a record of the starting values,
+  # ignored here: the correlation structure and the variance function start from their value
+  if (!is.null(names(start))) start <- start[!(names(start) %in% c("correlation", "variance"))]
   if (length(start) > 0 && (is.null(names(start)) || any(names(start) == "") || any(!(names(start) %in% c("fixef", "VarCorr", "sigma"))))){
     stop("a start list can only have the components fixef, VarCorr and sigma, e.g. start=list(fixef=c(b1=100), sigma=2).")
   }

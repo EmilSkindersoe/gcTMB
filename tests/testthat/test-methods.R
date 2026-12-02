@@ -216,7 +216,7 @@ test_that("methods warn about arguments they do not use", {
 
 test_that("a Hessian that is not positive definite names the parameters the data cannot separate", {
   d <- FabaHeights25
-  d$A <- as.numeric(d$Treatment > 0.7)
+  d$A <- as.numeric(as.numeric(as.character(d$Treatment)) > 0.7)
   d$B <- d$A
   # two identical covariates: only the sum of their coefficients is estimable
   f <- suppressWarnings(gcTMB(Height ~ DAS, fform=b1 ~ A + B, data=d))

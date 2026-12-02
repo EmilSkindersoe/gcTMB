@@ -2,16 +2,17 @@
 % Please edit documentation in R/plot.R
 \name{plot.gcTMB}
 \alias{plot.gcTMB}
-\title{Plots of gcTMB models: validation and fitted curves}
+\title{Plots of gcTMB models: validation, fitted curves, variance function and correlation structure}
 \usage{
 \method{plot}{gcTMB}(
   x,
-  type = c("validation1", "validation2", "curves"),
+  type = c("validation1", "validation2", "curves", "variance", "correlation"),
   which = 1:3,
   outliers = 1,
   residuals = NULL,
   random = TRUE,
-  times = NULL,
+  xgrid = NULL,
+  form = NULL,
   ncol = NULL,
   seed = NULL,
   draw = TRUE,
@@ -24,7 +25,9 @@
 \item{type}{Character vector, one or more of "validation1" (default) for the validation plots of
 the residuals with the data and the fitted curves last, without a legend; "validation2" for the
 normal QQ plots of the predicted random effects; "curves" for the data with the curves of the
-individuals, the population curves and their growth rates in three panels with one legend}
+individuals, the population curves and their growth rates in three panels with one legend;
+"variance" for the residual standard deviation of the variance function against x; "correlation"
+for the semivariogram of the residuals with the one of the correlation structure}
 
 \item{which}{Integer vector, a subset of 1:3. The validation plots of \code{type="validation1"}
 to draw before the curves: 1 residuals against fitted values, 2 residuals against x, 3 normal QQ
@@ -45,9 +48,16 @@ residuals differ from them only by the decorrelation and suit the scatter plots 
 \item{random}{Logical. If TRUE, residuals and fitted values of the validation plots include the
 predicted random effects}
 
-\item{times}{Numeric vector or NULL. The times at which the curves are drawn, e.g.
-\code{seq(0, 61, by=0.1)} to draw them from time 0; NULL (default) for 200 times over the range of the
-observed times}
+\item{xgrid}{Numeric vector or NULL. The values of x (the variable on the right-hand side of the
+formula of the fit, e.g. the time) at which the curves are drawn, e.g. \code{seq(0, 61, by=0.1)}
+to draw them from x = 0; NULL (default) for 200 values over the range of the observed x. The
+former name \code{times} still works, with a warning. Also the x values of the variance plot.}
+
+\item{form}{One-sided formula or NULL. The distances and groups of the semivariogram of
+\code{type="correlation"}, as the form of a correlation structure (see \code{\link{corStruct}}), e.g.
+\code{~ DAS | Plant_ID}, or \code{~ X + Y | Plot} for distances in space; NULL (default) for the form of
+the correlation structure of the fit, or without one the x of the model within the finest grouping factor
+of the random effects. With another form than that of the structure, its semivariogram is not drawn}
 
 \item{ncol}{Integer or NULL. Number of columns of the page; NULL (default) for about as many columns as rows, the square root of the number of graphs rounded up}
 
@@ -60,7 +70,7 @@ families are random; it has no effect for the continuous families. NULL (default
 }
 \value{
 a list of ggplot objects, invisibly, for changing or drawing single graphs: fitted, time,
-and qq for "validation1", ranef for "validation2", and curves for the curves plot (with
+and qq for "validation1", ranef for "validation2", variance and correlation, and curves for the curves plot (with
 \code{type="curves"}, one graph with the panels as facets)
 }
 \description{
@@ -72,8 +82,10 @@ predicted random effects. Fitted curves (\code{type="curves"}): for models with 
 three panels with one legend, the data with the curves of the individuals, the population curves of
 the fixed effects alone, and the growth rates of the population curves; for models without random
 effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. \code{type=c("validation1", "validation2")};
-with "validation1", "curves" adds nothing, as the curves already end the page. The graphs are
-ggplot2 graphs.
+with "validation1", "curves" adds nothing, as the curves already end the page. The residual standard
+deviation (\code{type="variance"}) and the semivariogram of the residuals (\code{type="correlation"})
+show the variance function and the correlation structure of the fit next to what the residuals show,
+and, for a fit without one, whether it needs one. The graphs are ggplot2 graphs.
 }
 \details{
 In models with random effects, the \code{outliers} observations with the largest absolute
@@ -107,8 +119,8 @@ parameter; a parameter without random effects at a grouping factor leaves its pa
 estimated standard deviation, and with few groups they say little about the normality of the
 random effects.
 
-The curves plot shows the data with the fitted curves at \code{times}, by default over the range
-of the observed times: for models with random effects, the curve of each individual (each
+The curves plot shows the data with the fitted curves at the x values of \code{xgrid}, by default
+over the range of the observed x: for models with random effects, the curve of each individual (each
 combination of the grouping variables of the random effects) with its predicted random effects,
 and the population curves, with the random effects at zero, as thick lines for each combination
 of the covariates of the fixed effects (\code{fform}). With \code{type="curves"}, the population
@@ -120,9 +132,46 @@ confidence intervals by the delta method, as the rate of \code{\link{maxrate}} a
 maximum. Points and curves are coloured by these
 covariates. With two or more covariates, as in \code{\link{viewcurves}}, the one with the fewest
 values (at most 6) sets the line type of the curves and the others the colour. A single numeric
-covariate of the colour is shown on a continuous colour scale, with the population
-curves at its 10\\%, 50\\% and 90\\% quantiles. The covariates of an individual are taken from its
-first observation.
+covariate of the colour is shown on a continuous colour scale.
+
+\strong{Population curves of a numeric covariate.} A numeric covariate has no levels to draw a
+population curve for, so the plot draws three: at the 10\\%, 50\\% and 90\\% quantiles of the
+covariate in the observations (rounded to three significant digits), i.e. for a low, a typical
+and a high value. The subtitle of the plot says so. Other values are drawn with
+\code{\link{predict.gcTMB}} and \code{newdata}, as in \code{vignette("fixed-random-effects")}.
+
+The covariates of an individual are taken from its first observation.
+
+\strong{Variance function.} \code{type="variance"} draws the residual standard deviation
+\eqn{\sigma g}{sigma g} of the variance function (see \code{\link{varFunc}}) against x at the x values of
+\code{xgrid}, for the population curves, with the random effects at zero: for \code{fitted(.)} the
+covariate is the population curve at x, and for \code{rate(.)} its growth rate. There is a line for each
+combination of the covariates of the fixed effects and of the grouping variables of the variance
+function (numeric covariates at their 10\\%, 50\\% and 90\\% quantiles, by the line type), and without a
+variance function the line is the constant \eqn{\sigma}{sigma}. A variance function of another numeric variable of the
+data, e.g. \code{varPower(form=~ Temperature)}, is drawn against that variable, with \code{xgrid} its
+values. With a variance for each value of x, e.g. \code{varIdent(form=~ 1 | DAS)}, the standard deviations
+are drawn at the observed values of x (those of \code{xgrid} only, if given). The points are the
+empirical standard deviations of the residuals, the root mean square of the residuals with the random
+effects, for each value of x (with more than 30 values, in 10 bins of about equal numbers of
+observations) and each line of the categorical variables, sized by the number of observations; the
+residuals are on the scale of the variance function (log(y) for the lognormal family) and scaled to unit weight.
+The variance plot is for the gaussian and lognormal families.
+
+\strong{Correlation structure.} \code{type="correlation"} draws the empirical semivariogram of the
+residuals, as \code{Variogram()} of the package nlme: for the pairs of observations of the same group at
+the distance d (in time, or in space), half the mean of the squared difference of their residuals,
+\eqn{\gamma(d) = E(r_i - r_j)^2/2}{gamma(d) = E(r_i - r_j)^2/2}, which for residuals of variance 1 is
+\eqn{1 - cor(d)}{1 - cor(d)}. Each distance is a bin when there are at most 20 of them (e.g. the lags
+between measurement days), and otherwise 20 bins of about equal numbers of pairs; the points are sized by
+the number of pairs. The distances and the groups are those of the correlation structure of the fit, of
+the form given in \code{form}, or without either, the x of the model within the groups of the finest
+grouping factor of the random effects. The semivariogram of the Pearson residuals (with the random
+effects) rises with the distance when close residuals are more alike than distant ones, from the
+nugget at distance zero to 1, the dashed line; flat at 1, the residuals are uncorrelated. With a correlation
+structure, the plot draws its semivariogram \eqn{1 - cor(d)}{1 - cor(d)} over the Pearson residuals,
+and in a second panel the semivariogram of the normalized residuals, which is flat at 1 when the
+structure describes the correlation of the residuals.
 }
 \examples{
 fit <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
@@ -131,7 +180,7 @@ plot(fit)
 # QQ plots of the predicted random effects
 plot(fit, type="validation2")
 # the data with the curves of the plants, and the population curve, from sowing
-plot(fit, type="curves", times=seq(0, 61, by=0.1))
+plot(fit, type="curves", xgrid=seq(0, 61, by=0.1))
 # a single graph, changed
 p <- plot(fit, which=2, draw=FALSE)
 p$time + ggplot2::labs(x="Days after sowing")
@@ -145,6 +194,10 @@ plot(fit, outliers=3)
 # counts: the randomised quantile residuals are reproducible with a seed
 fitp <- gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson", fix=c(b4=FALSE))
 plot(fitp, seed=1)
+# the residual standard deviation, and the semivariogram of the residuals of the plants
+fitv <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25, variance=varPower())
+plot(fitv, type="variance", xgrid=seq(0, 61, by=0.5))
+plot(fitv, type="correlation")
 }
 
 }

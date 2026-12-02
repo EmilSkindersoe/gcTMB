@@ -252,7 +252,7 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
     return(invisible(x))
   }
   if (!is.finite(as.numeric(x$logLik))) cat("Warning: the negative log-likelihood is not finite at the estimates.\n")
-  else if (!identical(as.integer(x$convergence), 0L)) cat("Warning: the optimiser did not converge: ", x$message, "\n", sep="")
+  else if (!identical(as.integer(x$convergence), 0L)) cat("Warning: the optimiser did not converge: ", optexplain(x$message), "\n", sep="")
   if (isTRUE(x$nosdreport)) cat("Standard errors not computed (control sdreport=FALSE).\n")
   else if (!isTRUE(x$pdHess) || isTRUE(x$nearsingular)){
     cat("Warning: the Hessian is ", if (isTRUE(x$nearsingular)) "nearly singular" else "not positive definite",

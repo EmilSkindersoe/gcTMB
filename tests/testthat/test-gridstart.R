@@ -67,3 +67,73 @@ test_that("the grid arguments are checked", {
   expect_error(gcTMBstart(Height ~ DAS, data=d, method="grid", gsl=c(1, 2)), "one entry for each")
   expect_warning(gcTMBstart(Height ~ DAS, data=d, gsn=5), "only used by method")
 })
+
+test_that("the fit keeps its starting values as a start list, with those of the grid search", {
+  d <- FabaHeights25
+  fit <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=d,
+               gsl=list(VarCorr=1, sigma=0.5), gsu=list(VarCorr=100, sigma=5), gsn=list(fixef=1, VarCorr=3, sigma=2))
+  sv <- fit$startvalues
+  expect_named(sv, c("fixef", "VarCorr", "sigma"))
+  expect_equal(unname(sv$fixef), fit$start)
+  # the best grid point is among the grid values
+  expect_true(any(abs(sv$sigma - c(0.5, 5)) < 1e-8))
+  expect_true(any(abs(sv$VarCorr$Plant_ID[1, 1] - c(1, 10, 100)) < 1e-8))
+  # the start list starts a fit at the same place
+  fit2 <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=d, start=sv)
+  expect_equal(fit2$obj$par, fit$obj$par)
+  # without random effects and for poisson
+  expect_named(gcTMB(Height ~ DAS, data=d)$startvalues, c("fixef", "sigma"))
+  expect_named(gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")$startvalues, "fixef")
+})
+
+test_that("verbose reports the lowest negative log-likelihood of the grid every n points", {
+  old <- options(gcTMB.colour=FALSE)
+  on.exit(options(old))
+  out <- paste(capture_messages(fit <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25,
+                                             gsl=list(sigma=0.5), gsu=list(sigma=5), gsn=list(fixef=1, sigma=4),
+                                             verbose=2, control=list(sdreport=FALSE))), collapse="")
+  expect_match(out, "checking the likelihood at 4 grid points, with the random effects", fixed=TRUE)
+  expect_match(out, "checked 2 of 4, lowest -logLik [0-9.]+")
+  expect_match(out, "checked 4 of 4, lowest -logLik [0-9.]+")
+  expect_no_match(out, "checked [13] of 4")
+  # no values of the grid points, only the lowest negative log-likelihood, from which the fit starts
+  expect_no_match(out, "sigma =")
+  low <- as.numeric(sub("  lowest -logLik ", "", regmatches(out, regexpr("  lowest -logLik [0-9.]+", out)), fixed=TRUE))
+  expect_equal(low, as.numeric(fit$obj$fn(fit$obj$par)), tolerance=1e-6)
+  expect_match(out, "the fit starts there (fit$startvalues)", fixed=TRUE)
+})
+
+test_that("a non-converged optimiser message is explained", {
+  expect_match(optexplain("false convergence (8)"), "could not make further progress")
+  expect_match(optexplain("false convergence (8)"), "Messages of the optimiser", fixed=TRUE)
+  expect_match(optexplain("false convergence (8)"), "restart=TRUE", fixed=TRUE)
+  expect_match(optexplain("singular convergence (7)"), "flat in some direction")
+  expect_match(optexplain("iteration limit reached without convergence (10)"), "iter.max")
+  expect_match(optexplain("function evaluation limit reached without convergence (9)"), "eval.max")
+})
+
+test_that("startvalues records the correlation and variance parameters, which a start list ignores", {
+  d <- FabaHeights25
+  fc <- suppressWarnings(gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=d, correlation=corCAR1(0.3, form=~ DAS | Plant_ID),
+                               variance=varPower(0.2, form=~ fitted(.)), control=list(sdreport=FALSE)))
+  sv <- fc$startvalues
+  expect_named(sv, c("fixef", "VarCorr", "sigma", "correlation", "variance"))
+  expect_equal(unname(sv$correlation), 0.3)
+  expect_equal(unname(sv$variance), 0.2)
+  # given as start: the same starting point, correlation and variance from their value
+  fc2 <- suppressWarnings(gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=d, correlation=corCAR1(0.3, form=~ DAS | Plant_ID),
+                                variance=varPower(0.2, form=~ fitted(.)), start=sv, control=list(sdreport=FALSE)))
+  expect_equal(fc2$obj$par, fc$obj$par)
+  # other components are still an error
+  expect_error(gcTMB(Height ~ DAS, data=d, start=list(fixef=c(b1=100), rho=0.5)), "fixef, VarCorr and sigma")
+})
+
+test_that("startvalues of nested random effects has a covariance matrix for each term, as VarCorr", {
+  d <- FabaHeights25
+  d$Block <- factor(d$Treatment)
+  fn <- suppressWarnings(gcTMB(Height ~ DAS, rform=b1 ~ 1 | Block/Plant_ID, data=d, control=list(sdreport=FALSE)))
+  expect_named(fn$startvalues$VarCorr, c("Plant_ID:Block", "Block"))
+  fn2 <- suppressWarnings(gcTMB(Height ~ DAS, rform=b1 ~ 1 | Block/Plant_ID, data=d, start=fn$startvalues,
+                                control=list(sdreport=FALSE)))
+  expect_equal(fn2$obj$par, fn$obj$par)
+})

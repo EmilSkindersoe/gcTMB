@@ -131,7 +131,7 @@ Both fits converge, but to different maxima: the refit from the estimates of `fi
 `plot()` with `type = "curves"` draws the curve of each plot, the population curves and their growth rates; `predict()` gives the population curves with confidence intervals, here for plots with small, medium and large trees:
 
 ```{r, fig.width = 10, fig.height = 4}
-p <- plot(fitre, type = "curves", times = seq(0, 52, by = 0.2), draw = FALSE)
+p <- plot(fitre, type = "curves", xgrid = seq(0, 52, by = 0.2), draw = FALSE)
 p$curves + labs(x = "Diameter at breast height (cm)", colour = "Mean diameter\nof the plot (cm)",
                 title = "Curve of each plot (thin) and population curves (thick)",
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
@@ -144,7 +144,7 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   geom_point(colour = "grey80", size = 0.6) +
   geom_ribbon(data = nd, aes(x = DBH, ymin = lwr, ymax = upr, group = Dmean, fill = Dmean), inherit.aes = FALSE, alpha = 0.3) +
   geom_line(data = nd, aes(y = fit, group = Dmean, colour = Dmean), linewidth = 1) +
-  scale_colour_gcTMB(discrete = FALSE, breaks = c(10, 20, 30), aesthetics = c("colour", "fill")) +
+  scale_colour_gcTMB(discrete = FALSE, breaks = c(10, 20, 30), aesthetics = c("colour", "fill"), guide = "legend") +
   labs(x = "Diameter at breast height (cm)", y = "Height (m)", colour = "Mean diameter\nof the plot (cm)",
        fill = "Mean diameter\nof the plot (cm)", title = "Population curves with 95% confidence intervals",
        subtitle = "Trees of the same diameter are taller in plots of larger trees") +
