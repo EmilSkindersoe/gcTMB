@@ -33,25 +33,27 @@ viewcurves(
 
 - x:
 
-  Character string. The column of the times (the x axis).
+  The column of the times (the x axis), unquoted.
 
 - y:
 
-  Character string. The column of the response (the y axis).
+  The column of the response (the y axis), unquoted.
 
 - id:
 
-  Character vector or NULL. The columns that together identify an
-  individual; NULL (default) for a single curve of all observations.
+  Columns, unquoted, with [`c()`](https://rdrr.io/r/base/c.html) for
+  several, or NULL. The columns that together identify an individual;
+  NULL (default) for a single curve of all observations.
 
 - covariates:
 
-  Character vector or NULL. Columns for the filters and the colour and
-  line type of the curves.
+  Columns, unquoted, with [`c()`](https://rdrr.io/r/base/c.html) for
+  several, or NULL. Columns for the filters and the colour and line type
+  of the curves.
 
 - colour, linetype:
 
-  Character string or NULL. The covariate that sets the colour or the
+  A column, unquoted, or NULL. The covariate that sets the colour or the
   line type; NULL (default) for none when the app starts (both can be
   changed in the app), and for the first two covariates with
   `output="jpeg"`.
@@ -86,11 +88,18 @@ data frame of the individuals drawn in red: `id`, `direction`
 
 ## Details
 
+The columns are given unquoted, as the aesthetics of
+[`aes()`](https://ggplot2.tidyverse.org/reference/aes.html) in ggplot2,
+e.g. `x=DAS`, and several with [`c()`](https://rdrr.io/r/base/c.html),
+e.g. `id=c(Plot, Plant)`; a name with spaces in backticks, e.g.
+`` x=`Days after sowing` ``. A character string, e.g. `x="DAS"`, gives
+an error.
+
 The individuals are the combinations of the `id` columns, e.g.
-`id=c("Plot", "Plant")` for plants numbered within plots, and are
-labelled by their values joined by ":". Without `id`, all observations
-are one curve. The rows are sorted by `x` within each individual, and
-rows with a missing `x` or `y` are left out.
+`id=c(Plot, Plant)` for plants numbered within plots, and are labelled
+by their values joined by ":". Without `id`, all observations are one
+curve. The rows are sorted by `x` within each individual, and rows with
+a missing `x` or `y` are left out.
 
 Each covariate gets a filter: a choice of one value for a character,
 factor or logical covariate, or a numeric one with at most 12 distinct
@@ -135,13 +144,13 @@ as an increase followed by a decrease, or the reverse.
 
 ``` r
 if (interactive() && requireNamespace("shiny", quietly=TRUE)) {
-  viewcurves(FabaHeights26, x="DAS", y="Height", id="Plant_ID",
-             covariates=c("Genotype", "Treatment", "Soil"), colour="Genotype")
+  viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID,
+             covariates=c(Genotype, Treatment, Soil), colour=Genotype)
 }
 # the curves and growth rates of all plants, coloured by genotype, line type by treatment, with
 # the plants of the steepest increase and decrease between two measurements in red
-vc <- viewcurves(FabaHeights26, x="DAS", y="Height", id="Plant_ID",
-                 covariates=c("Genotype", "Treatment"), output="jpeg")
+vc <- viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID,
+                 covariates=c(Genotype, Treatment), output="jpeg")
 #> Largest increase between successive observations: Plant_ID 39_4 (growth rate 6.38 from DAS 90 to 98)
 #> Largest decrease between successive observations: Plant_ID 46_5 (growth rate -7.86 from DAS 83 to 90)
 

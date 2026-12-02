@@ -15,7 +15,7 @@ of the largest increase and decrease between successive observations in red (out
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9035</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9036</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,25 +84,25 @@ of the largest increase and decrease between successive observations in red (<co
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Character string. The column of the times (the x axis).</p></dd>
+<dd><p>The column of the times (the x axis), unquoted.</p></dd>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
-<dd><p>Character string. The column of the response (the y axis).</p></dd>
+<dd><p>The column of the response (the y axis), unquoted.</p></dd>
 
 
 <dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
-<dd><p>Character vector or NULL. The columns that together identify an individual; NULL (default)
+<dd><p>Columns, unquoted, with <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> for several, or NULL. The columns that together identify an individual; NULL (default)
 for a single curve of all observations.</p></dd>
 
 
 <dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
-<dd><p>Character vector or NULL. Columns for the filters and the colour and line type of
+<dd><p>Columns, unquoted, with <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> for several, or NULL. Columns for the filters and the colour and line type of
 the curves.</p></dd>
 
 
 <dt id="arg-colour-linetype">colour, linetype<a class="anchor" aria-label="anchor" href="#arg-colour-linetype"></a></dt>
-<dd><p>Character string or NULL. The covariate that sets the colour or the line type;
+<dd><p>A column, unquoted, or NULL. The covariate that sets the colour or the line type;
 NULL (default) for none when the app starts (both can be changed in the app), and for the first
 two covariates with <code>output="jpeg"</code>.</p></dd>
 
@@ -133,7 +133,10 @@ of the individuals drawn in red: <code>id</code>, <code>direction</code> ("incre
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The individuals are the combinations of the <code>id</code> columns, e.g. <code>id=c("Plot", "Plant")</code>
+    <p>The columns are given unquoted, as the aesthetics of <code><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes()</a></code> in ggplot2, e.g. <code>x=DAS</code>, and
+several with <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, e.g. <code>id=c(Plot, Plant)</code>; a name with spaces in backticks, e.g.
+<code>x=`Days after sowing`</code>. A character string, e.g. <code>x="DAS"</code>, gives an error.</p>
+<p>The individuals are the combinations of the <code>id</code> columns, e.g. <code>id=c(Plot, Plant)</code>
 for plants numbered within plots, and are labelled by their values joined by ":". Without
 <code>id</code>, all observations are one curve. The rows are sorted by <code>x</code> within each individual,
 and rows with a missing <code>x</code> or <code>y</code> are left out.</p>
@@ -168,13 +171,13 @@ returned. A single wrong measurement shows up as an increase followed by a decre
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"shiny"</span>, quietly<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu">viewcurves</span><span class="op">(</span><span class="va">FabaHeights26</span>, x<span class="op">=</span><span class="st">"DAS"</span>, y<span class="op">=</span><span class="st">"Height"</span>, id<span class="op">=</span><span class="st">"Plant_ID"</span>,</span></span>
-<span class="r-in"><span>             covariates<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Genotype"</span>, <span class="st">"Treatment"</span>, <span class="st">"Soil"</span><span class="op">)</span>, colour<span class="op">=</span><span class="st">"Genotype"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">viewcurves</span><span class="op">(</span><span class="va">FabaHeights26</span>, x<span class="op">=</span><span class="va">DAS</span>, y<span class="op">=</span><span class="va">Height</span>, id<span class="op">=</span><span class="va">Plant_ID</span>,</span></span>
+<span class="r-in"><span>             covariates<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">Genotype</span>, <span class="va">Treatment</span>, <span class="va">Soil</span><span class="op">)</span>, colour<span class="op">=</span><span class="va">Genotype</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-in"><span><span class="co"># the curves and growth rates of all plants, coloured by genotype, line type by treatment, with</span></span></span>
 <span class="r-in"><span><span class="co"># the plants of the steepest increase and decrease between two measurements in red</span></span></span>
-<span class="r-in"><span><span class="va">vc</span> <span class="op">&lt;-</span> <span class="fu">viewcurves</span><span class="op">(</span><span class="va">FabaHeights26</span>, x<span class="op">=</span><span class="st">"DAS"</span>, y<span class="op">=</span><span class="st">"Height"</span>, id<span class="op">=</span><span class="st">"Plant_ID"</span>,</span></span>
-<span class="r-in"><span>                 covariates<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Genotype"</span>, <span class="st">"Treatment"</span><span class="op">)</span>, output<span class="op">=</span><span class="st">"jpeg"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">vc</span> <span class="op">&lt;-</span> <span class="fu">viewcurves</span><span class="op">(</span><span class="va">FabaHeights26</span>, x<span class="op">=</span><span class="va">DAS</span>, y<span class="op">=</span><span class="va">Height</span>, id<span class="op">=</span><span class="va">Plant_ID</span>,</span></span>
+<span class="r-in"><span>                 covariates<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">Genotype</span>, <span class="va">Treatment</span><span class="op">)</span>, output<span class="op">=</span><span class="st">"jpeg"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Largest increase between successive observations: Plant_ID 39_4 (growth rate 6.38 from DAS 90 to 98)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Largest decrease between successive observations: Plant_ID 46_5 (growth rate -7.86 from DAS 83 to 90)</span>
 <span class="r-plt img"><img src="viewcurves-1.png" alt="" width="700" height="433"></span>

@@ -7,9 +7,12 @@ data set:
 ``` r
 
 library(gcTMB)
-viewcurves(FabaHeights26, x = "DAS", y = "Height", id = "Plant_ID", covariates = c("Genotype", "Soil"),
+viewcurves(FabaHeights26, x = DAS, y = Height, id = Plant_ID, covariates = c(Genotype, Soil),
            output = "html")
 ```
+
+The columns are given by their names, unquoted, as the aesthetics of
+[`aes()`](https://ggplot2.tidyverse.org/reference/aes.html) in ggplot2.
 
 The app below is that call, running in your browser. It can take half a
 minute to start the first time, and it responds more slowly than the app
@@ -28,7 +31,7 @@ two measurements, `outliers` of each, are drawn in red and reported:
 ``` r
 
 library(gcTMB)
-vc <- viewcurves(FabaHeights26, x = "DAS", y = "Height", id = "Plant_ID", covariates = c("Genotype", "Soil"),
+vc <- viewcurves(FabaHeights26, x = DAS, y = Height, id = Plant_ID, covariates = c(Genotype, Soil),
                  output = "jpeg", outliers = 3)
 #> Largest increase between successive observations: Plant_ID 39_4 (growth rate 6.38 from DAS 90 to 98)
 #> Largest increase between successive observations: Plant_ID 46_5 (growth rate 5.36 from DAS 69 to 83)

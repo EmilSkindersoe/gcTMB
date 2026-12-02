@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9035</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9036</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,11 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.0.9036" id="gctmb-0109036-2026-12-02">gcTMB 0.1.0.9036 (2026-12-02)<a class="anchor" aria-label="anchor" href="#gctmb-0109036-2026-12-02"></a></h2>
+<ul><li>
+<code><a href="../reference/viewcurves.html">viewcurves()</a></code> takes the columns unquoted, as the aesthetics of <code><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes()</a></code> in ggplot2: <code>x = DAS, y = Height, id = Plant_ID, covariates = c(Genotype, Soil)</code>. Character strings, e.g. <code>x = "DAS"</code>, now give an error that shows the unquoted form.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0.9035" id="gctmb-0109035-2026-12-02">gcTMB 0.1.0.9035 (2026-12-02)<a class="anchor" aria-label="anchor" href="#gctmb-0109035-2026-12-02"></a></h2>
 <ul><li>A fit whose optimiser did not converge explains the message of nlminb in its warning, in <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and in <code><a href="../reference/converged.html">converged()</a></code>, e.g. what “false convergence (8)” means and what to try. The new section “Messages of the optimiser” of <code><a href="../reference/converged.html">?converged</a></code> describes all the codes, from 3 to 10.</li>
