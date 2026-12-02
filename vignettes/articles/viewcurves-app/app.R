@@ -9,5 +9,5 @@ source("palette.R", local=TRUE)
 source("viewcurves.R", local=TRUE)
 load("FabaHeights26.rda")
 
-viewcurves(FabaHeights26, x="DAS", y="Height", id="Plant_ID", covariates=c("Genotype", "Soil"),
+viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID, covariates=c(Genotype, Soil),
            output="html")

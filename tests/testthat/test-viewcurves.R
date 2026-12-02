@@ -28,11 +28,11 @@ test_that("the growth rate is the difference quotient at the middle of the inter
 
 test_that("viewcurves gives a shiny app whose filters and buttons step through the individuals", {
   skip_if_not_installed("shiny")
-  app <- viewcurves(FabaHeights26, x="DAS", y="Height", id="Plant_ID",
-                    covariates=c("Genotype", "Treatment", "DAS"), colour="Genotype", linetype="Treatment")
+  app <- viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID,
+                    covariates=c(Genotype, Treatment, DAS), colour=Genotype, linetype=Treatment)
   expect_s3_class(app, "shiny.appobj")
-  expect_error(viewcurves(FabaHeights26, "DAS", "Height", "Plant_ID", covariates="Genotype", colour="Soil"), "colour must be one of")
-  expect_error(viewcurves(FabaHeights26, "DAS", "Height", "Plant_ID", covariates="DAS", linetype="DAS"), "at most 6 values")
+  expect_error(viewcurves(FabaHeights26, DAS, Height, Plant_ID, covariates=Genotype, colour=Soil), "colour must be one of")
+  expect_error(viewcurves(FabaHeights26, DAS, Height, Plant_ID, covariates=DAS, linetype=DAS), "at most 6 values")
   ids <- levels(FabaHeights26$Plant_ID)
   shiny::testServer(app, {
     session$setInputs(filter1="All", filter2="All", filter3=range(FabaHeights26$DAS), ind=ids[1],
@@ -66,7 +66,7 @@ test_that("output='jpeg' maps the first two covariates and highlights the steepe
   d$h <- c(1:5, c(1, 2, 3, 10, 17), c(1, 2, 3, 0, -3), c(1, 2, 3, 5, 7))
   pdf(NULL)
   on.exit(dev.off())
-  expect_message(vc <- viewcurves(d, x="t", y="h", id="id", covariates=c("trt", "g"), output="jpeg"),
+  expect_message(vc <- viewcurves(d, x=t, y=h, id=id, covariates=c(trt, g), output="jpeg"),
                  "Largest increase between successive observations: id b .growth rate 7 from t 3 to 4.")
   expect_equal(vc$outliers$id, c("b", "c"))
   expect_equal(vc$outliers$direction, c("increase", "decrease"))
@@ -85,26 +85,26 @@ test_that("output='jpeg' maps the first two covariates and highlights the steepe
   # reported in the console, not in the graph
   expect_null(vc$curves$labels$subtitle)
   # two of each direction, where there are growth rates of that sign (b and d increase most, only c decreases); none
-  expect_equal(suppressMessages(viewcurves(d, "t", "h", "id", output="jpeg", outliers=2))$outliers$id, c("b", "d", "c"))
-  v0 <- viewcurves(d, "t", "h", "id", output="jpeg", outliers=0)
+  expect_equal(suppressMessages(viewcurves(d, t, h, id, output="jpeg", outliers=2))$outliers$id, c("b", "d", "c"))
+  v0 <- viewcurves(d, t, h, id, output="jpeg", outliers=0)
   expect_equal(nrow(v0$outliers), 0)
   expect_length(Filter(function(l) identical(l$aes_params$colour, gcTMBcol$highlight), v0$curves$layers), 0)
   expect_null(v0$curves$labels$colour)
   # explicit colour and line type are kept
-  vx <- suppressMessages(viewcurves(d, "t", "h", "id", covariates=c("trt", "g"), colour="trt", output="jpeg"))
+  vx <- suppressMessages(viewcurves(d, t, h, id, covariates=c(trt, g), colour=trt, output="jpeg"))
   expect_equal(vx$curves$labels$colour, "trt")
   expect_null(vx$curves$labels$linetype)
-  expect_error(viewcurves(d, "t", "h", "id", output="jpeg", outliers=-1), "non-negative integer")
+  expect_error(viewcurves(d, t, h, id, output="jpeg", outliers=-1), "non-negative integer")
   # written to a JPEG file
   f <- tempfile(fileext=".jpg")
-  suppressMessages(viewcurves(d, "t", "h", "id", covariates="g", output="jpeg", file=f))
+  suppressMessages(viewcurves(d, t, h, id, covariates=g, output="jpeg", file=f))
   expect_true(file.exists(f) && file.size(f) > 0)
 })
 
 test_that("in FabaHeights26 the steepest increase is plant 39_4 and the steepest decrease plant 46_5", {
   pdf(NULL)
   on.exit(dev.off())
-  vc <- suppressMessages(viewcurves(FabaHeights26, "DAS", "Height", "Plant_ID", output="jpeg"))
+  vc <- suppressMessages(viewcurves(FabaHeights26, DAS, Height, Plant_ID, output="jpeg"))
   expect_equal(vc$outliers$id, c("39_4", "46_5"))
   # 46_5: 132 cm at DAS 83, 77 cm at DAS 90
   expect_equal(vc$outliers$rate[2], (77 - 132)/7)
@@ -134,7 +134,7 @@ test_that("numbers are shown with the decimals of the whole data, the same for e
   whole <- tapply(h$Height, h$Plant_ID, function(v) all(v == round(v)))
   pid <- names(whole)[which(whole)[1]]
   skip_if(is.na(pid), "no plant with whole heights only")
-  app <- viewcurves(FabaHeights26, x="DAS", y="Height", id="Plant_ID")
+  app <- viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID)
   shiny::testServer(app, {
     session$setInputs(ind=pid, others=TRUE, rate=FALSE, fixy=TRUE)
     cells <- regmatches(output$obs, gregexpr("<td>[^<]*</td>", output$obs))[[1]]
@@ -142,4 +142,29 @@ test_that("numbers are shown with the decimals of the whole data, the same for e
     heights <- vals[(which(vals == "Height") + 1):length(vals)]
     expect_true(length(heights) > 0 && all(grepl("^[0-9]+[.][0-9]$", heights)))
   })
+})
+
+test_that("viewcurves takes the columns unquoted, as aes() of ggplot2, and not as character strings", {
+  vc <- viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID, covariates=c(Genotype, Treatment),
+                   output="jpeg", file=tempfile(fileext=".jpeg"))
+  expect_identical(names(vc$curves$data)[1:3], c("x", "y", "id"))
+  expect_equal(vc$curves$data$x, FabaHeights26$DAS[order(FabaHeights26$Plant_ID, FabaHeights26$DAS)])
+  d <- data.frame(Plot=1, Plant=2, `Plant ID`=3, check.names=FALSE)
+  expect_identical(gcTMB:::columnnames(quote(c(Plot, Plant)), d, "id"), c("Plot", "Plant"))
+  expect_identical(gcTMB:::columnnames(quote(`Plant ID`), d, "id"), "Plant ID")
+  expect_null(gcTMB:::columnnames(NULL, d, "id"))
+  # a column, not a variable of the same name
+  DAS <- "Height"
+  expect_identical(gcTMB:::columnnames(quote(DAS), FabaHeights26, "x", single=TRUE), "DAS")
+  # character strings give an error with the unquoted form
+  expect_error(viewcurves(FabaHeights26, x="DAS", y=Height, output="jpeg"),
+               'x takes the columns unquoted, as aes() of ggplot2: x=DAS, not "DAS".', fixed=TRUE)
+  expect_error(viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID, covariates=c("Genotype", Soil), output="jpeg"),
+               'covariates=c(Genotype, Soil), not c("Genotype", Soil).', fixed=TRUE)
+  cv <- c("Genotype", "Soil")
+  expect_error(viewcurves(FabaHeights26, x=DAS, y=Height, covariates=cv, output="jpeg"), "columns not in data: cv")
+  expect_error(viewcurves(FabaHeights26, x=Days, y=Height, output="jpeg"), "columns not in data: Days")
+  expect_error(viewcurves(FabaHeights26, x=c(DAS, Height), y=Height, output="jpeg"), "x must be a single column")
+  expect_error(viewcurves(FabaHeights26, y=Height, output="jpeg"), "argument x is missing")
+  expect_error(viewcurves(FabaHeights26, x=1, y=Height, output="jpeg"), "x must be a column of data, unquoted, e.g. x=DAS; not 1.", fixed=TRUE)
 })

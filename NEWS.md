@@ -1,3 +1,10 @@
+# gcTMB 0.1.0.9036 (2026-12-02)
+
+* `viewcurves()` takes the columns unquoted, as the aesthetics of `aes()`
+  in ggplot2: `x = DAS, y = Height, id = Plant_ID, covariates = c(Genotype,
+  Soil)`. Character strings, e.g. `x = "DAS"`, now give an error that shows
+  the unquoted form.
+
 # gcTMB 0.1.0.9035 (2026-12-02)
 
 * A fit whose optimiser did not converge explains the message of nlminb in

@@ -20,17 +20,17 @@ viewcurves(
 \arguments{
 \item{data}{A data frame.}
 
-\item{x}{Character string. The column of the times (the x axis).}
+\item{x}{The column of the times (the x axis), unquoted.}
 
-\item{y}{Character string. The column of the response (the y axis).}
+\item{y}{The column of the response (the y axis), unquoted.}
 
-\item{id}{Character vector or NULL. The columns that together identify an individual; NULL (default)
+\item{id}{Columns, unquoted, with \code{c()} for several, or NULL. The columns that together identify an individual; NULL (default)
 for a single curve of all observations.}
 
-\item{covariates}{Character vector or NULL. Columns for the filters and the colour and line type of
+\item{covariates}{Columns, unquoted, with \code{c()} for several, or NULL. Columns for the filters and the colour and line type of
 the curves.}
 
-\item{colour, linetype}{Character string or NULL. The covariate that sets the colour or the line type;
+\item{colour, linetype}{A column, unquoted, or NULL. The covariate that sets the colour or the line type;
 NULL (default) for none when the app starts (both can be changed in the app), and for the first
 two covariates with \code{output="jpeg"}.}
 
@@ -59,7 +59,11 @@ ggplot2 graphs of all the individuals, of the curves and of their growth rates, 
 of the largest increase and decrease between successive observations in red (\code{output="jpeg"}).
 }
 \details{
-The individuals are the combinations of the \code{id} columns, e.g. \code{id=c("Plot", "Plant")}
+The columns are given unquoted, as the aesthetics of \code{aes()} in ggplot2, e.g. \code{x=DAS}, and
+several with \code{c()}, e.g. \code{id=c(Plot, Plant)}; a name with spaces in backticks, e.g.
+\code{x=`Days after sowing`}. A character string, e.g. \code{x="DAS"}, gives an error.
+
+The individuals are the combinations of the \code{id} columns, e.g. \code{id=c(Plot, Plant)}
 for plants numbered within plots, and are labelled by their values joined by ":". Without
 \code{id}, all observations are one curve. The rows are sorted by \code{x} within each individual,
 and rows with a missing \code{x} or \code{y} are left out.
@@ -96,12 +100,12 @@ returned. A single wrong measurement shows up as an increase followed by a decre
 }
 \examples{
 if (interactive() && requireNamespace("shiny", quietly=TRUE)) {
-  viewcurves(FabaHeights26, x="DAS", y="Height", id="Plant_ID",
-             covariates=c("Genotype", "Treatment", "Soil"), colour="Genotype")
+  viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID,
+             covariates=c(Genotype, Treatment, Soil), colour=Genotype)
 }
 # the curves and growth rates of all plants, coloured by genotype, line type by treatment, with
 # the plants of the steepest increase and decrease between two measurements in red
-vc <- viewcurves(FabaHeights26, x="DAS", y="Height", id="Plant_ID",
-                 covariates=c("Genotype", "Treatment"), output="jpeg")
+vc <- viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID,
+                 covariates=c(Genotype, Treatment), output="jpeg")
 vc$outliers
 }

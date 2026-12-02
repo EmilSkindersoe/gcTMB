@@ -10,9 +10,11 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 ```{r, eval = FALSE}
 library(gcTMB)
-viewcurves(FabaHeights26, x = "DAS", y = "Height", id = "Plant_ID", covariates = c("Genotype", "Soil"),
+viewcurves(FabaHeights26, x = DAS, y = Height, id = Plant_ID, covariates = c(Genotype, Soil),
            output = "html")
 ```
+
+The columns are given by their names, unquoted, as the aesthetics of `aes()` in ggplot2.
 
 The app below is that call, running in your browser. It can take half a minute to start the first time,
 and it responds more slowly than the app does when `viewcurves()` is run in R on your own computer.
@@ -30,7 +32,7 @@ of each, are drawn in red and reported:
 
 ```{r, fig.width = 12, fig.height = 5, message = TRUE}
 library(gcTMB)
-vc <- viewcurves(FabaHeights26, x = "DAS", y = "Height", id = "Plant_ID", covariates = c("Genotype", "Soil"),
+vc <- viewcurves(FabaHeights26, x = DAS, y = Height, id = Plant_ID, covariates = c(Genotype, Soil),
                  output = "jpeg", outliers = 3)
 ```
 

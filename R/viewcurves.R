@@ -6,7 +6,11 @@
 #' ggplot2 graphs of all the individuals, of the curves and of their growth rates, with the curves
 #' of the largest increase and decrease between successive observations in red (\code{output="jpeg"}).
 #'
-#' The individuals are the combinations of the \code{id} columns, e.g. \code{id=c("Plot", "Plant")}
+#' The columns are given unquoted, as the aesthetics of \code{aes()} in ggplot2, e.g. \code{x=DAS}, and
+#' several with \code{c()}, e.g. \code{id=c(Plot, Plant)}; a name with spaces in backticks, e.g.
+#' \code{x=`Days after sowing`}. A character string, e.g. \code{x="DAS"}, gives an error.
+#'
+#' The individuals are the combinations of the \code{id} columns, e.g. \code{id=c(Plot, Plant)}
 #' for plants numbered within plots, and are labelled by their values joined by ":". Without
 #' \code{id}, all observations are one curve. The rows are sorted by \code{x} within each individual,
 #' and rows with a missing \code{x} or \code{y} are left out.
@@ -42,13 +46,13 @@
 #' returned. A single wrong measurement shows up as an increase followed by a decrease, or the reverse.
 #'
 #' @param data A data frame.
-#' @param x Character string. The column of the times (the x axis).
-#' @param y Character string. The column of the response (the y axis).
-#' @param id Character vector or NULL. The columns that together identify an individual; NULL (default)
+#' @param x The column of the times (the x axis), unquoted.
+#' @param y The column of the response (the y axis), unquoted.
+#' @param id Columns, unquoted, with \code{c()} for several, or NULL. The columns that together identify an individual; NULL (default)
 #'   for a single curve of all observations.
-#' @param covariates Character vector or NULL. Columns for the filters and the colour and line type of
+#' @param covariates Columns, unquoted, with \code{c()} for several, or NULL. Columns for the filters and the colour and line type of
 #'   the curves.
-#' @param colour,linetype Character string or NULL. The covariate that sets the colour or the line type;
+#' @param colour,linetype A column, unquoted, or NULL. The covariate that sets the colour or the line type;
 #'   NULL (default) for none when the app starts (both can be changed in the app), and for the first
 #'   two covariates with \code{output="jpeg"}.
 #' @param output Character string. "html" (default) for the Shiny app; "jpeg" for the two graphs of
@@ -67,18 +71,26 @@
 #'
 #' @examples
 #' if (interactive() && requireNamespace("shiny", quietly=TRUE)) {
-#'   viewcurves(FabaHeights26, x="DAS", y="Height", id="Plant_ID",
-#'              covariates=c("Genotype", "Treatment", "Soil"), colour="Genotype")
+#'   viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID,
+#'              covariates=c(Genotype, Treatment, Soil), colour=Genotype)
 #' }
 #' # the curves and growth rates of all plants, coloured by genotype, line type by treatment, with
 #' # the plants of the steepest increase and decrease between two measurements in red
-#' vc <- viewcurves(FabaHeights26, x="DAS", y="Height", id="Plant_ID",
-#'                  covariates=c("Genotype", "Treatment"), output="jpeg")
+#' vc <- viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID,
+#'                  covariates=c(Genotype, Treatment), output="jpeg")
 #' vc$outliers
 #' @export
 viewcurves <- function(data, x, y, id=NULL, covariates=NULL, colour=NULL, linetype=NULL,
                        output=c("html", "jpeg"), outliers=1, file=NULL){
   output <- match.arg(output)
+  # the columns, unquoted as in aes() of ggplot2: x=DAS, id=c(Plot, Plant)
+  if (!is.data.frame(data)) stop("data must be a data frame.", call.=FALSE)
+  x <- columnnames(substitute(x), data, "x", single=TRUE)
+  y <- columnnames(substitute(y), data, "y", single=TRUE)
+  id <- columnnames(substitute(id), data, "id")
+  covariates <- columnnames(substitute(covariates), data, "covariates")
+  colour <- columnnames(substitute(colour), data, "colour", single=TRUE)
+  linetype <- columnnames(substitute(linetype), data, "linetype", single=TRUE)
   d <- curvedata(data, x, y, id, covariates)
   ids <- unique(as.character(d$id))
   numx <- function(v) is.numeric(v) && length(unique(v)) > 12
@@ -482,4 +494,29 @@ drawplots <- function(plots, ncol=NULL){
     print(plots[[i]], vp=grid::viewport(layout.pos.row=(i - 1) %/% ncol + 1, layout.pos.col=(i - 1) %% ncol + 1))
   }
   grid::popViewport()
+}
+
+# the column names of an argument of viewcurves, given unquoted as in aes() of ggplot2: a name of a column
+# of data (x=DAS, or `Plant ID` with backticks), c() of names (id=c(Plot, Plant)), or NULL. A character
+# string, e.g. x="DAS", gives an error that shows the unquoted form, as do names that are not columns.
+columnnames <- function(e, data, what, single=FALSE){
+  if (is.null(e)) return(NULL)
+  if (identical(e, quote(expr=))) stop("argument ", what, " is missing.", call.=FALSE)
+  els <- if (is.call(e) && identical(e[[1]], as.name("c"))) as.list(e)[-1] else list(e)
+  str <- vapply(els, is.character, logical(1))
+  if (any(str)){
+    shown <- vapply(els, function(el) if (is.character(el)) paste(el, collapse=", ") else deparse1(el), character(1))
+    stop(what, " takes the columns unquoted, as aes() of ggplot2: ", what, "=",
+         if (length(els) > 1) paste("c(", paste(shown, collapse=", "), ")", sep="") else shown,
+         ", not ", deparse1(e), ".", call.=FALSE)
+  }
+  if (!all(vapply(els, is.name, logical(1)))){
+    stop(what, " must be ", if (single) "a column" else "columns", " of data, unquoted, e.g. ", what, "=",
+         if (single) "DAS" else "c(Genotype, Soil)", "; not ", deparse1(e), ".", call.=FALSE)
+  }
+  out <- vapply(els, as.character, character(1))
+  miss <- setdiff(out, names(data))
+  if (length(miss) > 0) stop("columns not in data: ", paste(miss, collapse=", "), ".", call.=FALSE)
+  if (single && length(out) > 1) stop(what, " must be a single column.", call.=FALSE)
+  out
 }
