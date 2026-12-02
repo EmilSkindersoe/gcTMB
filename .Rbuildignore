@@ -19,3 +19,4 @@
 ^pkgdown$
 ^\.github$
 ^AnalysisField26\.R$
+^tools$
