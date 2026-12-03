@@ -65,7 +65,7 @@ confint(tt, method = "profile")
 
 ## Maximum growth rate
 
-`maxrate()` gives the time of the maximum growth rate (`tmax`), the maximum growth rate there (`rate`), and the proportion of total growth at that time, $f(t_m)/b_1$ (`fraction`). The standard errors are by the delta method. `confint()` gives Wald intervals by default; `method = "profile"` gives profile likelihood intervals for `tmax` and `rate`, and Wald intervals for `fraction`, and `method = "boot"` bootstrap intervals as for `timeto()`. The growth rate of the Preece-Baines curve is highest in early childhood and falls until the take-off of the pubertal growth spurt; `maxrate()` gives the peak of the spurt, the peak height velocity, and the age at which it is reached. It is close to, but not the same as, the middle of puberty $b_2$.
+`maxrate()` gives the time of the maximum growth rate (`tmax`), the maximum growth rate there (`rate`), and the proportion of total growth at that time, $f(t_m)/b_1$ (`fraction`). The standard errors are by the delta method. `confint()` works as for `timeto()`, except that `method = "profile"` gives Wald intervals for `fraction`. The growth rate of the Preece-Baines curve is highest in early childhood and falls until the take-off of the pubertal growth spurt; `maxrate()` gives the peak of the spurt, the peak height velocity, and the age at which it is reached. It is close to, but not the same as, the middle of puberty $b_2$.
 
 ```{r, message = FALSE}
 mr <- maxrate(fitg)
