@@ -88,3 +88,18 @@ test_that("bootstrap intervals of predictions", {
   expect_equal(pb$fit, pd$fit)
   expect_equal(pb$se.fit, pd$se.fit, tolerance=0.3)
 })
+
+test_that("a spline in fform keeps its basis for new data", {
+  d <- FabaHeights25
+  d$Dose <- as.numeric(as.character(d$Treatment))
+  f <- gcTMB(Height ~ DAS, fform=b1 ~ splines::ns(Dose, df=2), data=d)
+  # the parameters at two of the doses, alone in newdata, are those of the rows of the data with these
+  # doses: the basis of the spline uses the knots of the fitted data, not knots computed from newdata
+  nd <- data.frame(Dose=c(0.1, 0.6))
+  pn <- predict(f, newdata=nd, type="parameters")
+  pd <- predict(f, newdata=d, type="parameters")
+  expect_equal(unname(pn[, "b1"]), unname(pd[match(nd$Dose, d$Dose), "b1"]))
+  # and between the doses the asymptote stays between its values at the neighbouring doses
+  pm <- predict(f, newdata=data.frame(Dose=c(0.1, 0.2, 0.3)), type="parameters")[, "b1"]
+  expect_true(pm[2] >= min(pm[c(1, 3)]) && pm[2] <= max(pm[c(1, 3)]))
+})

@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-This vignette covers covariates (fixed effects) and random effects of the parameters of the growth curves, and likelihood ratio tests of their inclusion, for a height-diameter model of Scots pine trees and for counts of pods of faba bean plants. The growth models and their parameters are introduced in the vignette *Growth models and their parameters*.
+This vignette covers covariates (fixed effects) and random effects of the parameters of the growth curves, and likelihood ratio tests of their inclusion, for a height-diameter model of Scots pine trees, for the heights of faba bean plants under a numeric treatment, and for counts of pods of faba bean plants. The growth models and their parameters are introduced in the vignette *Growth models and their parameters*.
 
 ## The height-diameter model
 
@@ -144,6 +144,31 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   labs(x = "Diameter at breast height (cm)", y = "Height (m)", colour = "Mean diameter\nof the plot (cm)",
        fill = "Mean diameter\nof the plot (cm)", title = "Population curves with 95% confidence intervals",
        subtitle = "Trees of the same diameter are taller in plots of larger trees") +
+  theme_gcTMB()
+```
+
+### A numeric covariate with a spline
+
+A covariate measured on a scale, like the treatment levels 0.1 to 0.8 of `FabaHeights25` (see `?FabaHeights25`), can act on a parameter through a smooth curve, e.g. a natural spline `ns()` of the package splines in `fform`. The treatment is a factor, so `as.numeric(as.character())` gives its values (`as.numeric()` alone would give the codes 1 to 5 of the levels). A likelihood ratio test compares the spline with a straight line:
+
+```{r}
+library(splines)
+fitlin <- gcTMB(Height ~ DAS, fform = b1 ~ as.numeric(as.character(Treatment)),
+                rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights25)
+fitns <- refit(fitlin, fform = b1 ~ ns(as.numeric(as.character(Treatment)), df = 3))
+anova(fitlin, fitns)
+```
+
+The test finds no curvature, so the straight line is enough here. `predict()` with `type = "parameters"` gives the asymptote at any treatment level, also between the levels of the experiment, with its confidence interval; for the spline, the wide band shows how loosely five treatment levels fix its shape:
+
+```{r, fig.width = 6, fig.height = 4}
+nd <- data.frame(Treatment = seq(0.1, 0.8, by = 0.01))
+pb1 <- subset(predict(fitns, newdata = nd, type = "parameters", interval = "confidence",
+                      random = FALSE), parameter == "b1")
+ggplot(cbind(nd, pb1), aes(x = Treatment, y = fit)) +
+  geom_ribbon(aes(ymin = lwr, ymax = upr), fill = gcTMBpalette(1), alpha = 0.2) +
+  geom_line(colour = gcTMBpalette(1), linewidth = 1) +
+  labs(x = "Treatment", y = expression(paste("Asymptote ", b[1]))) +
   theme_gcTMB()
 ```
 
