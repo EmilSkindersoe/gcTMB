@@ -2,10 +2,10 @@
 
 This vignette covers covariates (fixed effects) and random effects of
 the parameters of the growth curves, and likelihood ratio tests of their
-inclusion, for a height-diameter model of Scots pine trees and for
-counts of pods of faba bean plants. The growth models and their
-parameters are introduced in the vignette *Growth models and their
-parameters*.
+inclusion, for a height-diameter model of Scots pine trees, for the
+heights of faba bean plants under a numeric treatment, and for counts of
+pods of faba bean plants. The growth models and their parameters are
+introduced in the vignette *Growth models and their parameters*.
 
 ## The height-diameter model
 
@@ -353,6 +353,53 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
 
 ![](fixed-random-effects_files/figure-html/unnamed-chunk-12-1.png)
 
+### A numeric covariate with a spline
+
+A covariate measured on a scale, like the treatment levels 0.1 to 0.8 of
+`FabaHeights25` (see
+[`?FabaHeights25`](https://emilskindersoe.github.io/gcTMB/reference/FabaHeights25.md)),
+can act on a parameter through a smooth curve, e.g. a natural spline
+[`ns()`](https://rdrr.io/r/splines/ns.html) of the package splines in
+`fform`. The treatment is a factor, so `as.numeric(as.character())`
+gives its values ([`as.numeric()`](https://rdrr.io/r/base/numeric.html)
+alone would give the codes 1 to 5 of the levels). A likelihood ratio
+test compares the spline with a straight line:
+
+``` r
+
+library(splines)
+fitlin <- gcTMB(Height ~ DAS, fform = b1 ~ as.numeric(as.character(Treatment)),
+                rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights25)
+fitns <- refit(fitlin, fform = b1 ~ ns(as.numeric(as.character(Treatment)), df = 3))
+anova(fitlin, fitns)
+#> Likelihood ratio tests of gcTMB models
+#> 
+#>        npar    AIC    BIC  logLik deviance     LR Df Pr(>LR)
+#> fitlin    8 1038.6 1065.0 -511.29   1022.6                  
+#> fitns    10 1039.2 1072.2 -509.61   1019.2 3.3643  2   0.186
+```
+
+The test finds no curvature, so the straight line is enough here.
+[`predict()`](https://rdrr.io/r/stats/predict.html) with
+`type = "parameters"` gives the asymptote at any treatment level, also
+between the levels of the experiment, with its confidence interval; for
+the spline, the wide band shows how loosely five treatment levels fix
+its shape:
+
+``` r
+
+nd <- data.frame(Treatment = seq(0.1, 0.8, by = 0.01))
+pb1 <- subset(predict(fitns, newdata = nd, type = "parameters", interval = "confidence",
+                      random = FALSE), parameter == "b1")
+ggplot(cbind(nd, pb1), aes(x = Treatment, y = fit)) +
+  geom_ribbon(aes(ymin = lwr, ymax = upr), fill = gcTMBpalette(1), alpha = 0.2) +
+  geom_line(colour = gcTMBpalette(1), linewidth = 1) +
+  labs(x = "Treatment", y = expression(paste("Asymptote ", b[1]))) +
+  theme_gcTMB()
+```
+
+![](fixed-random-effects_files/figure-html/unnamed-chunk-14-1.png)
+
 ## Non-normal responses
 
 The `family` argument gives the distribution of the response:
@@ -431,7 +478,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods, colour = Genotype)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-14-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-16-1.png)
 
 By genotype, the curves of the plants together with the population
 curves of the genotypes (`random = FALSE`), the fixed effects, with 95%
@@ -453,7 +500,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-15-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-17-1.png)
 
 The estimated threshold improves the fit over the default threshold at
 sowing:
@@ -485,7 +532,7 @@ draws are random, and `seed` makes the plots reproducible.
 plot(fitp, seed = 1)
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-17-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-19-1.png)
 
 The simulations of [`simulate()`](https://rdrr.io/r/stats/simulate.html)
 can also be used for simulation-based residuals, for example with the
