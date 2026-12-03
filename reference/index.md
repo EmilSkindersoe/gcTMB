@@ -127,6 +127,8 @@
   : Heights and diameters of Scots pine trees
 - [`SorghumMaize`](https://emilskindersoe.github.io/gcTMB/reference/SorghumMaize.md)
   : Biomass of sorghum and maize
+- [`TumourGrowth`](https://emilskindersoe.github.io/gcTMB/reference/TumourGrowth.md)
+  : Growth of breast tumours in mice
 
 ## Package
 

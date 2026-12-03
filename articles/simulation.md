@@ -7,27 +7,23 @@ function of the residuals. The correlation structures themselves,
 temporal and spatial, are described in the vignette *Correlation
 structures*.
 
-## The sorghum and maize data
+## The tumour data
 
-The examples, except those of the autocorrelation, use the biomass of
-`SorghumMaize` (see
-[`?SorghumMaize`](https://emilskindersoe.github.io/gcTMB/reference/SorghumMaize.md)),
-with the lognormal beta growth function of the vignette *Correlation
-structures*: each combination of crop, input level and block is a plot,
-and the zero biomass at sowing is left out.
+The examples, except those of the autocorrelation, use the tumour
+volumes of `TumourGrowth` (see
+[`?TumourGrowth`](https://emilskindersoe.github.io/gcTMB/reference/TumourGrowth.md)),
+measured in 66 mice; the two volumes of 0 are left out, as the lognormal
+family needs a positive response.
 
 ``` r
 
 library(gcTMB)
 library(ggplot2)
-SorghumMaize$plot <- interaction(SorghumMaize$Crop, SorghumMaize$Input, SorghumMaize$Block, drop = TRUE)
-sm <- subset(SorghumMaize, Biomass > 0)
-ggplot(SorghumMaize, aes(x = DOY, y = Biomass, group = plot, colour = Input)) +
-  geom_line() +
-  geom_point() +
-  facet_wrap(~ Crop) +
-  scale_colour_gcTMB() +
-  labs(x = "Day of the year", y = "Biomass (Mg/ha)", colour = "Input") +
+tum <- subset(TumourGrowth, Volume > 0)
+ggplot(tum, aes(x = Day, y = Volume, group = ID)) +
+  geom_line(colour = "grey50") +
+  geom_point(size = 0.8) +
+  labs(x = "Day after implantation", y = expression(paste("Tumour volume (", mm^3, ")"))) +
   theme_gcTMB()
 ```
 
@@ -42,38 +38,35 @@ original fit.
 
 ### The true model
 
-We fit the lognormal beta growth function to the biomass, with an
-asymptote and a time of the fastest growth for each crop, and a random
-asymptote of each plot. The start of growth is fixed at sowing,
-$`b_4 = 141`$; the beta curve has no asymmetry $`b_5`$.
+We fit the Gompertz curve, the classical model of tumour growth, with
+the lognormal family, whose residuals are relative deviations from the
+curve. Each mouse has a random asymptote and a random time of the
+fastest growth. The asymptote has the log link, so that the random
+asymptotes are relative deviations too, and the asymptote of every mouse
+is positive, also of the simulated ones.
 
 ``` r
 
-fitsim <- gcTMB(Biomass ~ DOY, fform = b1 + b2 ~ Crop, rform = b1 ~ 1 | plot, data = sm,
-                model = "beta", start = c(b4 = 141), family = "lognormal")
+fitsim <- gcTMB(Volume ~ Day, rform = b1 + b2 ~ 1 | ID, data = tum, model = "gompertz",
+                family = "lognormal", link = c(b1 = "log"))
 fitsim
 #> Call:
-#> gcTMB(form = Biomass ~ DOY, fform = b1 + b2 ~ Crop, rform = b1 ~ 
-#>     1 | plot, data = sm, start = c(b4 = 141), family = "lognormal", 
-#>     model = "beta")
+#> gcTMB(form = Volume ~ Day, rform = b1 + b2 ~ 1 | ID, data = tum, 
+#>     family = "lognormal", model = "gompertz", link = c(b1 = "log"))
 #> 
-#> Model:  beta
-#> Family: lognormal, identity link for all parameters
+#> Model:  gompertz, truncated at b4 = 0
+#> Family: lognormal, log link for b1, identity link for the other parameters
 #> 
 #> Coefficients:
-#>       b1:(Intercept)          b1:CropMaize  b1:CropSweet sorghum  
-#>              36.2386              -12.5753                0.6892  
-#>       b2:(Intercept)          b2:CropMaize  b2:CropSweet sorghum  
-#>             236.9786               -5.0948                2.5446  
-#>       b3:(Intercept)  
-#>             278.2859  
-#> Fixed: b4:(Intercept) = 141
+#> b1:(Intercept)  b2:(Intercept)  b3:(Intercept)  
+#>          8.062          29.936          14.636  
 #> 
 #> Random effects:
-#>  Groups Name Std.Dev.
-#>  plot   b1   3.58    
+#>  Groups Name Std.Dev. Corr
+#>  ID     b1   0.31         
+#>         b2   3.34     0.62
 #> 
-#> Residual standard deviation of log(y): 0.3006
+#> Residual standard deviation of log(y): 0.1811
 converged(fitsim)
 #> [1] TRUE
 ```
@@ -84,59 +77,56 @@ are:
 ``` r
 
 fixef(fitsim)
-#>       b1:(Intercept)         b1:CropMaize b1:CropSweet sorghum 
-#>           36.2385683          -12.5752974            0.6891833 
-#>       b2:(Intercept)         b2:CropMaize b2:CropSweet sorghum 
-#>          236.9786410           -5.0947681            2.5446297 
-#>       b3:(Intercept)       b4:(Intercept) 
-#>          278.2858609          141.0000000
+#> b1:(Intercept) b2:(Intercept) b3:(Intercept) 
+#>       8.061729      29.935588      14.636114
 VarCorr(fitsim)
-#> $plot
-#>         b1
-#> b1 12.8291
+#> $ID
+#>            b1         b2
+#> b1 0.09869989  0.6466872
+#> b2 0.64668717 11.1326198
 #> attr(,"stddev")
-#>       b1 
-#> 3.581773 
+#>        b1        b2 
+#> 0.3141654 3.3365581 
 #> attr(,"correlation")
-#>    b1
-#> b1  1
+#>           b1        b2
+#> b1 1.0000000 0.6169319
+#> b2 0.6169319 1.0000000
 #> 
 #> attr(,"sc")
-#> [1] 0.3005549
+#> [1] 0.1811054
 sigma(fitsim)
-#> [1] 0.3005549
+#> [1] 0.1811054
 ```
 
 Other true models can be made from it with
 [`update()`](https://rdrr.io/r/stats/update.html),
-e.g. `update(fitsim, fixef = c("b1:(Intercept)" = 30))` for a larger
-asymptote of fiber sorghum, `update(fitsim, VarCorr = ...)` for another
-variance of the random effects, or `update(fit, corpar = ...)` for
-another autocorrelation, as below.
+e.g. `update(fitsim, fixef = c("b1:(Intercept)" = log(5000)))` for a
+larger asymptote, `update(fitsim, VarCorr = ...)` for other variances of
+the random effects, or `update(fit, corpar = ...)` for another
+autocorrelation, as below.
 
-### Simulating new plots
+### Simulating new mice
 
-We simulate 20 new plots of each crop, each sampled every 10 days from
-day 150 to day 300. Each plot in `newdata` is a new curve, with its own
-random effect drawn from the fitted variance: `re = "new"`, the default
-of [`simulate()`](https://rdrr.io/r/stats/simulate.html).
-`re = "fitted"` keeps the predicted random effects of the plots in the
-fitted data, for new observations of the same plots, and `re = "none"`
-simulates around the population curve without random effects.
+We simulate 40 new mice, each measured every 3 days from day 10 to day
+34. Each mouse in `newdata` is a new curve, with its own random effects
+drawn from the fitted variances: `re = "new"`, the default of
+[`simulate()`](https://rdrr.io/r/stats/simulate.html). `re = "fitted"`
+keeps the predicted random effects of the mice in the fitted data, for
+new observations of the same mice, and `re = "none"` simulates around
+the population curve without random effects.
 
 ``` r
 
-simdata <- expand.grid(DOY = seq(150, 300, by = 10), plot = paste("plot", 1:60, sep = ""))
-simdata$Crop <- rep(levels(SorghumMaize$Crop), each = 20)[as.integer(simdata$plot)]
-simdata$Biomass <- simulate(fitsim, nsim = 1, seed = 1, newdata = simdata)[[1]]
+simdata <- expand.grid(Day = seq(10, 34, by = 3), ID = paste("mouse", 1:40))
+simdata$Volume <- simulate(fitsim, nsim = 1, seed = 1, newdata = simdata)[[1]]
 head(simdata)
-#>   DOY  plot          Crop    Biomass
-#> 1 150 plot1 Fiber sorghum 0.03351688
-#> 2 160 plot1 Fiber sorghum 0.18146333
-#> 3 170 plot1 Fiber sorghum 0.86335123
-#> 4 180 plot1 Fiber sorghum 1.76762994
-#> 5 190 plot1 Fiber sorghum 2.77908489
-#> 6 200 plot1 Fiber sorghum 6.29144647
+#>   Day      ID    Volume
+#> 1  10 mouse 1  86.25702
+#> 2  13 mouse 1 177.75372
+#> 3  16 mouse 1 378.81874
+#> 4  19 mouse 1 353.54976
+#> 5  22 mouse 1 729.85597
+#> 6  25 mouse 1 918.89121
 ```
 
 ### Refitting the model
@@ -145,20 +135,22 @@ The same model is fitted to the simulated data.
 
 ``` r
 
-simfit <- gcTMB(Biomass ~ DOY, fform = b1 + b2 ~ Crop, rform = b1 ~ 1 | plot, data = simdata,
-                model = "beta", start = c(b4 = 141), family = "lognormal")
+simfit <- gcTMB(Volume ~ Day, rform = b1 + b2 ~ 1 | ID, data = simdata, model = "gompertz",
+                family = "lognormal", link = c(b1 = "log"))
 converged(simfit)
-#> [1] FALSE
-#> attr(,"reasons")
-#> [1] "the largest absolute gradient is 0.0021"
+#> [1] TRUE
 ```
 
 The 95% parametric bootstrap confidence intervals of the coefficients
 and the variance parameters are compared with the true values, the
-estimates of the original fit. `confint` reports the standard deviation
+estimates of the original fit. `confint` reports the standard deviations
 of the random effects and the residual standard deviation on their
-natural scale, while `coef` has them on the log scale, so the true
-values and the estimates are transformed in the same way.
+natural scale, and the correlation of the random effects as a
+correlation, while `coef` has the standard deviations on the log scale
+and the correlation on the unconstrained scale of the optimiser,
+$`r/\sqrt{1 - r^2}`$, so the true values and the estimates are
+transformed in the same way. The asymptote $`b_1`$ stays on the log
+scale of its link.
 
 ``` r
 
@@ -167,51 +159,58 @@ ci <- confint(simfit, method = "boot", nsim = 50, seed = 1)
 natural <- function(p){
   lg <- grepl("^log_", names(p))
   p[lg] <- exp(p[lg])
+  cr <- grepl("^corr_par:", names(p))
+  p[cr] <- p[cr] / sqrt(1 + p[cr]^2)
   p
 }
 truth <- natural(coef(fitsim))
 tab <- data.frame(true = truth, estimate = natural(coef(simfit)), ci,
                   covered = truth >= ci[, 1] & truth <= ci[, 2],
                   check.names = FALSE)
-# the standard deviations are on their natural scale: drop "log_" from their names
-rownames(tab) <- sub("^log_", "", rownames(tab))
+# the parameters are on their natural scale: drop "log_" and "_par" from their names
+rownames(tab) <- sub("^corr_par", "corr", sub("^log_", "", rownames(tab)))
 tab
-#>                             true    estimate       2.5 %      97.5 % covered
-#> b1:(Intercept)        36.2385683  36.6772959  34.4540215  39.3830377    TRUE
-#> b1:CropMaize         -12.5752974 -13.7901245 -17.3928779 -10.6321687    TRUE
-#> b1:CropSweet sorghum   0.6891833   0.6887689  -1.6154835   3.6212082    TRUE
-#> b2:(Intercept)       236.9786410 236.8808074 235.7555142 238.3891990    TRUE
-#> b2:CropMaize          -5.0947681  -5.0449775  -5.8784663  -4.0220119    TRUE
-#> b2:CropSweet sorghum   2.5446297   2.8495673   2.0070914   3.5961009    TRUE
-#> b3:(Intercept)       278.2858609 278.6154339 277.1445592 280.2344654    TRUE
-#> sd:b1|plot             3.5817730   2.8538639   1.7905614   3.4507593   FALSE
-#> sigma                  0.3005549   0.3154058   0.3011982   0.3311471   FALSE
+#>                      true   estimate      2.5 %     97.5 % covered
+#> b1:(Intercept)  8.0617289  8.0525820  7.8647290  8.2604130    TRUE
+#> b2:(Intercept) 29.9355876 30.2603360 27.9267076 32.5785724    TRUE
+#> b3:(Intercept) 14.6361144 14.5568085 13.2803698 15.7749193    TRUE
+#> sd:b1|ID        0.3141654  0.2567022  0.1734711  0.3028352   FALSE
+#> sd:b2|ID        3.3365581  2.4608702  1.7473972  3.0711146   FALSE
+#> corr:b2,b1|ID   0.6169319  0.3089225 -0.1210938  0.5268308   FALSE
+#> sigma           0.1811054  0.1811316  0.1674619  0.1981535    TRUE
 ```
 
-The simulated biomass and the estimated curves of the 60 plots:
+The intervals of the coefficients and of $`\sigma`$ cover their true
+values, but those of the standard deviations of the random effects and
+of their correlation do not: the estimates are below the true values.
+With 40 mice, the maximum likelihood estimates of the variances of the
+random effects are biased downwards, and the bootstrap intervals,
+simulated from the fitted model, are centred on the low estimates. Only
+a full simulation study, which repeats these steps for many data sets,
+can tell how often such intervals miss.
+
+The simulated volumes and the estimated curves of the 40 mice:
 
 ``` r
 
-grid <- expand.grid(DOY = seq(141, 300, length.out = 200), plot = unique(simdata$plot))
-grid$Crop <- rep(levels(SorghumMaize$Crop), each = 20)[as.integer(grid$plot)]
-grid$Biomass <- predict(simfit, newdata = grid)
-ggplot(simdata, aes(DOY, Biomass, group = plot)) +
+grid <- expand.grid(Day = seq(7, 34, length.out = 200), ID = unique(simdata$ID))
+grid$Volume <- predict(simfit, newdata = grid)
+ggplot(simdata, aes(Day, Volume, group = ID)) +
   geom_line(data = grid, colour = "grey50", linewidth = 0.3) +
   geom_point(size = 0.8) +
-  facet_wrap(~ Crop) +
-  labs(x = "Day of the year", y = "Biomass (Mg/ha)") +
+  labs(x = "Day after implantation", y = expression(paste("Tumour volume (", mm^3, ")"))) +
   theme_gcTMB()
 ```
 
 ![](simulation_files/figure-html/sim-plot-1.png)
 
-The simulated biomass is positive, and varies with the size of the
-plants, as the observed biomass does: the lognormal residual standard
-deviation, 0.3 on the log scale, is a coefficient of variation of about
-30%. A simulation study reproduces the fitted model, not the process
+The simulated volumes are positive, and vary with the size of the
+tumours, as the observed volumes do: the lognormal residual standard
+deviation, 0.18 on the log scale, is a coefficient of variation of about
+18%. A simulation study reproduces the fitted model, not the process
 that generated the data, so its conclusions only carry over to the real
 data as far as the model describes them; with the gaussian family, about
-a tenth of the simulated biomass values would be negative.
+4% of the simulated volumes would be negative.
 
 In a full simulation study, these steps are repeated for many simulated
 data sets, e.g. to estimate the coverage of the confidence intervals or
@@ -483,28 +482,33 @@ and the vignette *Variance functions*) makes the residual standard
 deviation depend on a covariate, here on the fitted curve: with
 `variance = varPower()`, the standard deviation of $`\log(y)`$ is
 $`\sigma f(t)^\delta`$. A negative power $`\delta`$ makes the small
-plants relatively more variable than the large ones. We fit it to the
-biomass:
+tumours relatively more variable than the large ones. We fit it to the
+volumes; the fit needs `control = list(restart = TRUE)` to converge (see
+the overview
+[`vignette("gcTMB")`](https://emilskindersoe.github.io/gcTMB/articles/gcTMB.md)):
 
 ``` r
 
-fitvar <- gcTMB(Biomass ~ DOY, fform = b1 + b2 ~ Crop, rform = b1 ~ 1 | plot, data = sm,
-                model = "beta", start = c(b4 = 141), family = "lognormal", variance = varPower())
+fitvar <- gcTMB(Volume ~ Day, rform = b1 + b2 ~ 1 | ID, data = tum, model = "gompertz",
+                family = "lognormal", link = c(b1 = "log"), variance = varPower(),
+                control = list(restart = TRUE))
+converged(fitvar)
+#> [1] TRUE
 varpars(fitvar)
 #>      power 
-#> -0.2255527
+#> -0.3165323
 AIC(fitsim, fitvar)
 #>        df      AIC
-#> fitsim  9 984.9414
-#> fitvar 10 970.1678
+#> fitsim  7 7182.963
+#> fitvar  8 7118.730
 ```
 
 The power is negative because it acts on the scale of $`\log(y)`$, where
 the standard deviation is about the coefficient of variation: the
-relative deviations of the biomass from the curve are larger for small
-plants than for large ones. On the original scale, the standard
-deviation still grows with the biomass, about as $`f(t)^{1 + \delta}`$;
-the same model with the gaussian family estimates a power of about 0.8.
+relative deviations of the volumes from the curve are larger for small
+tumours than for large ones. On the original scale, the standard
+deviation still grows with the volume, about as $`f(t)^{1 + \delta}`$;
+the same model with the gaussian family estimates a power of about 0.74.
 
 [`simulate()`](https://rdrr.io/r/stats/simulate.html) draws the
 residuals with the standard deviation of the variance function at each
@@ -518,34 +522,33 @@ delta0 <- -0.3
 fitvartrue <- update(fitvar, varpar = c(power = delta0))
 ```
 
-We simulate 50 data sets of 10 new plots of each crop, each sampled
-every 10 days from day 150 to day 300, and fit the model to each, with
-the power estimated:
+We simulate 50 data sets of 30 new mice, each measured every 3 days from
+day 10 to day 34, and fit the model to each, with the power estimated:
 
 ``` r
 
-design <- expand.grid(DOY = seq(150, 300, by = 10), rep = 1:10, Crop = levels(SorghumMaize$Crop))
-design$plot <- interaction(design$rep, design$Crop, drop = TRUE)
+design <- expand.grid(Day = seq(10, 34, by = 3), ID = paste("mouse", 1:30))
 sims <- simulate(fitvartrue, nsim = 50, seed = 1, newdata = design)
 varsim <- do.call(rbind, lapply(sims, function(y){
-  dat <- cbind(design, Biomass = y)
-  f1 <- gcTMB(Biomass ~ DOY, fform = b1 + b2 ~ Crop, rform = b1 ~ 1 | plot, data = dat,
-              model = "beta", start = c(b4 = 141), family = "lognormal", variance = varPower())
+  dat <- cbind(design, Volume = y)
+  f1 <- gcTMB(Volume ~ Day, rform = b1 + b2 ~ 1 | ID, data = dat, model = "gompertz",
+              family = "lognormal", link = c(b1 = "log"), variance = varPower(),
+              control = list(restart = TRUE))
   ci <- confint(f1, parm = "var_par:power", method = "wald")
   data.frame(power = varpars(f1)[["power"]], lower = ci[1], upper = ci[2],
-             covered = ci[1] <= delta0 & delta0 <= ci[2])
+             covered = ci[1] <= delta0 & delta0 <= ci[2], converged = converged(f1))
 }))
 ```
 
 The means of the estimates of $`\delta`$ and of the bounds of their 95%
-Wald intervals, and the coverage of the intervals, against the true
-value $`-0.3`$:
+Wald intervals, the coverage of the intervals, against the true value
+$`-0.3`$, and the fraction of the fits that converged:
 
 ``` r
 
-colMeans(varsim[, c("power", "lower", "upper", "covered")])
-#>      power      lower      upper    covered 
-#> -0.3004623 -0.3325021 -0.2684226  0.9200000
+colMeans(varsim[, c("power", "lower", "upper", "covered", "converged")])
+#>      power      lower      upper    covered  converged 
+#> -0.2956559 -0.3880632 -0.2032486  0.9600000  1.0000000
 ```
 
 ``` r

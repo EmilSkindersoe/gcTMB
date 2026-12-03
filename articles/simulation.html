@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9037</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9038</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Simulation</h1>
             
-            <h4 data-toc-skip class="date">2026-12-02</h4>
+            <h4 data-toc-skip class="date">2026-12-03</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/simulation.Rmd" class="external-link"><code>vignettes/simulation.Rmd</code></a></small>
       <div class="d-none name"><code>simulation.Rmd</code></div>
@@ -78,24 +78,20 @@ function of the residuals. The correlation structures themselves,
 temporal and spatial, are described in the vignette <em>Correlation
 structures</em>.</p>
 <div class="section level2">
-<h2 id="the-sorghum-and-maize-data">The sorghum and maize data<a class="anchor" aria-label="anchor" href="#the-sorghum-and-maize-data"></a>
+<h2 id="the-tumour-data">The tumour data<a class="anchor" aria-label="anchor" href="#the-tumour-data"></a>
 </h2>
-<p>The examples, except those of the autocorrelation, use the biomass of
-<code>SorghumMaize</code> (see <code><a href="../reference/SorghumMaize.html">?SorghumMaize</a></code>), with the
-lognormal beta growth function of the vignette <em>Correlation
-structures</em>: each combination of crop, input level and block is a
-plot, and the zero biomass at sowing is left out.</p>
+<p>The examples, except those of the autocorrelation, use the tumour
+volumes of <code>TumourGrowth</code> (see <code><a href="../reference/TumourGrowth.html">?TumourGrowth</a></code>),
+measured in 66 mice; the two volumes of 0 are left out, as the lognormal
+family needs a positive response.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://emilskindersoe.github.io/gcTMB/">gcTMB</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction</a></span><span class="op">(</span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Crop</span>, <span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Input</span>, <span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Block</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">sm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">SorghumMaize</span>, <span class="va">Biomass</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">SorghumMaize</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">DOY</span>, y <span class="op">=</span> <span class="va">Biomass</span>, group <span class="op">=</span> <span class="va">plot</span>, colour <span class="op">=</span> <span class="va">Input</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">Crop</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/gcTMBpalette.html">scale_colour_gcTMB</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Day of the year"</span>, y <span class="op">=</span> <span class="st">"Biomass (Mg/ha)"</span>, colour <span class="op">=</span> <span class="st">"Input"</span><span class="op">)</span> <span class="op">+</span></span>
+<span><span class="va">tum</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">TumourGrowth</span>, <span class="va">Volume</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">tum</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">Day</span>, y <span class="op">=</span> <span class="va">Volume</span>, group <span class="op">=</span> <span class="va">ID</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"grey50"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Day after implantation"</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Tumour volume ("</span>, <span class="va">mm</span><span class="op">^</span><span class="fl">3</span>, <span class="st">")"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="simulation_files/figure-html/unnamed-chunk-1-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 </div>
@@ -109,158 +105,160 @@ original fit.</p>
 <div class="section level3">
 <h3 id="the-true-model">The true model<a class="anchor" aria-label="anchor" href="#the-true-model"></a>
 </h3>
-<p>We fit the lognormal beta growth function to the biomass, with an
-asymptote and a time of the fastest growth for each crop, and a random
-asymptote of each plot. The start of growth is fixed at sowing,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mn>4</mn></msub><mo>=</mo><mn>141</mn></mrow><annotation encoding="application/x-tex">b_4 = 141</annotation></semantics></math>;
-the beta curve has no asymmetry
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>.</p>
+<p>We fit the Gompertz curve, the classical model of tumour growth, with
+the lognormal family, whose residuals are relative deviations from the
+curve. Each mouse has a random asymptote and a random time of the
+fastest growth. The asymptote has the log link, so that the random
+asymptotes are relative deviations too, and the asymptote of every mouse
+is positive, also of the simulated ones.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fitsim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">sm</span>,</span>
-<span>                model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fitsim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Volume</span> <span class="op">~</span> <span class="va">Day</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">ID</span>, data <span class="op">=</span> <span class="va">tum</span>, model <span class="op">=</span> <span class="st">"gompertz"</span>,</span>
+<span>                family <span class="op">=</span> <span class="st">"lognormal"</span>, link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1 <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fitsim</span></span>
 <span><span class="co">#&gt; Call:</span></span>
-<span><span class="co">#&gt; gcTMB(form = Biomass ~ DOY, fform = b1 + b2 ~ Crop, rform = b1 ~ </span></span>
-<span><span class="co">#&gt;     1 | plot, data = sm, start = c(b4 = 141), family = "lognormal", </span></span>
-<span><span class="co">#&gt;     model = "beta")</span></span>
+<span><span class="co">#&gt; gcTMB(form = Volume ~ Day, rform = b1 + b2 ~ 1 | ID, data = tum, </span></span>
+<span><span class="co">#&gt;     family = "lognormal", model = "gompertz", link = c(b1 = "log"))</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Model:  beta</span></span>
-<span><span class="co">#&gt; Family: lognormal, identity link for all parameters</span></span>
+<span><span class="co">#&gt; Model:  gompertz, truncated at b4 = 0</span></span>
+<span><span class="co">#&gt; Family: lognormal, log link for b1, identity link for the other parameters</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
-<span><span class="co">#&gt;       b1:(Intercept)          b1:CropMaize  b1:CropSweet sorghum  </span></span>
-<span><span class="co">#&gt;              36.2386              -12.5753                0.6892  </span></span>
-<span><span class="co">#&gt;       b2:(Intercept)          b2:CropMaize  b2:CropSweet sorghum  </span></span>
-<span><span class="co">#&gt;             236.9786               -5.0948                2.5446  </span></span>
-<span><span class="co">#&gt;       b3:(Intercept)  </span></span>
-<span><span class="co">#&gt;             278.2859  </span></span>
-<span><span class="co">#&gt; Fixed: b4:(Intercept) = 141</span></span>
+<span><span class="co">#&gt; b1:(Intercept)  b2:(Intercept)  b3:(Intercept)  </span></span>
+<span><span class="co">#&gt;          8.062          29.936          14.636  </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Random effects:</span></span>
-<span><span class="co">#&gt;  Groups Name Std.Dev.</span></span>
-<span><span class="co">#&gt;  plot   b1   3.58    </span></span>
+<span><span class="co">#&gt;  Groups Name Std.Dev. Corr</span></span>
+<span><span class="co">#&gt;  ID     b1   0.31         </span></span>
+<span><span class="co">#&gt;         b2   3.34     0.62</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Residual standard deviation of log(y): 0.3006</span></span>
+<span><span class="co">#&gt; Residual standard deviation of log(y): 0.1811</span></span>
 <span><span class="fu"><a href="../reference/converged.html">converged</a></span><span class="op">(</span><span class="va">fitsim</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>The fitted model is the true model of the simulation. Its parameters
 are:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/gcTMB-extract.html">fixef</a></span><span class="op">(</span><span class="va">fitsim</span><span class="op">)</span></span>
-<span><span class="co">#&gt;       b1:(Intercept)         b1:CropMaize b1:CropSweet sorghum </span></span>
-<span><span class="co">#&gt;           36.2385683          -12.5752974            0.6891833 </span></span>
-<span><span class="co">#&gt;       b2:(Intercept)         b2:CropMaize b2:CropSweet sorghum </span></span>
-<span><span class="co">#&gt;          236.9786410           -5.0947681            2.5446297 </span></span>
-<span><span class="co">#&gt;       b3:(Intercept)       b4:(Intercept) </span></span>
-<span><span class="co">#&gt;          278.2858609          141.0000000</span></span>
+<span><span class="co">#&gt; b1:(Intercept) b2:(Intercept) b3:(Intercept) </span></span>
+<span><span class="co">#&gt;       8.061729      29.935588      14.636114</span></span>
 <span><span class="fu"><a href="../reference/gcTMB-extract.html">VarCorr</a></span><span class="op">(</span><span class="va">fitsim</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $plot</span></span>
-<span><span class="co">#&gt;         b1</span></span>
-<span><span class="co">#&gt; b1 12.8291</span></span>
+<span><span class="co">#&gt; $ID</span></span>
+<span><span class="co">#&gt;            b1         b2</span></span>
+<span><span class="co">#&gt; b1 0.09869989  0.6466872</span></span>
+<span><span class="co">#&gt; b2 0.64668717 11.1326198</span></span>
 <span><span class="co">#&gt; attr(,"stddev")</span></span>
-<span><span class="co">#&gt;       b1 </span></span>
-<span><span class="co">#&gt; 3.581773 </span></span>
+<span><span class="co">#&gt;        b1        b2 </span></span>
+<span><span class="co">#&gt; 0.3141654 3.3365581 </span></span>
 <span><span class="co">#&gt; attr(,"correlation")</span></span>
-<span><span class="co">#&gt;    b1</span></span>
-<span><span class="co">#&gt; b1  1</span></span>
+<span><span class="co">#&gt;           b1        b2</span></span>
+<span><span class="co">#&gt; b1 1.0000000 0.6169319</span></span>
+<span><span class="co">#&gt; b2 0.6169319 1.0000000</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; attr(,"sc")</span></span>
-<span><span class="co">#&gt; [1] 0.3005549</span></span>
+<span><span class="co">#&gt; [1] 0.1811054</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma</a></span><span class="op">(</span><span class="va">fitsim</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.3005549</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.1811054</span></span></code></pre></div>
 <p>Other true models can be made from it with <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>,
-e.g. <code>update(fitsim, fixef = c("b1:(Intercept)" = 30))</code> for a
-larger asymptote of fiber sorghum,
-<code>update(fitsim, VarCorr = ...)</code> for another variance of the
-random effects, or <code>update(fit, corpar = ...)</code> for another
-autocorrelation, as below.</p>
+e.g. <code>update(fitsim, fixef = c("b1:(Intercept)" = log(5000)))</code>
+for a larger asymptote, <code>update(fitsim, VarCorr = ...)</code> for
+other variances of the random effects, or
+<code>update(fit, corpar = ...)</code> for another autocorrelation, as
+below.</p>
 </div>
 <div class="section level3">
-<h3 id="simulating-new-plots">Simulating new plots<a class="anchor" aria-label="anchor" href="#simulating-new-plots"></a>
+<h3 id="simulating-new-mice">Simulating new mice<a class="anchor" aria-label="anchor" href="#simulating-new-mice"></a>
 </h3>
-<p>We simulate 20 new plots of each crop, each sampled every 10 days
-from day 150 to day 300. Each plot in <code>newdata</code> is a new
-curve, with its own random effect drawn from the fitted variance:
-<code>re = "new"</code>, the default of <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>.
-<code>re = "fitted"</code> keeps the predicted random effects of the
-plots in the fitted data, for new observations of the same plots, and
-<code>re = "none"</code> simulates around the population curve without
-random effects.</p>
+<p>We simulate 40 new mice, each measured every 3 days from day 10 to
+day 34. Each mouse in <code>newdata</code> is a new curve, with its own
+random effects drawn from the fitted variances: <code>re = "new"</code>,
+the default of <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>. <code>re = "fitted"</code> keeps
+the predicted random effects of the mice in the fitted data, for new
+observations of the same mice, and <code>re = "none"</code> simulates
+around the population curve without random effects.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">simdata</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DOY <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">300</span>, by <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>, plot <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"plot"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">60</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">simdata</span><span class="op">$</span><span class="va">Crop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Crop</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">simdata</span><span class="op">$</span><span class="va">plot</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">simdata</span><span class="op">$</span><span class="va">Biomass</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fitsim</span>, nsim <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">1</span>, newdata <span class="op">=</span> <span class="va">simdata</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">simdata</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>Day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">34</span>, by <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, ID <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"mouse"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">40</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">simdata</span><span class="op">$</span><span class="va">Volume</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fitsim</span>, nsim <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">1</span>, newdata <span class="op">=</span> <span class="va">simdata</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">simdata</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   DOY  plot          Crop    Biomass</span></span>
-<span><span class="co">#&gt; 1 150 plot1 Fiber sorghum 0.03351688</span></span>
-<span><span class="co">#&gt; 2 160 plot1 Fiber sorghum 0.18146333</span></span>
-<span><span class="co">#&gt; 3 170 plot1 Fiber sorghum 0.86335123</span></span>
-<span><span class="co">#&gt; 4 180 plot1 Fiber sorghum 1.76762994</span></span>
-<span><span class="co">#&gt; 5 190 plot1 Fiber sorghum 2.77908489</span></span>
-<span><span class="co">#&gt; 6 200 plot1 Fiber sorghum 6.29144647</span></span></code></pre></div>
+<span><span class="co">#&gt;   Day      ID    Volume</span></span>
+<span><span class="co">#&gt; 1  10 mouse 1  86.25702</span></span>
+<span><span class="co">#&gt; 2  13 mouse 1 177.75372</span></span>
+<span><span class="co">#&gt; 3  16 mouse 1 378.81874</span></span>
+<span><span class="co">#&gt; 4  19 mouse 1 353.54976</span></span>
+<span><span class="co">#&gt; 5  22 mouse 1 729.85597</span></span>
+<span><span class="co">#&gt; 6  25 mouse 1 918.89121</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="refitting-the-model">Refitting the model<a class="anchor" aria-label="anchor" href="#refitting-the-model"></a>
 </h3>
 <p>The same model is fitted to the simulated data.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">simfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">simdata</span>,</span>
-<span>                model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">simfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Volume</span> <span class="op">~</span> <span class="va">Day</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">ID</span>, data <span class="op">=</span> <span class="va">simdata</span>, model <span class="op">=</span> <span class="st">"gompertz"</span>,</span>
+<span>                family <span class="op">=</span> <span class="st">"lognormal"</span>, link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1 <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/converged.html">converged</a></span><span class="op">(</span><span class="va">simfit</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] FALSE</span></span>
-<span><span class="co">#&gt; attr(,"reasons")</span></span>
-<span><span class="co">#&gt; [1] "the largest absolute gradient is 0.0021"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>The 95% parametric bootstrap confidence intervals of the coefficients
 and the variance parameters are compared with the true values, the
 estimates of the original fit. <code>confint</code> reports the standard
-deviation of the random effects and the residual standard deviation on
-their natural scale, while <code>coef</code> has them on the log scale,
-so the true values and the estimates are transformed in the same
-way.</p>
+deviations of the random effects and the residual standard deviation on
+their natural scale, and the correlation of the random effects as a
+correlation, while <code>coef</code> has the standard deviations on the
+log scale and the correlation on the unconstrained scale of the
+optimiser,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mi>/</mi><msqrt><mrow><mn>1</mn><mo>−</mo><msup><mi>r</mi><mn>2</mn></msup></mrow></msqrt></mrow><annotation encoding="application/x-tex">r/\sqrt{1 - r^2}</annotation></semantics></math>,
+so the true values and the estimates are transformed in the same way.
+The asymptote
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
+stays on the log scale of its link.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ci</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">simfit</span>, method <span class="op">=</span> <span class="st">"boot"</span>, nsim <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Computing bootstrap confidence intervals (50 simulations) ...</span></span>
 <span><span class="va">natural</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span><span class="op">{</span></span>
 <span>  <span class="va">lg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"^log_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="va">p</span><span class="op">[</span><span class="va">lg</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">p</span><span class="op">[</span><span class="va">lg</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="va">cr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"^corr_par:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">p</span><span class="op">[</span><span class="va">cr</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">p</span><span class="op">[</span><span class="va">cr</span><span class="op">]</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="va">p</span><span class="op">[</span><span class="va">cr</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
 <span>  <span class="va">p</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu">natural</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fitsim</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>true <span class="op">=</span> <span class="va">truth</span>, estimate <span class="op">=</span> <span class="fu">natural</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">simfit</span><span class="op">)</span><span class="op">)</span>, <span class="va">ci</span>,</span>
 <span>                  covered <span class="op">=</span> <span class="va">truth</span> <span class="op">&gt;=</span> <span class="va">ci</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">&amp;</span> <span class="va">truth</span> <span class="op">&lt;=</span> <span class="va">ci</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span>,</span>
 <span>                  check.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co"># the standard deviations are on their natural scale: drop "log_" from their names</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">tab</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^log_"</span>, <span class="st">""</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">tab</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># the parameters are on their natural scale: drop "log_" and "_par" from their names</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">tab</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^corr_par"</span>, <span class="st">"corr"</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^log_"</span>, <span class="st">""</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">tab</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">tab</span></span>
-<span><span class="co">#&gt;                             true    estimate       2.5 %      97.5 % covered</span></span>
-<span><span class="co">#&gt; b1:(Intercept)        36.2385683  36.6772959  34.4540215  39.3830377    TRUE</span></span>
-<span><span class="co">#&gt; b1:CropMaize         -12.5752974 -13.7901245 -17.3928779 -10.6321687    TRUE</span></span>
-<span><span class="co">#&gt; b1:CropSweet sorghum   0.6891833   0.6887689  -1.6154835   3.6212082    TRUE</span></span>
-<span><span class="co">#&gt; b2:(Intercept)       236.9786410 236.8808074 235.7555142 238.3891990    TRUE</span></span>
-<span><span class="co">#&gt; b2:CropMaize          -5.0947681  -5.0449775  -5.8784663  -4.0220119    TRUE</span></span>
-<span><span class="co">#&gt; b2:CropSweet sorghum   2.5446297   2.8495673   2.0070914   3.5961009    TRUE</span></span>
-<span><span class="co">#&gt; b3:(Intercept)       278.2858609 278.6154339 277.1445592 280.2344654    TRUE</span></span>
-<span><span class="co">#&gt; sd:b1|plot             3.5817730   2.8538639   1.7905614   3.4507593   FALSE</span></span>
-<span><span class="co">#&gt; sigma                  0.3005549   0.3154058   0.3011982   0.3311471   FALSE</span></span></code></pre></div>
-<p>The simulated biomass and the estimated curves of the 60 plots:</p>
+<span><span class="co">#&gt;                      true   estimate      2.5 %     97.5 % covered</span></span>
+<span><span class="co">#&gt; b1:(Intercept)  8.0617289  8.0525820  7.8647290  8.2604130    TRUE</span></span>
+<span><span class="co">#&gt; b2:(Intercept) 29.9355876 30.2603360 27.9267076 32.5785724    TRUE</span></span>
+<span><span class="co">#&gt; b3:(Intercept) 14.6361144 14.5568085 13.2803698 15.7749193    TRUE</span></span>
+<span><span class="co">#&gt; sd:b1|ID        0.3141654  0.2567022  0.1734711  0.3028352   FALSE</span></span>
+<span><span class="co">#&gt; sd:b2|ID        3.3365581  2.4608702  1.7473972  3.0711146   FALSE</span></span>
+<span><span class="co">#&gt; corr:b2,b1|ID   0.6169319  0.3089225 -0.1210938  0.5268308   FALSE</span></span>
+<span><span class="co">#&gt; sigma           0.1811054  0.1811316  0.1674619  0.1981535    TRUE</span></span></code></pre></div>
+<p>The intervals of the coefficients and of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+cover their true values, but those of the standard deviations of the
+random effects and of their correlation do not: the estimates are below
+the true values. With 40 mice, the maximum likelihood estimates of the
+variances of the random effects are biased downwards, and the bootstrap
+intervals, simulated from the fitted model, are centred on the low
+estimates. Only a full simulation study, which repeats these steps for
+many data sets, can tell how often such intervals miss.</p>
+<p>The simulated volumes and the estimated curves of the 40 mice:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DOY <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">141</span>, <span class="fl">300</span>, length.out <span class="op">=</span> <span class="fl">200</span><span class="op">)</span>, plot <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">simdata</span><span class="op">$</span><span class="va">plot</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">grid</span><span class="op">$</span><span class="va">Crop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Crop</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">grid</span><span class="op">$</span><span class="va">plot</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">grid</span><span class="op">$</span><span class="va">Biomass</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">simfit</span>, newdata <span class="op">=</span> <span class="va">grid</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">simdata</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">DOY</span>, <span class="va">Biomass</span>, group <span class="op">=</span> <span class="va">plot</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>Day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">7</span>, <span class="fl">34</span>, length.out <span class="op">=</span> <span class="fl">200</span><span class="op">)</span>, ID <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">simdata</span><span class="op">$</span><span class="va">ID</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">grid</span><span class="op">$</span><span class="va">Volume</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">simfit</span>, newdata <span class="op">=</span> <span class="va">grid</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">simdata</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">Day</span>, <span class="va">Volume</span>, group <span class="op">=</span> <span class="va">ID</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">grid</span>, colour <span class="op">=</span> <span class="st">"grey50"</span>, linewidth <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">Crop</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Day of the year"</span>, y <span class="op">=</span> <span class="st">"Biomass (Mg/ha)"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Day after implantation"</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Tumour volume ("</span>, <span class="va">mm</span><span class="op">^</span><span class="fl">3</span>, <span class="st">")"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="simulation_files/figure-html/sim-plot-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
-<p>The simulated biomass is positive, and varies with the size of the
-plants, as the observed biomass does: the lognormal residual standard
-deviation, 0.3 on the log scale, is a coefficient of variation of about
-30%. A simulation study reproduces the fitted model, not the process
+<p>The simulated volumes are positive, and vary with the size of the
+tumours, as the observed volumes do: the lognormal residual standard
+deviation, 0.18 on the log scale, is a coefficient of variation of about
+18%. A simulation study reproduces the fitted model, not the process
 that generated the data, so its conclusions only carry over to the real
 data as far as the model describes them; with the gaussian family, about
-a tenth of the simulated biomass values would be negative.</p>
+4% of the simulated volumes would be negative.</p>
 <p>In a full simulation study, these steps are repeated for many
 simulated data sets, e.g. to estimate the coverage of the confidence
 intervals or to compare growth models with <code><a href="../reference/criteria.html">criteria()</a></code>, as
@@ -513,27 +511,32 @@ is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>δ</mi></msup></mrow><annotation encoding="application/x-tex">\sigma f(t)^\delta</annotation></semantics></math>.
 A negative power
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
-makes the small plants relatively more variable than the large ones. We
-fit it to the biomass:</p>
+makes the small tumours relatively more variable than the large ones. We
+fit it to the volumes; the fit needs
+<code>control = list(restart = TRUE)</code> to converge (see the
+overview <code><a href="../articles/gcTMB.html">vignette("gcTMB")</a></code>):</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fitvar</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">sm</span>,</span>
-<span>                model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span>, variance <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varPower</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fitvar</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Volume</span> <span class="op">~</span> <span class="va">Day</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">ID</span>, data <span class="op">=</span> <span class="va">tum</span>, model <span class="op">=</span> <span class="st">"gompertz"</span>,</span>
+<span>                family <span class="op">=</span> <span class="st">"lognormal"</span>, link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1 <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span>, variance <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varPower</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>                control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>restart <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/converged.html">converged</a></span><span class="op">(</span><span class="va">fitvar</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="fu"><a href="../reference/gcTMB-extract.html">varpars</a></span><span class="op">(</span><span class="va">fitvar</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      power </span></span>
-<span><span class="co">#&gt; -0.2255527</span></span>
+<span><span class="co">#&gt; -0.3165323</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">fitsim</span>, <span class="va">fitvar</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        df      AIC</span></span>
-<span><span class="co">#&gt; fitsim  9 984.9414</span></span>
-<span><span class="co">#&gt; fitvar 10 970.1678</span></span></code></pre></div>
+<span><span class="co">#&gt; fitsim  7 7182.963</span></span>
+<span><span class="co">#&gt; fitvar  8 7118.730</span></span></code></pre></div>
 <p>The power is negative because it acts on the scale of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log(y)</annotation></semantics></math>,
 where the standard deviation is about the coefficient of variation: the
-relative deviations of the biomass from the curve are larger for small
-plants than for large ones. On the original scale, the standard
-deviation still grows with the biomass, about as
+relative deviations of the volumes from the curve are larger for small
+tumours than for large ones. On the original scale, the standard
+deviation still grows with the volume, about as
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mn>1</mn><mo>+</mo><mi>δ</mi></mrow></msup></mrow><annotation encoding="application/x-tex">f(t)^{1 + \delta}</annotation></semantics></math>;
 the same model with the gaussian family estimates a power of about
-0.8.</p>
+0.74.</p>
 <p><code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> draws the residuals with the standard
 deviation of the variance function at each simulated curve. The true
 model sets the power to
@@ -542,30 +545,31 @@ with <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">u
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">delta0</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="fl">0.3</span></span>
 <span><span class="va">fitvartrue</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">fitvar</span>, varpar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>power <span class="op">=</span> <span class="va">delta0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>We simulate 50 data sets of 10 new plots of each crop, each sampled
-every 10 days from day 150 to day 300, and fit the model to each, with
-the power estimated:</p>
+<p>We simulate 50 data sets of 30 new mice, each measured every 3 days
+from day 10 to day 34, and fit the model to each, with the power
+estimated:</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DOY <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">300</span>, by <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>, rep <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, Crop <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Crop</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">design</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">rep</span>, <span class="va">design</span><span class="op">$</span><span class="va">Crop</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>Day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">34</span>, by <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, ID <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"mouse"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">30</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sims</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fitvartrue</span>, nsim <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span>, newdata <span class="op">=</span> <span class="va">design</span><span class="op">)</span></span>
 <span><span class="va">varsim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">sims</span>, <span class="kw">function</span><span class="op">(</span><span class="va">y</span><span class="op">)</span><span class="op">{</span></span>
-<span>  <span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">design</span>, Biomass <span class="op">=</span> <span class="va">y</span><span class="op">)</span></span>
-<span>  <span class="va">f1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">dat</span>,</span>
-<span>              model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span>, variance <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varPower</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">design</span>, Volume <span class="op">=</span> <span class="va">y</span><span class="op">)</span></span>
+<span>  <span class="va">f1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Volume</span> <span class="op">~</span> <span class="va">Day</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">ID</span>, data <span class="op">=</span> <span class="va">dat</span>, model <span class="op">=</span> <span class="st">"gompertz"</span>,</span>
+<span>              family <span class="op">=</span> <span class="st">"lognormal"</span>, link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1 <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span>, variance <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varPower</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>              control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>restart <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="va">ci</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">f1</span>, parm <span class="op">=</span> <span class="st">"var_par:power"</span>, method <span class="op">=</span> <span class="st">"wald"</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>power <span class="op">=</span> <span class="fu"><a href="../reference/gcTMB-extract.html">varpars</a></span><span class="op">(</span><span class="va">f1</span><span class="op">)</span><span class="op">[[</span><span class="st">"power"</span><span class="op">]</span><span class="op">]</span>, lower <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, upper <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>,</span>
-<span>             covered <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;=</span> <span class="va">delta0</span> <span class="op">&amp;</span> <span class="va">delta0</span> <span class="op">&lt;=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
+<span>             covered <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;=</span> <span class="va">delta0</span> <span class="op">&amp;</span> <span class="va">delta0</span> <span class="op">&lt;=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, converged <span class="op">=</span> <span class="fu"><a href="../reference/converged.html">converged</a></span><span class="op">(</span><span class="va">f1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>The means of the estimates of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
-and of the bounds of their 95% Wald intervals, and the coverage of the
+and of the bounds of their 95% Wald intervals, the coverage of the
 intervals, against the true value
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.3</mn></mrow><annotation encoding="application/x-tex">-0.3</annotation></semantics></math>:</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.3</mn></mrow><annotation encoding="application/x-tex">-0.3</annotation></semantics></math>,
+and the fraction of the fits that converged:</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">varsim</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"power"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span>, <span class="st">"covered"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      power      lower      upper    covered </span></span>
-<span><span class="co">#&gt; -0.3004623 -0.3325021 -0.2684226  0.9200000</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">varsim</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"power"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span>, <span class="st">"covered"</span>, <span class="st">"converged"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      power      lower      upper    covered  converged </span></span>
+<span><span class="co">#&gt; -0.2956559 -0.3880632 -0.2032486  0.9600000  1.0000000</span></span></code></pre></div>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">varsim</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">power</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html" class="external-link">geom_histogram</a></span><span class="op">(</span>bins <span class="op">=</span> <span class="fl">10</span>, fill <span class="op">=</span> <span class="st">"grey70"</span>, colour <span class="op">=</span> <span class="st">"grey30"</span><span class="op">)</span> <span class="op">+</span></span>
