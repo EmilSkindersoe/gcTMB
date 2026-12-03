@@ -251,7 +251,7 @@ rate is close to 0):
 
 sapply(fits[c("random + power", "random + rate")], varpars)
 #> random + power.power  random + rate.power 
-#>            0.3815162            0.0868291
+#>           0.38151624           0.08682909
 ```
 
 The variance plot of the random effects with a constant variance shows

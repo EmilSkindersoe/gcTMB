@@ -102,7 +102,7 @@ summary(fitre)
 #> 
 #> Residual standard deviation: 0.9868
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.003
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.0031
 ```
 
 ### Testing the fixed effects
@@ -177,7 +177,7 @@ while the likelihood ratio tests and profile intervals are unchanged:
 fitres <- setvcov(fitre)
 cbind(model = sqrt(diag(vcov(fitre))), sandwich = sqrt(diag(vcov(fitres))))[1:4, ]
 #>                      model   sandwich
-#> b1:(Intercept) 1.117374079 1.34026612
+#> b1:(Intercept) 1.117374082 1.34026613
 #> b1:Dmean       0.064642571 0.06813807
 #> b2:(Intercept) 0.009514311 0.01634832
 #> b3:(Intercept) 0.060407852 0.13574484
@@ -242,11 +242,11 @@ anova(fitred, fitre)
 VarCorr(fitre)
 #> $Plot
 #>            b1           b2
-#> b1 18.5670902 -0.192100149
+#> b1 18.5670899 -0.192100145
 #> b2 -0.1921001  0.002467335
 #> attr(,"stddev")
 #>         b1         b2 
-#> 4.30895465 0.04967227 
+#> 4.30895462 0.04967227 
 #> attr(,"correlation")
 #>           b1        b2
 #> b1  1.000000 -0.897515
@@ -358,12 +358,14 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
 A covariate measured on a scale, like the treatment levels 0.1 to 0.8 of
 `FabaHeights25` (see
 [`?FabaHeights25`](https://emilskindersoe.github.io/gcTMB/reference/FabaHeights25.md)),
-can act on a parameter through a smooth curve, e.g. a natural spline
-[`ns()`](https://rdrr.io/r/splines/ns.html) of the package splines in
-`fform`. The treatment is a factor, so `as.numeric(as.character())`
+can act on a parameter as a number, in a straight line or a smooth curve
+such as a natural spline [`ns()`](https://rdrr.io/r/splines/ns.html) of
+the package splines in `fform`, or as a factor, with a free value for
+each level. The treatment is a factor, so `as.numeric(as.character())`
 gives its values ([`as.numeric()`](https://rdrr.io/r/base/numeric.html)
-alone would give the codes 1 to 5 of the levels). A likelihood ratio
-test compares the spline with a straight line:
+alone would give the codes 1 to 5 of the levels). The factor fits every
+level freely, so the likelihood ratio test of the straight line against
+it is a test of lack of fit, and the spline lies between the two:
 
 ``` r
 
@@ -371,29 +373,45 @@ library(splines)
 fitlin <- gcTMB(Height ~ DAS, fform = b1 ~ as.numeric(as.character(Treatment)),
                 rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights25)
 fitns <- refit(fitlin, fform = b1 ~ ns(as.numeric(as.character(Treatment)), df = 3))
-anova(fitlin, fitns)
+fitfac <- refit(fitlin, fform = b1 ~ Treatment)
+anova(fitlin, fitns, fitfac)
 #> Likelihood ratio tests of gcTMB models
 #> 
 #>        npar    AIC    BIC  logLik deviance     LR Df Pr(>LR)
 #> fitlin    8 1038.6 1065.0 -511.29   1022.6                  
-#> fitns    10 1039.2 1072.2 -509.61   1019.2 3.3643  2   0.186
+#> fitns    10 1039.2 1072.2 -509.61   1019.2 3.3643  2  0.1860
+#> fitfac   11 1040.9 1077.2 -509.46   1018.9 0.3061  1  0.5801
+anova(fitlin, fitfac)
+#> Likelihood ratio tests of gcTMB models
+#> 
+#>        npar    AIC    BIC  logLik deviance     LR Df Pr(>LR)
+#> fitlin    8 1038.6 1065.0 -511.29   1022.6                  
+#> fitfac   11 1040.9 1077.2 -509.46   1018.9 3.6705  3  0.2993
 ```
 
-The test finds no curvature, so the straight line is enough here.
+Neither the curvature of the spline nor the free levels of the factor
+improve on the straight line, which has the smallest AIC: the data
+support an asymptote that increases linearly with the treatment.
 [`predict()`](https://rdrr.io/r/stats/predict.html) with
 `type = "parameters"` gives the asymptote at any treatment level, also
-between the levels of the experiment, with its confidence interval; for
-the spline, the wide band shows how loosely five treatment levels fix
-its shape:
+between the levels of the experiment, with its confidence interval. The
+spline, drawn here, follows the asymptotes of the factor model, the
+points, which are the average asymptotes of the plants of each level;
+its wide band shows how loosely five levels fix its shape:
 
 ``` r
 
 nd <- data.frame(Treatment = seq(0.1, 0.8, by = 0.01))
 pb1 <- subset(predict(fitns, newdata = nd, type = "parameters", interval = "confidence",
                       random = FALSE), parameter == "b1")
+levs <- data.frame(Treatment = levels(FabaHeights25$Treatment))
+pfac <- subset(predict(fitfac, newdata = levs, type = "parameters", interval = "confidence",
+                       random = FALSE), parameter == "b1")
+pfac$Treatment <- as.numeric(levs$Treatment)
 ggplot(cbind(nd, pb1), aes(x = Treatment, y = fit)) +
   geom_ribbon(aes(ymin = lwr, ymax = upr), fill = gcTMBpalette(1), alpha = 0.2) +
   geom_line(colour = gcTMBpalette(1), linewidth = 1) +
+  geom_pointrange(data = pfac, aes(ymin = lwr, ymax = upr)) +
   labs(x = "Treatment", y = expression(paste("Asymptote ", b[1]))) +
   theme_gcTMB()
 ```
@@ -415,6 +433,11 @@ genotype, and a random asymptote for each plant:
 
 fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, data = FabaCounts23,
               family = "poisson", fix = c(b4 = FALSE))
+#> Warning: the optimiser did not converge: false convergence (8): the optimiser
+#> could not make further progress although the gradient is not close to zero,
+#> often from a likelihood that is very flat in some direction or not smooth; the
+#> fit may still be at the maximum; see the section "Messages of the optimiser" of
+#> ?converged, and try control=list(restart=TRUE)
 summary(fitp)
 #> Call:
 #> gcTMB(form = Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 
@@ -450,7 +473,8 @@ summary(fitp)
 #>  Groups  Name Std.Dev.
 #>  Tube_ID b1   3.36    
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.27
+#> Optimiser: false convergence (8), maximum absolute gradient 0.27
+#> Warning: the optimiser did not converge: false convergence (8): the optimiser could not make further progress although the gradient is not close to zero, often from a likelihood that is very flat in some direction or not smooth; the fit may still be at the maximum; see the section "Messages of the optimiser" of ?converged, and try control=list(restart=TRUE)
 genotypes <- data.frame(Genotype = sort(unique(FabaCounts23$Genotype)))
 cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random = FALSE))
 #>   Genotype        b1       b2       b3 b4
