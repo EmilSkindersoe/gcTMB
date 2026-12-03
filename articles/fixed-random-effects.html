@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9038</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9039</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -173,7 +173,7 @@ which account for the trees of a plot sharing their site and stand.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Residual standard deviation: 0.9868</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 0.0031</span></span></code></pre></div>
+<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 0.003</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="testing-the-fixed-effects">Testing the fixed effects<a class="anchor" aria-label="anchor" href="#testing-the-fixed-effects"></a>
 </h3>
@@ -233,7 +233,7 @@ intervals are unchanged:</p>
 <code class="sourceCode R"><span><span class="va">fitres</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setvcov.html">setvcov</a></span><span class="op">(</span><span class="va">fitre</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fitre</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, sandwich <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fitres</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt;                      model   sandwich</span></span>
-<span><span class="co">#&gt; b1:(Intercept) 1.117374082 1.34026613</span></span>
+<span><span class="co">#&gt; b1:(Intercept) 1.117374079 1.34026612</span></span>
 <span><span class="co">#&gt; b1:Dmean       0.064642571 0.06813807</span></span>
 <span><span class="co">#&gt; b2:(Intercept) 0.009514311 0.01634832</span></span>
 <span><span class="co">#&gt; b3:(Intercept) 0.060407852 0.13574484</span></span></code></pre></div>
@@ -289,15 +289,18 @@ likelihood ratio test of the two tests their correlation:</p>
 <span><span class="fu"><a href="../reference/gcTMB-extract.html">VarCorr</a></span><span class="op">(</span><span class="va">fitre</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $Plot</span></span>
 <span><span class="co">#&gt;            b1           b2</span></span>
-<span><span class="co">#&gt; b1 18.5670899 -0.192100145</span></span>
+<span><span class="co">#&gt; b1 18.5670902 -0.192100149</span></span>
 <span><span class="co">#&gt; b2 -0.1921001  0.002467335</span></span>
 <span><span class="co">#&gt; attr(,"stddev")</span></span>
 <span><span class="co">#&gt;         b1         b2 </span></span>
-<span><span class="co">#&gt; 4.30895462 0.04967227 </span></span>
+<span><span class="co">#&gt; 4.30895465 0.04967227 </span></span>
 <span><span class="co">#&gt; attr(,"correlation")</span></span>
 <span><span class="co">#&gt;           b1        b2</span></span>
 <span><span class="co">#&gt; b1  1.000000 -0.897515</span></span>
 <span><span class="co">#&gt; b2 -0.897515  1.000000</span></span>
+<span><span class="co">#&gt; attr(,"cv")</span></span>
+<span><span class="co">#&gt;        b1        b2 </span></span>
+<span><span class="co">#&gt; 0.2809419 0.3587905 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; attr(,"sc")</span></span>
 <span><span class="co">#&gt; [1] 0.9867602</span></span></code></pre></div>
@@ -403,11 +406,6 @@ plant:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Pods</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Tube_ID</span>, data <span class="op">=</span> <span class="va">FabaCounts23</span>,</span>
 <span>              family <span class="op">=</span> <span class="st">"poisson"</span>, fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: the optimiser did not converge: false convergence (8): the optimiser</span></span>
-<span><span class="co">#&gt; could not make further progress although the gradient is not close to zero,</span></span>
-<span><span class="co">#&gt; often from a likelihood that is very flat in some direction or not smooth; the</span></span>
-<span><span class="co">#&gt; fit may still be at the maximum; see the section "Messages of the optimiser" of</span></span>
-<span><span class="co">#&gt; ?converged, and try control=list(restart=TRUE)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fitp</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Call:</span></span>
 <span><span class="co">#&gt; gcTMB(form = Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ </span></span>
@@ -443,8 +441,7 @@ plant:</p>
 <span><span class="co">#&gt;  Groups  Name Std.Dev.</span></span>
 <span><span class="co">#&gt;  Tube_ID b1   3.36    </span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Optimiser: false convergence (8), maximum absolute gradient 0.27</span></span>
-<span><span class="co">#&gt; Warning: the optimiser did not converge: false convergence (8): the optimiser could not make further progress although the gradient is not close to zero, often from a likelihood that is very flat in some direction or not smooth; the fit may still be at the maximum; see the section "Messages of the optimiser" of ?converged, and try control=list(restart=TRUE)</span></span>
+<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 0.27</span></span>
 <span><span class="va">genotypes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Genotype <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">FabaCounts23</span><span class="op">$</span><span class="va">Genotype</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">genotypes</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitp</span>, newdata <span class="op">=</span> <span class="va">genotypes</span>, type <span class="op">=</span> <span class="st">"parameters"</span>, random <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   Genotype        b1       b2       b3 b4</span></span>

@@ -79,7 +79,22 @@ predictors of the parameters (the scale of the link).
 `VarCorr` returns a list with the covariance matrix of the random
 effects of each term, named as in `ranef`, with the standard deviations
 and the correlation matrix as attributes `stddev` and `correlation`; the
-residual standard deviation is the attribute `sc`.
+residual standard deviation is the attribute `sc`. The attribute `cv`
+holds the coefficients of variation of the random effects: the standard
+deviation of each parameter between the levels of the grouping factor,
+on its original scale, divided by the parameter of the population curve,
+averaged over the levels. They are scale-free, so random effects of
+different parameters can be compared (e.g. to see which is small enough
+to drop). The standard deviation on the original scale is that of the
+link scale times the derivative of the inverse link (delta method), so
+with the log link the coefficient of variation equals the standard
+deviation. It is NA for random slopes (e.g. b1:x), whose size depends on
+the scale of their covariate, and is only meaningful for parameters with
+a natural zero (e.g. the asymptote b1, or a timing b2 counted from
+sowing), not for an intercept b4 close to 0. Nested random effects, e.g.
+`rform=b1 ~ 1 | Plot_ID/Plant_ID`, are two terms with a matrix each,
+named `"Plant_ID:Plot_ID"` (plants within plots) and `"Plot_ID"`, and
+the coefficients of variation of each term are those at its own level.
 
 `sigma` returns the residual standard deviation of a gaussian model (of
 log(y) for lognormal; the maximum likelihood estimate, while
@@ -149,6 +164,9 @@ VarCorr(fit)
 #>            b1         b2
 #> b1  1.0000000 -0.1205309
 #> b2 -0.1205309  1.0000000
+#> attr(,"cv")
+#>         b1         b2 
+#> 0.08454065 0.08297062 
 #> 
 #> attr(,"sc")
 #> [1] 2.074042

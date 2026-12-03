@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9038</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9039</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,16 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.0.9039" id="gctmb-0109039-2026-12-03">gcTMB 0.1.0.9039 (2026-12-03)<a class="anchor" aria-label="anchor" href="#gctmb-0109039-2026-12-03"></a></h2>
+<ul><li>
+<code><a href="../reference/gcTMB-extract.html">VarCorr()</a></code> gives the coefficients of variation of the random effects as the attribute <code>cv</code> of each matrix: the standard deviation of each parameter between curves on its original scale (delta method through the link) divided by the parameter of the population curve, averaged over the levels of the grouping factor. Being scale-free, they compare the sizes of the random effects of different parameters. NA for random slopes.</li>
+<li>
+<code><a href="../reference/criteria.html">criteria()</a></code> has a new <code>BICc</code>, the BIC of mixed models of Delattre, Lavielle &amp; Poursat (2014), extended to nested random effects: each parameter is penalised by the log of the number of units that inform it (the variances of a term by its number of levels, a coefficient by the coarsest level whose random effects span its column, the residual parameters and the other coefficients by the number of observations).</li>
+<li>The small-sample corrections of <code><a href="../reference/criteria.html">criteria()</a></code> are renamed with the suffix sc (sample-size correction): <code>AICc</code>, <code>BICc</code> and <code>HQICc</code> become <code>AICsc</code>, <code>BICsc</code> and <code>HQICsc</code>. <code>BICc</code> is now the mixed-model BIC above.</li>
+<li>
+<code><a href="../reference/bootstrap.html">bootstrap()</a></code> and <code>anova(test = "boot")</code> (and so <code>confint(method = "boot")</code>) run their refits in parallel when a parallel plan of the package future is set, e.g. <code>future::plan(future::multisession)</code>; without a plan they run one after another, as before, with the same results for the same <code>seed</code>. With the package progressr installed, the progress bar also counts the fits done on the workers. See <code><a href="../reference/gcTMB-parallel.html">?"gcTMB-parallel"</a></code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0.9038" id="gctmb-0109038-2026-12-03">gcTMB 0.1.0.9038 (2026-12-03)<a class="anchor" aria-label="anchor" href="#gctmb-0109038-2026-12-03"></a></h2>
 <ul><li>New data set <code>TumourGrowth</code>: volumes of human breast tumours (LM2-4LUC+) in 66 mice, from Mastri, Tracz and Ebos (2019, Zenodo, CC BY 4.0), as used by Vaghi et al. (2020). The vignette <em>Simulation</em> now simulates from the lognormal Gompertz curve fitted to it, instead of from <code>SorghumMaize</code>.</li>

@@ -19,7 +19,7 @@ list of covariance matrices (nlme returns a character table)."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9038</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9039</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -127,7 +127,19 @@ random slope of b1 in x). The random effects are the conditional modes, on the s
 linear predictors of the parameters (the scale of the link).</p>
 <p><code>VarCorr</code> returns a list with the covariance matrix of the random effects of each term, named
 as in <code>ranef</code>, with the standard deviations and the correlation matrix as attributes
-<code>stddev</code> and <code>correlation</code>; the residual standard deviation is the attribute <code>sc</code>.</p>
+<code>stddev</code> and <code>correlation</code>; the residual standard deviation is the attribute <code>sc</code>.
+The attribute <code>cv</code> holds the coefficients of variation of the random effects: the standard
+deviation of each parameter between the levels of the grouping factor, on its original scale,
+divided by the parameter of the population curve, averaged over the levels. They are scale-free,
+so random effects of different parameters can be compared (e.g. to see which is small enough to
+drop). The standard deviation on the original scale is that of the link scale times the derivative
+of the inverse link (delta method), so with the log link the coefficient of variation equals the
+standard deviation. It is NA for random slopes (e.g. b1:x), whose size depends on the scale of
+their covariate, and is only meaningful for parameters with a natural zero (e.g. the asymptote b1, or a
+timing b2 counted from sowing), not for an intercept b4 close to 0. Nested random effects, e.g.
+<code>rform=b1 ~ 1 | Plot_ID/Plant_ID</code>, are two terms with a matrix each, named
+<code>"Plant_ID:Plot_ID"</code> (plants within plots) and <code>"Plot_ID"</code>, and the coefficients of
+variation of each term are those at its own level.</p>
 <p><code>sigma</code> returns the residual standard deviation of a gaussian model (of log(y) for lognormal; the
 maximum likelihood estimate, while <code><a href="https://rdrr.io/pkg/nlme/man/gnls.html" class="external-link">nlme::gnls</a></code> reports it with n - p degrees of freedom),
 or the dispersion parameter of the other families as printed by <code>print.gcTMB</code> (precision,
@@ -179,6 +191,9 @@ of the residual autocorrelation and of the variance function.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            b1         b2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> b1  1.0000000 -0.1205309</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> b2 -0.1205309  1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"cv")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         b1         b2 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.08454065 0.08297062 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"sc")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.074042</span>

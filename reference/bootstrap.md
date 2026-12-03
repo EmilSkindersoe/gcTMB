@@ -10,7 +10,9 @@ confidence intervals of the model parameters and of the times of
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
 see
 [`confint.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/confint.gcTMB.md),
-without fitting the models again.
+without fitting the models again. The fits run in parallel after
+`future::plan(future::multisession)`, see
+[gcTMB-parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md).
 
 ## Usage
 
@@ -98,7 +100,7 @@ bt
 #> log_sigma         2.077   2.081 0.003391     0.0522
 confint(bt)
 #>                     2.5 %     97.5 %
-#> b1:(Intercept) 115.486761 126.788665
+#> b1:(Intercept) 115.486761 126.788667
 #> b2:(Intercept)  29.413291  32.173617
 #> b3:(Intercept)  11.447898  14.613563
 #> sigma            7.353607   8.738824
