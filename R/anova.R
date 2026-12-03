@@ -44,7 +44,7 @@
 #' @param test Character string. "LR" (default) for likelihood ratio tests, "F" for F-tests of gaussian or lognormal models
 #'   without random effects, or "boot" for parametric bootstrap likelihood ratio tests. "Chisq", the name in
 #'   earlier versions and in \code{stats::anova}, is accepted for "LR".
-#' @param nsim Integer. Number of simulations for \code{test="boot"}
+#' @param nsim Integer. Number of simulations for \code{test="boot"}; the refits run in parallel after \code{future::plan(future::multisession)}, see \link{gcTMB-parallel}
 #' @param seed Integer or NULL. Seed for the random number generator, for \code{test="boot"}; NULL (default) sets no seed: the draws continue from the current state of the random number generator
 #' @param progress Logical. Show a progress bar for \code{test="boot"}
 #'
@@ -133,22 +133,20 @@ anova.gcTMB <- function(object, ..., test=c("LR", "F", "boot"), nsim=1000, seed=
 # statistics (lr) and the p-value (p) for each model, NULL for the first one and without df
 anovaboot <- function(fits, chisq, df, nsim, seed, progress){
   if (!is.null(seed)) set.seed(seed)
-  ctrls <- lapply(fits, function(f){
-    control <- if (is.null(f$control)) gcTMBcontrol() else f$control
-    list(iter.max=control$iter.max, eval.max=control$eval.max)
-  })
+  specs <- lapply(fits, refitspec)
   c(list(NULL), lapply(seq_along(fits)[-1], function(i){
     if (is.na(df[i]) || df[i] <= 0) return(NULL)
     sims <- simulate(fits[[i - 1]], nsim=nsim)
-    pb <- progressbar(nsim, progress)
-    lr <- vapply(sims, function(y){
-      on.exit(pb$tick())
-      2*(refitnll(fits[[i - 1]], y, ctrls[[i - 1]]) - refitnll(fits[[i]], y, ctrls[[i]]))
-    }, numeric(1))
-    pb$close()
+    lr <- unlist(gcapply(as.list(sims), anovajob, small=specs[[i - 1]], large=specs[[i]], progress=progress))
     # the larger model cannot fit worse: negative values are optimisation tolerance
     lr <- pmax(lr, 0)
     ok <- !is.na(lr)
     list(lr=unname(lr), p=(1 + sum(lr[ok] >= chisq[i] - 1e-8)) / (1 + sum(ok)))
   }))
+}
+
+# likelihood ratio statistic of the models of the specs small and large (see refitspec) for the
+# response y simulated from the small model
+anovajob <- function(y, small, large){
+  2*(refitnll(small, y) - refitnll(large, y))
 }

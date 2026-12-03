@@ -59,6 +59,7 @@ reference:
   - confint.gcTMB
   - profile.gcTMB
   - bootstrap
+  - gcTMB-parallel
   - partest
   - setvcov
 - title: Timing and maximum growth rates

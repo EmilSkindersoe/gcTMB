@@ -1,3 +1,27 @@
+# gcTMB 0.1.0.9039 (2026-12-03)
+
+* `VarCorr()` gives the coefficients of variation of the random effects as
+  the attribute `cv` of each matrix: the standard deviation of each
+  parameter between curves on its original scale (delta method through the
+  link) divided by the parameter of the population curve, averaged over the
+  levels of the grouping factor. Being scale-free, they compare the sizes of
+  the random effects of different parameters. NA for random slopes.
+* `criteria()` has a new `BICc`, the BIC of mixed models of Delattre,
+  Lavielle & Poursat (2014), extended to nested random effects: each
+  parameter is penalised by the log of the number of units that inform it
+  (the variances of a term by its number of levels, a coefficient by the
+  coarsest level whose random effects span its column, the residual
+  parameters and the other coefficients by the number of observations).
+* The small-sample corrections of `criteria()` are renamed with the suffix
+  sc (sample-size correction): `AICc`, `BICc` and `HQICc` become `AICsc`,
+  `BICsc` and `HQICsc`. `BICc` is now the mixed-model BIC above.
+* `bootstrap()` and `anova(test = "boot")` (and so `confint(method =
+  "boot")`) run their refits in parallel when a parallel plan of the
+  package future is set, e.g. `future::plan(future::multisession)`; without
+  a plan they run one after another, as before, with the same results for
+  the same `seed`. With the package progressr installed, the progress bar
+  also counts the fits done on the workers. See `?"gcTMB-parallel"`.
+
 # gcTMB 0.1.0.9038 (2026-12-03)
 
 * New data set `TumourGrowth`: volumes of human breast tumours (LM2-4LUC+) in 66

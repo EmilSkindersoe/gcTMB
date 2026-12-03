@@ -17,7 +17,7 @@ without suffix, e.g. "R2", gives both its conditional and marginal version (R2.c
 }
 \value{
 A data frame with a row for each fit and the columns logLik, df, nobs, the information
-criteria AIC, AICc, BIC, BICc, evBIC, HQIC, HQICc and BC, and the goodness-of-fit criteria
+criteria AIC, AICsc, BIC, BICsc, BICc, evBIC, HQIC, HQICsc and BC, and the goodness-of-fit criteria
 RMSE, ME, MAPE, RTSE, R2, R2adj, CCC and CCCadj, each with suffix .c (conditional) and .m
 (marginal).
 }
@@ -28,10 +28,29 @@ between growth models fitted to the same data.
 \details{
 With L the maximised log-likelihood, k the number of estimated parameters (free coefficients and
 variance parameters, the df of \code{logLik}) and n the number of observations:
-AIC = -2L + 2k; AICc = AIC + 2k(k + 1)/(n - k - 1); BIC = -2L + log(n)k;
-BICc = BIC + k(k + 2)log(n)/(n - k - 2); evBIC = BIC + 2L/n;
-HQIC = -2L + 2k log(log(n)); HQICc = -2L + 2k log(log(n)) n/(n - k - 2); and the bridge
-criterion BC = -2L + n^(2/3) (1 + 1/2 + ... + 1/k). All are smaller for better models.
+AIC = -2L + 2k; BIC = -2L + log(n)k; evBIC = BIC + 2L/n; HQIC = -2L + 2k log(log(n)); and the
+bridge criterion BC = -2L + n^(2/3) (1 + 1/2 + ... + 1/k). The suffix sc marks the small-sample
+corrections (sc for sample-size correction): AICsc = AIC + 2k(k + 1)/(n - k - 1) (often called
+AICc), BICsc = BIC + k(k + 2)log(n)/(n - k - 2) and HQICsc = -2L + 2k log(log(n)) n/(n - k - 2).
+All are smaller for better models.
+
+BICc is the BIC of mixed models of Delattre, Lavielle and Poursat (2014), which penalises each
+parameter by the log of the number of independent units that inform it, extended to several levels
+of random effects (e.g. plants within plots) as in Cho, Wu and Naveiras (2022) for two levels:
+BICc = -2L + sum of the penalties of the k parameters, with
+\itemize{
+\item log(N_g) for each variance and correlation of the random effects of a term with N_g levels
+(e.g. log(64) for those of 64 plots and log(320) for those of 320 plants within them);
+\item for each free coefficient of a parameter (a column of its design), log(N_g) of the term with
+the fewest levels whose random effects on that parameter span the column: a random intercept and
+a column constant within the levels (the intercept, or a covariate of the curves, such as a
+treatment of the plots), or a random slope in the same column; e.g. log(64) for a genotype of
+the plots on b1 with random effects of plots and plants, log(320) for a covariate of the plants;
+\item log(n) for the other coefficients (of parameters without random effects, or of covariates
+that vary within the curves) and for the residual parameters (the residual standard deviation or
+dispersion, the variance function and the correlation structure).
+}
+Without random effects BICc is BIC.
 
 The goodness-of-fit criteria come in a conditional version (suffix .c), with the curves of the
 groups including their random effects, and a marginal version (suffix .m), with the population
@@ -64,6 +83,13 @@ criteria(logistic=fl, gompertz=fg, which=c("AIC", "R2", "BIC"))
 
 }
 \references{
+Cho, S.-J., Wu, H. and Naveiras, M. (2022). The effective sample size in Bayesian information
+criterion for level-specific fixed and random effects selection in a two-level nested model.
+arXiv:2206.11880.
+
+Delattre, M., Lavielle, M. and Poursat, M.-A. (2014). A note on BIC in mixed-effects models.
+Electronic Journal of Statistics 8, 456-475.
+
 Nakagawa, S. and Schielzeth, H. (2013). A general and simple method for obtaining R2 from
 generalized linear mixed-effects models. Methods in Ecology and Evolution 4, 133-142.
 

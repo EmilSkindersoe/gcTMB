@@ -4,6 +4,7 @@
 #' \code{\link{simulate.gcTMB}}), and fits the model again to each simulated response, with the iteration limits of the fit (\code{control} in \code{\link{gcTMB}}), starting at the
 #' estimates. The bootstrap sample can be used for confidence intervals of the model parameters and of
 #' the times of \code{\link{timeto}}, see \code{\link{confint.gcTMB}}, without fitting the models again.
+#' The fits run in parallel after \code{future::plan(future::multisession)}, see \link{gcTMB-parallel}.
 #'
 #' @param object A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param nsim Integer. Number of simulations
@@ -31,18 +32,9 @@
 bootstrap <- function(object, nsim=500, seed=NULL, progress=interactive()){
   if (!inherits(object, "gcTMB")) stop("object must be a gcTMB object.")
   sims <- simulate(object, nsim=nsim, seed=seed)
-  pars <- object$obj$env$parList(object$opt$par)
-  # iteration limits of the fit
-  control <- if (is.null(object$control)) gcTMBcontrol() else object$control
-  ctrl <- list(iter.max=control$iter.max, eval.max=control$eval.max)
-  pb <- progressbar(nsim, progress)
-  est <- t(sapply(sims, function(y){
-    on.exit(pb$tick())
-    opt <- refitopt(object, y, pars, ctrl)
-    if (is.null(opt) || opt$convergence != 0 || !is.finite(opt$objective)) return(rep(NA, length(object$opt$par)))
-    opt$par
-  }))
-  pb$close()
+  spec <- refitspec(object)
+  est <- gcapply(as.list(sims), bootjob, spec=spec, progress=progress)
+  est <- do.call(rbind, est)
   est <- matrix(est, nrow=nsim)
   colnames(est) <- names(coef(object))
   nfail <- sum(is.na(est[, 1]))
@@ -80,39 +72,54 @@ confint.bootstrap.gcTMB <- function(object, parm=NULL, level=0.95, ...){
   natscale(ci, names(est)[parm], corr2names(object$fit), level, fitvarinfo(object$fit))
 }
 
-# fit of the model to a simulated response y, starting at the parameters pars (as parList), with the
-# bounds of the fit and the iteration limits ctrl; NULL if the optimiser fails
-refitopt <- function(fit, y, pars, ctrl){
+# what a refit to a new response needs of a fit, as plain R objects that can be sent to the workers
+# of a parallel plan (see gcapply): the data, parameters and map of its TMB object, the bounds and
+# iteration limits of the fit, and for refitnll the design of the starting values
+refitspec <- function(fit){
   env <- fit$obj$env
-  rnd <- !is.null(env$random)
   dat <- env$data
+  control <- if (is.null(fit$control)) gcTMBcontrol() else fit$control
+  list(data=dat, pars=env$parList(fit$opt$par), map=env$map, random=!is.null(env$random), DLL=env$DLL,
+       lower=fit$lower, upper=fit$upper, ctrl=list(iter.max=control$iter.max, eval.max=control$eval.max),
+       dd=list(x=dat$x, w=dat$w, bn=dat$bn, mod=dat$mod, trunc=isTRUE(dat$trunc == 1), lnk=dat$lnk, Xs=fit$Xs,
+               npi=rep(1:5, vapply(fit$Xs, ncol, integer(1))), family=fit$family),
+       start=replace(fit$start, !fit$fix, NA), fix=fit$fix, npar=length(fit$opt$par))
+}
+
+# fit of the model of spec (see refitspec) to the response y, starting at the parameters pars (as
+# parList); NULL if the optimiser fails
+refitopt <- function(spec, y, pars){
+  dat <- spec$data
   dat$y <- y
-  obj <- MakeADFun(dat, pars, map=env$map, random=if (rnd) "u", DLL=env$DLL, silent=TRUE)
-  opt <- suppressWarnings(try(nlminb(obj$par, obj$fn, obj$gr, if (!rnd) obj$he,
-                                     lower=fit$lower, upper=fit$upper, control=ctrl), silent=TRUE))
+  obj <- MakeADFun(dat, pars, map=spec$map, random=if (spec$random) "u", DLL=spec$DLL, silent=TRUE)
+  opt <- suppressWarnings(try(nlminb(obj$par, obj$fn, obj$gr, if (!spec$random) obj$he,
+                                     lower=spec$lower, upper=spec$upper, control=spec$ctrl), silent=TRUE))
   if (inherits(opt, "try-error")) NULL else opt
 }
 
-# minimum negative log-likelihood of the model for a simulated response y: the better of the fits
-# starting at the estimates and at the starting values of gcTMB for y, as parameters that are not
+# estimates of a bootstrap fit to the simulated response y, starting at the estimates; NA if it did
+# not converge
+bootjob <- function(y, spec){
+  opt <- refitopt(spec, y, spec$pars)
+  if (is.null(opt) || opt$convergence != 0 || !is.finite(opt$objective)) return(rep(NA_real_, spec$npar))
+  opt$par
+}
+
+# minimum negative log-likelihood of the model of spec for a simulated response y: the better of the
+# fits starting at the estimates and at the starting values of gcTMB for y, as parameters that are not
 # identified under a smaller model (e.g. b2 and b3 for a flat curve) often lead the fit from the
 # estimates to a worse local optimum; NA if neither fit gives a finite value
-refitnll <- function(fit, y, ctrl){
-  env <- fit$obj$env
-  dat <- env$data
-  pars <- env$parList(fit$opt$par)
-  dd <- list(y=y, x=dat$x, w=dat$w, bn=dat$bn, mod=dat$mod, trunc=isTRUE(dat$trunc == 1), lnk=dat$lnk, Xs=fit$Xs,
-             npi=rep(1:5, vapply(fit$Xs, ncol, integer(1))), family=fit$family)
-  start <- fit$start
-  start[!fit$fix] <- NA
-  sv <- tryCatch(lmstart(dd, start, fit$fix), error=function(e) NULL)
-  pars2 <- pars
+refitnll <- function(spec, y){
+  dd <- spec$dd
+  dd$y <- y
+  sv <- tryCatch(lmstart(dd, spec$start, spec$fix), error=function(e) NULL)
+  pars2 <- spec$pars
   if (!is.null(sv)){
     for (i in 1:5) pars2[[paste("b", i, sep="")]] <- sv[dd$npi == i]
     pars2$u[] <- 0
   }
-  nll <- vapply(list(pars, if (!is.null(sv)) pars2), function(p){
-    opt <- refitopt(fit, y, p, ctrl)
+  nll <- vapply(list(spec$pars, if (!is.null(sv)) pars2), function(p){
+    opt <- refitopt(spec, y, p)
     if (is.null(opt) || !is.finite(opt$objective)) NA else opt$objective
   }, numeric(1))
   if (all(is.na(nll))) NA else min(nll, na.rm=TRUE)

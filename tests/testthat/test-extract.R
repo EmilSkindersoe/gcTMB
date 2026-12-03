@@ -17,6 +17,38 @@ test_that("fixef, ranef, VarCorr and sigma agree with the fit", {
   expect_length(varpars(fit), 0)
 })
 
+test_that("VarCorr gives the coefficients of variation of the random effects", {
+  # identity link, no covariates: the standard deviation over the parameter of the population curve
+  vc <- VarCorr(fit)$Plant_ID
+  expect_equal(attr(vc, "cv"), attr(vc, "stddev")/fixef(fit)[1:2], ignore_attr=TRUE)
+  expect_named(attr(vc, "cv"), c("b1", "b2"))
+  # covariates in fform: averaged over the levels, each with its own population parameter
+  d <- FabaHeights25
+  fc <- suppressWarnings(gcTMB(Height ~ DAS, fform=b1 ~ Treatment, rform=b1 ~ 1 | Plant_ID, data=d,
+                               control=list(sdreport=FALSE)))
+  b1 <- predict(fc, newdata=data.frame(Treatment=levels(d$Treatment)), random=FALSE, type="parameters")[, "b1"]
+  np <- tapply(d$Plant_ID, d$Treatment, function(p) length(unique(p)))
+  vcc <- VarCorr(fc)$Plant_ID
+  expect_equal(unname(attr(vcc, "cv")), sum(np*attr(vcc, "stddev")/b1)/sum(np))
+  # log link: the coefficient of variation is the standard deviation; random slopes get NA
+  set.seed(1)
+  d$x <- rnorm(nrow(d))
+  fl <- suppressWarnings(gcTMB(Height ~ DAS, link=c(b1="log"), rform=b1 ~ x | Plant_ID, data=d,
+                               control=list(sdreport=FALSE)))
+  vcl <- VarCorr(fl)$Plant_ID
+  expect_equal(unname(attr(vcl, "cv")[1]), unname(attr(vcl, "stddev")[1]))
+  expect_true(all(is.na(attr(vcl, "cv")[-1])))
+})
+
+test_that("VarCorr of nested random effects has a matrix and coefficients of variation for each level", {
+  d <- FabaHeights25
+  d$Block <- factor(d$Treatment)
+  fn <- suppressWarnings(gcTMB(Height ~ DAS, rform=b1 ~ 1 | Block/Plant_ID, data=d, control=list(sdreport=FALSE)))
+  vn <- VarCorr(fn)
+  expect_named(vn, c("Plant_ID:Block", "Block"))
+  for (t in names(vn)) expect_equal(attr(vn[[t]], "cv"), attr(vn[[t]], "stddev")/fixef(fn)[1], ignore_attr=TRUE)
+})
+
 test_that("fixef includes coefficients fixed by the user", {
   fr <- gcTMB(Height ~ DAS, data=FabaHeights25, start=c(b5=4))
   expect_equal(unname(fixef(fr)["b5:(Intercept)"]), 4)
@@ -40,6 +72,39 @@ test_that("criteria computes the information and goodness-of-fit criteria", {
   expect_equal(names(sel), c("AIC", "R2.c", "R2.m", "RMSE.m"))
   expect_equal(sel, cr[names(sel)])
   expect_error(criteria(fit, which="nonsense"), "unknown criteria")
+  # the small-sample corrections, suffix sc
+  k <- attr(logLik(fit), "df")
+  n <- nobs(fit)
+  expect_equal(cr$AICsc[1], AIC(fit) + 2*k*(k + 1)/(n - k - 1))
+  expect_equal(cr$BICsc[1], BIC(fit) + k*(k + 2)*log(n)/(n - k - 2))
+  # without random effects BICc is BIC
+  expect_equal(cr$BICc[2], cr$BIC[2])
+})
+
+test_that("BICc penalises each parameter by the number of units that inform it", {
+  # one level: the coefficients and variances of b1 and b2 by log N, b3 and sigma by log n
+  k <- attr(logLik(fit), "df")
+  n <- nobs(fit)
+  N <- length(unique(FabaHeights25$Plant_ID))
+  expect_equal(criteria(fit)$BICc, -2*as.numeric(logLik(fit)) + 5*log(N) + 2*log(n))
+  # nested: plants within plots, b1 with plot and plant random effects; Genotype (constant within
+  # plots) by the plots, a plant covariate by the plants, a covariate on b3 (no random effects) by n
+  d <- FabaHeights26
+  set.seed(1)
+  pv <- setNames(rnorm(length(unique(d$Plant_ID))), unique(d$Plant_ID))
+  d$x <- pv[as.character(d$Plant_ID)]
+  fn <- suppressWarnings(gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype + x, b3 ~ Soil),
+                               rform=b1 ~ 1 | Plot_ID/Plant_ID, data=d, control=list(sdreport=FALSE)))
+  k <- attr(logLik(fn), "df")
+  n <- nobs(fn)
+  Np <- length(unique(d$Plot_ID))
+  Npl <- length(unique(d$Plant_ID))
+  # 11 parameters. b1: intercept and 3 Genotype coefficients by the plots, x by the plants; b2 and
+  # the 2 of b3 by n;
+  # one variance per level; sigma by n
+  pen <- 4*log(Np) + log(Npl) + 3*log(n) + log(Npl) + log(Np) + 1*log(n)
+  expect_equal(k, 11)
+  expect_equal(criteria(fn)$BICc, -2*as.numeric(logLik(fn)) + pen)
 })
 
 test_that("the generics work with and without nlme, for gcTMB and nlme fits", {
