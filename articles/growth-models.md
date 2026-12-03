@@ -713,8 +713,8 @@ coef(fittrt)
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) with
 `type = "parameters"` gives the parameters of the curve of each
-treatment, and `newdata` with the treatment and the time the curves with
-their confidence intervals:
+treatment; tests of the treatment effects and plots of the population
+curves are in the vignette *Fixed and random effects*:
 
 ``` r
 
@@ -725,19 +725,7 @@ cbind(trts, predict(fittrt, newdata = trts, type = "parameters"))
 #> 3 0.5 125.6653 31.00366 12.95397
 #> 4 0.6 126.6731 31.50690 12.95397
 #> 5 0.8 124.1962 31.73178 12.95397
-ndt <- merge(trts, data.frame(DAS = seq(0, 80, by = 0.5)))
-ndt <- cbind(ndt, predict(fittrt, newdata = ndt, interval = "confidence"))
-ggplot(FabaHeights25, aes(x = DAS, y = Height, colour = trt)) +
-  geom_ribbon(data = ndt, aes(x = DAS, ymin = lwr, ymax = upr, fill = trt), inherit.aes = FALSE, alpha = 0.1) +
-  geom_line(data = ndt, aes(y = fit)) +
-  geom_point(alpha = 0.6) +
-  scale_colour_gcTMB() +
-  scale_fill_gcTMB() +
-  labs(x = "Days after sowing", y = "Height", colour = "Treatment", fill = "Treatment") +
-  theme_gcTMB()
 ```
-
-![](growth-models_files/figure-html/unnamed-chunk-13-1.png)
 
 ## References
 

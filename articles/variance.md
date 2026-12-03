@@ -208,13 +208,14 @@ product is positive everywhere.
 
 ## Random effects, autocorrelation and a variance function
 
-With repeated measurements of the same plants, random effects,
-autocorrelation and a variance function all change the variance of the
-observations around the curve. Random effects of the plants make the
-spread around the population curve grow as the plants grow, even when
-the residuals have a constant variance; a variance function changes the
-variance of the residuals themselves. We fit a single curve to the
-heights of 20 plants of `FabaHeights26`:
+With repeated measurements of the same plants, random effects of the
+plants make the spread around the population curve grow as the plants
+grow, even when the residuals have a constant variance, while a variance
+function changes the variance of the residuals around the curve of each
+plant, and an autocorrelation their dependence. The random effects come
+first (see the vignette *Fixed and random effects*); the variance
+function and the autocorrelation are added to them. We fit a single
+curve to the heights of 20 plants of `FabaHeights26`:
 
 ``` r
 
@@ -225,8 +226,6 @@ car <- corCAR1(form = ~ DAS | Plant_ID)
 power <- varPower(form = ~ fitted(.))
 day <- varIdent(form = ~ 1 | DAS)
 specs <- list(
-  "constant"              = list(),
-  "power"                 = list(variance = power),
   "random"                = list(rform = re),
   "random + power"        = list(rform = re, variance = power),
   "random + rate"         = list(rform = re, variance = varPower(form = ~ rate(.))),
@@ -234,35 +233,25 @@ specs <- list(
   "random + CAR(1)"       = list(rform = re, correlation = car),
   "random + CAR(1) + day" = list(rform = re, correlation = car, variance = day))
 fits <- lapply(specs, function(s) do.call(gcTMB, c(list(Height ~ DAS, data = fh), s)))
-tab <- t(sapply(fits, function(f)
-  c(df = attr(logLik(f), "df"), AIC = AIC(f), coef(f)[1:3], se = sqrt(diag(vcov(f)))[1:3])))
-colnames(tab) <- c("df", "AIC", "b1", "b2", "b3", "se b1", "se b2", "se b3")
-round(tab, 2)
-#>                       df     AIC    b1    b2   b3 se b1 se b2 se b3
-#> constant               4 1799.11 89.30 62.77 8.24  0.82  0.42  0.38
-#> power                  5 1610.32 90.76 63.60 9.39  1.09  0.45  0.22
-#> random                 7 1543.06 89.36 62.81 8.23  2.01  0.42  0.19
-#> random + power         8 1453.54 89.92 63.05 8.80  2.02  0.40  0.17
-#> random + rate          8 1539.90 89.03 62.73 8.16  2.07  0.43  0.21
-#> random + day          19 1340.38 89.04 63.02 8.77  2.15  0.40  0.11
-#> random + CAR(1)        8 1538.14 89.35 62.82 8.24  2.01  0.43  0.23
-#> random + CAR(1) + day 20 1309.54 89.65 63.22 8.96  2.21  0.45  0.15
+t(sapply(fits, function(f) c(df = attr(logLik(f), "df"), AIC = AIC(f))))
+#>                       df      AIC
+#> random                 7 1543.060
+#> random + power         8 1453.536
+#> random + rate          8 1539.898
+#> random + day          19 1340.383
+#> random + CAR(1)        8 1538.141
+#> random + CAR(1) + day 20 1309.542
 ```
 
-Without random effects, the power of the fitted curve lowers the AIC a
-lot, as the heights spread out as the plants grow. But it treats the 260
-heights as independent: with random effects, the 20 plants are the
-replicates, the AIC is lower still, and the standard error of the
-asymptote $`b_1`$ is about twice as large. The random effects come
-first; a variance function then describes the residuals around the curve
-of each plant. These still grow with the height, and are not largest at
-the inflection point (the power of the growth rate is close to 0):
+The residuals around the curve of each plant still grow with the height,
+and are not largest at the inflection point (the power of the growth
+rate is close to 0):
 
 ``` r
 
 sapply(fits[c("random + power", "random + rate")], varpars)
 #> random + power.power  random + rate.power 
-#>            0.3815162            0.0868291
+#>           0.38151624           0.08682909
 ```
 
 The variance plot of the random effects with a constant variance shows

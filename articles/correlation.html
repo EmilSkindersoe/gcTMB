@@ -73,11 +73,11 @@
     
 <p>This vignette covers correlation structures of the residuals,
 temporal and spatial. Temporal correlation is the autocorrelation of the
-residuals of an individual over time, here the biomass of a plot sampled
-over a season; spatial correlation is the correlation of the residuals
-of observations close to each other in space, here the heights of
-neighbouring trees. The vignette <em>Simulation</em> shows how to check
-by simulation that the autocorrelation is recovered when it is
+residuals of an individual over time, here the heights of a plant
+measured over a season; spatial correlation is the correlation of the
+residuals of observations close to each other in space, here the heights
+of neighbouring trees. The vignette <em>Simulation</em> shows how to
+check by simulation that the autocorrelation is recovered when it is
 there.</p>
 <div class="section level2">
 <h2 id="temporal-correlation">Temporal correlation<a class="anchor" aria-label="anchor" href="#temporal-correlation"></a>
@@ -85,34 +85,21 @@ there.</p>
 <div class="section level3">
 <h3 id="the-model">The model<a class="anchor" aria-label="anchor" href="#the-model"></a>
 </h3>
-<p>The biomass of <code>SorghumMaize</code> (see
-<code><a href="../reference/SorghumMaize.html">?SorghumMaize</a></code>) is fitted with the beta growth function from
-sowing,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mn>4</mn></msub><mo>=</mo><mn>141</mn></mrow><annotation encoding="application/x-tex">b_4 = 141</annotation></semantics></math>,
-and the lognormal family, whose residuals are relative deviations from
-the curve; the zero biomass at sowing is left out. Each combination of
-crop, input level and block is a plot, with a random asymptote:</p>
+<p>The heights of the faba bean plants of <code>FabaHeights26</code>
+(see <code><a href="../reference/FabaHeights26.html">?FabaHeights26</a></code>) are fitted with the logistic curve,
+with an asymptote and a time of the fastest growth for each soil and a
+random asymptote of each plant:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://emilskindersoe.github.io/gcTMB/">gcTMB</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction</a></span><span class="op">(</span><span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Crop</span>, <span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Input</span>, <span class="va">SorghumMaize</span><span class="op">$</span><span class="va">Block</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">sm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">SorghumMaize</span>, <span class="va">Biomass</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
-<span><span class="va">fitre</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span> <span class="op">*</span> <span class="va">Input</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">sm</span>,</span>
-<span>               model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">SorghumMaize</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">DOY</span>, y <span class="op">=</span> <span class="va">Biomass</span>, group <span class="op">=</span> <span class="va">plot</span>, colour <span class="op">=</span> <span class="va">Input</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">Crop</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/gcTMBpalette.html">scale_colour_gcTMB</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Day of the year"</span>, y <span class="op">=</span> <span class="st">"Biomass (Mg/ha)"</span>, colour <span class="op">=</span> <span class="st">"Input"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="correlation_files/figure-html/unnamed-chunk-1-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<span><span class="va">fitre</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Soil</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>,</span>
+<span>               data <span class="op">=</span> <span class="va">FabaHeights26</span>, model <span class="op">=</span> <span class="st">"logistic"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="autocorrelation-of-the-residuals">Autocorrelation of the residuals<a class="anchor" aria-label="anchor" href="#autocorrelation-of-the-residuals"></a>
 </h3>
-<p>A plot that is above its curve at one sampling may stay above it at
-the next. With the <code>correlation</code> argument, the residuals
+<p>A plant that is above its curve at one measurement may stay above it
+at the next. With the <code>correlation</code> argument, the residuals
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ε</mi><annotation encoding="application/x-tex">\varepsilon</annotation></semantics></math>
 of a group have the correlation</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>ε</mi><mi>s</mi></msub><mo>,</mo><msub><mi>ε</mi><mi>t</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>ρ</mi><mrow><mo stretchy="false" form="prefix">|</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo stretchy="false" form="prefix">|</mo></mrow></msup><mo>,</mo></mrow><annotation encoding="application/x-tex">\mathrm{cor}(\varepsilon_s, \varepsilon_t) = \rho^{|t - s|},</annotation></semantics></math></p>
@@ -160,103 +147,69 @@ average, and the eye should follow the large points. When all points
 average about as many pairs, as with the bins of about equal numbers of
 pairs, they have one size and the plot has no legend. Without a
 correlation structure, the distances are in the x of the model (here the
-day of the year) within the groups of the random effects, or
-<code>form</code> gives them, e.g. <code>form = ~ DOY | plot</code>. The
-semivariogram of the fit without autocorrelation scatters around 1,
-without a rise from short to long time differences, so there is no sign
-of residuals that are more alike a sampling apart:</p>
+days after sowing) within the groups of the random effects, or
+<code>form</code> gives them, e.g. <code>form = ~ DAS | Plant_ID</code>.
+The semivariogram of the fit without autocorrelation is far below 1 at
+short time differences and rises with them: heights of a plant a week
+apart deviate from the curve of the plant together.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitre</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="correlation_files/figure-html/sm-variogram-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
-<p>The plots are sampled about every 15 days, at unequal intervals, so
-<code>corCAR1(form = ~ DOY | plot)</code> is the structure to use, with
+<p><img src="correlation_files/figure-html/faba-variogram-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p>The plants are measured about weekly, at unequal intervals, so
+<code>corCAR1(form = ~ DAS | Plant_ID)</code> is the structure to use,
+with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
 the correlation per day. By default, its starting value is the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
 that gives a correlation of 0.2 at the median time between consecutive
 observations of a group,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><msup><mn>0.2</mn><mrow><mn>1</mn><mi>/</mi><mn>15</mn></mrow></msup><mo>≈</mo><mn>0.90</mn></mrow><annotation encoding="application/x-tex">\rho = 0.2^{1/15} \approx 0.90</annotation></semantics></math>
-per day here, whatever the unit of time. (A start of 0.2 per day, as in
-nlme, would be a correlation of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>0.2</mn><mn>15</mn></msup><annotation encoding="application/x-tex">0.2^{15}</annotation></semantics></math>,
-practically zero, between samplings, where the likelihood hardly changes
-with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><msup><mn>0.2</mn><mrow><mn>1</mn><mi>/</mi><mn>7</mn></mrow></msup><mo>≈</mo><mn>0.79</mn></mrow><annotation encoding="application/x-tex">\rho = 0.2^{1/7} \approx 0.79</annotation></semantics></math>
+per day here, whatever the unit of time. (A start of 0.2 per day would
+be a correlation of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>0.2</mn><mn>7</mn></msup><annotation encoding="application/x-tex">0.2^{7}</annotation></semantics></math>,
+practically zero, between measurements, where the likelihood hardly
+changes with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
 and the optimiser stays near the start.) <code>value</code> gives
 another starting value. For the lognormal family, the correlation is
 that of the residuals of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log(y)</annotation></semantics></math>,
-the relative deviations from the curve:</p>
+the relative deviations from the curve.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fitrec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Crop</span> <span class="op">*</span> <span class="va">Input</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">plot</span>, data <span class="op">=</span> <span class="va">sm</span>,</span>
-<span>                model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"lognormal"</span>,</span>
-<span>                correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">DOY</span> <span class="op">|</span> <span class="va">plot</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fitrec</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Call:</span></span>
-<span><span class="co">#&gt; gcTMB(form = Biomass ~ DOY, fform = b1 + b2 ~ Crop * Input, rform = b1 ~ </span></span>
-<span><span class="co">#&gt;     1 | plot, data = sm, start = c(b4 = 141), correlation = corCAR1(form = ~DOY | </span></span>
-<span><span class="co">#&gt;     plot), family = "lognormal", model = "beta")</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Model:  beta</span></span>
-<span><span class="co">#&gt; Family: lognormal, identity link for all parameters</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Number of observations: 212, groups: plot 24</span></span>
-<span><span class="co">#&gt; Log-likelihood: -466.3 (df = 16), AIC: 964.5, BIC: 1018</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Coefficients:</span></span>
-<span><span class="co">#&gt;                                Estimate Std. Error z value Pr(&gt;|z|)    </span></span>
-<span><span class="co">#&gt; b1:(Intercept)                  32.6796     2.3532  13.887  &lt; 2e-16 ***</span></span>
-<span><span class="co">#&gt; b1:CropMaize                   -13.0755     2.9466  -4.438  9.1e-06 ***</span></span>
-<span><span class="co">#&gt; b1:CropSweet sorghum            -0.1908     3.3406  -0.057   0.9545    </span></span>
-<span><span class="co">#&gt; b1:InputHigh                     7.1623     3.6936   1.939   0.0525 .  </span></span>
-<span><span class="co">#&gt; b1:CropMaize:InputHigh           1.2996     4.7927   0.271   0.7863    </span></span>
-<span><span class="co">#&gt; b1:CropSweet sorghum:InputHigh   2.2539     5.3285   0.423   0.6723    </span></span>
-<span><span class="co">#&gt; b2:(Intercept)                 237.4210     1.4388 165.013  &lt; 2e-16 ***</span></span>
-<span><span class="co">#&gt; b2:CropMaize                    -5.3300     2.3608  -2.258   0.0240 *  </span></span>
-<span><span class="co">#&gt; b2:CropSweet sorghum             2.3126     1.7981   1.286   0.1984    </span></span>
-<span><span class="co">#&gt; b2:InputHigh                    -0.6375     1.8354  -0.347   0.7283    </span></span>
-<span><span class="co">#&gt; b2:CropMaize:InputHigh           0.5967     3.2051   0.186   0.8523    </span></span>
-<span><span class="co">#&gt; b2:CropSweet sorghum:InputHigh   0.5322     2.4436   0.218   0.8276    </span></span>
-<span><span class="co">#&gt; b3:(Intercept)                 278.3070     1.0786 258.028  &lt; 2e-16 ***</span></span>
-<span><span class="co">#&gt; ---</span></span>
-<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
-<span><span class="co">#&gt; Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().</span></span>
-<span><span class="co">#&gt; Fixed: b4:(Intercept) = 141</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Random effects:</span></span>
-<span><span class="co">#&gt;  Groups Name Std.Dev.</span></span>
-<span><span class="co">#&gt;  plot   b1   0.00026 </span></span>
-<span><span class="co">#&gt; Standard deviations close to zero (singular fit): plot b1</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Residual standard deviation of log(y): 0.2904</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Correlation structure: continuous-time AR(1) in DOY within plot</span></span>
-<span><span class="co">#&gt; rho: 0.06</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 0.00013</span></span>
-<span><span class="fu"><a href="../reference/gcTMB-extract.html">corpars</a></span><span class="op">(</span><span class="va">fitrec</span><span class="op">)</span><span class="op">^</span><span class="fl">15</span></span>
-<span><span class="co">#&gt;          rho </span></span>
-<span><span class="co">#&gt; 1.308854e-18</span></span>
+<code class="sourceCode R"><span><span class="va">fitrec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitre</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/gcTMB-extract.html">corpars</a></span><span class="op">(</span><span class="va">fitrec</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       rho </span></span>
+<span><span class="co">#&gt; 0.9284785</span></span>
+<span><span class="fu"><a href="../reference/gcTMB-extract.html">corpars</a></span><span class="op">(</span><span class="va">fitrec</span><span class="op">)</span><span class="op">^</span><span class="fl">7</span></span>
+<span><span class="co">#&gt;       rho </span></span>
+<span><span class="co">#&gt; 0.5948437</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fitre</span>, <span class="va">fitrec</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Likelihood ratio tests of gcTMB models</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;        npar    AIC    BIC  logLik deviance          LR Df Pr(&gt;LR)</span></span>
-<span><span class="co">#&gt; fitre    15 962.53 1012.9 -466.27   932.53                       </span></span>
-<span><span class="co">#&gt; fitrec   16 964.53 1018.2 -466.27   932.53 -5.3225e-08  1       1</span></span></code></pre></div>
-<p>The estimate of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
-moves far down from its starting value, to a correlation of practically
-zero between consecutive samplings, and the likelihood ratio test finds
-no autocorrelation, as the flat semivariogram suggested. The Wald
-interval of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>,
-computed on the logit scale, spans the whole range from 0 to 1: the
-likelihood is flat in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>.</p>
+<span><span class="co">#&gt;        npar   AIC   BIC logLik deviance     LR Df   Pr(&gt;LR)    </span></span>
+<span><span class="co">#&gt; fitre     7 27138 27183 -13562    27124                        </span></span>
+<span><span class="co">#&gt; fitrec    8 25754 25805 -12869    25738 1386.4  1 &lt; 2.2e-16 ***</span></span>
+<span><span class="co">#&gt; ---</span></span>
+<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fitrec</span>, parm <span class="op">=</span> <span class="st">"cor_par:CAR1"</span>, method <span class="op">=</span> <span class="st">"wald"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         2.5 %    97.5 %</span></span>
+<span><span class="co">#&gt; rho 0.9218657 0.9345713</span></span></code></pre></div>
+<p>The heights are strongly autocorrelated:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.93</mn></mrow><annotation encoding="application/x-tex">\rho = 0.93</annotation></semantics></math>
+per day, a correlation of 0.59 between measurements a week apart, and
+the likelihood ratio test is overwhelming. With the correlation
+structure, the plot adds its semivariogram,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mi>ρ</mi><mi>d</mi></msup></mrow><annotation encoding="application/x-tex">1 - \rho^d</annotation></semantics></math>,
+which follows the points of the Pearson residuals, and a second panel
+with the normalized residuals, decorrelated by the fitted structure,
+which scatter around 1 up to about two months. At the longest time
+differences, between the first and the last measurements of a plant, the
+points fall below 1 in both panels: residuals that far apart are
+positively correlated, which the random asymptote and the decaying
+correlation of the AR(1) structure do not describe.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fitrec</span>, parm <span class="op">=</span> <span class="st">"cor_par:CAR1"</span>, method <span class="op">=</span> <span class="st">"wald"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     2.5 % 97.5 %</span></span>
-<span><span class="co">#&gt; rho     0      1</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitrec</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="correlation_files/figure-html/faba-variogram-car-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 </div>
 </div>
 <div class="section level2">

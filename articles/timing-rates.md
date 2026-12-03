@@ -117,11 +117,9 @@ confint(tt, method = "profile")
 gives the time of the maximum growth rate (`tmax`), the maximum growth
 rate there (`rate`), and the proportion of total growth at that time,
 $`f(t_m)/b_1`$ (`fraction`). The standard errors are by the delta
-method. [`confint()`](https://rdrr.io/r/stats/confint.html) gives Wald
-intervals by default; `method = "profile"` gives profile likelihood
-intervals for `tmax` and `rate`, and Wald intervals for `fraction`, and
-`method = "boot"` bootstrap intervals as for
-[`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
+method. [`confint()`](https://rdrr.io/r/stats/confint.html) works as for
+[`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
+except that `method = "profile"` gives Wald intervals for `fraction`.
 The growth rate of the Preece-Baines curve is highest in early childhood
 and falls until the take-off of the pubertal growth spurt;
 [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
@@ -197,7 +195,7 @@ summary(fitre)
 #> 
 #> Residual standard deviation: 2.087
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.028
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.033
 converged(fitre)
 #> [1] TRUE
 ```
@@ -317,8 +315,8 @@ summary(fitrr)
 #> b2:(Intercept)   0.381010   0.005656  67.360   <2e-16 ***
 #> b2:Sexfemale     0.072460   0.005456  13.281   <2e-16 ***
 #> b3:(Intercept)   4.477681   0.052745  84.893   <2e-16 ***
-#> b4:(Intercept) 131.815348   0.598137 220.377   <2e-16 ***
-#> b4:Sexfemale    -7.368540   0.835740  -8.817   <2e-16 ***
+#> b4:(Intercept) 131.815361   0.598138 220.376   <2e-16 ***
+#> b4:Sexfemale    -7.368582   0.835741  -8.817   <2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().
@@ -332,13 +330,13 @@ summary(fitrr)
 #> 
 #> Residual standard deviation: 1.57
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.0026
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.0069
 maxrate(fitrr, newdata = sexes)
 #> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
 #> 
 #>                     Estimate Std.Error
 #> tmax:Sex=male         11.752  0.119576
-#> rate:Sex=male          7.442  0.106395
+#> rate:Sex=male          7.442  0.106394
 #> fraction:Sex=male      0.366  0.000111
 #> tmax:Sex=female        9.874  0.088034
 #> rate:Sex=female        7.421  0.107249
@@ -400,8 +398,8 @@ pars <- predict(fitrr, newdata = sexes, type = "parameters", random = FALSE)
 data.frame(Sex = sexes$Sex, peak_rate = pars[, "b1"], height_before_spurt = pars[, "b4"],
            growth_in_spurt = pars[, "asymptote"], adult_height = pars[, "b4"] + pars[, "asymptote"])
 #>      Sex peak_rate height_before_spurt growth_in_spurt adult_height
-#> 1   male  7.442351            131.8153        52.79488     184.6102
-#> 2 female  7.420596            124.4468        44.22910     168.6759
+#> 1   male  7.442351            131.8154        52.79489     184.6103
+#> 2 female  7.420596            124.4468        44.22911     168.6759
 ```
 
 The adult heights agree with the asymptotes $`b_1`$ of the Preece-Baines

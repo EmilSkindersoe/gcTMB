@@ -307,13 +307,14 @@ product is positive everywhere.</p>
 <div class="section level2">
 <h2 id="random-effects-autocorrelation-and-a-variance-function">Random effects, autocorrelation and a variance function<a class="anchor" aria-label="anchor" href="#random-effects-autocorrelation-and-a-variance-function"></a>
 </h2>
-<p>With repeated measurements of the same plants, random effects,
-autocorrelation and a variance function all change the variance of the
-observations around the curve. Random effects of the plants make the
-spread around the population curve grow as the plants grow, even when
-the residuals have a constant variance; a variance function changes the
-variance of the residuals themselves. We fit a single curve to the
-heights of 20 plants of <code>FabaHeights26</code>:</p>
+<p>With repeated measurements of the same plants, random effects of the
+plants make the spread around the population curve grow as the plants
+grow, even when the residuals have a constant variance, while a variance
+function changes the variance of the residuals around the curve of each
+plant, and an autocorrelation their dependence. The random effects come
+first (see the vignette <em>Fixed and random effects</em>); the variance
+function and the autocorrelation are added to them. We fit a single
+curve to the heights of 20 plants of <code>FabaHeights26</code>:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fh</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/droplevels.html" class="external-link">droplevels</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">FabaHeights26</span>, <span class="va">Genotype</span> <span class="op">==</span> <span class="st">"Navarra"</span> <span class="op">&amp;</span> <span class="va">Soil</span> <span class="op">==</span> <span class="st">"Loamy"</span> <span class="op">&amp;</span></span>
 <span>                          <span class="va">Treatment</span> <span class="op">==</span> <span class="st">"Irrigated"</span><span class="op">)</span><span class="op">)</span></span>
@@ -322,8 +323,6 @@ heights of 20 plants of <code>FabaHeights26</code>:</p>
 <span><span class="va">power</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/varFunc.html">varPower</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">.</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">day</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/varFunc.html">varIdent</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">DAS</span><span class="op">)</span></span>
 <span><span class="va">specs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  <span class="st">"constant"</span>              <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  <span class="st">"power"</span>                 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variance <span class="op">=</span> <span class="va">power</span><span class="op">)</span>,</span>
 <span>  <span class="st">"random"</span>                <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>rform <span class="op">=</span> <span class="va">re</span><span class="op">)</span>,</span>
 <span>  <span class="st">"random + power"</span>        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>rform <span class="op">=</span> <span class="va">re</span>, variance <span class="op">=</span> <span class="va">power</span><span class="op">)</span>,</span>
 <span>  <span class="st">"random + rate"</span>         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>rform <span class="op">=</span> <span class="va">re</span>, variance <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varPower</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="fu">rate</span><span class="op">(</span><span class="va">.</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -331,33 +330,21 @@ heights of 20 plants of <code>FabaHeights26</code>:</p>
 <span>  <span class="st">"random + CAR(1)"</span>       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>rform <span class="op">=</span> <span class="va">re</span>, correlation <span class="op">=</span> <span class="va">car</span><span class="op">)</span>,</span>
 <span>  <span class="st">"random + CAR(1) + day"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>rform <span class="op">=</span> <span class="va">re</span>, correlation <span class="op">=</span> <span class="va">car</span>, variance <span class="op">=</span> <span class="va">day</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">specs</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">gcTMB</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">fh</span><span class="op">)</span>, <span class="va">s</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span>, <span class="st">"df"</span><span class="op">)</span>, AIC <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span>, se <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">tab</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"df"</span>, <span class="st">"AIC"</span>, <span class="st">"b1"</span>, <span class="st">"b2"</span>, <span class="st">"b3"</span>, <span class="st">"se b1"</span>, <span class="st">"se b2"</span>, <span class="st">"se b3"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">tab</span>, <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                       df     AIC    b1    b2   b3 se b1 se b2 se b3</span></span>
-<span><span class="co">#&gt; constant               4 1799.11 89.30 62.77 8.24  0.82  0.42  0.38</span></span>
-<span><span class="co">#&gt; power                  5 1610.32 90.76 63.60 9.39  1.09  0.45  0.22</span></span>
-<span><span class="co">#&gt; random                 7 1543.06 89.36 62.81 8.23  2.01  0.42  0.19</span></span>
-<span><span class="co">#&gt; random + power         8 1453.54 89.92 63.05 8.80  2.02  0.40  0.17</span></span>
-<span><span class="co">#&gt; random + rate          8 1539.90 89.03 62.73 8.16  2.07  0.43  0.21</span></span>
-<span><span class="co">#&gt; random + day          19 1340.38 89.04 63.02 8.77  2.15  0.40  0.11</span></span>
-<span><span class="co">#&gt; random + CAR(1)        8 1538.14 89.35 62.82 8.24  2.01  0.43  0.23</span></span>
-<span><span class="co">#&gt; random + CAR(1) + day 20 1309.54 89.65 63.22 8.96  2.21  0.45  0.15</span></span></code></pre></div>
-<p>Without random effects, the power of the fitted curve lowers the AIC
-a lot, as the heights spread out as the plants grow. But it treats the
-260 heights as independent: with random effects, the 20 plants are the
-replicates, the AIC is lower still, and the standard error of the
-asymptote
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
-is about twice as large. The random effects come first; a variance
-function then describes the residuals around the curve of each plant.
-These still grow with the height, and are not largest at the inflection
-point (the power of the growth rate is close to 0):</p>
+<span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span>, <span class="st">"df"</span><span class="op">)</span>, AIC <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                       df      AIC</span></span>
+<span><span class="co">#&gt; random                 7 1543.060</span></span>
+<span><span class="co">#&gt; random + power         8 1453.536</span></span>
+<span><span class="co">#&gt; random + rate          8 1539.898</span></span>
+<span><span class="co">#&gt; random + day          19 1340.383</span></span>
+<span><span class="co">#&gt; random + CAR(1)        8 1538.141</span></span>
+<span><span class="co">#&gt; random + CAR(1) + day 20 1309.542</span></span></code></pre></div>
+<p>The residuals around the curve of each plant still grow with the
+height, and are not largest at the inflection point (the power of the
+growth rate is close to 0):</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"random + power"</span>, <span class="st">"random + rate"</span><span class="op">)</span><span class="op">]</span>, <span class="va">varpars</span><span class="op">)</span></span>
 <span><span class="co">#&gt; random + power.power  random + rate.power </span></span>
-<span><span class="co">#&gt;            0.3815162            0.0868291</span></span></code></pre></div>
+<span><span class="co">#&gt;           0.38151624           0.08682909</span></span></code></pre></div>
 <p>The variance plot of the random effects with a constant variance
 shows both: the standard deviation of the residuals around the curves of
 the plants grows with the time, from about 1 cm to 3 cm, and one day,

@@ -2,47 +2,34 @@
 
 This vignette covers correlation structures of the residuals, temporal
 and spatial. Temporal correlation is the autocorrelation of the
-residuals of an individual over time, here the biomass of a plot sampled
-over a season; spatial correlation is the correlation of the residuals
-of observations close to each other in space, here the heights of
-neighbouring trees. The vignette *Simulation* shows how to check by
+residuals of an individual over time, here the heights of a plant
+measured over a season; spatial correlation is the correlation of the
+residuals of observations close to each other in space, here the heights
+of neighbouring trees. The vignette *Simulation* shows how to check by
 simulation that the autocorrelation is recovered when it is there.
 
 ## Temporal correlation
 
 ### The model
 
-The biomass of `SorghumMaize` (see
-[`?SorghumMaize`](https://emilskindersoe.github.io/gcTMB/reference/SorghumMaize.md))
-is fitted with the beta growth function from sowing, $`b_4 = 141`$, and
-the lognormal family, whose residuals are relative deviations from the
-curve; the zero biomass at sowing is left out. Each combination of crop,
-input level and block is a plot, with a random asymptote:
+The heights of the faba bean plants of `FabaHeights26` (see
+[`?FabaHeights26`](https://emilskindersoe.github.io/gcTMB/reference/FabaHeights26.md))
+are fitted with the logistic curve, with an asymptote and a time of the
+fastest growth for each soil and a random asymptote of each plant:
 
 ``` r
 
 library(gcTMB)
 library(ggplot2)
-SorghumMaize$plot <- interaction(SorghumMaize$Crop, SorghumMaize$Input, SorghumMaize$Block, drop = TRUE)
-sm <- subset(SorghumMaize, Biomass > 0)
-fitre <- gcTMB(Biomass ~ DOY, fform = b1 + b2 ~ Crop * Input, rform = b1 ~ 1 | plot, data = sm,
-               model = "beta", start = c(b4 = 141), family = "lognormal")
-ggplot(SorghumMaize, aes(x = DOY, y = Biomass, group = plot, colour = Input)) +
-  geom_line() +
-  geom_point() +
-  facet_wrap(~ Crop) +
-  scale_colour_gcTMB() +
-  labs(x = "Day of the year", y = "Biomass (Mg/ha)", colour = "Input") +
-  theme_gcTMB()
+fitre <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Soil, rform = b1 ~ 1 | Plant_ID,
+               data = FabaHeights26, model = "logistic")
 ```
-
-![](correlation_files/figure-html/unnamed-chunk-1-1.png)
 
 ### Autocorrelation of the residuals
 
-A plot that is above its curve at one sampling may stay above it at the
-next. With the `correlation` argument, the residuals $`\varepsilon`$ of
-a group have the correlation
+A plant that is above its curve at one measurement may stay above it at
+the next. With the `correlation` argument, the residuals $`\varepsilon`$
+of a group have the correlation
 
 ``` math
 \mathrm{cor}(\varepsilon_s, \varepsilon_t) = \rho^{|t - s|},
@@ -87,104 +74,72 @@ large point is a precise average and a small one a noisy average, and
 the eye should follow the large points. When all points average about as
 many pairs, as with the bins of about equal numbers of pairs, they have
 one size and the plot has no legend. Without a correlation structure,
-the distances are in the x of the model (here the day of the year)
+the distances are in the x of the model (here the days after sowing)
 within the groups of the random effects, or `form` gives them,
-e.g. `form = ~ DOY | plot`. The semivariogram of the fit without
-autocorrelation scatters around 1, without a rise from short to long
-time differences, so there is no sign of residuals that are more alike a
-sampling apart:
+e.g. `form = ~ DAS | Plant_ID`. The semivariogram of the fit without
+autocorrelation is far below 1 at short time differences and rises with
+them: heights of a plant a week apart deviate from the curve of the
+plant together.
 
 ``` r
 
 plot(fitre, type = "correlation")
 ```
 
-![](correlation_files/figure-html/sm-variogram-1.png)
+![](correlation_files/figure-html/faba-variogram-1.png)
 
-The plots are sampled about every 15 days, at unequal intervals, so
-`corCAR1(form = ~ DOY | plot)` is the structure to use, with $`\rho`$
-the correlation per day. By default, its starting value is the $`\rho`$
-that gives a correlation of 0.2 at the median time between consecutive
-observations of a group, $`\rho = 0.2^{1/15} \approx 0.90`$ per day
-here, whatever the unit of time. (A start of 0.2 per day, as in nlme,
-would be a correlation of $`0.2^{15}`$, practically zero, between
-samplings, where the likelihood hardly changes with $`\rho`$ and the
-optimiser stays near the start.) `value` gives another starting value.
-For the lognormal family, the correlation is that of the residuals of
-$`\log(y)`$, the relative deviations from the curve:
+The plants are measured about weekly, at unequal intervals, so
+`corCAR1(form = ~ DAS | Plant_ID)` is the structure to use, with
+$`\rho`$ the correlation per day. By default, its starting value is the
+$`\rho`$ that gives a correlation of 0.2 at the median time between
+consecutive observations of a group, $`\rho = 0.2^{1/7} \approx 0.79`$
+per day here, whatever the unit of time. (A start of 0.2 per day would
+be a correlation of $`0.2^{7}`$, practically zero, between measurements,
+where the likelihood hardly changes with $`\rho`$ and the optimiser
+stays near the start.) `value` gives another starting value. For the
+lognormal family, the correlation is that of the residuals of
+$`\log(y)`$, the relative deviations from the curve.
 
 ``` r
 
-fitrec <- gcTMB(Biomass ~ DOY, fform = b1 + b2 ~ Crop * Input, rform = b1 ~ 1 | plot, data = sm,
-                model = "beta", start = c(b4 = 141), family = "lognormal",
-                correlation = corCAR1(form = ~ DOY | plot))
-summary(fitrec)
-#> Call:
-#> gcTMB(form = Biomass ~ DOY, fform = b1 + b2 ~ Crop * Input, rform = b1 ~ 
-#>     1 | plot, data = sm, start = c(b4 = 141), correlation = corCAR1(form = ~DOY | 
-#>     plot), family = "lognormal", model = "beta")
-#> 
-#> Model:  beta
-#> Family: lognormal, identity link for all parameters
-#> 
-#> Number of observations: 212, groups: plot 24
-#> Log-likelihood: -466.3 (df = 16), AIC: 964.5, BIC: 1018
-#> 
-#> Coefficients:
-#>                                Estimate Std. Error z value Pr(>|z|)    
-#> b1:(Intercept)                  32.6796     2.3532  13.887  < 2e-16 ***
-#> b1:CropMaize                   -13.0755     2.9466  -4.438  9.1e-06 ***
-#> b1:CropSweet sorghum            -0.1908     3.3406  -0.057   0.9545    
-#> b1:InputHigh                     7.1623     3.6936   1.939   0.0525 .  
-#> b1:CropMaize:InputHigh           1.2996     4.7927   0.271   0.7863    
-#> b1:CropSweet sorghum:InputHigh   2.2539     5.3285   0.423   0.6723    
-#> b2:(Intercept)                 237.4210     1.4388 165.013  < 2e-16 ***
-#> b2:CropMaize                    -5.3300     2.3608  -2.258   0.0240 *  
-#> b2:CropSweet sorghum             2.3126     1.7981   1.286   0.1984    
-#> b2:InputHigh                    -0.6375     1.8354  -0.347   0.7283    
-#> b2:CropMaize:InputHigh           0.5967     3.2051   0.186   0.8523    
-#> b2:CropSweet sorghum:InputHigh   0.5322     2.4436   0.218   0.8276    
-#> b3:(Intercept)                 278.3070     1.0786 258.028  < 2e-16 ***
-#> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-#> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().
-#> Fixed: b4:(Intercept) = 141
-#> 
-#> Random effects:
-#>  Groups Name Std.Dev.
-#>  plot   b1   0.00026 
-#> Standard deviations close to zero (singular fit): plot b1
-#> 
-#> Residual standard deviation of log(y): 0.2904
-#> 
-#> Correlation structure: continuous-time AR(1) in DOY within plot
-#> rho: 0.06
-#> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.00013
-corpars(fitrec)^15
-#>          rho 
-#> 1.308854e-18
+fitrec <- refit(fitre, correlation = corCAR1(form = ~ DAS | Plant_ID))
+corpars(fitrec)
+#>       rho 
+#> 0.9284785
+corpars(fitrec)^7
+#>       rho 
+#> 0.5948437
 anova(fitre, fitrec)
 #> Likelihood ratio tests of gcTMB models
 #> 
-#>        npar    AIC    BIC  logLik deviance          LR Df Pr(>LR)
-#> fitre    15 962.53 1012.9 -466.27   932.53                       
-#> fitrec   16 964.53 1018.2 -466.27   932.53 -5.3225e-08  1       1
+#>        npar   AIC   BIC logLik deviance     LR Df   Pr(>LR)    
+#> fitre     7 27138 27183 -13562    27124                        
+#> fitrec    8 25754 25805 -12869    25738 1386.4  1 < 2.2e-16 ***
+#> ---
+#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+confint(fitrec, parm = "cor_par:CAR1", method = "wald")
+#>         2.5 %    97.5 %
+#> rho 0.9218657 0.9345713
 ```
 
-The estimate of $`\rho`$ moves far down from its starting value, to a
-correlation of practically zero between consecutive samplings, and the
-likelihood ratio test finds no autocorrelation, as the flat
-semivariogram suggested. The Wald interval of $`\rho`$, computed on the
-logit scale, spans the whole range from 0 to 1: the likelihood is flat
-in $`\rho`$.
+The heights are strongly autocorrelated: $`\rho = 0.93`$ per day, a
+correlation of 0.59 between measurements a week apart, and the
+likelihood ratio test is overwhelming. With the correlation structure,
+the plot adds its semivariogram, $`1 - \rho^d`$, which follows the
+points of the Pearson residuals, and a second panel with the normalized
+residuals, decorrelated by the fitted structure, which scatter around 1
+up to about two months. At the longest time differences, between the
+first and the last measurements of a plant, the points fall below 1 in
+both panels: residuals that far apart are positively correlated, which
+the random asymptote and the decaying correlation of the AR(1) structure
+do not describe.
 
 ``` r
 
-confint(fitrec, parm = "cor_par:CAR1", method = "wald")
-#>     2.5 % 97.5 %
-#> rho     0      1
+plot(fitrec, type = "correlation")
 ```
+
+![](correlation_files/figure-html/faba-variogram-car-1.png)
 
 ## Spatial correlation
 
