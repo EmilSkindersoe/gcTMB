@@ -22,6 +22,14 @@ test_that("the data sets from other packages have the documented structure", {
   expect_equal(levels(SorghumMaize$Crop), c("Fiber sorghum", "Maize", "Sweet sorghum"))
   expect_equal(levels(SorghumMaize$Input), c("Low", "High"))
   expect_true(all(SorghumMaize$Biomass[SorghumMaize$DOY == 141] == 0))
+
+  expect_equal(dim(TumourGrowth), c(583, 3))
+  expect_equal(names(TumourGrowth), c("ID", "Day", "Volume"))
+  expect_equal(nlevels(TumourGrowth$ID), 66)
+  expect_equal(range(TumourGrowth$Day), c(7, 38))
+  expect_equal(sum(TumourGrowth$Volume == 0), 2)
+  expect_false(anyNA(TumourGrowth))
+  expect_false(any(duplicated(TumourGrowth[, c("ID", "Day")])))
 })
 
 test_that("the examples of the data sets converge", {
@@ -33,6 +41,15 @@ test_that("the examples of the data sets converge", {
   fsm <- gcTMB(Biomass ~ DOY, fform=b1 ~ Crop * Input, data=SorghumMaize, model="beta", start=c(b4=141))
   expect_equal(fsm$opt$convergence, 0)
   expect_equal(unname(predict(fsm, newdata=data.frame(DOY=141, Crop="Maize", Input="High"))), 0)
+
+  ftum <- gcTMB(Volume ~ Day, rform=b1 + b2 ~ 1 | ID, data=subset(TumourGrowth, Volume > 0),
+                model="gompertz", family="lognormal", link=c(b1="log"))
+  expect_true(converged(ftum))
+  # the asymptote lies beyond the largest volume measured, about 2350 mm^3, and the fastest growth
+  # is about a month after the implantation
+  b <- coef(ftum)
+  expect_true(exp(b[["b1:(Intercept)"]]) > 2350 && exp(b[["b1:(Intercept)"]]) < 5000)
+  expect_true(b[["b2:(Intercept)"]] > 25 && b[["b2:(Intercept)"]] < 35)
 
   girls <- subset(BerkeleyGrowth, Sex == "female" & Age >= 2)
   fb <- gcTMB(Height ~ Age, data=girls, model="preecebaines")

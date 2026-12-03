@@ -432,9 +432,10 @@ e.g. `?FabaHeights26`, and used in the vignettes:
 | `FabaCounts23` | Counts of flowers and pods of 22 faba bean plants of six genotypes, twelve days between 61 and 79 days after sowing (2023) | Counts | `vignette("fixed-random-effects")`, the example above |
 | `BerkeleyGrowth` | Heights and weights of 66 boys and 70 girls of the Berkeley Child Guidance Study, from birth to 21 years (from the package sitar) | Height, weight | `vignette("timing-rates")`, with the Preece-Baines curve |
 | `PineHeightDiameter` | Heights and diameters at breast height of 1678 Scots pine trees on 56 sample plots in eastern Finland, with their positions (from the package lmfor) | Height against diameter | `vignette("fixed-random-effects")`, with the Chapman-Richards curve; `vignette("correlation")`, with spatial correlation between the trees |
-| `SorghumMaize` | Above-ground biomass of fiber sorghum, sweet sorghum and maize at two input levels in four blocks, central Greece (from the package nlraa) | Biomass | `vignette("correlation")` and `vignette("simulation")`, with the beta curve |
+| `SorghumMaize` | Above-ground biomass of fiber sorghum, sweet sorghum and maize at two input levels in four blocks, central Greece (from the package nlraa) | Biomass | `vignette("correlation")`, with the beta curve and autocorrelation |
+| `TumourGrowth` | Volumes of human breast tumours (LM2-4LUC+) in 66 mice, 7 to 38 days after implantation (Mastri, Tracz and Ebos, 2019, CC BY 4.0) | Tumour volume (mm<sup>3</sup>) | `vignette("simulation")`, with the lognormal Gompertz curve |
 
-The raw faba bean data and the scripts that prepare all eight data sets
+The raw faba bean data and the scripts that prepare all nine data sets
 are in the directory `data-raw` of the source package.
 
 ## Acknowledgements

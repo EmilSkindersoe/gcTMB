@@ -80,6 +80,7 @@ reference:
   - BerkeleyGrowth
   - PineHeightDiameter
   - SorghumMaize
+  - TumourGrowth
 - title: Package
   contents:
   - gcTMB-package

@@ -1,3 +1,10 @@
+# gcTMB 0.1.0.9038 (2026-12-03)
+
+* New data set `TumourGrowth`: volumes of human breast tumours (LM2-4LUC+) in 66
+  mice, from Mastri, Tracz and Ebos (2019, Zenodo, CC BY 4.0), as used by
+  Vaghi et al. (2020). The vignette *Simulation* now simulates from the
+  lognormal Gompertz curve fitted to it, instead of from `SorghumMaize`.
+
 # gcTMB 0.1.0.9037 (2026-12-03)
 
 * The legend of the point sizes in the semivariogram plot
