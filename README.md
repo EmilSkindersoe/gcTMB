@@ -21,13 +21,30 @@ a proportion. Derived quantities such as the time to reach 90% of the
 asymptote or the maximum growth rate come with standard errors by
 automatic differentiation.
 
+## Installation
+
+gcTMB is installed from GitHub; it compiles its TMB model, so a C++
+compiler is needed (Rtools on Windows).
+
+``` r
+pak::pak("EmilSkindersoe/gcTMB")
+```
+
+The same command updates an installed gcTMB to the newest version on
+GitHub. Run it in a new R session (in RStudio, Session \> Restart R)
+without gcTMB loaded, as a loaded package cannot be replaced, and
+restart R afterwards: until then, the session keeps using the old
+version. `packageVersion("gcTMB")` shows the installed version, and
+[NEWS.md](https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md)
+lists the changes of each version.
+
 ## Features
 
 - **Exploring data**: `viewcurves()` steps through the observed curves
   of the individuals of any data set in a Shiny app, with filters,
   colour and line type by covariates and their growth rates, or draws
   all the curves and growth rates, with the steepest increase and
-  decrease between two observations in red, e.g. to find wrong
+  decrease between two observations in red, e.g. to find wrong
   measurements.
 - **Growth models**: general growth curves (logistic or Richards,
   Gompertz, Hill, Weibull, normal and gamma), each with an asymmetry
@@ -73,23 +90,6 @@ automatic differentiation.
   parameters with confidence and prediction intervals, validation plots,
   and simulation from the fitted model at new times and for new
   individuals, e.g. for simulation studies.
-
-## Installation
-
-gcTMB is installed from GitHub; it compiles its TMB model, so a C++
-compiler is needed (Rtools on Windows).
-
-``` r
-pak::pak("EmilSkindersoe/gcTMB")
-```
-
-The same command updates an installed gcTMB to the newest version on
-GitHub. Run it in a new R session (in RStudio, Session \> Restart R)
-without gcTMB loaded, as a loaded package cannot be replaced, and
-restart R afterwards: until then, the session keeps using the old
-version. `packageVersion("gcTMB")` shows the installed version, and
-[NEWS.md](https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md)
-lists the changes of each version.
 
 ## Documentation
 
@@ -313,11 +313,11 @@ summary(fit1)
 #> 
 #> Coefficients:
 #>                Estimate Std. Error z value Pr(>|z|)    
-#> b1:(Intercept) 114.3152     4.2094  27.157   <2e-16 ***
-#> b1:trt0.3       -1.9674     5.7958  -0.339   0.7343    
-#> b1:trt0.5       12.1092     5.8426   2.073   0.0382 *  
-#> b1:trt0.6       13.8402     5.8619   2.361   0.0182 *  
-#> b1:trt0.8       11.4271     5.8630   1.949   0.0513 .  
+#> b1:(Intercept) 114.3155     4.2094  27.157   <2e-16 ***
+#> b1:trt0.3       -1.9677     5.7958  -0.340   0.7342    
+#> b1:trt0.5       12.1088     5.8426   2.073   0.0382 *  
+#> b1:trt0.6       13.8401     5.8619   2.361   0.0182 *  
+#> b1:trt0.8       11.4266     5.8630   1.949   0.0513 .  
 #> b2:(Intercept)  30.0994     1.1568  26.019   <2e-16 ***
 #> b2:trt0.3       -1.4804     1.6088  -0.920   0.3575    
 #> b2:trt0.5        1.2117     1.6096   0.753   0.4516    
@@ -330,15 +330,15 @@ summary(fit1)
 #> 
 #> Random effects:
 #>  Groups   Name Std.Dev. Corr 
-#>  Plant_ID b1   8.256         
-#>           b2   1.814    -0.54
+#>  Plant_ID b1   8.26          
+#>           b2   1.81     -0.54
 #> 
 #> Residual standard deviation: 3.29
 #> 
 #> Correlation structure: continuous-time AR(1) in DAS within Plant_ID
-#> rho: 0.9594
+#> rho: 0.96
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.00024
+#> Optimiser: relative convergence (4), maximum absolute gradient 5.5e-05
 ```
 
 Likelihood ratio tests of the treatment effects and of the
@@ -401,20 +401,24 @@ fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, 
 partest(fitp, newdata = genotypes)
 #> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:
 #> 
-#>                                    Estimate Std.Error z value p.value   lower
-#> Genotype=Capri - Genotype=Aurora     -0.300     0.232  -1.296   0.542 -0.8801
-#> Genotype=ILB938 - Genotype=Aurora    -0.457     0.231  -1.976   0.171 -1.0366
-#> Genotype=Lynx - Genotype=Aurora       0.275     0.231   1.192   0.620 -0.3031
-#> Genotype=Melodie - Genotype=Aurora    0.537     0.245   2.191   0.108 -0.0767
-#> Genotype=Navara - Genotype=Aurora     0.177     0.232   0.762   0.900 -0.4041
-#>                                    upper ratio ratio.lower ratio.upper
-#> Genotype=Capri - Genotype=Aurora   0.280 0.741       0.415        1.32
-#> Genotype=ILB938 - Genotype=Aurora  0.122 0.633       0.355        1.13
-#> Genotype=Lynx - Genotype=Aurora    0.854 1.317       0.739        2.35
-#> Genotype=Melodie - Genotype=Aurora 1.150 1.711       0.926        3.16
-#> Genotype=Navara - Genotype=Aurora  0.758 1.193       0.668        2.13
+#>  contrast                           estimate    SE z.ratio p.value ratio
+#>  Genotype=Capri - Genotype=Aurora     -0.300 0.232  -1.296  0.5424 0.741
+#>  Genotype=ILB938 - Genotype=Aurora    -0.457 0.231  -1.976  0.1711 0.633
+#>  Genotype=Lynx - Genotype=Aurora       0.275 0.231   1.192  0.6195 1.317
+#>  Genotype=Melodie - Genotype=Aurora    0.537 0.245   2.191  0.1076 1.711
+#>  Genotype=Navara - Genotype=Aurora     0.177 0.232   0.762  0.9001 1.193
+#>  lower.CL upper.CL
+#>     0.415     1.32
+#>     0.355     1.13
+#>     0.739     2.35
+#>     0.926     3.16
+#>     0.668     2.13
 #> 
-#> Wald z tests; p-values and confidence limits adjusted by the single-step (Dunnett) method, 95% confidence limits, and ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Wald z tests.
+#> Confidence level used: 0.95.
+#> Conf-level adjustment: single-step (Dunnett) method for 5 comparisons.
+#> P value adjustment: single-step (Dunnett) method for 5 tests.
 ```
 
 ## Data sets
