@@ -6,14 +6,16 @@
 #' bootstrap intervals.
 #'
 #' @param x A gcTMB object, the result of \code{\link{gcTMB}}.
-#' @param curves Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curves, with 5 rows (b1-b5) and one column for each model coefficient, see \code{\link{timeto}}. If curves and newdata are both NULL (default), the identity matrix, for models without covariates in fform.
-#' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).
+#' @param curves Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curves, with 5 rows (b1-b5) and one column for each model coefficient, see \code{\link{timeto}}. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.
+#' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their means in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).
 #' @param random Logical. If TRUE (default), the curves of rows of newdata with a level of a grouping
 #'   variable in the fitted data include the predicted random effects of that group. If FALSE, all the
 #'   curves are population curves, and the grouping variables in newdata are not used.
 #'
 #' @details The curves are the population curves, with all random effects at zero, and the standard
 #' errors include the uncertainty of the fixed effects, unless \code{newdata} names fitted groups.
+#' Without curves and newdata, they are the curves of every combination of the levels of the
+#' categorical covariates, with each numeric covariate at its mean, as in \code{\link{timeto}}.
 #'
 #' If a row of newdata gives a level of a grouping factor that is in the fitted data, e.g.
 #' \code{newdata=data.frame(Plant_ID="46_5")}, its curve is the curve of that group, with its
@@ -77,7 +79,7 @@
 #' # a curve for each treatment level
 #' FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 #' fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
-#' maxrate(fit2, newdata=data.frame(trt=levels(FabaHeights25$trt)))
+#' maxrate(fit2)
 #'
 #' # the curves of two fitted plants, with their predicted random effects
 #' fitre <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
@@ -90,6 +92,8 @@ maxrate <- function(x, curves=NULL, newdata=NULL, random=TRUE){
   nu <- if (length(x$reterms) > 0) length(x$sdrl$par.random) else 0
   # weights of the fitted random effects on b1-b5 of each curve: zero for population curves
   W <- NULL
+  # without curves or newdata: every combination of the categorical covariates, numeric ones at their means
+  if (is.null(curves) && is.null(newdata)) newdata <- newdatagrid(x)
   if (!is.null(newdata)){
     if (!is.null(curves)) stop("give either curves or newdata, not both.")
     # curves named by the covariates, and by the grouping variables of the random effects with random=TRUE

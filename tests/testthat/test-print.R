@@ -43,5 +43,5 @@ test_that("print methods cut long output, say so, and show all with n = Inf or t
   expect_true(any(grepl(paste(nrow(pt) - 1, " more comparisons not shown (1 of ", nrow(pt), "), ", nsig, " of them with p <", sep=""), po, fixed=TRUE)))
   expect_true(any(grepl("as.data.frame(x) returns all of them", po, fixed=TRUE)))
   expect_s3_class(as.data.frame(pt), "data.frame")
-  expect_false(inherits(as.data.frame(pt), "partest.gcTMB"))
+  expect_false(inherits(as.data.frame(pt), "partestTMB"))
 })

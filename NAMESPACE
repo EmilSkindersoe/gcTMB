@@ -17,13 +17,16 @@ S3method(fixef,default)
 S3method(fixef,gcTMB)
 S3method(logLik,gcTMB)
 S3method(nobs,gcTMB)
+S3method(partest,gcTMB)
+S3method(partest,maxrateTMB)
+S3method(partest,timetoTMB)
 S3method(plot,gcTMB)
 S3method(plot,profile.gcTMB)
 S3method(predict,gcTMB)
 S3method(print,bootstrap.gcTMB)
 S3method(print,gcTMB)
 S3method(print,maxrateTMB)
-S3method(print,partest.gcTMB)
+S3method(print,partestTMB)
 S3method(print,summary.gcTMB)
 S3method(print,timetoTMB)
 S3method(profile,gcTMB)
@@ -37,6 +40,7 @@ S3method(residuals,gcTMB)
 S3method(sigma,gcTMB)
 S3method(simulate,gcTMB)
 S3method(summary,gcTMB)
+S3method(toLatex,partestTMB)
 S3method(update,gcTMB)
 S3method(vcov,gcTMB)
 S3method(vcov,maxrateTMB)
@@ -169,6 +173,7 @@ importFrom(utils,
   head,
   setTxtProgressBar,
   tail,
+  toLatex,
   txtProgressBar
 )
 useDynLib(gcTMB, .registration = TRUE)

@@ -61,6 +61,7 @@ reference:
   - bootstrap
   - gcTMB-parallel
   - partest
+  - toLatex.partestTMB
   - setvcov
 - title: Timing and maximum growth rates
   contents:

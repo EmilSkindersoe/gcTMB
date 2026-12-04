@@ -83,6 +83,39 @@ test_that("maxrate for curves of newdata and for truncated fits", {
   expect_true(all(is.na(coef(mh))))
 })
 
+test_that("without curves and newdata, every combination of the categorical covariates, numeric ones at their means", {
+  d <- simgauss("logistic")
+  d$g <- factor(rep(c("a", "b"), length.out=nrow(d)), levels=c("b", "a"))
+  d$h <- rep(c("u", "v", "w"), length.out=nrow(d))
+  d$x <- rep(c(1, 2, 4), each=2, length.out=nrow(d))
+  f <- gcTMB(y ~ day, truncated=FALSE, fform=list(b1 ~ g + x, b2 ~ h), data=d)
+  nd <- gcTMB:::newdatagrid(f)
+  # 2 x 3 rows, in the order of the factor levels, x at its mean
+  expect_equal(nrow(nd), 6)
+  expect_equal(as.character(nd$g), rep(c("b", "a"), 3))
+  expect_equal(nd$h, rep(c("u", "v", "w"), each=2))
+  expect_equal(nd$x, rep(mean(d$x), 6))
+  expect_equal(rownames(nd)[1], paste0("g=b,x=", format(signif(mean(d$x), 4)), ",h=u"))
+  mr <- maxrate(f)
+  expect_equal(coef(mr), coef(maxrate(f, newdata=nd)))
+  expect_equal(names(coef(mr))[1], paste0("tmax:", rownames(nd)[1]))
+  tt <- timeto(f, c(10, 50))
+  expect_equal(coef(tt), coef(timeto(f, c(10, 50), newdata=nd)))
+  expect_length(coef(tt), 12)
+  # a numeric covariate made a factor in the formula is categorical
+  fx <- gcTMB(y ~ day, truncated=FALSE, fform=b1 ~ factor(x), data=d)
+  expect_equal(gcTMB:::newdatagrid(fx)$x, c(1, 2, 4))
+  # without covariates: a single unnamed curve, as before
+  f0 <- gcTMB(y ~ day, truncated=FALSE, data=d)
+  expect_null(gcTMB:::newdatagrid(f0))
+  expect_equal(names(coef(maxrate(f0))), c("tmax", "rate", "fraction"))
+  # with a random slope of a covariate outside fform: the population curve at its mean
+  # (two groups only: the convergence of the fit does not matter here)
+  fr <- suppressWarnings(gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 + x | g, data=d))
+  expect_equal(nrow(gcTMB:::newdatagrid(fr)), 1)
+  expect_no_error(timeto(fr))
+})
+
 test_that("maxrate gives the curves of fitted groups, with their predicted random effects", {
   d <- FabaHeights25
   # without truncation: tmax = b2, rate = b1/(4 b3), fraction 1/2 of the plant's own curve

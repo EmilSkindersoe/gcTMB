@@ -19,9 +19,9 @@ timeto(
 
 \item{level}{Numeric vector. Levels in percent of the asymptote b1, between 0 and 100 (default 50): the time at which the curve reaches p percent of b1, e.g. b2 + b3 log(p/(100 - p)) for the logistic curve, b2 - b3 log(-log(p/100)) for gompertz, and b2 (p/(100 - p))^(1/b3) for hill. For the logistic, normal and hill curves without truncation, the time of 50 percent is b2. For a curve truncated at the threshold b4 (the default of \code{\link{gcTMB}}), the levels are of the truncated curve, the time at which the curve f without truncation reaches f(b4) + p/100 (b1 - f(b4)). For the chapmanrichards and korf curves, the levels are of the growth above the intercept b4, and for preecebaines of the adult height b1. For \code{type="absolute"}, values of the response; the linear model, which has no asymptote, has only these.}
 
-\item{curves}{Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices. If curves and newdata are both NULL (default), the identity matrix, for models without covariates in fform. Each matrix is paired with an entry of level.}
+\item{curves}{Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices. Each matrix is paired with an entry of level. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.}
 
-\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).}
+\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. \code{factor(x)}), with the numeric covariates at their means in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).}
 
 \item{random}{Logical. If TRUE, the times of rows of newdata with fitted groups are conditional on their random effects, and for the other random effect terms, the variance-covariance matrix of the random effects is included in the standard error estimation. If FALSE, the times are for the population curves.}
 
@@ -41,6 +41,12 @@ Estimates the times at which growth curves reach a percentage of their asymptote
 response, with standard errors by the delta method and automatic differentiation.
 }
 \details{
+Without curves and newdata, the curves are those of every combination of the levels of the
+categorical covariates of fform and of the random slopes, with each numeric covariate at its mean in
+the fitted data, named by these values (the means rounded to 4 significant digits). Combinations that
+are not in the data are included. These are population curves: the default has no grouping
+variables of the random effects.
+
 Without random effects, or with \code{random=FALSE}, the times are those of the
 population curves, with all random effects at zero, and their standard errors include the
 uncertainty of the fixed effects only. With \code{random=TRUE}, the standard errors also include the
@@ -81,6 +87,8 @@ timeto(fit, level=50, type="absolute")
 # a curve for each treatment level
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
+timeto(fit2, level=90)
+# the same, with the curves given in newdata
 timeto(fit2, level=90, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 }
 \seealso{

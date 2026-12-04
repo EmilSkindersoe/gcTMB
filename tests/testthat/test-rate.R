@@ -58,7 +58,7 @@ test_that("partest compares a parameter between curves", {
   fr <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=d, b1type="rate", link=c(b1="log"))
   nd <- data.frame(trt=levels(d$trt))
   pw <- partest(fr, nd, contrasts="tukey", adjust="none")
-  expect_s3_class(pw, "partest.gcTMB")
+  expect_s3_class(pw, "partestTMB")
   expect_equal(nrow(pw), choose(5, 2))
   expect_equal(rownames(pw)[1], "trt=0.1 - trt=0.3")
   # against the reference level: the coefficients of the treatments, with their standard errors

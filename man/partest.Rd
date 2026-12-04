@@ -2,36 +2,73 @@
 % Please edit documentation in R/partest.R
 \name{partest}
 \alias{partest}
-\alias{print.partest.gcTMB}
+\alias{partest.gcTMB}
+\alias{partest.timetoTMB}
+\alias{partest.maxrateTMB}
+\alias{print.partestTMB}
 \title{Tests of the differences of a parameter between growth curves}
 \usage{
-partest(
+partest(x, ...)
+
+\method{partest}{gcTMB}(
   x,
-  newdata,
+  newdata = NULL,
   parm = "b1",
   contrasts = c("dunnett", "tukey"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
-  nsim = 1e+05
+  nsim = 1e+05,
+  ...
 )
 
-\method{print}{partest.gcTMB}(x, digits = 3, n = NULL, ...)
+\method{partest}{timetoTMB}(
+  x,
+  parm = NULL,
+  contrasts = c("dunnett", "tukey"),
+  ref = 1,
+  adjust = "single-step",
+  level = 0.95,
+  nsim = 1e+05,
+  ratio = FALSE,
+  ...
+)
+
+\method{partest}{maxrateTMB}(
+  x,
+  parm = NULL,
+  contrasts = c("dunnett", "tukey"),
+  ref = 1,
+  adjust = "single-step",
+  level = 0.95,
+  nsim = 1e+05,
+  ratio = FALSE,
+  ...
+)
+
+\method{print}{partestTMB}(x, digits = 3, n = NULL, latex = FALSE, ...)
 }
 \arguments{
-\item{x}{A gcTMB object, the result of \code{\link{gcTMB}}.}
+\item{x}{A gcTMB object, the result of \code{\link{gcTMB}}; a timetoTMB or maxrateTMB object, the
+result of \code{\link{timeto}} or \code{\link{maxrate}}; or for print, a partestTMB object.}
 
-\item{newdata}{Data frame. The values of the covariates in fform, one row for each curve to compare;
-the rows are named as in \code{\link{timeto}}.}
+\item{...}{Not used by partest. For print with \code{latex=TRUE}, the arguments of \code{\link{toLatex.partestTMB}}.}
 
-\item{parm}{Character string. The parameter to compare, "b1" to "b5"}
+\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each curve to
+compare; the rows are named as in \code{\link{timeto}}. NULL (default) for every combination of the
+levels of the categorical covariates of \code{parm}, see Details.}
 
-\item{contrasts}{Character string. The comparisons: "dunnett" (default) for each row of newdata
-against the reference row \code{ref}, or "tukey" for all the pairs of rows}
+\item{parm}{Character string. For a gcTMB object, the parameter to compare, "b1" to "b5". For a timetoTMB
+object, the levels to compare, e.g. \code{50} or \code{"50\%"} (or \code{"y=10"} for absolute
+levels), and for a maxrateTMB object the quantities, "tmax", "rate" or "fraction"; NULL (default)
+for all of them.}
 
-\item{ref}{Integer or character string. The reference row of newdata for \code{contrasts="dunnett"}:
-its position, or its name as in the row names of the result; the first row by default. Not used
-for \code{contrasts="tukey"}}
+\item{contrasts}{Character string. The comparisons: "dunnett" (default) for each curve against the
+reference curve \code{ref}, or "tukey" for all the pairs of curves}
+
+\item{ref}{Integer or character string. The reference curve for \code{contrasts="dunnett"}: its
+position, or its name as in the row names of the result; the first curve by default. Not used for
+\code{contrasts="tukey"}}
 
 \item{adjust}{Character string. Adjustment for the number of comparisons: "single-step" (default)
 for the single-step adjustment of the p-values and simultaneous confidence intervals (Tukey's or
@@ -43,16 +80,24 @@ Dunnett's method, by \code{contrasts}), a method of
 \item{nsim}{Integer. Number of simulations of the largest absolute test statistic for
 \code{adjust="single-step"}}
 
+\item{ratio}{Logical. For timetoTMB and maxrateTMB objects: if TRUE, the differences of the logs of
+the estimates, with the ratios and their confidence limits; the estimates must be positive.
+FALSE (default) for the differences on the scale of the estimates.}
+
 \item{digits}{Integer. Number of significant digits}
 
 \item{n}{Integer or NULL. The maximum number of comparisons printed; NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When comparisons are left out, a note at the end says how many, and how to show or extract all of them}
 
-\item{...}{Not used.}
+\item{latex}{Logical. If TRUE, print the table as a LaTeX table instead, see
+\code{\link{toLatex.partestTMB}}, with all the comparisons; the arguments in \code{...} (e.g.
+\code{caption}, \code{label}, \code{sideways}, \code{file}) are passed to it. FALSE (default)
+for the table in the console.}
 }
 \value{
-A data frame of class partest.gcTMB with a row for each comparison, named "a - b": the
+A data frame of class partestTMB with a row for each comparison, named "a - b" (preceded
+by the level or quantity for timetoTMB and maxrateTMB objects, e.g. "rate: a - b"): the
 estimated difference a - b, its standard error, the test statistic, the p-value and the
-confidence limits, with the ratio and its limits for the log link.
+confidence limits, with the ratio and its limits for the log link or \code{ratio=TRUE}.
 }
 \description{
 Compares a parameter of the population curves (random effects at zero) between the rows of
@@ -93,16 +138,44 @@ parameter, see \code{\link{anova.gcTMB}}. With treatment contrasts in fform and 
 newdata in the order of the factor, the differences to the first level are the coefficients of the
 parameter in the summary of the fit, and \code{adjust="none"} gives their unadjusted tests of the
 summary.
+
+\code{partest} also compares the estimates of \code{\link{timeto}} and \code{\link{maxrate}}
+between their curves: the times to reach each level, or the time, value and fraction of the
+asymptote at the maximum growth rate, as differences on their own scale, or as ratios with
+\code{ratio=TRUE}. The comparisons are made within each level (timeto) or quantity (maxrate),
+each with its own adjustment for the number of comparisons, as the \code{by} groups of emmeans. The
+standard errors are those of the estimates: for the population curves of new groups of a model with
+random effects, and with \code{residual=TRUE} in timeto, the variance of the random effects and of
+the residual of the timeto object is left out, as the curves differ by the covariates only. These
+comparisons are exploratory: with \code{b1type="rate"} in \code{\link{gcTMB}}, the maximum growth rate
+is a parameter of the model, with likelihood ratio tests in \code{\link{anova.gcTMB}}, random effects
+and covariates of its own, and profile intervals.
+
+Without \code{newdata}, the curves are those of every combination of the levels of the categorical
+covariates of \code{parm}, with its numeric covariates at their means, as the default of
+\code{\link{timeto}}; the other covariates of fform do not change the parameter.
+
+The printed table can be written as a LaTeX table by \code{toLatex}, with the rules of the booktabs
+package. A table wider than the text, estimated from the number of characters of its columns, is
+set as a \code{sidewaystable} of the rotating package, turned by 90 degrees on its page.
 }
 \examples{
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 # b1 as the maximum growth rate, on the log scale: differences of log rates
 fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25, b1type="rate", link=c(b1="log"))
-nd <- data.frame(trt=levels(FabaHeights25$trt))
 # each treatment against the first level, by Dunnett's method
-partest(fit, newdata=nd, parm="b1")
-# all the pairs, by Tukey's method
+partest(fit, parm="b1")
+# all the pairs, by Tukey's method, for the curves given in newdata
+nd <- data.frame(trt=levels(FabaHeights25$trt))
 partest(fit, newdata=nd, parm="b1", contrasts="tukey")
+
+# the times to 50\% and 90\% of the asymptote, and the maximum growth rates, as ratios
+fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
+partest(timeto(fit2, level=c(50, 90)))
+pr <- partest(maxrate(fit2), parm="rate", ratio=TRUE)
+pr
+# as a LaTeX table
+print(pr, latex=TRUE, caption="Maximum growth rates of the treatments.")
 }
 \references{
 Dunnett, C. W. (1955). A multiple comparison procedure for comparing several treatments
@@ -110,4 +183,7 @@ with a control. Journal of the American Statistical Association 50, 1096-1121.
 
 Hothorn, T., Bretz, F. and Westfall, P. (2008). Simultaneous inference in general parametric
 models. Biometrical Journal 50, 346-363.
+}
+\seealso{
+\code{\link{toLatex.partestTMB}} for a LaTeX table of the comparisons
 }

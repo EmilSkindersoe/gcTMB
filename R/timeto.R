@@ -5,13 +5,19 @@
 #'
 #' @param x A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param level Numeric vector. Levels in percent of the asymptote b1, between 0 and 100 (default 50): the time at which the curve reaches p percent of b1, e.g. b2 + b3 log(p/(100 - p)) for the logistic curve, b2 - b3 log(-log(p/100)) for gompertz, and b2 (p/(100 - p))^(1/b3) for hill. For the logistic, normal and hill curves without truncation, the time of 50 percent is b2. For a curve truncated at the threshold b4 (the default of \code{\link{gcTMB}}), the levels are of the truncated curve, the time at which the curve f without truncation reaches f(b4) + p/100 (b1 - f(b4)). For the chapmanrichards and korf curves, the levels are of the growth above the intercept b4, and for preecebaines of the adult height b1. For \code{type="absolute"}, values of the response; the linear model, which has no asymptote, has only these.
-#' @param curves Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices. If curves and newdata are both NULL (default), the identity matrix, for models without covariates in fform. Each matrix is paired with an entry of level.
-#' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).
+#' @param curves Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices. Each matrix is paired with an entry of level. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.
+#' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. \code{factor(x)}), with the numeric covariates at their means in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).
 #' @param random Logical. If TRUE, the times of rows of newdata with fitted groups are conditional on their random effects, and for the other random effect terms, the variance-covariance matrix of the random effects is included in the standard error estimation. If FALSE, the times are for the population curves.
 #' @param residual Logical. If TRUE, the residual variance is included in the standard error estimation (gaussian family only), with the variance function of the fit if it has one: the standard errors are those of the time at which a single observation reaches the level, see Details
 #' @param type Character string. "relative" (default) for levels relative to the asymptote, or "absolute" for the times at which the curves reach the responses in level, on the scale of the response (proportions for binomial, beta-binomial and beta). Responses outside the range of a curve, between zero and the asymptote, give NA, with a warning.
 #'
-#' @details Without random effects, or with \code{random=FALSE}, the times are those of the
+#' @details Without curves and newdata, the curves are those of every combination of the levels of the
+#' categorical covariates of fform and of the random slopes, with each numeric covariate at its mean in
+#' the fitted data, named by these values (the means rounded to 4 significant digits). Combinations that
+#' are not in the data are included. These are population curves: the default has no grouping
+#' variables of the random effects.
+#'
+#' Without random effects, or with \code{random=FALSE}, the times are those of the
 #' population curves, with all random effects at zero, and their standard errors include the
 #' uncertainty of the fixed effects only. With \code{random=TRUE}, the standard errors also include the
 #' variance of the random effects, the variation of the time between groups.
@@ -57,12 +63,16 @@
 #' # a curve for each treatment level
 #' FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 #' fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
+#' timeto(fit2, level=90)
+#' # the same, with the curves given in newdata
 #' timeto(fit2, level=90, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 #' @export
 #'
 timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=TRUE, residual=FALSE, type=c("relative", "absolute")){
   type <- match.arg(type)
   absolute <- type == "absolute"
+  # without curves or newdata: every combination of the categorical covariates, numeric ones at their means
+  if (is.null(curves) && is.null(newdata)) newdata <- newdatagrid(x)
   if (!is.null(newdata)){
     if (!is.null(curves)) stop("give either curves or newdata, not both.")
     # every entry of level for every curve
@@ -179,16 +189,22 @@ timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=TRUE, residual
   cbu <- if (any(cond)) jointcov(x) else as.matrix(bdiag(fixedcov(x)[seq_len(nb), seq_len(nb), drop=FALSE], matrix(0, nu, nu)))
   cvc <- as.matrix(bdiag(c(list(cbu), lapply(recov(x), function(vc) vc$cov), list(matrix(rvar)))))
   tvar <- grad %*% cvc %*% t(grad)
+  # the covariance of the times from the estimates alone, without the variance of the random effects of
+  # new groups and of the residual, for the comparisons of partest
+  ext <- nb + nu + seq_len(ncol(grad) - nb - nu)
+  grad0 <- grad
+  grad0[, ext] <- 0
+  cvar <- grad0 %*% cvc %*% t(grad0)
   # 10% (relative) or y=10 (absolute), with the name of the curve if it has one
   tn <- curvelabels(if (absolute) paste("y=", level, sep="") else paste(level, "%", sep=""), names(curves))
   if (anyNA(tl)){
     warning("the curves do not reach the response for ", paste(tn[is.na(tl)], collapse=", "), "; the times are NA.", call.=FALSE)
   }
   names(tl) <- tn
-  colnames(tvar) <- rownames(tvar) <- tn
+  colnames(tvar) <- rownames(tvar) <- colnames(cvar) <- rownames(cvar) <- tn
   # the fit, linear functions, random effect weights and levels are kept for profile and confint
   names(ql) <- names(tl)
-  res <- list(estimates=tl, variance=tvar, fit=x, curves=curves, q=ql, type=type, random=random, residual=residual,
+  res <- list(estimates=tl, variance=tvar, cmpvariance=cvar, fit=x, curves=curves, q=ql, type=type, random=random, residual=residual,
               uweights=W, conditional=setNames(cond, names(tl)),
               newvar=setNames(apply(newterm, 1, any) & length(terms) > 0, names(tl)))
   class(res) <- "timetoTMB"
@@ -250,6 +266,37 @@ jointcov <- function(object, all=FALSE){
   C <- tryCatch(solve(sdr$jointPrecision), error=function(e) NULL)
   if (is.null(C)) stop("the joint precision matrix of the coefficients and random effects is singular; check the convergence of the fit.")
   as.matrix(C)[id, id, drop=FALSE]
+}
+
+# default newdata of timeto, maxrate and partest: every combination of the levels of the categorical
+# covariates of fform (and of the random slopes), with the numeric covariates at their means in the
+# fitted data; NULL without covariates. A numeric covariate made a factor in the formula, e.g.
+# factor(trt), counts as categorical, with its values in the data. With parm (1-5), only the covariates
+# of that parameter vary, the others are at their first level or mean, and the rows are named by the
+# covariates of parm only (NULL if it has none). The rows are named by the values, the means rounded
+newdatagrid <- function(x, parm=NULL){
+  tl <- c(lapply(x$fterms, function(ft) ft), if (is.null(parm)) lapply(x$reterms, function(tm) tm$xterms))
+  tl <- Filter(function(ft) !is.null(ft$terms), tl)
+  tv <- all.vars(x$formula[[3]])
+  vars <- setdiff(unique(unlist(lapply(tl, function(ft) all.vars(ft$terms)))), tv)
+  vary <- if (is.null(parm)) vars else setdiff(all.vars(x$fterms[[parm]]$terms), tv)
+  if (length(vary) == 0) return(NULL)
+  xlev <- do.call(c, lapply(tl, function(ft) ft$xlev))
+  # variables inside a factor expression of the formula, e.g. factor(trt)
+  infactor <- unique(unlist(lapply(setdiff(names(xlev), names(x$data)), function(e) all.vars(str2lang(e)))))
+  vals <- lapply(vars, function(v){
+    d <- x$data[[v]]
+    if (is.null(d)) stop("the covariate ", v, " is not in the fitted data; give the curves in newdata.", call.=FALSE)
+    out <- if (!is.null(xlev[[v]])) factor(xlev[[v]], levels=xlev[[v]]) else
+      if (is.factor(d)) factor(levels(droplevels(d)), levels=levels(d)) else
+      if (is.character(d) || is.logical(d) || v %in% infactor) sort(unique(d[!is.na(d)])) else mean(d, na.rm=TRUE)
+    if (v %in% vary) out else out[1]
+  })
+  names(vals) <- vars
+  nd <- expand.grid(vals, KEEP.OUT.ATTRS=FALSE, stringsAsFactors=FALSE)
+  lab <- lapply(vary, function(v) paste(v, if (is.numeric(nd[[v]]) && !(v %in% infactor)) format(signif(nd[[v]], 4)) else nd[[v]], sep="="))
+  rownames(nd) <- do.call(paste, c(lab, sep=","))
+  nd
 }
 
 # linear functions of the curves in the rows of newdata: the rows of the design matrices of b1-b5,
