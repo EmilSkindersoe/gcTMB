@@ -116,7 +116,16 @@ test_that("control restart=TRUE restarts a fit that did not converge, and conver
   expect_lt(abs(f1$restart$improvement), 1e-6)
   expect_gte(as.numeric(logLik(f1)), as.numeric(logLik(f0)))
   expect_true(isTRUE(converged(f1)))
-  expect_false(isTRUE(converged(f1, lltol = 0)))
+  # without the stability rule (lltol = 0), only the optimiser's own report counts: a restart that
+  # again reports false convergence is not accepted. Whether it does depends on the platform (on
+  # R-devel the restarted fit can converge by itself), so the rule is checked on a copy whose
+  # optimiser reports false convergence, as on Windows
+  if (f1$opt$convergence != 0) expect_false(isTRUE(converged(f1, lltol = 0)))
+  fb <- f1
+  fb$opt$convergence <- 1L
+  fb$opt$message <- "false convergence (8)"
+  expect_true(isTRUE(converged(fb)))
+  expect_false(isTRUE(converged(fb, lltol = 0)))
   # a fit that converges is not restarted
   expect_null(gcTMB(Height ~ DAS, rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights25,
                     control = list(restart = TRUE))$restart)
