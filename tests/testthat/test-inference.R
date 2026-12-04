@@ -206,6 +206,18 @@ test_that("plot with type='curves' draws the curves of the individuals and the p
   rm <- popratecurves(f, data.frame(day=coef(mr)[["tmax:1"]]), "day", h=1e-4)
   expect_equal(rm[, "y"], coef(mr)[["rate:1"]], tolerance=1e-4, ignore_attr=TRUE)
   expect_equal((rm[, "upr"] - rm[, "lwr"])/(2*qnorm(0.975)), sqrt(vcov(mr)["rate:1", "rate:1"]), tolerance=1e-3, ignore_attr=TRUE)
+  # fitted with sdreport=FALSE: the plot computes the covariance once, with one warning, and draws both
+  # bands as the fit with it
+  fn <- refit(f, control=list(sdreport=FALSE))
+  w <- character(0)
+  pn <- withCallingHandlers(plot(fn, type="curves", draw=FALSE)$curves,
+                            warning=function(cnd){ w <<- c(w, conditionMessage(cnd)); invokeRestart("muffleWarning") })
+  expect_length(w, 1)
+  expect_match(w, "computed for the confidence bands of the plot.*sdreport=TRUE")
+  expect_equal(pn$layers[[3]]$data[c("lwr", "upr")], p$layers[[3]]$data[c("lwr", "upr")], tolerance=1e-5)
+  expect_equal(pn$layers[[6]]$data[c("lwr", "upr")], rg[c("lwr", "upr")], tolerance=1e-5)
+  # the fit itself keeps no covariance
+  expect_s3_class(fn$sdrl, "nosdreport")
   # curves at given times
   pt <- plot(f, type="curves", draw=FALSE, xgrid=seq(0, 5, by=0.5))$curves
   expect_equal(sort(unique(pt$layers[[4]]$data$time)), seq(0, 5, by=0.5))

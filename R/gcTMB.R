@@ -652,6 +652,22 @@ nosdreport <- function(obj, opt, terms){
                  pdHess=NA, corr=corr), class="nosdreport")
 }
 
+# the covariance matrix of the estimates of a fit with control sdreport=FALSE, computed as in the fit
+# and stored in a copy of the fit, so that a method needing it several times computes it once; what
+# names the method in the warning. Fits with the covariance, failed fits and fits modified by update()
+# are returned unchanged
+withsdreport <- function(object, what){
+  if (!inherits(object$sdrl, "nosdreport") || !is.null(object$fiterror) || isTRUE(object$modified)) return(object)
+  warning("the covariance matrix of the estimates is computed for ", what, ", as the model was fitted with ",
+          "control sdreport=FALSE; computing it once in the fit, with sdreport=TRUE, saves computing it again ",
+          "for each plot, prediction interval or standard error", call.=FALSE)
+  obj <- object$obj
+  sdr <- tryCatch(sdreport(obj, par.fixed=object$opt$par, hessian.fixed=if (is.null(obj$env$random)) obj$he(object$opt$par)),
+                  error=function(e) NULL)
+  if (!is.null(sdr)) object$sdrl <- sdr
+  object
+}
+
 nosdrsummary <- function(object){
   est <- c(object$corr, object$par.fixed, object$par.random)
   nm <- c(rep("corr", length(object$corr)), names(object$par.fixed), rep("u", length(object$par.random)))
