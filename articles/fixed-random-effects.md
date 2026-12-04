@@ -177,7 +177,7 @@ while the likelihood ratio tests and profile intervals are unchanged:
 fitres <- setvcov(fitre)
 cbind(model = sqrt(diag(vcov(fitre))), sandwich = sqrt(diag(vcov(fitres))))[1:4, ]
 #>                      model   sandwich
-#> b1:(Intercept) 1.117374079 1.34026612
+#> b1:(Intercept) 1.117374079 1.34026611
 #> b1:Dmean       0.064642571 0.06813807
 #> b2:(Intercept) 0.009514311 0.01634832
 #> b3:(Intercept) 0.060407852 0.13574484

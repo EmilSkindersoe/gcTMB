@@ -25,16 +25,21 @@ maxrate(x, curves = NULL, newdata = NULL, random = TRUE)
   identify the parameters of the growth curves, with 5 rows (b1-b5) and
   one column for each model coefficient, see
   [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
-  If curves and newdata are both NULL (default), the identity matrix,
-  for models without covariates in fform.
+  If curves and newdata are both NULL (default), the curves of the
+  default newdata below, or the identity matrix for models without
+  covariates.
 
 - newdata:
 
   Data frame or NULL. The values of the covariates in fform, one row for
   each growth curve, as an alternative to curves; NULL (default) to use
-  curves. With grouping variables of the random effects, the curves of
-  fitted groups, see Details. The estimates are named by the covariate
-  and group values (or by the row names of newdata, if set).
+  curves; if both are NULL, a curve for every combination of the levels
+  of the categorical covariates, with the numeric covariates at their
+  means in the fitted data, as in
+  [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
+  With grouping variables of the random effects, the curves of fitted
+  groups, see Details. The estimates are named by the covariate and
+  group values (or by the row names of newdata, if set).
 
 - random:
 
@@ -55,7 +60,10 @@ of the curve for curves from `newdata` or named `curves`, e.g.
 
 The curves are the population curves, with all random effects at zero,
 and the standard errors include the uncertainty of the fixed effects,
-unless `newdata` names fitted groups.
+unless `newdata` names fitted groups. Without curves and newdata, they
+are the curves of every combination of the levels of the categorical
+covariates, with each numeric covariate at its mean, as in
+[`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
 
 If a row of newdata gives a level of a grouping factor that is in the
 fitted data, e.g. `newdata=data.frame(Plant_ID="46_5")`, its curve is
@@ -154,7 +162,7 @@ maxrate(fitr)
 # a curve for each treatment level
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
-maxrate(fit2, newdata=data.frame(trt=levels(FabaHeights25$trt)))
+maxrate(fit2)
 #> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
 #> 
 #>                  Estimate Std.Error

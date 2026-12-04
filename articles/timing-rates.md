@@ -195,7 +195,7 @@ summary(fitre)
 #> 
 #> Residual standard deviation: 2.087
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.028
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.023
 converged(fitre)
 #> [1] TRUE
 ```
@@ -244,10 +244,12 @@ the middle of puberty $`b_2`$:
 partest(fitre, newdata = sexes, parm = "b2", adjust = "none")
 #> Differences to the reference of b2 (location in time):
 #> 
-#>                       Estimate Std.Error z value  p.value lower upper
-#> Sex=female - Sex=male    -2.27     0.296   -7.67 1.77e-14 -2.85 -1.69
+#>  contrast              estimate    SE z.ratio p.value lower.CL upper.CL
+#>  Sex=female - Sex=male    -2.27 0.296   -7.67  <.0001    -2.85    -1.69
 #> 
-#> Wald z tests; unadjusted p-values and 95% confidence limits.
+#> Wald z tests.
+#> Confidence level used: 0.95.
+#> P value adjustment: none.
 ```
 
 The height and the growth rate of the population curves of the sexes,
@@ -310,13 +312,13 @@ summary(fitrr)
 #> 
 #> Coefficients:
 #>                  Estimate Std. Error z value Pr(>|z|)    
-#> b1:(Intercept)   2.007187   0.014296 140.404   <2e-16 ***
-#> b1:Sexfemale    -0.002927   0.020022  -0.146    0.884    
+#> b1:(Intercept)   2.007187   0.014296 140.403   <2e-16 ***
+#> b1:Sexfemale    -0.002928   0.020022  -0.146    0.884    
 #> b2:(Intercept)   0.381010   0.005656  67.360   <2e-16 ***
-#> b2:Sexfemale     0.072460   0.005456  13.281   <2e-16 ***
-#> b3:(Intercept)   4.477681   0.052745  84.893   <2e-16 ***
-#> b4:(Intercept) 131.815348   0.598137 220.377   <2e-16 ***
-#> b4:Sexfemale    -7.368540   0.835740  -8.817   <2e-16 ***
+#> b2:Sexfemale     0.072460   0.005456  13.280   <2e-16 ***
+#> b3:(Intercept)   4.477680   0.052745  84.893   <2e-16 ***
+#> b4:(Intercept) 131.815333   0.598137 220.377   <2e-16 ***
+#> b4:Sexfemale    -7.368538   0.835739  -8.817   <2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().
@@ -330,16 +332,16 @@ summary(fitrr)
 #> 
 #> Residual standard deviation: 1.57
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.0026
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.0018
 maxrate(fitrr, newdata = sexes)
 #> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
 #> 
 #>                     Estimate Std.Error
-#> tmax:Sex=male         11.752  0.119576
+#> tmax:Sex=male         11.752  0.119577
 #> rate:Sex=male          7.442  0.106395
 #> fraction:Sex=male      0.366  0.000111
 #> tmax:Sex=female        9.874  0.088034
-#> rate:Sex=female        7.421  0.107249
+#> rate:Sex=female        7.421  0.107250
 #> fraction:Sex=female    0.366  0.000111
 ```
 
@@ -377,12 +379,13 @@ the rates, and the ratios are given as well.
 partest(fitrr, newdata = sexes, adjust = "none")
 #> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:
 #> 
-#>                       Estimate Std.Error z value p.value   lower  upper ratio
-#> Sex=female - Sex=male -0.00293      0.02  -0.146   0.884 -0.0422 0.0363 0.997
-#>                       ratio.lower ratio.upper
-#> Sex=female - Sex=male       0.959        1.04
+#>  contrast              estimate   SE z.ratio p.value ratio lower.CL upper.CL
+#>  Sex=female - Sex=male -0.00293 0.02  -0.146  0.8838 0.997    0.959     1.04
 #> 
-#> Wald z tests; unadjusted p-values and 95% confidence limits, and ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Wald z tests.
+#> Confidence level used: 0.95.
+#> P value adjustment: none.
 ```
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) with
@@ -398,8 +401,8 @@ pars <- predict(fitrr, newdata = sexes, type = "parameters", random = FALSE)
 data.frame(Sex = sexes$Sex, peak_rate = pars[, "b1"], height_before_spurt = pars[, "b4"],
            growth_in_spurt = pars[, "asymptote"], adult_height = pars[, "b4"] + pars[, "asymptote"])
 #>      Sex peak_rate height_before_spurt growth_in_spurt adult_height
-#> 1   male  7.442351            131.8153        52.79488     184.6102
-#> 2 female  7.420596            124.4468        44.22910     168.6759
+#> 1   male  7.442351            131.8153        52.79489     184.6102
+#> 2 female  7.420595            124.4468        44.22911     168.6759
 ```
 
 The adult heights agree with the asymptotes $`b_1`$ of the Preece-Baines

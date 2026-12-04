@@ -85,8 +85,10 @@
 - [`gcTMB-parallel`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)
   : Parallel computation in gcTMB
 - [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
-  [`print(`*`<partest.gcTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  [`print(`*`<partestTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
   : Tests of the differences of a parameter between growth curves
+- [`toLatex(`*`<partestTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/toLatex.partestTMB.md)
+  : LaTeX table of the comparisons of partest
 - [`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md)
   : Set the covariance of the estimates of a fit
 

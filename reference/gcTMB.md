@@ -694,13 +694,16 @@ anova(fitr0, fitr)
 partest(fitr, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 #> Differences to the reference of b1 (maximum growth rate):
 #> 
-#>                   Estimate Std.Error t value p.value    lower upper
-#> trt=0.3 - trt=0.1  -0.0149    0.0776  -0.193  0.9991 -0.20635 0.176
-#> trt=0.5 - trt=0.1   0.2053    0.0822   2.498  0.0462  0.00247 0.408
-#> trt=0.6 - trt=0.1   0.2180    0.0835   2.611  0.0344  0.01197 0.424
-#> trt=0.8 - trt=0.1   0.1624    0.0839   1.937  0.1705 -0.04457 0.369
+#>  contrast          estimate     SE t.ratio p.value lower.CL upper.CL
+#>  trt=0.3 - trt=0.1  -0.0149 0.0776  -0.193  0.9991 -0.20635    0.176
+#>  trt=0.5 - trt=0.1   0.2053 0.0822   2.498  0.0462  0.00247    0.408
+#>  trt=0.6 - trt=0.1   0.2180 0.0835   2.611  0.0344  0.01197    0.424
+#>  trt=0.8 - trt=0.1   0.1624 0.0839   1.937  0.1705 -0.04457    0.369
 #> 
-#> Wald t tests on 189 degrees of freedom; p-values and confidence limits adjusted by the single-step (Dunnett) method, 95% confidence limits.
+#> Wald t tests on 189 degrees of freedom.
+#> Confidence level used: 0.95.
+#> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons.
+#> P value adjustment: single-step (Dunnett) method for 4 tests.
 
 # residuals of each plant correlated over time, continuous-time AR(1)
 fitc <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25,
@@ -714,18 +717,18 @@ fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, ve
 #> gcTMB: starting values (linear models) ... 
 #> 0.0 s
 #> gcTMB: building the TMB objective ... 
-#> 0.1 s
+#> 0.0 s
 #> gcTMB: fitting
 #>   started: -logLik 550.96207 at the starting values
-#>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  0.2 s
-#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.2 s
+#>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  0.1 s
+#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.1 s
 #>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  0.2 s
-#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.3 s
-#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.3 s
-#>   25 iterations, -logLik 513.67481, 0.2 s: relative convergence (4)
+#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.2 s
+#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.2 s
+#>   25 iterations, -logLik 513.67481, 0.1 s: relative convergence (4)
 #> gcTMB: covariance of the estimates (sdreport) ... 
 #> 0.1 s
-#> gcTMB: fitted in 0.4 s
+#> gcTMB: fitted in 0.3 s
 
 # pod counts with a poisson distribution
 gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")

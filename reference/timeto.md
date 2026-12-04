@@ -46,19 +46,24 @@ timeto(
 
   Numeric matrix, list of matrices, or NULL. Linear functions to
   identify the parameters of the growth curve, with 5 rows (b1-b5) and
-  one column for each model coefficient, or a list of such matrices. If
-  curves and newdata are both NULL (default), the identity matrix, for
-  models without covariates in fform. Each matrix is paired with an
-  entry of level.
+  one column for each model coefficient, or a list of such matrices.
+  Each matrix is paired with an entry of level. If curves and newdata
+  are both NULL (default), the curves of the default newdata below, or
+  the identity matrix for models without covariates.
 
 - newdata:
 
   Data frame or NULL. The values of the covariates in fform, one row for
   each growth curve, as an alternative to curves; the time is not
-  needed. NULL (default) to use curves. With grouping variables of the
-  random effects, the curves of fitted groups, see Details. The times
-  are computed at each entry of level for each row, named by the
-  covariate and group values (or by the row names of newdata, if set).
+  needed. NULL (default) to use curves; if both are NULL, a curve for
+  every combination of the levels of the categorical covariates
+  (factors, character and logical variables, and numeric ones made
+  factors in the formula, e.g. `factor(x)`), with the numeric covariates
+  at their means in the fitted data, see Details. With grouping
+  variables of the random effects, the curves of fitted groups, see
+  Details. The times are computed at each entry of level for each row,
+  named by the covariate and group values (or by the row names of
+  newdata, if set).
 
 - random:
 
@@ -93,6 +98,13 @@ or named `curves`, e.g. `10%:trt=0.1`; several unnamed `curves` are
 numbered.
 
 ## Details
+
+Without curves and newdata, the curves are those of every combination of
+the levels of the categorical covariates of fform and of the random
+slopes, with each numeric covariate at its mean in the fitted data,
+named by these values (the means rounded to 4 significant digits).
+Combinations that are not in the data are included. These are population
+curves: the default has no grouping variables of the random effects.
 
 Without random effects, or with `random=FALSE`, the times are those of
 the population curves, with all random effects at zero, and their
@@ -169,6 +181,16 @@ timeto(fit, level=50, type="absolute")
 # a curve for each treatment level
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
+timeto(fit2, level=90)
+#> Times to reach the percentages of the asymptote:
+#> 
+#>             Estimate Std.Error
+#> 90%:trt=0.1     60.2      2.90
+#> 90%:trt=0.3     59.0      2.82
+#> 90%:trt=0.5     60.7      2.92
+#> 90%:trt=0.6     61.2      2.96
+#> 90%:trt=0.8     61.4      2.98
+# the same, with the curves given in newdata
 timeto(fit2, level=90, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 #> Times to reach the percentages of the asymptote:
 #> 

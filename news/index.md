@@ -1,5 +1,44 @@
 # Changelog
 
+## gcTMB 0.1.0.9041 (2026-12-04)
+
+- [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  without `curves` and `newdata` give the curves of every combination of
+  the levels of the categorical covariates (of `fform` and of random
+  slopes), with the numeric covariates at their means in the fitted
+  data. Before, models with covariates needed `curves` or `newdata`.
+- [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  is a generic with methods for gcTMB fits and for the results of
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md):
+  - on a fit, `newdata` is optional: without it, the curves of every
+    combination of the levels of the categorical covariates of `parm`,
+    with its numeric covariates at their means;
+  - on
+    [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+    and
+    [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+    results, it compares the curves within each level or quantity
+    (`parm` chooses them), each with its own adjustment for the number
+    of comparisons, as differences or, with `ratio = TRUE`, as ratios.
+    The standard errors leave out the variance of the random effects of
+    new groups and of the residual.
+- The print of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  is a table in the style of emmeans, one block per level or quantity,
+  with the ratio and its confidence limits for the log link, and
+  footnotes on the tests and adjustments. Its class is renamed from
+  `partest.gcTMB` to `partestTMB`.
+- [`toLatex()`](https://rdrr.io/r/utils/toLatex.html), or
+  `print(x, latex = TRUE)`, writes the table of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  as a LaTeX table (booktabs), set as a `sidewaystable` (rotating) when
+  it is wider than the text (`textwidth`, 345 pt by default; `sideways`
+  overrides the choice), or to a file with `file`.
+
 ## gcTMB 0.1.0.9040 (2026-12-04)
 
 - `plot(type = "curves")` shapes the points by the covariate that sets
