@@ -7,8 +7,8 @@ and the plot of
 [`profile.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/profile.gcTMB.md))
 share a palette and a theme, which these functions make available for
 other graphs. Groups (factors) are coloured by the discrete palette
-*Bloom*: lake, berry, amber, moss, iris, rose, clay, sky and ash, in
-that order; more than nine groups get colours interpolated between
+*Bloom*: lake, berry, amber, moss, iris, rose, clay, sky, ash and navy,
+in that order; more than ten groups get colours interpolated between
 these. Numeric covariates are coloured by the gradient *Ember*, from
 sand through rust and wine to aubergine. A single curve is drawn in
 lake. The theme is

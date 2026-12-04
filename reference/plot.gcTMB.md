@@ -209,8 +209,9 @@ a warning, as it takes about as long as in the fit. Points and curves
 are coloured by these covariates. With two or more covariates, as in
 [`viewcurves`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md),
 the one with the fewest values (at most 6) sets the line type of the
-curves and the others the colour. A single numeric covariate of the
-colour is shown on a continuous colour scale.
+curves and the shape of the points, in one legend, and the others the
+colour. A single numeric covariate of the colour is shown on a
+continuous colour scale.
 
 **Population curves of a numeric covariate.** A numeric covariate has no
 levels to draw a population curve for, so the plot draws three: at the
