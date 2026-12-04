@@ -219,7 +219,9 @@ method, see <code><a href="gcTMB-methods.html">predict.gcTMB</a></code>), next t
 panels share the colours and the legend. The last panel shows the growth rates of the population
 curves (the derivative of the mean in time, by a central difference) with their 95\<!-- % pointwise Wald -->
 confidence intervals by the delta method, as the rate of <code><a href="maxrate.html">maxrate</a></code> at the time of the
-maximum. Points and curves are coloured by these
+maximum. Both bands need the covariance matrix of the estimates: for a model fitted with
+<code>control=gcTMBcontrol(sdreport=FALSE)</code>, the plot computes it once, with a warning, as it takes
+about as long as in the fit. Points and curves are coloured by these
 covariates. With two or more covariates, as in <code><a href="viewcurves.html">viewcurves</a></code>, the one with the fewest
 values (at most 6) sets the line type of the curves and the others the colour. A single numeric
 covariate of the colour is shown on a continuous colour scale.</p>

@@ -202,8 +202,11 @@ of the population curves (the derivative of the mean in time, by a
 central difference) with their 95\\ confidence intervals by the delta
 method, as the rate of
 [`maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
-at the time of the maximum. Points and curves are coloured by these
-covariates. With two or more covariates, as in
+at the time of the maximum. Both bands need the covariance matrix of the
+estimates: for a model fitted with
+`control=gcTMBcontrol(sdreport=FALSE)`, the plot computes it once, with
+a warning, as it takes about as long as in the fit. Points and curves
+are coloured by these covariates. With two or more covariates, as in
 [`viewcurves`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md),
 the one with the fewest values (at most 6) sets the line type of the
 curves and the others the colour. A single numeric covariate of the
