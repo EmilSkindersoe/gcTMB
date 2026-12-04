@@ -133,7 +133,8 @@ maximum. Both bands need the covariance matrix of the estimates: for a model fit
 \code{control=gcTMBcontrol(sdreport=FALSE)}, the plot computes it once, with a warning, as it takes
 about as long as in the fit. Points and curves are coloured by these
 covariates. With two or more covariates, as in \code{\link{viewcurves}}, the one with the fewest
-values (at most 6) sets the line type of the curves and the others the colour. A single numeric
+values (at most 6) sets the line type of the curves and the shape of the points, in one legend, and
+the others the colour. A single numeric
 covariate of the colour is shown on a continuous colour scale.
 
 \strong{Population curves of a numeric covariate.} A numeric covariate has no levels to draw a

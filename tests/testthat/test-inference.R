@@ -240,6 +240,13 @@ test_that("plot with type='curves' draws the curves of the individuals and the p
   p2 <- plot(f2, type="curves", draw=FALSE)$curves
   expect_equal(p2$labels$colour, "h")
   expect_equal(p2$labels$linetype, "k")
+  # the points shaped by the same covariate, in the legend of the line types
+  expect_equal(p2$labels$shape, "k")
+  b2 <- ggplot2::ggplot_build(p2)
+  expect_equal(length(unique(b2$data[[1]]$shape)), 2)
+  expect_equal(as.character(p2$data$lt), as.character(d$k))
+  # one covariate: no shapes
+  expect_null(pgp$labels$shape)
   expect_equal(nlevels(p2$layers[[4]]$data$lt), 2)
   expect_equal(length(unique(p2$layers[[4]]$data$curve)), 6)
 

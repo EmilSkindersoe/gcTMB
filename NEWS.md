@@ -1,3 +1,12 @@
+# gcTMB 0.1.0.9040 (2026-12-04)
+
+* `plot(type = "curves")` shapes the points by the covariate that sets the
+  line types (the one with the fewest values, when there are two or more),
+  in one legend with the line types.
+* The palette Bloom has a tenth colour, navy (`#23395D`), after ash; more
+  than ten groups get interpolated colours. Plots with up to nine groups
+  are unchanged.
+
 # gcTMB 0.1.0.9039 (2026-12-03)
 
 * `VarCorr()` gives the coefficients of variation of the random effects as

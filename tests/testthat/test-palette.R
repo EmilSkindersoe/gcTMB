@@ -1,6 +1,10 @@
 test_that("the palette, its scales and the theme", {
   expect_identical(gcTMBpalette(3), c("#1F78B4", "#A3304D", "#F29E1F"))
   expect_length(gcTMBpalette(9), 9)
+  # ten colours of their own, navy last; more are interpolated
+  expect_identical(gcTMBpalette(10)[10], "#23395D")
+  expect_identical(gcTMBpalette(10)[1:9], unname(gcTMBpalette(9)))
+  expect_false(identical(gcTMBpalette(11)[1:10], gcTMBpalette(10)))
   expect_length(unique(gcTMBpalette(12)), 12)
   expect_identical(gcTMBpalette(0), character(0))
   expect_identical(gcTMBpalette(2, type="numeric")[c(1, 2)], c("#EBCB8B", "#3F1E3A"))

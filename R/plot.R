@@ -58,7 +58,8 @@
 #' \code{control=gcTMBcontrol(sdreport=FALSE)}, the plot computes it once, with a warning, as it takes
 #' about as long as in the fit. Points and curves are coloured by these
 #' covariates. With two or more covariates, as in \code{\link{viewcurves}}, the one with the fewest
-#' values (at most 6) sets the line type of the curves and the others the colour. A single numeric
+#' values (at most 6) sets the line type of the curves and the shape of the points, in one legend, and
+#' the others the colour. A single numeric
 #' covariate of the colour is shown on a continuous colour scale.
 #'
 #' \strong{Population curves of a numeric covariate.} A numeric covariate has no levels to draw a
@@ -401,12 +402,15 @@ curveplot <- function(x, xgrid=NULL, ngrid=200, split=FALSE, label=NULL){
   if (split) band <- bands(pg)
   lineaes <- if (is.null(ltvar)) ggplot2::aes(group=curve) else ggplot2::aes(group=curve, linetype=lt)
   if (length(covvars) > 0){
+    # the points shaped by the covariate of the line types, in one legend with them
     p <- ggplot2::ggplot(d, ggplot2::aes(x=time, y=y, colour=cov)) +
-      ggplot2::geom_point(alpha=pointalpha(nrow(d)))
+      ggplot2::geom_point(if (!is.null(ltvar)) ggplot2::aes(shape=lt), alpha=pointalpha(nrow(d)))
     if (!is.null(ig)) p <- p + ggplot2::geom_line(data=ig, lineaes, alpha=0.35)
     p <- p + band + ggplot2::geom_line(data=pg, lineaes, linewidth=1.2)
     if (!is.null(rg)) p <- p + bands(rg) + ggplot2::geom_line(data=rg, lineaes, linewidth=1.2)
-    p <- p + ggplot2::labs(colour=if (length(colvars) > 0) paste(colvars, collapse=", "), linetype=ltvar)
+    p <- p + ggplot2::labs(colour=if (length(colvars) > 0) paste(colvars, collapse=", "), linetype=ltvar, shape=ltvar)
+    # opaque keys: the points are drawn faint, and their shapes would hardly show in the legend
+    if (!is.null(ltvar)) p <- p + ggplot2::guides(shape=ggplot2::guide_legend(override.aes=list(alpha=1)))
     if (length(colvars) == 0) p <- p + ggplot2::guides(colour="none")
     p <- p + if (numcov) list(scale_colour_gcTMB(discrete=FALSE), if (split || rates) scale_fill_gcTMB(discrete=FALSE))
              else list(scale_colour_gcTMB(), scale_fill_gcTMB())
