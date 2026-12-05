@@ -29,12 +29,14 @@ partest(
   adjust = "single-step",
   level = 0.95,
   nsim = 1e+05,
+  by = NULL,
   ...
 )
 
 # S3 method for class 'timetoTMB'
 partest(
   x,
+  newdata = NULL,
   parm = NULL,
   contrasts = c("dunnett", "tukey"),
   ref = 1,
@@ -42,12 +44,14 @@ partest(
   level = 0.95,
   nsim = 1e+05,
   ratio = FALSE,
+  by = NULL,
   ...
 )
 
 # S3 method for class 'maxrateTMB'
 partest(
   x,
+  newdata = NULL,
   parm = NULL,
   contrasts = c("dunnett", "tukey"),
   ref = 1,
@@ -55,6 +59,7 @@ partest(
   level = 0.95,
   nsim = 1e+05,
   ratio = FALSE,
+  by = NULL,
   ...
 )
 
@@ -85,7 +90,11 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   each curve to compare; the rows are named as in
   [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
   NULL (default) for every combination of the levels of the categorical
-  covariates of `parm`, see Details.
+  covariates of `parm`, see Details. For a timetoTMB or maxrateTMB
+  object, the curves to compare instead of those of the object: the
+  times or rates are computed again for the rows of newdata, with the
+  levels and the other settings of the object (e.g. `random`, `type`);
+  NULL (default) for the curves of the object.
 
 - parm:
 
@@ -93,7 +102,12 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   to "b5". For a timetoTMB object, the levels to compare, e.g. `50` or
   `"50%"` (or `"y=10"` for absolute levels), and for a maxrateTMB object
   the quantities, "tmax", "rate" or "fraction"; NULL (default) for all
-  of them.
+  of them. For a gcTMB object, several parameters, e.g. `c("b1", "b2")`,
+  or NULL for all the parameters with covariates in fform, are compared
+  in a part of the table each, every one with its own adjustment for the
+  number of comparisons. Alternatively, a named numeric vector of
+  weights, or a list of them, for tests of linear combinations, see
+  Details.
 
 - contrasts:
 
@@ -125,6 +139,13 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
 
   Integer. Number of simulations of the largest absolute test statistic
   for `adjust="single-step"`
+
+- by:
+
+  Character vector or NULL. Covariates whose groups the comparisons are
+  made within, e.g. `by=c("Treatment", "Soil")` to compare the genotypes
+  within each combination of treatment and soil, with a part of the
+  table for each group, see Details. NULL (default) for no groups.
 
 - ratio:
 
@@ -209,12 +230,12 @@ and fraction of the asymptote at the maximum growth rate, as differences
 on their own scale, or as ratios with `ratio=TRUE`. The comparisons are
 made within each level (timeto) or quantity (maxrate), each with its own
 adjustment for the number of comparisons, as the `by` groups of emmeans.
-The standard errors are those of the estimates: for the population
-curves of new groups of a model with random effects, and with
-`residual=TRUE` in timeto, the variance of the random effects and of the
-residual of the timeto object is left out, as the curves differ by the
-covariates only. These comparisons are exploratory: with `b1type="rate"`
-in [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md),
+The standard errors are those of the estimates: for the curves of new
+groups of a model with random effects (`random=TRUE` in timeto and
+maxrate), the variance of the random effects is left out, as the curves
+differ by the covariates only. These comparisons are exploratory: with
+`b1type="rate"` in
+[`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md),
 the maximum growth rate is a parameter of the model, with likelihood
 ratio tests in
 [`anova.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/anova.gcTMB.md),
@@ -225,6 +246,33 @@ levels of the categorical covariates of `parm`, with its numeric
 covariates at their means, as the default of
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md);
 the other covariates of fform do not change the parameter.
+
+With `by`, the curves are grouped by the values of these covariates, and
+the curves are compared within each group only, by the covariates that
+differ between them, as the `by` groups of emmeans: e.g. with
+`by="Soil"`, the genotypes on each soil. Each group is a family of its
+own for the adjustment, as in emmeans, and a part of the printed table;
+for timetoTMB and maxrateTMB objects, within each level or quantity.
+Without `newdata`, the covariates of `by` vary in the curves of a gcTMB
+object even if they do not change `parm`; for timetoTMB and maxrateTMB
+objects, they must be covariates of the curves, from their `newdata` or
+its default. When the differences are the same in every group, e.g. the
+genotype differences of b1 on each soil without an interaction of
+genotype and soil on b1, a note below the table says so. The differences
+of times and rates can differ between groups without an interaction, as
+they depend on the parameters nonlinearly.
+
+A named numeric vector as `parm` tests a linear combination: the weights
+of the coefficients of a gcTMB object, named as in `coef`, e.g.
+`parm=c("b1:SoilSandy"=1, "b1:TreatmentNotIrrigated"=-1)` tests whether
+the effects of sandy soil and of no irrigation on b1 are equal; or the
+weights of the estimates of a timetoTMB or maxrateTMB object, named as
+in its `coef` (on the log scale with `ratio=TRUE`). A list of such
+vectors tests several combinations, adjusted for their number
+(single-step by their joint distribution, or by `p.adjust`); the names
+of the list name them. `contrasts`, `ref` and `by` are then not used.
+With the log link of all the weighted coefficients, the exponentiated
+combination (a ratio for weights of 1 and -1) is given as well.
 
 The printed table can be written as a LaTeX table by `toLatex`, with the
 rules of the booktabs package. A table wider than the text, estimated

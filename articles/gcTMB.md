@@ -109,34 +109,102 @@ summary(fit)
 #> Optimiser: relative convergence (4), maximum absolute gradient 2.7e-06
 ```
 
-The growth models are compared by information criteria, e.g. AIC or the
-criteria of
-[`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md):
+[`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+fits several growth models to the same data, in parallel, and ranks them
+by an information criterion, with the goodness of fit of
+[`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md).
+`fform`, `fix`, `link` and `start` can differ between the models, given
+as lists named by the labels of the models; a model can be fitted more
+than once under other labels, e.g. the logistic curve with an estimated
+asymmetry (the Richards curve).
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
+curves of all the models over the data.
 
 ``` r
 
-fits <- lapply(c(logistic = "logistic", gompertz = "gompertz", hill = "hill", weibull = "weibull",
-                 beta = "beta", beta_capped = "beta_capped", normal = "normal", gamma = "gamma",
-                 chapmanrichards = "chapmanrichards", korf = "korf", preecebaines = "preecebaines",
-                 linear = "linear"),
-               # the forestry curves from zero at sowing, instead of their default breast height of 1.3
-               function(m) gcTMB(Height ~ DAS, data = FabaHeights26, model = m,
-                                 start = if (m %in% c("chapmanrichards", "korf")) c(b4 = 0)))
-criteria(fits, which = c("AIC", "BIC"))
-#>                      AIC      BIC
-#> logistic        33492.78 33518.26
-#> gompertz        33603.23 33628.71
-#> hill            33551.00 33576.48
-#> weibull         33486.91 33512.39
-#> beta            34275.95 34301.43
-#> beta_capped     33517.79 33543.27
-#> normal          33493.81 33519.29
-#> gamma           33535.44 33560.92
-#> chapmanrichards 33606.41 33631.89
-#> korf            33708.64 33734.12
-#> preecebaines    33491.05 33529.27
-#> linear          35753.14 35772.25
+fits <- fitmodels(Height ~ DAS, data = FabaHeights26,
+                  models = c("logistic", richards = "logistic", "gompertz", "hill", "weibull", "beta", "beta_capped",
+                             "normal", "gamma", "chapmanrichards", "korf", "preecebaines", "linear"),
+                  fix = list(richards = c(b5 = FALSE)), link = list(richards = c(b5 = "log")),
+                  # the forestry curves from zero at sowing, instead of their default breast height of 1.3
+                  start = list(chapmanrichards = c(b4 = 0), korf = c(b4 = 0)))
+#> Warning in warn_future_reexport_deprecation("availableCores"):
+#> future::availableCores() is deprecated. Please use the identical
+#> parallelly::availableCores() instead [base::tryCatch() -> tryCatchList() ->
+#> tryCatchOne() -> doTryCatch() -> tryCatchList() -> tryCatchOne() ->
+#> doTryCatch() -> base::withCallingHandlers() -> base::saveRDS() ->
+#> base::do.call() -> base::(function (what, args, quote = FALSE, envir =
+#> parent.frame()) { if (!is.list(args)) stop("second argument must be a list") if
+#> (quote) args <- lapply(args, enquote) .Internal(do.call(what, args, envir))
+#> })() -> (function (..., seed = NULL) { if (!is.null(seed)) { set.seed(seed) if
+#> (requireNamespace("htmlwidgets", quietly = TRUE)) {
+#> htmlwidgets::setWidgetIdSeed(seed) } } options(knitr.graphics.rel_path = FALSE)
+#> rmarkdown::render(envir = globalenv(), ...) })() -> rmarkdown::render() ->
+#> knitr::knit() -> knitr::process_file() -> xfun:::handle_error() ->
+#> knitr::with_options() -> base::withCallingHandlers() -> knitr::process_group()
+#> -> knitr::call_block() -> knitr::block_exec() -> knitr::eng_r() ->
+#> knitr::in_input_dir() -> knitr::in_dir() -> knitr::evaluate() ->
+#> evaluate::evaluate() -> base::withRestarts() -> withRestartList() ->
+#> withOneRestart() -> doWithOneRestart() -> withRestartList() -> withOneRestart()
+#> -> doWithOneRestart() -> evaluate::with_handlers() -> base::eval() -> eval() ->
+#> base::withCallingHandlers() -> base::withVisible() -> base::eval() -> eval() ->
+#> gcTMB::fitmodels() -> future::availableCores()]
+fits
+#> Comparison of 13 growth models (Height ~ DAS), ranked by AIC:
+#> 
+#>  model           df   logLik     AIC deltaAIC     BIC  CCC.m  CCC.c RMSE.m
+#>  weibull          4 -16739.5 33486.9     0.00 33512.4 0.9096 0.9096  1.267
+#>  richards         5 -16739.2 33488.4     1.49 33520.3 0.9092 0.9092   1.26
+#>  logistic         4 -16742.4 33492.8     5.87 33518.3 0.9096 0.9096  1.338
+#>  normal           4 -16742.9 33493.8     6.90 33519.3 0.9099 0.9099  1.351
+#>  beta_capped      4 -16754.9 33517.8    30.89 33543.3 0.9081 0.9081  1.609
+#>  gamma            4 -16763.7 33535.4    48.53 33560.9 0.9101 0.9101  1.776
+#>  hill             4 -16771.5 33551.0    64.09 33576.5 0.9097 0.9097  1.912
+#>  gompertz         4 -16797.6 33603.2   116.32 33628.7 0.9092 0.9092  2.313
+#>  chapmanrichards  4 -16799.2 33606.4   119.50 33631.9 0.9092 0.9092  2.336
+#>  korf             4 -16850.3 33708.6   221.73 33734.1 0.9079 0.9079  2.972
+#>  beta             4 -17134.0 34276.0   789.04 34301.4 0.8832 0.8832  5.396
+#>  linear           3 -17873.6 35753.1  2266.23 35772.3 0.8361 0.8361   9.82
+#>  preecebaines     6 -16739.5 33491.1          33529.3 0.9092 0.9092  1.269
+#>  RMSE.c       ME.m       ME.c converged
+#>   11.71    0.08866    0.08866       yes
+#>   11.71   0.004894   0.004894       yes
+#>   11.72     0.1073     0.1073       yes
+#>   11.72     0.1668     0.1668       yes
+#>   11.75   -0.06091   -0.06091       yes
+#>   11.78      0.381      0.381       yes
+#>    11.8     0.3854     0.3854       yes
+#>   11.87     0.5056     0.5056       yes
+#>   11.87     0.5227     0.5227       yes
+#>   12.01     0.7346     0.7346       yes
+#>   12.83    -0.8241    -0.8241       yes
+#>   15.23  1.019e-13  1.024e-13       yes
+#>   11.71 -1.435e-07 -1.435e-07        no
+#> 
+#> Models:
+#>   logistic         logistic
+#>   richards         logistic; fix c(b5 = FALSE); link c(b5 = "log")
+#>   gompertz         gompertz
+#>   hill             hill
+#>   weibull          weibull
+#>   beta             beta
+#>   beta_capped      beta_capped
+#>   normal           normal
+#>   gamma            gamma
+#>   chapmanrichards  chapmanrichards; start c(b4 = 0)
+#>   korf             korf; start c(b4 = 0)
+#>   preecebaines     preecebaines
+#>   linear           linear
+#> 
+#> Selected by each criterion (converged fits): AIC weibull; AICsc weibull; BIC weibull; BICsc weibull; BICc weibull; CCC.m gamma; CCC.c gamma; RMSE.m richards; RMSE.c richards.
+#> 
+#> Not converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):
+#>   preecebaines: the largest absolute gradient is 0.009
+#> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
+plot(fits, models = c("logistic", "richards", "gompertz", "beta_capped", "linear"))
 ```
+
+![](gcTMB_files/figure-html/unnamed-chunk-2-1.png)
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) gives confidence
 intervals of the mean by the delta method and prediction intervals of

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9041</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9042</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -204,7 +204,13 @@ eigenvectors of the Hessian (scaled to a unit diagonal) with an eigenvalue below
 its <code>eigenvalue</code> and the <code>loadings</code> of the parameters of at least 0.2 in absolute value.
 Changing these parameters together in the proportions of the loadings hardly changes the
 likelihood, so the data cannot separate them, e.g. two identical covariates, or a parameter of the
-random effects that the data do not determine; the printed summary lists them. The parameters are
+random effects that the data do not determine; the printed summary lists them. When the optimiser
+ends with singular convergence (7) or false convergence (8) but the Hessian passed, <code>weakdir</code>
+holds its weakest direction (smallest eigenvalue), the likeliest cause of the message; and
+<code>boundcor</code> names the correlations of the random effects close to -1 or 1 (beyond 0.99 in
+absolute value), which the data cannot estimate. Each warning of the printed summary comes with a
+suggested fix, as do the warnings of the fit and the red lines of its progress (<code>verbose</code>).
+The parameters are
 named as in <code><a href="profile.gcTMB.html">profile.gcTMB</a></code>: on the link scale, <code>log_sd:</code> and <code>corr_par:</code> for
 the random effects. Whether the family suits the data, e.g. overdispersion of
 counts, is assessed with the quantile residuals (<code>residuals(fit, type="quantile")</code> and

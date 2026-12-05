@@ -267,7 +267,14 @@ absolute value. Changing these parameters together in the proportions of
 the loadings hardly changes the likelihood, so the data cannot separate
 them, e.g. two identical covariates, or a parameter of the random
 effects that the data do not determine; the printed summary lists them.
-The parameters are named as in
+When the optimiser ends with singular convergence (7) or false
+convergence (8) but the Hessian passed, `weakdir` holds its weakest
+direction (smallest eigenvalue), the likeliest cause of the message; and
+`boundcor` names the correlations of the random effects close to -1 or 1
+(beyond 0.99 in absolute value), which the data cannot estimate. Each
+warning of the printed summary comes with a suggested fix, as do the
+warnings of the fit and the red lines of its progress (`verbose`). The
+parameters are named as in
 [`profile.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/profile.gcTMB.md):
 on the link scale, `log_sd:` and `corr_par:` for the random effects.
 Whether the family suits the data, e.g. overdispersion of counts, is

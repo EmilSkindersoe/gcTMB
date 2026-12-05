@@ -219,6 +219,6 @@ timeto(frs, 50)
 #> Times to reach the percentages of the asymptote:
 #> 
 #>     Estimate Std.Error
-#> 50%       33      2.28
+#> 50%       33     0.719
 # }
 ```

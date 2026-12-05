@@ -454,18 +454,42 @@ all five parameters in both sets. The straight line, which has only the
 slope $`b_1`$ and the intercept $`b_2`$, is shown with the first set.
 The coefficients are printed for the logistic model only.
 
+[`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+fits the models of each set in one call, in parallel, with the same
+arguments for all the models or, as for the start of the
+Chapman-Richards and Korf curves, an argument for each model in a named
+list.
+
 ``` r
 
-growth <- c(logistic = "logistic", gompertz = "gompertz", hill = "hill", weibull = "weibull", beta = "beta",
-            beta_capped = "beta_capped", normal = "normal", gamma = "gamma", chapmanrichards = "chapmanrichards", korf = "korf",
-            preecebaines = "preecebaines")
-sets <- list("b1, b2, b3" = list(),
-             "b1, b2, b3, b4, b5" = list(fix = c(b4 = FALSE, b5 = FALSE), link = c(b5 = "log")))
-# the models of both sets; non-converged fits are reported below instead of warning here
-allfits <- lapply(sets, function(s) lapply(growth, function(m)
-  suppressWarnings(do.call(gcTMB, c(list(Height ~ DAS, data = FabaHeights25, model = m,
-                                         start = if (m %in% c("chapmanrichards", "korf")) c(b4 = 0)), s)))))
-allfits[["b1, b2, b3"]]$linear <- gcTMB(Height ~ DAS, data = FabaHeights25, model = "linear")
+growth <- c("logistic", "gompertz", "hill", "weibull", "beta", "beta_capped", "normal", "gamma", "chapmanrichards", "korf",
+            "preecebaines")
+# the forestry curves from zero at sowing, instead of their default breast height of 1.3
+start0 <- list(chapmanrichards = c(b4 = 0), korf = c(b4 = 0))
+allfits <- list("b1, b2, b3" = fitmodels(Height ~ DAS, data = FabaHeights25, models = c(growth, "linear"), start = start0),
+                "b1, b2, b3, b4, b5" = fitmodels(Height ~ DAS, data = FabaHeights25, models = growth, start = start0,
+                                                 fix = c(b4 = FALSE, b5 = FALSE), link = c(b5 = "log")))
+#> Warning in warn_future_reexport_deprecation("availableCores"):
+#> future::availableCores() is deprecated. Please use the identical
+#> parallelly::availableCores() instead [base::tryCatch() -> tryCatchList() ->
+#> tryCatchOne() -> doTryCatch() -> tryCatchList() -> tryCatchOne() ->
+#> doTryCatch() -> base::withCallingHandlers() -> base::saveRDS() ->
+#> base::do.call() -> base::(function (what, args, quote = FALSE, envir =
+#> parent.frame()) { if (!is.list(args)) stop("second argument must be a list") if
+#> (quote) args <- lapply(args, enquote) .Internal(do.call(what, args, envir))
+#> })() -> (function (..., seed = NULL) { if (!is.null(seed)) { set.seed(seed) if
+#> (requireNamespace("htmlwidgets", quietly = TRUE)) {
+#> htmlwidgets::setWidgetIdSeed(seed) } } options(knitr.graphics.rel_path = FALSE)
+#> rmarkdown::render(envir = globalenv(), ...) })() -> rmarkdown::render() ->
+#> knitr::knit() -> knitr::process_file() -> xfun:::handle_error() ->
+#> knitr::with_options() -> base::withCallingHandlers() -> knitr::process_group()
+#> -> knitr::call_block() -> knitr::block_exec() -> knitr::eng_r() ->
+#> knitr::in_input_dir() -> knitr::in_dir() -> knitr::evaluate() ->
+#> evaluate::evaluate() -> base::withRestarts() -> withRestartList() ->
+#> withOneRestart() -> doWithOneRestart() -> withRestartList() -> withOneRestart()
+#> -> doWithOneRestart() -> evaluate::with_handlers() -> base::eval() -> eval() ->
+#> base::withCallingHandlers() -> base::withVisible() -> base::eval() -> eval() ->
+#> gcTMB::fitmodels() -> future::availableCores()]
 lapply(allfits, function(f) coef(f$logistic))
 #> $`b1, b2, b3`
 #> b1:(Intercept) b2:(Intercept) b3:(Intercept)      log_sigma 
@@ -478,28 +502,113 @@ lapply(allfits, function(f) coef(f$logistic))
 #>      2.0770683
 ```
 
-The models are not nested, but can be compared by their AIC; fits where
-the optimiser did not converge are marked with an asterisk.
+The models are not nested, but can be compared by information criteria:
+each set is ranked by AIC, beside the concordance correlation, root mean
+squared error and mean error of the population curves (`.m`, against the
+mean observation of each time) and of the fitted values (`.c`, against
+the observations), and the model each criterion selects. Fits where the
+optimiser did not converge are listed below the table, and not ranked.
 
 ``` r
 
-aictab <- sapply(allfits, function(fs) sapply(names(growth), function(m)
-  paste0(format(round(AIC(fs[[m]]), 1), nsmall = 1), if (fs[[m]]$opt$convergence != 0) "*" else "")))
-noquote(aictab)
-#>                 b1, b2, b3 b1, b2, b3, b4, b5
-#> logistic        1406.5     1410.4            
-#> gompertz        1407.7     1410.4            
-#> hill            1409.9     1410.4*           
-#> weibull         1407.8     1410.4*           
-#> beta            1406.8     1408.7            
-#> beta_capped     1406.8     1408.7            
-#> normal          1406.4     1410.4            
-#> gamma           1409.7     1412.2*           
-#> chapmanrichards 1410.1     1409.0            
-#> korf            1415.3     1410.2            
-#> preecebaines    1410.4     1410.4
-AIC(allfits[["b1, b2, b3"]]$linear)
-#> [1] 1443.592
+allfits[["b1, b2, b3"]]
+#> Comparison of 12 growth models (Height ~ DAS), ranked by AIC:
+#> 
+#>  model           df logLik    AIC deltaAIC    BIC  CCC.m  CCC.c RMSE.m RMSE.c
+#>  normal           4 -699.2 1406.4     0.00 1419.6 0.9687 0.9687 0.5275  7.981
+#>  logistic         4 -699.2 1406.5     0.06 1419.7 0.9687 0.9687 0.5446  7.982
+#>  beta             4 -699.4 1406.8     0.34 1419.9 0.9687 0.9687 0.6217  7.988
+#>  beta_capped      4 -699.4 1406.8     0.34 1419.9 0.9687 0.9687 0.6217  7.988
+#>  gompertz         4 -699.8 1407.7     1.25 1420.9 0.9686 0.9686 0.8224  8.006
+#>  weibull          4 -699.9 1407.8     1.35 1421.0 0.9686 0.9686 0.8415  8.008
+#>  gamma            4 -700.8 1409.7     3.27 1422.9 0.9683 0.9683  1.153  8.047
+#>  hill             4 -700.9 1409.9     3.48 1423.1 0.9683 0.9683  1.182  8.051
+#>  chapmanrichards  4 -701.0 1410.1     3.69 1423.3 0.9683 0.9683   1.21  8.055
+#>  korf             4 -703.7 1415.3     8.93 1428.5 0.9674 0.9674  1.785  8.161
+#>  linear           3 -718.8 1443.6    37.18 1453.5 0.9617 0.9617   3.75  8.803
+#>  preecebaines     6 -699.2 1410.4          1430.2 0.9687 0.9687 0.5287  7.981
+#>        ME.m       ME.c converged
+#>   -0.003326  -0.003326       yes
+#>   -0.006186  -0.006186       yes
+#>     0.01753    0.01753       yes
+#>     0.01753    0.01753       yes
+#>     0.03618    0.03618       yes
+#>     0.05968    0.05968       yes
+#>     0.06805    0.06805       yes
+#>     0.07395    0.07395       yes
+#>     0.06537    0.06537       yes
+#>     0.07156    0.07156       yes
+#>  -1.421e-14 -1.515e-14       yes
+#>  -7.682e-07 -7.682e-07        no
+#> 
+#> Models:
+#>   logistic         logistic
+#>   gompertz         gompertz
+#>   hill             hill
+#>   weibull          weibull
+#>   beta             beta
+#>   beta_capped      beta_capped
+#>   normal           normal
+#>   gamma            gamma
+#>   chapmanrichards  chapmanrichards; start c(b4 = 0)
+#>   korf             korf; start c(b4 = 0)
+#>   preecebaines     preecebaines
+#>   linear           linear
+#> 
+#> Selected by each criterion (converged fits): AIC normal; AICsc normal; BIC normal; BICsc normal; BICc normal; CCC.m normal; CCC.c normal; RMSE.m normal; RMSE.c normal.
+#> 
+#> Not converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):
+#>   preecebaines: the largest absolute gradient is 0.0041
+#> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
+allfits[["b1, b2, b3, b4, b5"]]
+#> Comparison of 11 growth models (Height ~ DAS), ranked by AIC:
+#> 
+#>  model           df logLik    AIC deltaAIC    BIC  CCC.m  CCC.c RMSE.m RMSE.c
+#>  beta             5 -699.3 1408.7     0.00 1425.2 0.9687 0.9687 0.6066  7.987
+#>  beta_capped      5 -699.3 1408.7     0.00 1425.2 0.9687 0.9687 0.6066  7.987
+#>  chapmanrichards  5 -699.5 1409.0     0.28 1425.5 0.9686 0.9686 0.6751  7.992
+#>  korf             5 -700.1 1410.2     1.54 1426.7 0.9684 0.9684 0.9271  8.018
+#>  logistic         6 -699.2 1410.4     1.71 1430.2 0.9687 0.9687 0.5247  7.981
+#>  normal           6 -699.2 1410.4     1.71 1430.2 0.9687 0.9687 0.5251  7.981
+#>  preecebaines     6 -699.2 1410.4     1.72 1430.2 0.9687 0.9687 0.5287  7.981
+#>  hill             6 -699.2 1410.4          1430.2 0.9687 0.9687 0.5179  7.981
+#>  gompertz         6 -699.2 1410.4          1430.2 0.9687 0.9687 0.5249  7.981
+#>  weibull          6 -699.2 1410.4          1430.2 0.9687 0.9687 0.5363  7.982
+#>  gamma            6 -700.1 1412.2          1432.0 0.9686 0.9686 0.9255  8.017
+#>        ME.m       ME.c converged
+#>     0.00288    0.00288       yes
+#>     0.00288    0.00288       yes
+#>  -1.161e-11 -1.161e-11       yes
+#>  -1.097e-07 -1.097e-07       yes
+#>   1.233e-07  1.233e-07       yes
+#>   6.933e-07  6.933e-07       yes
+#>  -8.657e-08 -8.657e-08       yes
+#>  -0.0003362 -0.0003362        no
+#>  -1.039e-05 -1.039e-05        no
+#>    0.004944   0.004944        no
+#>     0.06136    0.06136        no
+#> 
+#> Models:
+#>   logistic         logistic; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#>   gompertz         gompertz; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#>   hill             hill; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#>   weibull          weibull; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#>   beta             beta; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#>   beta_capped      beta_capped; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#>   normal           normal; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#>   gamma            gamma; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#>   chapmanrichards  chapmanrichards; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log"); start c(b4 = 0)
+#>   korf             korf; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log"); start c(b4 = 0)
+#>   preecebaines     preecebaines; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#> 
+#> Selected by each criterion (converged fits): AIC beta; AICsc beta; BIC beta; BICsc beta; BICc beta; CCC.m logistic; CCC.c logistic; RMSE.m logistic; RMSE.c logistic.
+#> 
+#> Not converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):
+#>   gompertz: the Hessian is nearly singular; flat direction: b2:(Intercept) (+0.81), b5:(Intercept) (+0.42), b3:(Intercept) (+0.41); the largest absolute gradient is 0.0011
+#>   hill: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)
+#>   weibull: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)
+#>   gamma: the optimiser did not converge: false convergence (8); the largest absolute gradient is 0.0021
+#> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
 ```
 
 The curves of both sets, each model in the same colour in both plots;
@@ -511,7 +620,7 @@ extended to the twelve models:
 ndm <- data.frame(DAS = seq(0, 80, by = 0.1))
 modelcolours <- setNames(c("#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00", "#A65628", "#F781BF",
                            "#17BECF", "#BCBD22", "#000080", "#000000", "#666666"),
-                         c(names(growth), "linear"))
+                         c(growth, "linear"))
 curveplot <- function(set){
   fs <- allfits[[set]]
   curves <- do.call(rbind, lapply(names(fs), function(m)

@@ -8,11 +8,15 @@ with `test = "boot"` (and the functions that compute a bootstrap sample,
 e.g.
 [`confint.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/confint.gcTMB.md)
 with `method = "boot"`), can run their fits in parallel, through the
-package future. gcTMB never chooses how: without the packages future and
-future.apply, or with the default plan of future,
-`future::plan(future::sequential)`, the fits run one after another;
-after `future::plan(future::multisession)` they are spread over
-background R sessions, as many as
+package future. Except for
+[`fitmodels`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md),
+which starts background R sessions of its own when no plan is set
+(`parallel=TRUE`), gcTMB does not choose how: without the packages
+future and future.apply, or with the default plan of future,
+`future::plan(future::sequential)`, the fits run one after another, with
+a message when they are expected to take more than a minute; after
+`future::plan(future::multisession)` they are spread over background R
+sessions, as many as
 [`parallelly::availableCores()`](https://parallelly.futureverse.org/reference/availableCores.html)
 (which respects the CPU limits of containers, cloud machines and job
 schedulers such as Slurm), or the number given by `workers`. The plan

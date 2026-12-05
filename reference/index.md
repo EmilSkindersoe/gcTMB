@@ -60,6 +60,12 @@
   : Colours and theme of the gcTMB plots
 - [`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md)
   : Model selection criteria
+- [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+  [`print(`*`<gcTMBmodels>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+  [`` `[`( ``*`<gcTMBmodels>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+  : Fit and compare several growth models
+- [`plot(`*`<gcTMBmodels>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/plot.gcTMBmodels.md)
+  : Plot of the curves of several growth models
 
 ## Exploring data
 

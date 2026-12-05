@@ -25,7 +25,7 @@ the maximum growth rates."><meta property="og:image" content="https://emilskinde
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9041</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9042</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,12 +88,14 @@ the maximum growth rates.</p>
 <span>  adjust <span class="op">=</span> <span class="st">"single-step"</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  nsim <span class="op">=</span> <span class="fl">1e+05</span>,</span>
+<span>  by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'timetoTMB'</span></span>
 <span><span class="fu">partest</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
+<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span><span class="op">)</span>,</span>
 <span>  ref <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -101,12 +103,14 @@ the maximum growth rates.</p>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  nsim <span class="op">=</span> <span class="fl">1e+05</span>,</span>
 <span>  ratio <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'maxrateTMB'</span></span>
 <span><span class="fu">partest</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
+<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span><span class="op">)</span>,</span>
 <span>  ref <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -114,6 +118,7 @@ the maximum growth rates.</p>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  nsim <span class="op">=</span> <span class="fl">1e+05</span>,</span>
 <span>  ratio <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -137,14 +142,20 @@ result of <code><a href="timeto.html">timeto</a></code> or <code><a href="maxrat
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
 <dd><p>Data frame or NULL. The values of the covariates in fform, one row for each curve to
 compare; the rows are named as in <code><a href="timeto.html">timeto</a></code>. NULL (default) for every combination of the
-levels of the categorical covariates of <code>parm</code>, see Details.</p></dd>
+levels of the categorical covariates of <code>parm</code>, see Details. For a timetoTMB or maxrateTMB
+object, the curves to compare instead of those of the object: the times or rates are computed
+again for the rows of newdata, with the levels and the other settings of the object (e.g.
+<code>random</code>, <code>type</code>); NULL (default) for the curves of the object.</p></dd>
 
 
 <dt id="arg-parm">parm<a class="anchor" aria-label="anchor" href="#arg-parm"></a></dt>
 <dd><p>Character string. For a gcTMB object, the parameter to compare, "b1" to "b5". For a timetoTMB
 object, the levels to compare, e.g. <code>50</code> or <code>"50%"</code> (or <code>"y=10"</code> for absolute
 levels), and for a maxrateTMB object the quantities, "tmax", "rate" or "fraction"; NULL (default)
-for all of them.</p></dd>
+for all of them. For a gcTMB object, several parameters, e.g. <code>c("b1", "b2")</code>, or NULL for all
+the parameters with covariates in fform, are compared in a part of the table each, every one with
+its own adjustment for the number of comparisons. Alternatively, a named numeric vector of
+weights, or a list of them, for tests of linear combinations, see Details.</p></dd>
 
 
 <dt id="arg-contrasts">contrasts<a class="anchor" aria-label="anchor" href="#arg-contrasts"></a></dt>
@@ -172,6 +183,12 @@ Dunnett's method, by <code>contrasts</code>), a method of
 <dt id="arg-nsim">nsim<a class="anchor" aria-label="anchor" href="#arg-nsim"></a></dt>
 <dd><p>Integer. Number of simulations of the largest absolute test statistic for
 <code>adjust="single-step"</code></p></dd>
+
+
+<dt id="arg-by">by<a class="anchor" aria-label="anchor" href="#arg-by"></a></dt>
+<dd><p>Character vector or NULL. Covariates whose groups the comparisons are made within, e.g.
+<code>by=c("Treatment", "Soil")</code> to compare the genotypes within each combination of treatment
+and soil, with a part of the table for each group, see Details. NULL (default) for no groups.</p></dd>
 
 
 <dt id="arg-ratio">ratio<a class="anchor" aria-label="anchor" href="#arg-ratio"></a></dt>
@@ -233,15 +250,35 @@ between their curves: the times to reach each level, or the time, value and frac
 asymptote at the maximum growth rate, as differences on their own scale, or as ratios with
 <code>ratio=TRUE</code>. The comparisons are made within each level (timeto) or quantity (maxrate),
 each with its own adjustment for the number of comparisons, as the <code>by</code> groups of emmeans. The
-standard errors are those of the estimates: for the population curves of new groups of a model with
-random effects, and with <code>residual=TRUE</code> in timeto, the variance of the random effects and of
-the residual of the timeto object is left out, as the curves differ by the covariates only. These
+standard errors are those of the estimates: for the curves of new groups of a model with random
+effects (<code>random=TRUE</code> in timeto and maxrate), the variance of the random effects is left out,
+as the curves differ by the covariates only. These
 comparisons are exploratory: with <code>b1type="rate"</code> in <code><a href="gcTMB.html">gcTMB</a></code>, the maximum growth rate
 is a parameter of the model, with likelihood ratio tests in <code><a href="anova.gcTMB.html">anova.gcTMB</a></code>, random effects
 and covariates of its own, and profile intervals.</p>
 <p>Without <code>newdata</code>, the curves are those of every combination of the levels of the categorical
 covariates of <code>parm</code>, with its numeric covariates at their means, as the default of
 <code><a href="timeto.html">timeto</a></code>; the other covariates of fform do not change the parameter.</p>
+<p>With <code>by</code>, the curves are grouped by the values of these covariates, and the curves are
+compared within each group only, by the covariates that differ between them, as the <code>by</code>
+groups of emmeans: e.g. with <code>by="Soil"</code>, the genotypes on each soil. Each group is a family of
+its own for the adjustment, as in emmeans, and a part of the printed table; for timetoTMB and
+maxrateTMB objects, within each level or quantity. Without <code>newdata</code>, the covariates of
+<code>by</code> vary in the curves of a gcTMB object even if they do not change <code>parm</code>; for timetoTMB
+and maxrateTMB objects, they must be covariates of the curves, from their <code>newdata</code> or its
+default. When the differences are the same in every group, e.g. the genotype differences of b1 on
+each soil without an interaction of genotype and soil on b1, a note below the table says so. The
+differences of times and rates can differ between groups without an interaction, as they depend
+on the parameters nonlinearly.</p>
+<p>A named numeric vector as <code>parm</code> tests a linear combination: the weights of the coefficients
+of a gcTMB object, named as in <code>coef</code>, e.g.
+<code>parm=c("b1:SoilSandy"=1, "b1:TreatmentNotIrrigated"=-1)</code> tests whether the effects of sandy
+soil and of no irrigation on b1 are equal; or the weights of the estimates of a timetoTMB or
+maxrateTMB object, named as in its <code>coef</code> (on the log scale with <code>ratio=TRUE</code>). A list of
+such vectors tests several combinations, adjusted for their number (single-step by their joint
+distribution, or by <code>p.adjust</code>); the names of the list name them. <code>contrasts</code>, <code>ref</code>
+and <code>by</code> are then not used. With the log link of all the weighted coefficients, the exponentiated
+combination (a ratio for weights of 1 and -1) is given as well.</p>
 <p>The printed table can be written as a LaTeX table by <code>toLatex</code>, with the rules of the booktabs
 package. A table wider than the text, estimated from the number of characters of its columns, is
 set as a <code>sidewaystable</code> of the rotating package, turned by 90 degrees on its page.</p>

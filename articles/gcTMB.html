@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9041</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9042</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>gcTMB: an overview</h1>
             
-            <h4 data-toc-skip class="date">2026-12-04</h4>
+            <h4 data-toc-skip class="date">2026-12-05</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/gcTMB.rmd" class="external-link"><code>vignettes/gcTMB.rmd</code></a></small>
       <div class="d-none name"><code>gcTMB.rmd</code></div>
@@ -274,30 +274,97 @@ response and the time in the formula and the growth model in
 <span><span class="co">#&gt; Residual standard deviation: 11.72 on 4312 degrees of freedom</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 2.7e-06</span></span></code></pre></div>
-<p>The growth models are compared by information criteria, e.g. AIC or
-the criteria of <code><a href="../reference/criteria.html">criteria()</a></code>:</p>
+<p><code><a href="../reference/fitmodels.html">fitmodels()</a></code> fits several growth models to the same data,
+in parallel, and ranks them by an information criterion, with the
+goodness of fit of <code><a href="../reference/criteria.html">criteria()</a></code>. <code>fform</code>,
+<code>fix</code>, <code>link</code> and <code>start</code> can differ
+between the models, given as lists named by the labels of the models; a
+model can be fitted more than once under other labels, e.g. the logistic
+curve with an estimated asymmetry (the Richards curve).
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the curves of all the models over the
+data.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>logistic <span class="op">=</span> <span class="st">"logistic"</span>, gompertz <span class="op">=</span> <span class="st">"gompertz"</span>, hill <span class="op">=</span> <span class="st">"hill"</span>, weibull <span class="op">=</span> <span class="st">"weibull"</span>,</span>
-<span>                 beta <span class="op">=</span> <span class="st">"beta"</span>, beta_capped <span class="op">=</span> <span class="st">"beta_capped"</span>, normal <span class="op">=</span> <span class="st">"normal"</span>, gamma <span class="op">=</span> <span class="st">"gamma"</span>,</span>
-<span>                 chapmanrichards <span class="op">=</span> <span class="st">"chapmanrichards"</span>, korf <span class="op">=</span> <span class="st">"korf"</span>, preecebaines <span class="op">=</span> <span class="st">"preecebaines"</span>,</span>
-<span>                 linear <span class="op">=</span> <span class="st">"linear"</span><span class="op">)</span>,</span>
-<span>               <span class="co"># the forestry curves from zero at sowing, instead of their default breast height of 1.3</span></span>
-<span>               <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">FabaHeights26</span>, model <span class="op">=</span> <span class="va">m</span>,</span>
-<span>                                 start <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">m</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"chapmanrichards"</span>, <span class="st">"korf"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/criteria.html">criteria</a></span><span class="op">(</span><span class="va">fits</span>, which <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"AIC"</span>, <span class="st">"BIC"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                      AIC      BIC</span></span>
-<span><span class="co">#&gt; logistic        33492.78 33518.26</span></span>
-<span><span class="co">#&gt; gompertz        33603.23 33628.71</span></span>
-<span><span class="co">#&gt; hill            33551.00 33576.48</span></span>
-<span><span class="co">#&gt; weibull         33486.91 33512.39</span></span>
-<span><span class="co">#&gt; beta            34275.95 34301.43</span></span>
-<span><span class="co">#&gt; beta_capped     33517.79 33543.27</span></span>
-<span><span class="co">#&gt; normal          33493.81 33519.29</span></span>
-<span><span class="co">#&gt; gamma           33535.44 33560.92</span></span>
-<span><span class="co">#&gt; chapmanrichards 33606.41 33631.89</span></span>
-<span><span class="co">#&gt; korf            33708.64 33734.12</span></span>
-<span><span class="co">#&gt; preecebaines    33491.05 33529.27</span></span>
-<span><span class="co">#&gt; linear          35753.14 35772.25</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fitmodels.html">fitmodels</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">FabaHeights26</span>,</span>
+<span>                  models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, richards <span class="op">=</span> <span class="st">"logistic"</span>, <span class="st">"gompertz"</span>, <span class="st">"hill"</span>, <span class="st">"weibull"</span>, <span class="st">"beta"</span>, <span class="st">"beta_capped"</span>,</span>
+<span>                             <span class="st">"normal"</span>, <span class="st">"gamma"</span>, <span class="st">"chapmanrichards"</span>, <span class="st">"korf"</span>, <span class="st">"preecebaines"</span>, <span class="st">"linear"</span><span class="op">)</span>,</span>
+<span>                  fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>richards <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span>, link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>richards <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5 <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                  <span class="co"># the forestry curves from zero at sowing, instead of their default breast height of 1.3</span></span>
+<span>                  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>chapmanrichards <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>, korf <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in warn_future_reexport_deprecation("availableCores"):</span></span>
+<span><span class="co">#&gt; future::availableCores() is deprecated. Please use the identical</span></span>
+<span><span class="co">#&gt; parallelly::availableCores() instead [base::tryCatch() -&gt; tryCatchList() -&gt;</span></span>
+<span><span class="co">#&gt; tryCatchOne() -&gt; doTryCatch() -&gt; tryCatchList() -&gt; tryCatchOne() -&gt;</span></span>
+<span><span class="co">#&gt; doTryCatch() -&gt; base::withCallingHandlers() -&gt; base::saveRDS() -&gt;</span></span>
+<span><span class="co">#&gt; base::do.call() -&gt; base::(function (what, args, quote = FALSE, envir =</span></span>
+<span><span class="co">#&gt; parent.frame()) { if (!is.list(args)) stop("second argument must be a list") if</span></span>
+<span><span class="co">#&gt; (quote) args &lt;- lapply(args, enquote) .Internal(do.call(what, args, envir))</span></span>
+<span><span class="co">#&gt; })() -&gt; (function (..., seed = NULL) { if (!is.null(seed)) { set.seed(seed) if</span></span>
+<span><span class="co">#&gt; (requireNamespace("htmlwidgets", quietly = TRUE)) {</span></span>
+<span><span class="co">#&gt; htmlwidgets::setWidgetIdSeed(seed) } } options(knitr.graphics.rel_path = FALSE)</span></span>
+<span><span class="co">#&gt; rmarkdown::render(envir = globalenv(), ...) })() -&gt; rmarkdown::render() -&gt;</span></span>
+<span><span class="co">#&gt; knitr::knit() -&gt; knitr::process_file() -&gt; xfun:::handle_error() -&gt;</span></span>
+<span><span class="co">#&gt; knitr::with_options() -&gt; base::withCallingHandlers() -&gt; knitr::process_group()</span></span>
+<span><span class="co">#&gt; -&gt; knitr::call_block() -&gt; knitr::block_exec() -&gt; knitr::eng_r() -&gt;</span></span>
+<span><span class="co">#&gt; knitr::in_input_dir() -&gt; knitr::in_dir() -&gt; knitr::evaluate() -&gt;</span></span>
+<span><span class="co">#&gt; evaluate::evaluate() -&gt; base::withRestarts() -&gt; withRestartList() -&gt;</span></span>
+<span><span class="co">#&gt; withOneRestart() -&gt; doWithOneRestart() -&gt; withRestartList() -&gt; withOneRestart()</span></span>
+<span><span class="co">#&gt; -&gt; doWithOneRestart() -&gt; evaluate::with_handlers() -&gt; base::eval() -&gt; eval() -&gt;</span></span>
+<span><span class="co">#&gt; base::withCallingHandlers() -&gt; base::withVisible() -&gt; base::eval() -&gt; eval() -&gt;</span></span>
+<span><span class="co">#&gt; gcTMB::fitmodels() -&gt; future::availableCores()]</span></span>
+<span><span class="va">fits</span></span>
+<span><span class="co">#&gt; Comparison of 13 growth models (Height ~ DAS), ranked by AIC:</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  model           df   logLik     AIC deltaAIC     BIC  CCC.m  CCC.c RMSE.m</span></span>
+<span><span class="co">#&gt;  weibull          4 -16739.5 33486.9     0.00 33512.4 0.9096 0.9096  1.267</span></span>
+<span><span class="co">#&gt;  richards         5 -16739.2 33488.4     1.49 33520.3 0.9092 0.9092   1.26</span></span>
+<span><span class="co">#&gt;  logistic         4 -16742.4 33492.8     5.87 33518.3 0.9096 0.9096  1.338</span></span>
+<span><span class="co">#&gt;  normal           4 -16742.9 33493.8     6.90 33519.3 0.9099 0.9099  1.351</span></span>
+<span><span class="co">#&gt;  beta_capped      4 -16754.9 33517.8    30.89 33543.3 0.9081 0.9081  1.609</span></span>
+<span><span class="co">#&gt;  gamma            4 -16763.7 33535.4    48.53 33560.9 0.9101 0.9101  1.776</span></span>
+<span><span class="co">#&gt;  hill             4 -16771.5 33551.0    64.09 33576.5 0.9097 0.9097  1.912</span></span>
+<span><span class="co">#&gt;  gompertz         4 -16797.6 33603.2   116.32 33628.7 0.9092 0.9092  2.313</span></span>
+<span><span class="co">#&gt;  chapmanrichards  4 -16799.2 33606.4   119.50 33631.9 0.9092 0.9092  2.336</span></span>
+<span><span class="co">#&gt;  korf             4 -16850.3 33708.6   221.73 33734.1 0.9079 0.9079  2.972</span></span>
+<span><span class="co">#&gt;  beta             4 -17134.0 34276.0   789.04 34301.4 0.8832 0.8832  5.396</span></span>
+<span><span class="co">#&gt;  linear           3 -17873.6 35753.1  2266.23 35772.3 0.8361 0.8361   9.82</span></span>
+<span><span class="co">#&gt;  preecebaines     6 -16739.5 33491.1          33529.3 0.9092 0.9092  1.269</span></span>
+<span><span class="co">#&gt;  RMSE.c       ME.m       ME.c converged</span></span>
+<span><span class="co">#&gt;   11.71    0.08866    0.08866       yes</span></span>
+<span><span class="co">#&gt;   11.71   0.004894   0.004894       yes</span></span>
+<span><span class="co">#&gt;   11.72     0.1073     0.1073       yes</span></span>
+<span><span class="co">#&gt;   11.72     0.1668     0.1668       yes</span></span>
+<span><span class="co">#&gt;   11.75   -0.06091   -0.06091       yes</span></span>
+<span><span class="co">#&gt;   11.78      0.381      0.381       yes</span></span>
+<span><span class="co">#&gt;    11.8     0.3854     0.3854       yes</span></span>
+<span><span class="co">#&gt;   11.87     0.5056     0.5056       yes</span></span>
+<span><span class="co">#&gt;   11.87     0.5227     0.5227       yes</span></span>
+<span><span class="co">#&gt;   12.01     0.7346     0.7346       yes</span></span>
+<span><span class="co">#&gt;   12.83    -0.8241    -0.8241       yes</span></span>
+<span><span class="co">#&gt;   15.23  1.019e-13  1.024e-13       yes</span></span>
+<span><span class="co">#&gt;   11.71 -1.435e-07 -1.435e-07        no</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Models:</span></span>
+<span><span class="co">#&gt;   logistic         logistic</span></span>
+<span><span class="co">#&gt;   richards         logistic; fix c(b5 = FALSE); link c(b5 = "log")</span></span>
+<span><span class="co">#&gt;   gompertz         gompertz</span></span>
+<span><span class="co">#&gt;   hill             hill</span></span>
+<span><span class="co">#&gt;   weibull          weibull</span></span>
+<span><span class="co">#&gt;   beta             beta</span></span>
+<span><span class="co">#&gt;   beta_capped      beta_capped</span></span>
+<span><span class="co">#&gt;   normal           normal</span></span>
+<span><span class="co">#&gt;   gamma            gamma</span></span>
+<span><span class="co">#&gt;   chapmanrichards  chapmanrichards; start c(b4 = 0)</span></span>
+<span><span class="co">#&gt;   korf             korf; start c(b4 = 0)</span></span>
+<span><span class="co">#&gt;   preecebaines     preecebaines</span></span>
+<span><span class="co">#&gt;   linear           linear</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Selected by each criterion (converged fits): AIC weibull; AICsc weibull; BIC weibull; BICsc weibull; BICc weibull; CCC.m gamma; CCC.c gamma; RMSE.m richards; RMSE.c richards.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Not converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):</span></span>
+<span><span class="co">#&gt;   preecebaines: the largest absolute gradient is 0.009</span></span>
+<span><span class="co">#&gt; deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fits</span>, models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"richards"</span>, <span class="st">"gompertz"</span>, <span class="st">"beta_capped"</span>, <span class="st">"linear"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gcTMB_files/figure-html/unnamed-chunk-2-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p><code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> gives confidence intervals of the mean by the
 delta method and prediction intervals of new observations;
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> gives Wald (default), profile likelihood

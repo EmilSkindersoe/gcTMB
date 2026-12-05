@@ -56,7 +56,8 @@ Applications. R package, <https://CRAN.R-project.org/package=nlraa>.
 ``` r
 # growth from sowing, b4 = 141, to the end of growth b3, and the decline after it: the beta growth
 # function, with a maximum of each crop and input level
-fit <- gcTMB(Biomass ~ DOY, fform=b1 ~ Crop * Input, data=SorghumMaize, model="beta", start=c(b4=141))
+fit <- gcTMB(Biomass ~ DOY, fform=b1 ~ Crop * Input, data=SorghumMaize, model="beta",
+             start=c(b4=141))
 summary(fit)
 #> Call:
 #> gcTMB(form = Biomass ~ DOY, fform = b1 ~ Crop * Input, data = SorghumMaize, 

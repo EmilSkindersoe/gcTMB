@@ -62,8 +62,8 @@ a profile.timetoTMB object, which has the confint and plot methods of
 The profiles are for the times of the population curves, without the
 random effects; the variation between groups (`random=TRUE` in
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md))
-and the residual variation are not included. Gaussian models without
-random effects use the F-based cutoff of
+is not included. Gaussian models without random effects use the F-based
+cutoff of
 [`profile.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/profile.gcTMB.md)
 by default.
 
