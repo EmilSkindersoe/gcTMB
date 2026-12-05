@@ -95,31 +95,6 @@ test_that("residuals, simulation, prediction and update use the variance functio
   expect_error(gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson", variance=varPower()), "gaussian and lognormal")
 })
 
-test_that("timeto with residual=TRUE uses the variance function at the estimated time", {
-  for (v in list(varPower(form=~ DAS), varPower(), varConstPower(form=~ rate(.)))){
-    fit <- gcTMB(Height ~ DAS, data=d, variance=v)
-    t0 <- timeto(fit, level=c(10, 50, 90))
-    t1 <- timeto(fit, level=c(10, 50, 90), residual=TRUE)
-    tt <- coef(t0)
-    pd <- gcTMB:::preddata(fit, data.frame(DAS=tt), random=FALSE)
-    h <- 1e-5*(1 + abs(tt))
-    p1 <- p2 <- pd
-    p1$x <- tt + h
-    p2$x <- tt - h
-    fr <- (gcTMB:::predmean(p1, pd$eta) - gcTMB:::predmean(p2, pd$eta))/(2*h)
-    g <- gcTMB:::varmult(fit$variance, fit$obj$env$parList(fit$opt$par)$var_par, fit$varlevels, data.frame(DAS=tt),
-                         gcTMB:::predmean(pd, pd$eta), function() fr)
-    expect_equal(unname(diag(vcov(t1)) - diag(vcov(t0))), unname((sigma(fit)*g/fr)^2), tolerance=1e-6)
-  }
-  # a single curve: the times and growth rates are the same, the residual variances differ by g^2
-  fi <- gcTMB(Height ~ DAS, data=d, variance=varIdent(form=~ 1 | trt))
-  nd <- data.frame(trt=levels(d$trt))
-  dv <- diag(vcov(timeto(fi, newdata=nd, residual=TRUE))) - diag(vcov(timeto(fi, newdata=nd)))
-  expect_equal(unname(dv/dv[1]), unname(varpars(fi)^2), tolerance=1e-8)
-  ft <- gcTMB(Height ~ DAS, data=d, variance=varIdent(form=~ 1 | DAS))
-  expect_error(timeto(ft, residual=TRUE), "cannot be evaluated")
-})
-
 test_that("varExp and varComb have the structure of those of nlme", {
   skip_if_not_installed("nlme")
   for (pair in list(list(varExp(form=~ x), nlme::varExp(form=~ x)),

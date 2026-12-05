@@ -349,15 +349,16 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
       retryvariances(tobj, opt, dd$re$terms, lower, upper, ctrl)
     }
   }, failedopt(obj$par)), "first")
-  if (!is.null(prog)) prog$rounddone(opt)
   # truncated curves: the likelihood has a kink in the threshold b4 at each observation time, where
   # the optimiser often stops before the other parameters are optimal
   i4 <- which(dd$npi[!fix] == 4)
+  restartnext <- if (isTRUE(control$restart)) "the second round optimises once more from these estimates (restart)."
+  if (!is.null(prog)) prog$rounddone(opt, then=if (isTRUE(dd$trunc) && length(i4) > 0) "the fit is refined at the threshold b4." else restartnext)
   if (isTRUE(dd$trunc) && length(i4) > 0 && is.finite(opt$objective) && opt$convergence != 0){
     if (!is.null(prog)) prog$round("refining the fit at the threshold b4")
     opt0 <- opt
     opt <- roundwarnings(catchfit(thresholdopt(tobj, opt, i4, lower, upper, ctrl, dd, start, fix), function() opt0), "first")
-    if (!is.null(prog)) prog$rounddone(opt)
+    if (!is.null(prog)) prog$rounddone(opt, then=restartnext)
   }
   # restart: once more from the estimates, if the optimiser did not report convergence or the gradient
   # is large; the better of the two optima is kept, and the improvement shows whether the first one
@@ -391,7 +392,7 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
     warning("the fit failed: ", fiterror[1], if (is.null(opt$iterations) || opt$iterations == 0)
       "; the object is returned at the starting values" else "; the object is returned at the last optimum", call.=FALSE)
   } else if (!is.finite(opt$objective)){
-    warning("the negative log-likelihood is not finite at the estimates; some observations may be impossible under the model, e.g. positive counts where the curve is zero.", call.=FALSE)
+    warning("the negative log-likelihood is not finite at the estimates; some observations may be impossible under the model. Fix: ", fithint("nonfinite"), call.=FALSE)
   } else if (opt$convergence != 0){
     warning("the optimiser did not converge: ", optexplain(opt$message), call.=FALSE)
   }
@@ -511,10 +512,14 @@ fitprogress <- function(verbose, clock=function() proc.time()[["elapsed"]]){
       niter <<- 0L
       message(head, " ", col$bold(text))
     },
-    rounddone=function(opt){
+    # then: what follows the round by itself if it did not converge (a refinement or a restart), said
+    # instead of the suggested fix
+    rounddone=function(opt, then=NULL){
       ok <- identical(as.integer(opt$convergence), 0L) && is.finite(opt$objective)
       message(sprintf("  %d iterations, -logLik %s, %s: %s", niter, nll(opt$objective), secs(now() - tstage),
                       (if (ok) col$green else col$red)(opt$message)))
+      if (!ok) message("  ", if (!is.null(then) && is.finite(opt$objective)) paste(col$yellow("next:"), then)
+                       else paste(col$yellow("fix:"), fithint(if (is.finite(opt$objective)) optcode(opt$message) else "nonfinite")))
     },
     wrap=function(obj){
       tobj <- obj
@@ -532,7 +537,10 @@ fitprogress <- function(verbose, clock=function() proc.time()[["elapsed"]]){
         # the first iteration: whether the optimisation started from a finite likelihood and gradient
         if (niter == 1L){
           if (is.finite(f) && all(is.finite(g))) message("  ", col$green("started"), ": -logLik ", nll(f), " at the starting values")
-          else message("  ", col$red("not finite"), " at the starting values: -logLik ", nll(f), ", max|grad| ", format(max(abs(g))))
+          else {
+            message("  ", col$red("not finite"), " at the starting values: -logLik ", nll(f), ", max|grad| ", format(max(abs(g))))
+            message("  ", col$yellow("fix:"), " ", fithint("nonfinite"))
+          }
         }
         if (niter %% every == 0)
           message(sprintf("  iter %4d  -logLik %s  max|grad| %s  %s", niter, nll(f), grad(max(abs(g))), elapsed()))

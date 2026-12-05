@@ -1,3 +1,63 @@
+# gcTMB 0.1.0.9042 (2026-12-05)
+
+* `timeto()` and `maxrate()` have `random = FALSE` as default: the population
+  curves of the covariates, with the precision of their estimates. Grouping
+  variables in `newdata` are then not used, with a warning. `random = TRUE`
+  gives individual curves: the curves of fitted groups, with their predicted
+  random effects, and for new groups (a new or missing level, or no grouping
+  variable) the population curve, with a standard error approximated from the
+  variance of the random effects (first-order delta method), now in
+  `maxrate()` as well as `timeto()`. Before, `random = TRUE` was the default.
+  With nested random effects, a row with only the outer group (e.g. the plot)
+  has the curve of that group and the variance of a new inner group.
+* `timeto()` no longer has the argument `residual` (the standard error of the
+  time at which a single observation reaches the level, a first-order
+  approximation through the slope of the curve).
+
+* New `fitmodels()` fits the same data with several growth models and
+  compares them: a table ranked by an information criterion (`rank`, AIC by
+  default) with the difference to the best model, BIC, and the marginal and
+  conditional concordance correlations, RMSE and mean errors, a line of the
+  model each criterion selects, and how each model was fitted. `fform`, `fix`,
+  `link` and `start` can be given for each model as lists, e.g. to estimate
+  the start of growth b4 of the sigmoid curves beside `"beta_capped"`, or the
+  asymmetry b5 of any model; a model can be fitted more than once under other
+  labels, e.g. the logistic curve with and without b5 estimated. The fits run in parallel, in background sessions of their own
+  when no plan of future is set. `plot()` draws the population curves of all
+  the models over the data, and `criteria()` takes the result.
+* Fits that run one after another (`bootstrap()`, `anova(test = "boot")`,
+  `fitmodels(parallel = FALSE)`) give a message when they are expected to take
+  more than a minute, pointing to a parallel plan.
+
+* `partest()` has a `by` argument: the curves are compared within each group
+  of these covariates, e.g. the genotypes on each soil with `by = "Soil"`,
+  with a part of the printed and LaTeX table and its own adjustment for each
+  group, as emmeans does. For `timeto()` and `maxrate()` results, within each
+  level or quantity. A note says when the differences are the same in every
+  group (no interaction in the model).
+* `parm` of `partest()` for a fit can name several parameters, e.g.
+  `c("b1", "b2")`, or be `NULL` for all the parameters with covariates: the
+  comparisons of each are a part of the table, as the levels of `timeto()` and
+  the quantities of `maxrate()`. The default is still `"b1"`.
+* `parm` of `partest()` can be a named vector of weights, or a list of them,
+  for Wald tests of linear combinations of the coefficients (of a fit) or of
+  the estimates (of `timeto()` and `maxrate()`), adjusted together, e.g.
+  `parm = c("b1:SoilSandy" = 1, "b1:TreatmentNotIrrigated" = -1)` tests whether
+  two effects on b1 are equal.
+* `timeto()` and `maxrate()` results keep the covariate values of their curves
+  (`curvedata`), and `partest()` of these results takes `newdata`: the times
+  or rates of other curves, with the levels and settings of the object, so
+  that `partest(maxrate(fit), newdata = nd)` compares the curves of `nd`.
+* Every problem of a fit comes with a suggested fix: the red lines of the
+  progress of `verbose` (a likelihood that is not finite, an optimiser that
+  did not converge) are followed by a line `fix:` (or `next:`, when a
+  refinement or restart follows by itself), and the warnings of the fit,
+  `summary()` and `converged()` end with `Fix:`.
+* `summary()` names the weakest direction of the Hessian (`weakdir`) when the
+  optimiser ends with singular (7) or false convergence (8) but the Hessian
+  passes, and flags correlations of the random effects close to -1 or 1
+  (`boundcor`).
+
 # gcTMB 0.1.0.9041 (2026-12-04)
 
 * `timeto()` and `maxrate()` without `curves` and `newdata` give the curves of

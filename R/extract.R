@@ -347,6 +347,8 @@ termgroups <- function(tm, data){
 criteria <- function(..., which=NULL){
   fits <- list(...)
   if (length(fits) == 1 && is.list(fits[[1]]) && !inherits(fits[[1]], "gcTMB")) fits <- fits[[1]]
+  # the fits of fitmodels, without those that failed
+  if (inherits(fits, "gcTMBmodels")) fits <- Filter(function(f) inherits(f, "gcTMB"), unclass(fits))
   if (!all(vapply(fits, inherits, logical(1), what="gcTMB"))) stop("the arguments must be gcTMB objects.")
   nm <- names(fits)
   if (is.null(nm)) nm <- rep("", length(fits))

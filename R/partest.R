@@ -43,9 +43,9 @@
 #' asymptote at the maximum growth rate, as differences on their own scale, or as ratios with
 #' \code{ratio=TRUE}. The comparisons are made within each level (timeto) or quantity (maxrate),
 #' each with its own adjustment for the number of comparisons, as the \code{by} groups of emmeans. The
-#' standard errors are those of the estimates: for the population curves of new groups of a model with
-#' random effects, and with \code{residual=TRUE} in timeto, the variance of the random effects and of
-#' the residual of the timeto object is left out, as the curves differ by the covariates only. These
+#' standard errors are those of the estimates: for the curves of new groups of a model with random
+#' effects (\code{random=TRUE} in timeto and maxrate), the variance of the random effects is left out,
+#' as the curves differ by the covariates only. These
 #' comparisons are exploratory: with \code{b1type="rate"} in \code{\link{gcTMB}}, the maximum growth rate
 #' is a parameter of the model, with likelihood ratio tests in \code{\link{anova.gcTMB}}, random effects
 #' and covariates of its own, and profile intervals.
@@ -53,6 +53,28 @@
 #' Without \code{newdata}, the curves are those of every combination of the levels of the categorical
 #' covariates of \code{parm}, with its numeric covariates at their means, as the default of
 #' \code{\link{timeto}}; the other covariates of fform do not change the parameter.
+#'
+#' With \code{by}, the curves are grouped by the values of these covariates, and the curves are
+#' compared within each group only, by the covariates that differ between them, as the \code{by}
+#' groups of emmeans: e.g. with \code{by="Soil"}, the genotypes on each soil. Each group is a family of
+#' its own for the adjustment, as in emmeans, and a part of the printed table; for timetoTMB and
+#' maxrateTMB objects, within each level or quantity. Without \code{newdata}, the covariates of
+#' \code{by} vary in the curves of a gcTMB object even if they do not change \code{parm}; for timetoTMB
+#' and maxrateTMB objects, they must be covariates of the curves, from their \code{newdata} or its
+#' default. When the differences are the same in every group, e.g. the genotype differences of b1 on
+#' each soil without an interaction of genotype and soil on b1, a note below the table says so. The
+#' differences of times and rates can differ between groups without an interaction, as they depend
+#' on the parameters nonlinearly.
+#'
+#' A named numeric vector as \code{parm} tests a linear combination: the weights of the coefficients
+#' of a gcTMB object, named as in \code{coef}, e.g.
+#' \code{parm=c("b1:SoilSandy"=1, "b1:TreatmentNotIrrigated"=-1)} tests whether the effects of sandy
+#' soil and of no irrigation on b1 are equal; or the weights of the estimates of a timetoTMB or
+#' maxrateTMB object, named as in its \code{coef} (on the log scale with \code{ratio=TRUE}). A list of
+#' such vectors tests several combinations, adjusted for their number (single-step by their joint
+#' distribution, or by \code{p.adjust}); the names of the list name them. \code{contrasts}, \code{ref}
+#' and \code{by} are then not used. With the log link of all the weighted coefficients, the exponentiated
+#' combination (a ratio for weights of 1 and -1) is given as well.
 #'
 #' The printed table can be written as a LaTeX table by \code{toLatex}, with the rules of the booktabs
 #' package. A table wider than the text, estimated from the number of characters of its columns, is
@@ -62,11 +84,17 @@
 #'   result of \code{\link{timeto}} or \code{\link{maxrate}}; or for print, a partestTMB object.
 #' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each curve to
 #'   compare; the rows are named as in \code{\link{timeto}}. NULL (default) for every combination of the
-#'   levels of the categorical covariates of \code{parm}, see Details.
+#'   levels of the categorical covariates of \code{parm}, see Details. For a timetoTMB or maxrateTMB
+#'   object, the curves to compare instead of those of the object: the times or rates are computed
+#'   again for the rows of newdata, with the levels and the other settings of the object (e.g.
+#'   \code{random}, \code{type}); NULL (default) for the curves of the object.
 #' @param parm Character string. For a gcTMB object, the parameter to compare, "b1" to "b5". For a timetoTMB
 #'   object, the levels to compare, e.g. \code{50} or \code{"50\%"} (or \code{"y=10"} for absolute
 #'   levels), and for a maxrateTMB object the quantities, "tmax", "rate" or "fraction"; NULL (default)
-#'   for all of them.
+#'   for all of them. For a gcTMB object, several parameters, e.g. \code{c("b1", "b2")}, or NULL for all
+#'   the parameters with covariates in fform, are compared in a part of the table each, every one with
+#'   its own adjustment for the number of comparisons. Alternatively, a named numeric vector of
+#'   weights, or a list of them, for tests of linear combinations, see Details.
 #' @param contrasts Character string. The comparisons: "dunnett" (default) for each curve against the
 #'   reference curve \code{ref}, or "tukey" for all the pairs of curves
 #' @param ref Integer or character string. The reference curve for \code{contrasts="dunnett"}: its
@@ -82,6 +110,9 @@
 #' @param ratio Logical. For timetoTMB and maxrateTMB objects: if TRUE, the differences of the logs of
 #'   the estimates, with the ratios and their confidence limits; the estimates must be positive.
 #'   FALSE (default) for the differences on the scale of the estimates.
+#' @param by Character vector or NULL. Covariates whose groups the comparisons are made within, e.g.
+#'   \code{by=c("Treatment", "Soil")} to compare the genotypes within each combination of treatment
+#'   and soil, with a part of the table for each group, see Details. NULL (default) for no groups.
 #' @param ... Not used by partest. For print with \code{latex=TRUE}, the arguments of \code{\link{toLatex.partestTMB}}.
 #'
 #' @return A data frame of class partestTMB with a row for each comparison, named "a - b" (preceded
@@ -116,14 +147,45 @@ partest <- function(x, ...) UseMethod("partest")
 
 #' @rdname partest
 #' @export
-partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ...){
+partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   k <- match(parm, paste("b", 1:5, sep=""))
-  if (length(parm) != 1 || is.na(k)) stop("parm must be one of b1, b2, b3, b4 and b5.")
+  # linear combinations of the coefficients, given by their weights
+  if (islincomb(parm)){
+    free <- which(!x$fix)
+    pv <- x$start
+    pv[free] <- x$sdrl$par.fixed[seq_along(free)]
+    V <- matrix(0, length(pv), length(pv))
+    V[free, free] <- fixedcov(x)[seq_along(free), seq_along(free)]
+    npi <- rep(1:5, vapply(x$Xs, ncol, integer(1)))
+    clink <- vapply(npi, function(p) x$link[[paste("b", p, sep="")]], character(1))
+    return(partestlincomb(pv, V, x$coefnames, parm, adjust, level, nsim, x, what="the coefficients", links=clink))
+  }
+  # several parameters, or NULL for all those with covariates in fform: the comparisons of each in a
+  # part of the table
+  if (is.null(parm) || length(parm) > 1){
+    npi <- rep(1:5, vapply(x$Xs, ncol, integer(1)))
+    withcov <- paste("b", which(vapply(1:5, function(i) any(colnames(x$Xs[[i]]) != "(Intercept)") && any(!x$fix[npi == i]), logical(1))), sep="")
+    all <- is.null(parm)
+    if (all) parm <- withcov
+    bad <- setdiff(parm, paste("b", 1:5, sep=""))
+    if (length(bad) > 0 || !is.character(parm)) stop("parm must be among b1, b2, b3, b4 and b5, or named weights of the coefficients (see Details).")
+    if (length(parm) == 0) stop("no parameter has covariates in fform: there are no curves to compare.")
+    parts <- lapply(parm, function(p){
+      r <- tryCatch(partest.gcTMB(x, newdata=newdata, parm=p, contrasts=contrasts, ref=ref, adjust=adjust, level=level, nsim=nsim, by=by),
+                    error=function(e) if (all) NULL else stop(e))
+      r
+    })
+    parts <- Filter(Negate(is.null), parts)
+    if (length(parts) == 0) stop("no parameter differs between the curves: there is nothing to compare.")
+    if (length(parts) == 1) return(parts[[1]])
+    return(partestmerge(parts, x))
+  }
+  if (is.na(k)) stop("parm must be one of b1, b2, b3, b4 and b5, or named weights of the coefficients (see Details).")
   contrasts <- match.arg(contrasts)
   adjust <- partestadjust(adjust)
   if (is.null(newdata)){
-    newdata <- newdatagrid(x, parm=k)
+    newdata <- newdatagrid(x, parm=k, by=by)
     if (is.null(newdata)) stop(parm, " has no covariates in fform: there are no curves to compare. Give them in newdata.")
   }
   # the linear function of the coefficients for each row, named as the curves of timeto
@@ -133,44 +195,58 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
   Lk <- t(vapply(L, function(Li) Li[k, ], numeric(ncol(L[[1]]))))
   free <- which(!x$fix)
   if (all(Lk[, free, drop=FALSE] == 0)) stop(parm, " has no estimated coefficients.")
+  if (is.null(by) && all(pairmatrix(contrastpairs(names(L), contrasts, ref), nc) %*% Lk == 0))
+    stop(parm, " is the same for all rows of newdata: it has no covariates that differ between them.")
   pv <- x$start
   nb <- length(free)
   pv[free] <- x$sdrl$par.fixed[seq_len(nb)]
   vc <- fixedcov(x)[seq_len(nb), seq_len(nb), drop=FALSE]
-  pairs <- contrastpairs(names(L), contrasts, ref)
-  D <- pairmatrix(pairs, nc)
-  if (all(D %*% Lk == 0)) stop(parm, " is the same for all rows of newdata: it has no covariates that differ between them.")
   e <- as.vector(Lk %*% pv)
   V <- Lk[, free, drop=FALSE] %*% vc %*% t(Lk[, free, drop=FALSE])
-  dt <- difftests(e, V, D, adjust, level, nsim, waldrdf(x))
-  res <- dt$table
+  ch <- partestby(newdata, names(L), by, x)
   lnk <- x$link[[parm]]
-  if (identical(lnk, "log")) res[c("ratio", "ratio.lower", "ratio.upper")] <- exp(res[c("Estimate", "lower", "upper")])
-  rownames(res) <- paste(names(L)[pairs[1, ]], "-", names(L)[pairs[2, ]])
-  partestresult(res, x, what=paste(parm, " (", parmmeaning(x, k), ")", sep=""), parm=parm, meaning=parmmeaning(x, k),
-                link=lnk, contrasts=contrasts, adjust=adjust, level=level, critical=dt$critical, by=NULL)
+  res <- partestchunks(e, V, ch$cnames, ch$key, ch$header, contrasts, ref, adjust, level, nsim, waldrdf(x),
+                       logscale=FALSE, ratio=identical(lnk, "log"))
+  partestresult(res$table, x, what=paste(parm, " (", parmmeaning(x, k), ")", sep=""), parm=parm, meaning=parmmeaning(x, k),
+                link=lnk, contrasts=contrasts, adjust=adjust, level=level, critical=res$critical,
+                by=if (is.null(by)) NULL else res$key, byheader=res$header, byname=if (!is.null(by)) "group", repeated=res$repeated,
+                bynames=by, compared=ch$compared)
 }
 
 #' @rdname partest
 #' @export
-partest.timetoTMB <- function(x, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, ...){
+partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  # other curves: the times of the rows of newdata, with the levels and settings of x
+  if (!is.null(newdata)){
+    lev <- if (!is.null(x$levels)) x$levels else unique(if (identical(x$type, "absolute")) x$q else 100*x$q)
+    x <- timeto(x$fit, level=lev, newdata=newdata, random=isTRUE(x$random), type=x$type)
+  }
+  if (islincomb(parm)) return(partestlincomb(x$estimates, if (is.null(x$cmpvariance)) x$variance else x$cmpvariance, names(x$estimates), parm,
+                                             adjust, level, nsim, x$fit, what="the times", logscale=ratio))
   if (is.numeric(parm)) parm <- if (identical(x$type, "absolute")) paste("y=", parm, sep="") else paste(parm, "%", sep="")
-  partestestimates(x, x$cmpvariance, names(x$curves), "level", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio,
+  partestestimates(x, x$cmpvariance, names(x$curves), "level", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
                    what=if (identical(x$type, "absolute")) "the times to reach the responses" else "the times to reach the levels of the asymptote")
 }
 
 #' @rdname partest
 #' @export
-partest.maxrateTMB <- function(x, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, ...){
+partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
-  partestestimates(x, x$variance, names(x$curves)[x$curve], "quantity", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio,
+  # other curves: the estimates of the rows of newdata, with the settings of x
+  if (!is.null(newdata)) x <- maxrate(x$fit, newdata=newdata, random=isTRUE(x$random))
+  # the covariance of the estimates alone, without the variance of new groups (random=TRUE)
+  V <- if (is.null(x$cmpvariance)) x$variance else x$cmpvariance
+  if (islincomb(parm)) return(partestlincomb(x$estimates, V, names(x$estimates), parm, adjust, level, nsim, x$fit,
+                                             what="the estimates of maxrate", logscale=ratio))
+  partestestimates(x, V, names(x$curves)[x$curve], "quantity", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
                    what="the time (tmax), value (rate) and fraction of the asymptote (fraction) at the maximum growth rate")
 }
 
 # comparisons of the estimates of a timetoTMB or maxrateTMB object between their curves (named cnames,
-# one per estimate), within each level or quantity (by), with the covariance V of the estimates
-partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust, level, nsim, ratio, what){
+# one per estimate), within each level or quantity (byname), and within the groups of the covariates by,
+# with the covariance V of the estimates
+partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust, level, nsim, ratio, by, what){
   adjust <- partestadjust(adjust)
   fit <- x$fit
   est <- x$estimates
@@ -184,35 +260,158 @@ partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust,
     if (length(bad) > 0) stop("parm must be among ", paste(fams, collapse=", "), ": not ", paste(bad, collapse=", "), ".")
     fams <- fams[fams %in% parm]
   }
-  if (ratio){
-    use <- fam %in% fams & !is.na(est)
-    if (any(est[use] <= 0)) stop("ratio=TRUE needs positive estimates.")
+  id <- which(fam %in% fams)
+  if (ratio && any(est[id] <= 0, na.rm=TRUE)) stop("ratio=TRUE needs positive estimates.")
+  if (!is.null(by) && is.null(x$curvedata)) stop("by needs the covariates of the curves: give them in newdata of ", if (inherits(x, "timetoTMB")) "timeto" else "maxrate", ", or leave out curves.")
+  ch <- partestby(x$curvedata[id, , drop=FALSE], cnames[id], by, fit)
+  key <- ifelse(ch$key == "", fam[id], paste(fam[id], ch$key, sep=","))
+  header <- ifelse(ch$header == "", paste(byname, "=", fam[id]), paste(byname, " = ", fam[id], ", ", ch$header, sep=""))
+  res <- partestchunks(est[id], V[id, id, drop=FALSE], ch$cnames, key, header, contrasts, ref, adjust, level, nsim, waldrdf(fit),
+                       logscale=ratio, ratio=ratio, base=fam[id])
+  partestresult(res$table, fit, what=what, parm=unique(fam[id]), meaning=NULL, link=if (ratio) "log" else "identity",
+                contrasts=contrasts, adjust=adjust, level=level, critical=res$critical, by=res$key, byheader=res$header,
+                byname=if (is.null(by)) byname else "group", ratio=ratio, repeated=res$repeated, bynames=by, compared=ch$compared)
+}
+
+# the groups of the curves for the covariates by, from the covariate values of the curves (the rows of
+# cdat): the key and header of the group of each curve, and the names of the curves within their group
+# from the covariates that vary between the curves, other than by. Without by: the names nm, in one
+# group (key and header "")
+partestby <- function(cdat, nm, by, fit){
+  if (is.null(by)) return(list(cnames=nm, key=rep("", length(nm)), header=rep("", length(nm)), compared=NULL))
+  if (!is.character(by)) stop("by must be the names of covariates.")
+  miss <- setdiff(by, names(cdat))
+  if (length(miss) > 0) stop("by must be among the covariates of the curves: ", paste(names(cdat), collapse=", "), "; not ", paste(miss, collapse=", "), ".")
+  fmt <- function(v) if (is.numeric(v)) format(signif(v, 4), trim=TRUE) else as.character(v)
+  varies <- vapply(names(cdat), function(v) length(unique(cdat[[v]])) > 1, logical(1))
+  cmp <- setdiff(names(cdat)[varies], c(by, all.vars(fit$formula[[3]])))
+  if (length(cmp) == 0) stop("the curves differ only in ", paste(by, collapse=", "), ": there is nothing to compare within its groups.")
+  lab <- function(vars, sep, eq) do.call(paste, c(lapply(vars, function(v) paste(v, fmt(cdat[[v]]), sep=eq)), sep=sep))
+  list(cnames=lab(cmp, ",", "="), key=lab(by, ",", "="), header=lab(by, ", ", " = "), compared=cmp)
+}
+
+# Wald tests of the differences of the estimates e (covariance V) of the curves named cnames, within the
+# groups key (with the headers header): the comparisons within each group, adjusted within it. With
+# logscale, the differences of the logs of e; with ratio, the ratios and their limits. Groups with
+# the same base (the level or quantity) whose differences are all the same are flagged as repeated
+partestchunks <- function(e, V, cnames, key, header, contrasts, ref, adjust, level, nsim, rdf, logscale=FALSE, ratio=FALSE, base=rep("", length(e))){
+  if (logscale){
+    V <- V / outer(e, e)
+    e <- log(e)
   }
   tabs <- list()
   crit <- numeric(0)
-  for (f in fams){
-    id <- which(fam == f)
+  for (g in unique(key)){
+    id <- which(key == g)
     if (length(id) < 2) next
-    e <- est[id]
-    Vf <- V[id, id, drop=FALSE]
-    if (ratio){
-      Vf <- Vf / outer(e, e)
-      e <- log(e)
-    }
     pairs <- contrastpairs(cnames[id], contrasts, ref)
-    dt <- difftests(e, Vf, pairmatrix(pairs, length(id)), adjust, level, nsim, waldrdf(fit))
+    dt <- difftests(e[id], V[id, id, drop=FALSE], pairmatrix(pairs, length(id)), adjust, level, nsim, rdf)
     tab <- dt$table
     if (ratio) tab[c("ratio", "ratio.lower", "ratio.upper")] <- exp(tab[c("Estimate", "lower", "upper")])
-    rownames(tab) <- paste(f, ": ", cnames[id][pairs[1, ]], " - ", cnames[id][pairs[2, ]], sep="")
-    attr(tab, "by") <- rep(f, nrow(tab))
-    tabs[[f]] <- tab
-    crit[f] <- dt$critical
+    ct <- paste(cnames[id][pairs[1, ]], "-", cnames[id][pairs[2, ]])
+    rownames(tab) <- if (g == "") ct else paste(g, ": ", ct, sep="")
+    attr(tab, "key") <- rep(g, nrow(tab))
+    attr(tab, "header") <- rep(header[id[1]], nrow(tab))
+    attr(tab, "base") <- rep(base[id[1]], nrow(tab))
+    tabs[[length(tabs) + 1]] <- tab
+    crit[g] <- dt$critical
   }
-  if (length(tabs) == 0) stop("x has fewer than two curves for each ", byname, ": there are no curves to compare.")
-  by <- unlist(lapply(tabs, attr, "by"), use.names=FALSE)
-  res <- do.call(rbind, unname(tabs))
-  partestresult(res, fit, what=what, parm=names(tabs), meaning=NULL, link=if (ratio) "log" else "identity",
-                contrasts=contrasts, adjust=adjust, level=level, critical=crit, by=by, byname=byname, ratio=ratio)
+  if (length(tabs) == 0) stop("there are fewer than two curves in each group: there are no curves to compare.")
+  # a single critical value without groups, as before
+  if (identical(names(crit), "")) crit <- unname(crit)
+  get <- function(a) unlist(lapply(tabs, attr, a), use.names=FALSE)
+  # groups of a level or quantity whose comparisons have the same estimates and standard errors
+  bs <- get("base")
+  rep <- length(unique(get("key"))) > length(unique(bs)) && all(vapply(unique(bs), function(b){
+    tb <- tabs[vapply(tabs, function(t) attr(t, "base")[1] == b, logical(1))]
+    length(tb) < 2 || all(vapply(tb[-1], function(t) nrow(t) == nrow(tb[[1]]) &&
+      isTRUE(all.equal(t[c("Estimate", "Std.Error")], tb[[1]][c("Estimate", "Std.Error")], check.attributes=FALSE, tolerance=1e-8)), logical(1)))
+  }, logical(1)))
+  list(table=do.call(rbind, tabs), key=get("key"), header=get("header"), critical=crit, repeated=rep)
+}
+
+# the comparisons of several parameters of a fit (partestTMB objects of one parameter each) in one table:
+# a part for each parameter, or for each parameter and group of by, with the parameter in the names of
+# the rows, e.g. "b2: trt=0.3 - trt=0.1"; the ratio columns are NA for parameters without the log link
+partestmerge <- function(parts, fit){
+  heads <- vapply(parts, function(p) paste(attr(p, "parm"), " (", attr(p, "meaning"), ")", sep=""), character(1))
+  rcols <- c("ratio", "ratio.lower", "ratio.upper")
+  anyratio <- any(vapply(parts, function(p) "ratio" %in% names(p), logical(1)))
+  pieces <- lapply(seq_along(parts), function(i){
+    p <- parts[[i]]
+    pm <- attr(p, "parm")
+    key <- attr(p, "by")
+    d <- as.data.frame(p)
+    ct <- if (is.null(key)) rownames(d) else substr(rownames(d), nchar(key) + 3, nchar(rownames(d)))
+    k2 <- if (is.null(key)) rep(pm, nrow(d)) else paste(pm, key, sep=",")
+    h2 <- if (is.null(key)) rep(heads[i], nrow(d)) else paste(heads[i], attr(p, "byheader"), sep=", ")
+    if (anyratio && !"ratio" %in% names(d)) d[rcols] <- NA_real_
+    rownames(d) <- paste(k2, ": ", ct, sep="")
+    crit <- attr(p, "critical")
+    names(crit) <- if (is.null(names(crit))) pm else paste(pm, names(crit), sep=",")
+    list(d=d, key=k2, header=h2, crit=crit, repeated=isTRUE(attr(p, "repeated")))
+  })
+  get <- function(a) unlist(lapply(pieces, `[[`, a), use.names=FALSE)
+  p1 <- parts[[1]]
+  links <- unique(vapply(parts, function(p) attr(p, "link"), character(1)))
+  res <- partestresult(do.call(rbind, lapply(pieces, `[[`, "d")), fit,
+                       what=paste("the parameters", paste(heads, collapse=", ")), parm=vapply(parts, attr, character(1), "parm"),
+                       meaning=NULL, link=if (length(links) == 1) links else "mixed", contrasts=attr(p1, "contrasts"),
+                       adjust=attr(p1, "adjust"), level=attr(p1, "level"),
+                       critical=unlist(lapply(pieces, `[[`, "crit")), by=get("key"), byheader=get("header"),
+                       byname=if (is.null(attr(p1, "bynames"))) "parameter" else "group", bynames=attr(p1, "bynames"),
+                       compared=attr(p1, "compared"))
+  # the parameters whose differences are the same in every group of by
+  attr(res, "repeatedparms") <- vapply(parts, attr, character(1), "parm")[get("repeated")]
+  res
+}
+
+# whether parm of partest gives linear combinations: a named numeric vector of weights, or a list of them
+islincomb <- function(parm){
+  named <- function(w) is.numeric(w) && !is.null(names(w)) && all(names(w) != "")
+  named(parm) || (is.list(parm) && length(parm) > 0 && all(vapply(parm, named, logical(1))))
+}
+
+# Wald tests of the linear combinations of parm (a named vector of weights, or a list of them) of the
+# estimates e (named nm, covariance V), adjusted for their number; with logscale, of the logs of the
+# estimates. links: the links of the estimates (for a fit, of its coefficients): with all the weighted
+# ones on the log scale, the combinations are also given exponentiated, as ratios
+partestlincomb <- function(e, V, nm, parm, adjust, level, nsim, fit, what, logscale=FALSE, links=NULL){
+  adjust <- partestadjust(adjust)
+  combs <- if (is.list(parm)) parm else list(parm)
+  bad <- setdiff(unlist(lapply(combs, names)), nm)
+  if (length(bad) > 0) stop("the names of the weights in parm must be among ", paste(nm, collapse=", "), "; not ", paste(bad, collapse=", "), ".")
+  W <- t(vapply(combs, function(w){
+    out <- setNames(numeric(length(nm)), nm)
+    out[names(w)] <- w
+    out
+  }, numeric(length(nm))))
+  used <- colSums(W != 0) > 0
+  if (logscale){
+    if (any(is.na(e[used])) || any(e[used] <= 0)) stop("ratio=TRUE needs positive estimates.")
+    e[used] <- log(e[used])
+    V[used, used] <- V[used, used] / outer(exp(e[used]), exp(e[used]))
+  }
+  dt <- difftests(e, V, W, adjust, level, nsim, waldrdf(fit))
+  res <- dt$table
+  ratio <- logscale || (!is.null(links) && all(links[used] == "log"))
+  if (ratio) res[c("ratio", "ratio.lower", "ratio.upper")] <- exp(res[c("Estimate", "lower", "upper")])
+  # the combinations named as given, or by their terms, e.g. "b1:SoilSandy - b1:TreatmentNotIrrigated"
+  term <- function(w){
+    s <- vapply(seq_along(w), function(i){
+      a <- abs(w[[i]])
+      sg <- if (i == 1) (if (w[[i]] < 0) "-" else "") else if (w[[i]] < 0) " - " else " + "
+      paste(sg, if (a != 1) paste(format(a), "*", sep=""), names(w)[i], sep="")
+    }, character(1))
+    paste(s, collapse="")
+  }
+  lab <- names(combs)
+  if (is.null(lab)) lab <- rep("", length(combs))
+  lab[lab == ""] <- vapply(combs[lab == ""], term, character(1))
+  rownames(res) <- make.unique(lab)
+  lk <- if (is.null(links)) (if (logscale) "log" else "identity") else if (all(links[used] == "identity")) "identity" else if (all(links[used] == "log")) "log" else "link"
+  partestresult(res, fit, what=what, parm=rownames(res), meaning=NULL, link=if (logscale) "log" else lk, contrasts="lincomb",
+                adjust=adjust, level=level, critical=dt$critical, by=NULL, ratio=logscale)
 }
 
 # the adjustment of partest, with "tukey" for "single-step"
@@ -275,7 +474,8 @@ difftests <- function(e, V, D, adjust, level, nsim, rdf){
 }
 
 # the result of partest, with the attributes the print and toLatex methods need
-partestresult <- function(res, fit, what, parm, meaning, link, contrasts, adjust, level, critical, by, byname=NULL, ratio=FALSE){
+partestresult <- function(res, fit, what, parm, meaning, link, contrasts, adjust, level, critical, by, byname=NULL, ratio=FALSE,
+                          byheader=NULL, repeated=FALSE, bynames=NULL, compared=NULL){
   attr(res, "what") <- what
   attr(res, "parm") <- parm
   attr(res, "meaning") <- meaning
@@ -288,6 +488,10 @@ partestresult <- function(res, fit, what, parm, meaning, link, contrasts, adjust
   attr(res, "rdf") <- waldrdf(fit)
   attr(res, "by") <- by
   attr(res, "byname") <- byname
+  attr(res, "byheader") <- if (!is.null(by)) byheader
+  attr(res, "repeated") <- repeated
+  attr(res, "bynames") <- bynames
+  attr(res, "compared") <- compared
   class(res) <- c("partestTMB", "data.frame")
   res
 }
@@ -334,6 +538,8 @@ partestcells <- function(x, digits=3, rows=seq_len(nrow(x))){
   by <- attr(x, "by")
   cn <- rownames(d)
   if (!is.null(by)) cn <- substr(cn, nchar(by) + 3, nchar(cn))
+  hd <- attr(x, "byheader")
+  if (is.null(hd)) hd <- by
   tab <- data.frame(contrast=cn, estimate=fmt(d$Estimate), SE=fmt(d$Std.Error), stat=fmt(d[[3]]), p.value=fmtp(d$p.value),
                     stringsAsFactors=FALSE)
   names(tab)[4] <- sn
@@ -347,7 +553,10 @@ partestcells <- function(x, digits=3, rows=seq_len(nrow(x))){
   }
   tab <- tab[rows, , drop=FALSE]
   g <- if (is.null(by)) rep("", length(rows)) else by[rows]
-  lapply(split(tab, factor(g, levels=unique(g))), function(t){ rownames(t) <- NULL; t })
+  h <- if (is.null(by)) rep("", length(rows)) else hd[rows]
+  out <- lapply(split(tab, factor(g, levels=unique(g))), function(t){ rownames(t) <- NULL; t })
+  names(out) <- h[!duplicated(g)]
+  out
 }
 
 # the footnotes of a partestTMB object, as in emmeans
@@ -356,22 +565,38 @@ partestnotes <- function(x){
   adj <- attr(x, "adjust")
   by <- attr(x, "by")
   m <- if (is.null(by)) nrow(x) else max(table(by))
-  method <- if (adj == "single-step") paste("single-step (", if (dun) "Dunnett" else "Tukey", ")", sep="") else adj
+  lincomb <- identical(attr(x, "contrasts"), "lincomb")
+  method <- if (adj == "single-step") (if (lincomb) "single-step" else paste("single-step (", if (dun) "Dunnett" else "Tukey", ")", sep="")) else adj
   ratio <- "ratio" %in% names(x)
-  c(if (ratio) "Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios."
+  rp <- attr(x, "repeatedparms")
+  c(if (ratio && lincomb) "Estimates are on the log scale; the ratio is the exponentiated combination, with its confidence limits."
+    else if (ratio && anyNA(x$ratio)) "For the parameters with the log link (those with a ratio), the estimates are differences on the log scale (log ratios), and the confidence limits are those of the ratios."
+    else if (ratio) "Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios."
     else if (!identical(attr(x, "link"), "identity") && !is.null(attr(x, "link"))) paste("Results are given on the ", attr(x, "link"), " scale.", sep=""),
     if (is.null(attr(x, "rdf"))) "Wald z tests." else paste("Wald t tests on ", attr(x, "rdf"), " degrees of freedom.", sep=""),
     paste("Confidence level used: ", format(attr(x, "level")), ".", sep=""),
     if (adj == "single-step") paste("Conf-level adjustment: ", method, " method for ", m, " comparisons", if (!is.null(by)) paste(" per", attr(x, "byname")), ".", sep=""),
-    paste("P value adjustment: ", if (adj == "none") "none" else paste(method, " method for ", m, " tests", if (!is.null(by)) paste(" per", attr(x, "byname")), sep=""), ".", sep=""))
+    paste("P value adjustment: ", if (adj == "none") "none" else paste(method, " method for ", m, " tests", if (!is.null(by)) paste(" per", attr(x, "byname")), sep=""), ".", sep=""),
+    if (isTRUE(attr(x, "repeated"))) paste("The differences of ", paste(attr(x, "compared"), collapse=" and "), " are the same in every group of ",
+                                          paste(attr(x, "bynames"), collapse=" and "), ": ",
+                                          # parameters: an additive model; times and rates: these estimates only, as they
+                                          # depend on the parameters nonlinearly
+                                          if (!is.null(attr(x, "meaning"))) paste("the model has no interaction of ", paste(attr(x, "compared"), collapse=" and "),
+                                                                                  " with ", paste(attr(x, "bynames"), collapse=" and "), " on ", attr(x, "parm"), ".", sep="")
+                                          else paste("here they do not depend on ", paste(attr(x, "bynames"), collapse=" and "), ".", sep=""), sep=""),
+    if (length(rp) > 0) paste("The differences of ", paste(attr(x, "compared"), collapse=" and "), " on ", paste(rp, collapse=" and "),
+                              " are the same in every group of ", paste(attr(x, "bynames"), collapse=" and "),
+                              ": the model has no interaction of ", paste(attr(x, "compared"), collapse=" and "), " with ",
+                              paste(attr(x, "bynames"), collapse=" and "), " on ", if (length(rp) == 1) "it" else "them", ".", sep=""))
 }
 
 # the title of a partestTMB object
 partesttitle <- function(x){
   dun <- identical(attr(x, "contrasts"), "dunnett")
   lnk <- attr(x, "link")
+  if (identical(attr(x, "contrasts"), "lincomb")) return(paste("Linear combinations of ", attr(x, "what"), sep=""))
   paste(if (dun) "Differences to the reference" else "Pairwise differences", " of ", attr(x, "what"),
-        if (is.null(attr(x, "by")) && !is.null(lnk) && !identical(lnk, "identity")) paste(" on the scale of its ", lnk, " link", sep=""), sep="")
+        if (!is.null(attr(x, "meaning")) && !is.null(lnk) && !identical(lnk, "identity")) paste(" on the scale of its ", lnk, " link", sep=""), sep="")
 }
 
 #' @rdname partest
@@ -396,7 +621,7 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
   blocks <- partestcells(x, digits, seq_len(k))
   for (i in seq_along(blocks)){
     b <- names(blocks)[i]
-    if (b != "") cat(attr(x, "byname"), " = ", b, ":\n", sep="")
+    if (b != "") cat(b, ":\n", sep="")
     t <- blocks[[i]]
     t$contrast <- format(t$contrast, justify="left")
     names(t)[1] <- format("contrast", width=max(nchar(t$contrast)))
@@ -470,7 +695,7 @@ toLatex.partestTMB <- function(object, digits=3, caption=NULL, label=NULL, sidew
   env <- if (sideways) "sidewaystable" else "table"
   body <- unlist(lapply(seq_along(blocks), function(i){
     b <- names(blocks)[i]
-    c(if (b != "") c(if (i > 1) "\\midrule", paste("\\multicolumn{", nc, "}{l}{\\textit{", esc(attr(object, "byname")), " = ", esc(b), "}} \\\\", sep="")),
+    c(if (b != "") c(if (i > 1) "\\midrule", paste("\\multicolumn{", nc, "}{l}{\\textit{", esc(b), "}} \\\\", sep="")),
       cell(blocks[[i]]))
   }))
   out <- c(paste("% needs \\usepackage{booktabs}", if (sideways) " and \\usepackage{rotating}", sep=""),

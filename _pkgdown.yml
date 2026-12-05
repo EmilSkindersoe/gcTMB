@@ -50,6 +50,8 @@ reference:
   - plot.gcTMB
   - gcTMBpalette
   - criteria
+  - fitmodels
+  - plot.gcTMBmodels
 - title: Exploring data
   contents:
   - viewcurves

@@ -43,7 +43,13 @@
 #' its \code{eigenvalue} and the \code{loadings} of the parameters of at least 0.2 in absolute value.
 #' Changing these parameters together in the proportions of the loadings hardly changes the
 #' likelihood, so the data cannot separate them, e.g. two identical covariates, or a parameter of the
-#' random effects that the data do not determine; the printed summary lists them. The parameters are
+#' random effects that the data do not determine; the printed summary lists them. When the optimiser
+#' ends with singular convergence (7) or false convergence (8) but the Hessian passed, \code{weakdir}
+#' holds its weakest direction (smallest eigenvalue), the likeliest cause of the message; and
+#' \code{boundcor} names the correlations of the random effects close to -1 or 1 (beyond 0.99 in
+#' absolute value), which the data cannot estimate. Each warning of the printed summary comes with a
+#' suggested fix, as do the warnings of the fit and the red lines of its progress (\code{verbose}).
+#' The parameters are
 #' named as in \code{\link{profile.gcTMB}}: on the link scale, \code{log_sd:} and \code{corr_par:} for
 #' the random effects. Whether the family suits the data, e.g. overdispersion of
 #' counts, is assessed with the quantile residuals (\code{residuals(fit, type="quantile")} and
@@ -192,7 +198,19 @@ summary.gcTMB <- function(object, ...){
     pd <- isTRUE(object$sdrl$pdHess)
     res$flatdirs <- flatdirections(object, always=!pd)
     res$nearsingular <- pd && length(res$flatdirs) > 0
+    # singular or false convergence with a Hessian that passed: its weakest direction, the likeliest
+    # cause of the message
+    if (length(res$flatdirs) == 0 && optcode(object$opt$message) %in% 7:8 && object$opt$convergence != 0)
+      res$weakdir <- flatdirections(object, tol=-Inf, always=TRUE)
   }
+  # correlations of the random effects close to -1 or 1, which the data cannot estimate
+  res$boundcor <- unlist(lapply(vcs, function(vc){
+    np <- length(vc$pars)
+    if (np < 2 || is.null(vc$corr)) return(NULL)
+    ij <- which(abs(vc$corr) > 0.99 & lower.tri(vc$corr), arr.ind=TRUE)
+    if (nrow(ij) == 0) return(NULL)
+    paste(vc$group, ": ", vc$labels[ij[, 1]], " and ", vc$labels[ij[, 2]], " (", formatC(vc$corr[ij], digits=2, format="f"), ")", sep="")
+  }))
   class(res) <- "summary.gcTMB"
   res
 }
@@ -237,6 +255,10 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
   if (length(x$singular) > 0){
     cat("Standard deviations close to zero (singular fit): ", paste(x$singular, collapse=", "), "\n", sep="")
   }
+  if (length(x$boundcor) > 0){
+    cat("Correlations of the random effects close to -1 or 1: ", paste(x$boundcor, collapse="; "), "\n", sep="")
+    cat("Fix: ", fithint("corr"), "\n", sep="")
+  }
   printresid(x$family, x$residpar, digits, x$rdf)
   printvar(x, digits)
   printcor(x, digits)
@@ -262,6 +284,12 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
           " of the parameters (loadings of eigenvectors of the Hessian; the data cannot separate the parameters of a direction):\n", sep="")
       cat(paste("  ", flattext(x$flatdirs), "\n", sep=""), sep="")
     }
+    cat("Fix: ", fithint("hessian"), "\n", sep="")
+  }
+  if (length(x$weakdir) > 0){
+    cat("The Hessian passed, but its weakest direction (eigenvalue ", format(x$weakdir[[1]]$eigenvalue, digits=2),
+        " of the Hessian scaled to a unit diagonal) is the likeliest cause of the message of the optimiser:\n", sep="")
+    cat(paste("  ", flattext(x$weakdir), "\n", sep=""), sep="")
   }
   invisible(x)
 }

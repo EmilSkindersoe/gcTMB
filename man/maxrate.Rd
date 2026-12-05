@@ -4,7 +4,7 @@
 \alias{maxrate}
 \title{Maximum growth rate and its timing}
 \usage{
-maxrate(x, curves = NULL, newdata = NULL, random = TRUE)
+maxrate(x, curves = NULL, newdata = NULL, random = FALSE)
 }
 \arguments{
 \item{x}{A gcTMB object, the result of \code{\link{gcTMB}}.}
@@ -13,9 +13,13 @@ maxrate(x, curves = NULL, newdata = NULL, random = TRUE)
 
 \item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their means in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).}
 
-\item{random}{Logical. If TRUE (default), the curves of rows of newdata with a level of a grouping
-variable in the fitted data include the predicted random effects of that group. If FALSE, all the
-curves are population curves, and the grouping variables in newdata are not used.}
+\item{random}{Logical. FALSE (default): the population curves of the covariates (the mean curves,
+with all random effects at zero), with the precision of their estimates; grouping variables in
+newdata are not used, with a warning. TRUE: individual curves: the rows of newdata with a level of a
+grouping variable in the fitted data (e.g. a plant ID of the data) have the curve of that group,
+with its predicted random effects; the other rows (a new or missing level, or no grouping
+variable) are new curves: the population curve, with a standard error approximated from the
+variance of the random effects (first order), see Details.}
 }
 \value{
 A maxrateTMB object: a list with the estimates (\code{coef}), their covariance matrix
@@ -31,13 +35,36 @@ delta method. Confidence intervals by \code{confint}: Wald, profile likelihood o
 bootstrap intervals.
 }
 \details{
-The curves are the population curves, with all random effects at zero, and the standard
-errors include the uncertainty of the fixed effects, unless \code{newdata} names fitted groups.
-Without curves and newdata, they are the curves of every combination of the levels of the
-categorical covariates, with each numeric covariate at its mean, as in \code{\link{timeto}}.
+With \code{random=FALSE} (the default), the curves are the population curves of the
+covariates, the mean curves with all random effects at zero, and the standard errors include the
+uncertainty of the fixed effects only: the precision of the estimates, e.g. of the maximum growth
+rate of a genotype, which shrinks with more data. Grouping variables of the random effects in
+newdata are not used then, with a warning. Without curves and newdata, the curves are those of
+every combination of the levels of the categorical covariates, with each numeric covariate at its
+mean, as in \code{\link{timeto}}.
 
-If a row of newdata gives a level of a grouping factor that is in the fitted data, e.g.
-\code{newdata=data.frame(Plant_ID="46_5")}, its curve is the curve of that group, with its
+With \code{random=TRUE}, the curves are individual curves. A curve of a new group (a level not in
+the data, a missing level, or no grouping variable in newdata) has the estimates of the population
+curve, and its standard errors also include the variation between groups, e.g. between the plants of
+a genotype: \strong{the standard error of a new curve is approximated from the variance of the
+random effects}, by the delta method to first order, as in \code{\link{timeto}}. With q(b) an
+estimate as a function of the linear predictors b of b1-b5, and u the random effects of a new group
+with covariance D (\code{\link{VarCorr}}), its variance is g' V g + h' D h: g is the gradient of q
+with respect to the coefficients (covariance V), and h = Z' g its gradient with respect to u, with Z
+the columns of the random effects (1 for an intercept, the covariate of a slope, from newdata), both
+at the population curve (u = 0). The approximation can be poor with large random effects on a
+parameter that q depends on nonlinearly. The variation of the maximum growth rate between groups is
+estimated directly, by the likelihood, with \code{b1type="rate"} in \code{\link{gcTMB}}: b1 is then
+the maximum growth rate, and the standard deviation of its random effects (\code{\link{VarCorr}}) is
+that variation; for the logistic curve without truncation, the same holds for its timing b2. Profile
+and bootstrap intervals are not available for the curves of new groups (Wald intervals are returned
+with a message), and \code{\link{partest}} compares the curves without the variance of the random
+effects. With nested random effects, a row with only the outer grouping variable, e.g. the plot,
+has the curve of that plot and the variance of the random effects of a new plant within it.
+
+If a row of newdata gives a level of a grouping factor that is in the fitted data (with
+\code{random=TRUE}), e.g. \code{newdata=data.frame(Plant_ID="46_5")}, its curve is the curve of
+that group, with its
 predicted random effects (the conditional modes), as in \code{\link{predict.gcTMB}} and
 \code{\link{timeto}}. These are shrunken towards the population curve, more so for groups with few
 observations. The standard errors then include the uncertainty of the fixed effects and the
@@ -96,7 +123,7 @@ maxrate(fit2)
 
 # the curves of two fitted plants, with their predicted random effects
 fitre <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
-mrp <- maxrate(fitre, newdata=data.frame(Plant_ID=c(6, 7)))
+mrp <- maxrate(fitre, newdata=data.frame(Plant_ID=c(6, 7)), random=TRUE)
 mrp
 confint(mrp)
 }

@@ -8,17 +8,44 @@
 #' @param x A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param curves Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curves, with 5 rows (b1-b5) and one column for each model coefficient, see \code{\link{timeto}}. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.
 #' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their means in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).
-#' @param random Logical. If TRUE (default), the curves of rows of newdata with a level of a grouping
-#'   variable in the fitted data include the predicted random effects of that group. If FALSE, all the
-#'   curves are population curves, and the grouping variables in newdata are not used.
+#' @param random Logical. FALSE (default): the population curves of the covariates (the mean curves,
+#'   with all random effects at zero), with the precision of their estimates; grouping variables in
+#'   newdata are not used, with a warning. TRUE: individual curves: the rows of newdata with a level of a
+#'   grouping variable in the fitted data (e.g. a plant ID of the data) have the curve of that group,
+#'   with its predicted random effects; the other rows (a new or missing level, or no grouping
+#'   variable) are new curves: the population curve, with a standard error approximated from the
+#'   variance of the random effects (first order), see Details.
 #'
-#' @details The curves are the population curves, with all random effects at zero, and the standard
-#' errors include the uncertainty of the fixed effects, unless \code{newdata} names fitted groups.
-#' Without curves and newdata, they are the curves of every combination of the levels of the
-#' categorical covariates, with each numeric covariate at its mean, as in \code{\link{timeto}}.
+#' @details With \code{random=FALSE} (the default), the curves are the population curves of the
+#' covariates, the mean curves with all random effects at zero, and the standard errors include the
+#' uncertainty of the fixed effects only: the precision of the estimates, e.g. of the maximum growth
+#' rate of a genotype, which shrinks with more data. Grouping variables of the random effects in
+#' newdata are not used then, with a warning. Without curves and newdata, the curves are those of
+#' every combination of the levels of the categorical covariates, with each numeric covariate at its
+#' mean, as in \code{\link{timeto}}.
 #'
-#' If a row of newdata gives a level of a grouping factor that is in the fitted data, e.g.
-#' \code{newdata=data.frame(Plant_ID="46_5")}, its curve is the curve of that group, with its
+#' With \code{random=TRUE}, the curves are individual curves. A curve of a new group (a level not in
+#' the data, a missing level, or no grouping variable in newdata) has the estimates of the population
+#' curve, and its standard errors also include the variation between groups, e.g. between the plants of
+#' a genotype: \strong{the standard error of a new curve is approximated from the variance of the
+#' random effects}, by the delta method to first order, as in \code{\link{timeto}}. With q(b) an
+#' estimate as a function of the linear predictors b of b1-b5, and u the random effects of a new group
+#' with covariance D (\code{\link{VarCorr}}), its variance is g' V g + h' D h: g is the gradient of q
+#' with respect to the coefficients (covariance V), and h = Z' g its gradient with respect to u, with Z
+#' the columns of the random effects (1 for an intercept, the covariate of a slope, from newdata), both
+#' at the population curve (u = 0). The approximation can be poor with large random effects on a
+#' parameter that q depends on nonlinearly. The variation of the maximum growth rate between groups is
+#' estimated directly, by the likelihood, with \code{b1type="rate"} in \code{\link{gcTMB}}: b1 is then
+#' the maximum growth rate, and the standard deviation of its random effects (\code{\link{VarCorr}}) is
+#' that variation; for the logistic curve without truncation, the same holds for its timing b2. Profile
+#' and bootstrap intervals are not available for the curves of new groups (Wald intervals are returned
+#' with a message), and \code{\link{partest}} compares the curves without the variance of the random
+#' effects. With nested random effects, a row with only the outer grouping variable, e.g. the plot,
+#' has the curve of that plot and the variance of the random effects of a new plant within it.
+#'
+#' If a row of newdata gives a level of a grouping factor that is in the fitted data (with
+#' \code{random=TRUE}), e.g. \code{newdata=data.frame(Plant_ID="46_5")}, its curve is the curve of
+#' that group, with its
 #' predicted random effects (the conditional modes), as in \code{\link{predict.gcTMB}} and
 #' \code{\link{timeto}}. These are shrunken towards the population curve, more so for groups with few
 #' observations. The standard errors then include the uncertainty of the fixed effects and the
@@ -83,15 +110,19 @@
 #'
 #' # the curves of two fitted plants, with their predicted random effects
 #' fitre <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
-#' mrp <- maxrate(fitre, newdata=data.frame(Plant_ID=c(6, 7)))
+#' mrp <- maxrate(fitre, newdata=data.frame(Plant_ID=c(6, 7)), random=TRUE)
 #' mrp
 #' confint(mrp)
 #' @export
-maxrate <- function(x, curves=NULL, newdata=NULL, random=TRUE){
+maxrate <- function(x, curves=NULL, newdata=NULL, random=FALSE){
   if (!inherits(x, "gcTMB")) stop("x must be a gcTMB object.")
-  nu <- if (length(x$reterms) > 0) length(x$sdrl$par.random) else 0
+  if (!(is.logical(random) && length(random) == 1 && !is.na(random))) stop("random must be TRUE or FALSE.")
+  if (is.null(curves)) popcurvewarning(x, newdata, random, given=!missing(random))
+  terms <- x$reterms
+  nu <- if (length(terms) > 0) length(x$sdrl$par.random) else 0
   # weights of the fitted random effects on b1-b5 of each curve: zero for population curves
   W <- NULL
+  rl <- NULL
   # without curves or newdata: every combination of the categorical covariates, numeric ones at their means
   if (is.null(curves) && is.null(newdata)) newdata <- newdatagrid(x)
   if (!is.null(newdata)){
@@ -101,7 +132,8 @@ maxrate <- function(x, curves=NULL, newdata=NULL, random=TRUE){
     if (random && nu > 0){
       rl <- relevels(x, newdata, skip=TRUE)
       W <- lapply(seq_len(nrow(newdata)), function(r) reweights(x, rl, r))
-      newgroupwarning(x, newdata, rl, "their curves have no random effects of this term.")
+      newgroupwarning(x, newdata, rl, paste("their curves have no random effects of this term, whose variance is included in",
+                                            "the standard errors of their estimates."))
     }
   }
   if (is.null(curves)) curves <- diag(5)
@@ -113,6 +145,18 @@ maxrate <- function(x, curves=NULL, newdata=NULL, random=TRUE){
   if (is.null(W)) W <- rep(list(matrix(0, 5, nu)), nc)
   cond <- vapply(W, function(w) any(w != 0), logical(1))
   uhat <- if (nu > 0) x$sdrl$par.random else numeric(0)
+  # random=TRUE: for each curve and term without a fitted group (a new group), the variance of the
+  # random effects is added, with the columns of the term for that curve (1 for the intercept, the
+  # covariates of the slopes), as in timeto
+  newterm <- matrix(random, nc, length(terms))
+  loads <- lapply(terms, function(tm) reloads(tm, matrix(as.numeric(tm$cnms == "(Intercept)"), nc, length(tm$cnms), byrow=TRUE)))
+  if (!is.null(rl)){
+    newterm <- rl$newgroup
+    loads <- lapply(seq_along(terms), function(t) reloads(terms[[t]], rl$X[[t]]))
+    if (any(is.na(unlist(loads)))) stop("newdata has missing values in the covariates of the random slopes.")
+  } else if (random && any(unlist(lapply(terms, function(tm) tm$cnms)) != "(Intercept)")){
+    stop("the variance of the estimates depends on the covariates of the random slopes: give their values in newdata, or use random=FALSE.")
+  }
 
   pv <- x$start
   nb <- sum(!x$fix)
@@ -120,28 +164,41 @@ maxrate <- function(x, curves=NULL, newdata=NULL, random=TRUE){
   qn <- c("tmax", "rate", "fraction")
   nq <- length(qn)
   est <- numeric(nq*nc)
-  # gradient w.r.t. the free coefficients and the fitted random effects
-  grad <- matrix(0, nq*nc, nb + nu)
+  # gradient w.r.t. the free coefficients, the fitted random effects, and the random effects of a new
+  # group for each term
+  nnew <- sum(vapply(terms, function(tm) length(tm$pars), integer(1)))
+  grad <- matrix(0, nq*nc, nb + nu + nnew)
   for (i in seq_len(nc)){
     L <- curves[[i]]
     # linear predictors of b1-b5, with the predicted random effects of a fitted group
     lpv <- as.vector(L %*% pv) + as.vector(W[[i]] %*% uhat)
     id <- (i - 1)*nq + seq_len(nq)
     est[id] <- maxratevalue(x, lpv)
+    # the parameters with random effects of a new group for this curve
+    newpars <- unlist(lapply(seq_along(terms), function(t) if (newterm[i, t]) terms[[t]]$pars))
     # derivatives w.r.t. the linear predictors of b1-b5, by central differences
     g <- sapply(1:5, function(j){
-      if (all(L[j, !x$fix] == 0) && all(W[[i]][j, ] == 0)) return(rep(0, nq))
+      if (all(L[j, !x$fix] == 0) && all(W[[i]][j, ] == 0) && !(j %in% newpars)) return(rep(0, nq))
       h <- 1e-5 * max(1, abs(lpv[j]))
       e <- replace(numeric(5), j, h)
       (maxratevalue(x, lpv + e) - maxratevalue(x, lpv - e)) / (2*h)
     })
     g <- matrix(g, nrow=nq)
-    grad[id, ] <- cbind((g %*% L)[, !x$fix, drop=FALSE], g %*% W[[i]])
+    # the random effects of a new group u enter b1-b5 additively, so the gradient w.r.t. u is that w.r.t.
+    # the parameters of the term, times its columns (first-order, at the population curve)
+    gnew <- do.call(cbind, c(list(matrix(0, nq, 0)), lapply(seq_along(terms), function(t)
+      g[, terms[[t]]$pars, drop=FALSE] * matrix(loads[[t]][i, ] * newterm[i, t], nq, length(terms[[t]]$pars), byrow=TRUE))))
+    grad[id, ] <- cbind((g %*% L)[, !x$fix, drop=FALSE], g %*% W[[i]], gnew)
   }
   # covariance of the coefficients, jointly with the prediction errors of the random effects for the
-  # curves of fitted groups
+  # curves of fitted groups, and the covariance of the random effects of a new group
   vc <- if (any(cond)) jointcov(x) else as.matrix(bdiag(fixedcov(x)[seq_len(nb), seq_len(nb), drop=FALSE], matrix(0, nu, nu)))
-  v <- grad %*% vc %*% t(grad)
+  cvc <- if (nnew > 0) as.matrix(bdiag(c(list(vc), lapply(recov(x), function(r) r$cov)))) else vc
+  v <- grad %*% cvc %*% t(grad)
+  # the covariance of the estimates alone, without the variance of new groups, for partest
+  grad0 <- grad
+  grad0[, nb + nu + seq_len(nnew)] <- 0
+  v0 <- grad0 %*% cvc %*% t(grad0)
   nm <- curvelabels(rep(qn, nc), rep(names(curves), each=nq))
   if (anyNA(est) && !islinear(modelindex(x$model))){
     nacurves <- unique(names(curves)[ceiling(which(is.na(est))/nq)])
@@ -149,10 +206,13 @@ maxrate <- function(x, curves=NULL, newdata=NULL, random=TRUE){
             " no inflection point at a positive time (b3 b5 <= 1); the results are NA.", call.=FALSE)
   }
   names(est) <- nm
-  dimnames(v) <- list(nm, nm)
-  res <- list(estimates=est, variance=v, fit=x, curves=curves, uweights=W,
+  dimnames(v) <- dimnames(v0) <- list(nm, nm)
+  # the covariate values of the curve of each estimate, for the groups of partest
+  cdat <- if (!is.null(newdata)) data.frame(newdata[rep(seq_len(nrow(newdata)), each=nq), , drop=FALSE], row.names=NULL, check.names=FALSE)
+  res <- list(estimates=est, variance=v, cmpvariance=v0, curvedata=cdat, random=random, fit=x, curves=curves, uweights=W,
               quantity=setNames(rep(qn, nc), nm), curve=setNames(rep(seq_len(nc), each=nq), nm),
-              conditional=setNames(rep(cond, each=nq), nm))
+              conditional=setNames(rep(cond, each=nq), nm),
+              newvar=setNames(rep(apply(newterm, 1, any) & length(terms) > 0, each=nq), nm))
   class(res) <- "maxrateTMB"
   res
 }
@@ -358,6 +418,13 @@ confint.maxrateTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "
   se <- sqrt(diag(vcov(object)))[parm]
   z <- zquant(fit, level)
   wald <- cbind(est[parm] - z*se, est[parm] + z*se)
+  # estimates with the variance of the random effects of new groups (random=TRUE): Wald intervals only,
+  # as the profile and the bootstrap of the coefficients leave that variance out
+  if (method != "wald" && any(maxrateflag(object, "newvar")[parm])){
+    message("Wald intervals: ", method, " intervals are only available for population curves, maxrate(..., random=FALSE), ",
+            "or curves of fitted groups.")
+    method <- "wald"
+  }
   if (method == "wald") { ci[] <- wald; return(ci) }
   if (method == "boot"){
     # with the random effects of the fitted groups drawn from their conditional distribution at each
@@ -408,13 +475,13 @@ profileable <- function(object, parm){
   }, numeric(1))
   est <- coef(object)[parm]
   q <- object$quantity[parm]
-  is.finite(est) & !maxrateflag(object)[parm] & (q == "rate" | (q == "tmax" & !(fittrunc(fit) & abs(est - b4) < 1e-10)))
+  is.finite(est) & !maxrateflag(object)[parm] & !maxrateflag(object, "newvar")[parm] & (q == "rate" | (q == "tmax" & !(fittrunc(fit) & abs(est - b4) < 1e-10)))
 }
 
 # whether the estimates of a maxrateTMB object are for curves of fitted groups, with their predicted
 # random effects (FALSE for all estimates of objects without this flag)
-maxrateflag <- function(object){
-  f <- object$conditional
+maxrateflag <- function(object, flag="conditional"){
+  f <- object[[flag]]
   if (is.null(f)) rep(FALSE, length(object$estimates)) else f
 }
 

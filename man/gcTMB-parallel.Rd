@@ -7,9 +7,11 @@
 The functions of gcTMB that fit a model many times, \code{\link{bootstrap}} and
 \code{\link{anova.gcTMB}} with \code{test = "boot"} (and the functions that compute a bootstrap
 sample, e.g. \code{\link{confint.gcTMB}} with \code{method = "boot"}), can run their fits in
-parallel, through the package future. gcTMB never chooses how: without the packages future and
-future.apply, or with the default plan of future, \code{future::plan(future::sequential)}, the fits
-run one after another; after \code{future::plan(future::multisession)} they are spread over
+parallel, through the package future. Except for \code{\link{fitmodels}}, which starts background
+R sessions of its own when no plan is set (\code{parallel=TRUE}), gcTMB does not choose how: without
+the packages future and future.apply, or with the default plan of future,
+\code{future::plan(future::sequential)}, the fits run one after another, with a message when they
+are expected to take more than a minute; after \code{future::plan(future::multisession)} they are spread over
 background R sessions, as many as \code{parallelly::availableCores()} (which respects the CPU
 limits of containers, cloud machines and job schedulers such as Slurm), or the number given by
 \code{workers}. The plan holds for the R session until it is changed, and other plans of future

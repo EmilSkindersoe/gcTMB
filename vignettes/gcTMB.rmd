@@ -62,17 +62,17 @@ fit <- gcTMB(Height ~ DAS, data = FabaHeights26, model = "logistic")
 summary(fit)
 ```
 
-The growth models are compared by information criteria, e.g. AIC or the criteria of `criteria()`:
+`fitmodels()` fits several growth models to the same data, in parallel, and ranks them by an information criterion, with the goodness of fit of `criteria()`. `fform`, `fix`, `link` and `start` can differ between the models, given as lists named by the labels of the models; a model can be fitted more than once under other labels, e.g. the logistic curve with an estimated asymmetry (the Richards curve). `plot()` draws the curves of all the models over the data.
 
-```{r}
-fits <- lapply(c(logistic = "logistic", gompertz = "gompertz", hill = "hill", weibull = "weibull",
-                 beta = "beta", beta_capped = "beta_capped", normal = "normal", gamma = "gamma",
-                 chapmanrichards = "chapmanrichards", korf = "korf", preecebaines = "preecebaines",
-                 linear = "linear"),
-               # the forestry curves from zero at sowing, instead of their default breast height of 1.3
-               function(m) gcTMB(Height ~ DAS, data = FabaHeights26, model = m,
-                                 start = if (m %in% c("chapmanrichards", "korf")) c(b4 = 0)))
-criteria(fits, which = c("AIC", "BIC"))
+```{r, fig.width = 6, fig.height = 4}
+fits <- fitmodels(Height ~ DAS, data = FabaHeights26,
+                  models = c("logistic", richards = "logistic", "gompertz", "hill", "weibull", "beta", "beta_capped",
+                             "normal", "gamma", "chapmanrichards", "korf", "preecebaines", "linear"),
+                  fix = list(richards = c(b5 = FALSE)), link = list(richards = c(b5 = "log")),
+                  # the forestry curves from zero at sowing, instead of their default breast height of 1.3
+                  start = list(chapmanrichards = c(b4 = 0), korf = c(b4 = 0)))
+fits
+plot(fits, models = c("logistic", "richards", "gompertz", "beta_capped", "linear"))
 ```
 
 `predict()` gives confidence intervals of the mean by the delta method and prediction intervals of new observations; `confint()` gives Wald (default), profile likelihood (`method = "profile"`) or parametric bootstrap intervals of the parameters, and `bootstrap()` a bootstrap sample to reuse. `plot()` draws validation plots of the residuals and the fitted curves.

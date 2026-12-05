@@ -121,38 +121,66 @@ test_that("maxrate gives the curves of fitted groups, with their predicted rando
   # without truncation: tmax = b2, rate = b1/(4 b3), fraction 1/2 of the plant's own curve
   f <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, truncated=FALSE, data=d)
   nd <- data.frame(Plant_ID=c(6, 7))
-  mr <- maxrate(f, newdata=nd)
+  mr <- maxrate(f, newdata=nd, random=TRUE)
   expect_equal(names(coef(mr))[1:3], c("tmax:Plant_ID=6", "rate:Plant_ID=6", "fraction:Plant_ID=6"))
   p <- predict(f, newdata=nd, type="parameters")
   expect_equal(unname(coef(mr)[c(1, 4)]), unname(p[, "b2"]), tolerance=1e-6)
   expect_equal(unname(coef(mr)[c(2, 5)]), unname(p[, "b1"]/(4*p[, "b3"])), tolerance=1e-6)
   expect_equal(unname(coef(mr)[c(3, 6)]), c(0.5, 0.5))
-  # the plants differ from the population curve; random=FALSE gives the population curve
+  # the plants differ from the population curve; random=FALSE (the default) gives the population curve,
+  # with a warning when newdata has a grouping variable
   pop <- coef(maxrate(f))
   expect_false(isTRUE(all.equal(unname(coef(mr)[1:3]), unname(pop))))
   expect_equal(unname(coef(maxrate(f, newdata=nd[1, , drop=FALSE], random=FALSE))), unname(pop))
+  expect_warning(md <- maxrate(f, newdata=nd), "population curves of the covariates")
+  expect_equal(unname(coef(md))[1:3], unname(pop))
+  expect_no_warning(maxrate(f))
   # the standard error of tmax is that of the time to 50% of the plant's curve, its inflection point
-  tt <- timeto(f, 50, newdata=nd)
+  tt <- timeto(f, 50, newdata=nd, random=TRUE)
   expect_equal(unname(sqrt(diag(vcov(mr)))[c(1, 4)]), unname(sqrt(diag(vcov(tt)))), tolerance=1e-4)
   # profile intervals are not available for fitted groups: Wald intervals, with a message
   expect_message(ci <- confint(mr, method="profile"), "population curves only")
   expect_equal(ci, confint(mr))
   expect_error(profile(mr, parm="rate:Plant_ID=6"), "population curves")
   # a level that is not in the fitted data: the population curve, with a warning
-  expect_warning(mu <- maxrate(f, newdata=data.frame(Plant_ID=999)), "not in the fitted data")
+  expect_warning(mu <- maxrate(f, newdata=data.frame(Plant_ID=999), random=TRUE), "not in the fitted data")
   expect_equal(unname(coef(mu)), unname(pop))
   # a missing level as well, in maxrate and in timeto, which names the rows
-  expect_warning(mn <- maxrate(f, newdata=data.frame(Plant_ID=c(6, NA))), "missing or not in the fitted data in rows 2 ")
+  expect_warning(mn <- maxrate(f, newdata=data.frame(Plant_ID=c(6, NA)), random=TRUE), "missing or not in the fitted data in rows 2 ")
   expect_equal(unname(coef(mn))[4:6], unname(pop))
-  expect_warning(tn <- timeto(f, 50, newdata=data.frame(Plant_ID=c(6, NA))), "missing or not in the fitted data in rows 2 ")
+  expect_warning(tn <- timeto(f, 50, newdata=data.frame(Plant_ID=c(6, NA)), random=TRUE), "missing or not in the fitted data in rows 2 ")
   expect_equal(unname(coef(tn))[1], unname(coef(tt))[1])
-  expect_no_warning(timeto(f, 50, newdata=data.frame(Plant_ID=6)))
+  expect_no_warning(timeto(f, 50, newdata=data.frame(Plant_ID=6), random=TRUE))
+})
+
+test_that("maxrate of new curves adds the variance of the random effects, as timeto", {
+  # without truncation tmax = b2: its variance for a new plant is that of b2 plus that of its random effects
+  f <- gcTMB(Height ~ DAS, rform=b2 ~ 1 | Plant_ID, truncated=FALSE, data=FabaHeights25)
+  mp <- maxrate(f)
+  mn <- maxrate(f, random=TRUE)
+  expect_equal(coef(mn), coef(mp))
+  d2 <- gcTMB:::recov(f)[[1]]$cov[1, 1]
+  expect_equal(unname(vcov(mn)[1, 1]), unname(vcov(mp)[1, 1] + d2), tolerance=1e-6)
+  expect_equal(unname(vcov(mn)[1, 1]), unname(vcov(timeto(f, 50, random=TRUE))[1, 1]), tolerance=1e-6)
+  expect_true(all(mn$newvar) && !any(mp$newvar))
+  # a fitted plant has no variance of new groups
+  expect_false(any(maxrate(f, newdata=data.frame(Plant_ID=6), random=TRUE)$newvar))
+  # new curves: Wald intervals only, with a message
+  expect_message(ci <- confint(mn, parm="rate", method="profile"), "only available for population curves")
+  expect_equal(ci, confint(mn, parm="rate"))
+  # random slopes need their covariates: from newdata, or at their mean in the default grid; curves
+  # without covariates give an error
+  d <- FabaHeights25
+  d$x <- as.numeric(as.character(d$Treatment))
+  fs <- suppressWarnings(gcTMB(Height ~ DAS, rform=b2 ~ 1 + x | Plant_ID, truncated=FALSE, data=d))
+  expect_error(maxrate(fs, curves=diag(5), random=TRUE), "covariates of the random slopes")
+  expect_equal(vcov(maxrate(fs, random=TRUE)), vcov(maxrate(fs, newdata=data.frame(x=mean(d$x)), random=TRUE)), ignore_attr=TRUE)
 })
 
 test_that("maxrate of a fitted group of a truncated logistic curve is rescaled by the truncation", {
   f <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
   nd <- data.frame(Plant_ID=6)
-  mr <- maxrate(f, newdata=nd)
+  mr <- maxrate(f, newdata=nd, random=TRUE)
   p <- predict(f, newdata=nd, type="parameters")
   b1 <- p[, "b1"]; b2 <- p[, "b2"]; b3 <- p[, "b3"]; b4 <- 0
   f4 <- b1/(1 + exp(-(b4 - b2)/b3))
@@ -166,7 +194,7 @@ test_that("maxrate of a fitted group of a truncated logistic curve is rescaled b
 test_that("bootstrap intervals of fitted groups draw their random effects at each bootstrap fit", {
   skip_on_cran()
   f <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, truncated=FALSE, data=FabaHeights25)
-  mr <- maxrate(f, newdata=data.frame(Plant_ID=6))
+  mr <- maxrate(f, newdata=data.frame(Plant_ID=6), random=TRUE)
   bt <- bootstrap(f, nsim=20, seed=1, progress=FALSE)
   ci <- suppressMessages(confint(mr, boot=bt, parm=c("tmax:Plant_ID=6", "rate:Plant_ID=6")))
   expect_true(all(is.finite(ci)) && all(ci[, 1] < ci[, 2]))

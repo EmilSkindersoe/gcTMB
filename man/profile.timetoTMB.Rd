@@ -39,8 +39,7 @@ threshold b4, and b2 is found numerically.
 }
 \details{
 The profiles are for the times of the population curves, without the random effects; the
-variation between groups (\code{random=TRUE} in \code{\link{timeto}}) and the residual variation are
-not included. Gaussian models without random effects use the F-based cutoff of
+variation between groups (\code{random=TRUE} in \code{\link{timeto}}) is not included. Gaussian models without random effects use the F-based cutoff of
 \code{\link{profile.gcTMB}} by default.
 }
 \examples{

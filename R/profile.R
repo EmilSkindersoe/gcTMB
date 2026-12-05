@@ -224,8 +224,7 @@ profcutoffs <- function(object, level){
 #' threshold b4, and b2 is found numerically.
 #'
 #' The profiles are for the times of the population curves, without the random effects; the
-#' variation between groups (\code{random=TRUE} in \code{\link{timeto}}) and the residual variation are
-#' not included. Gaussian models without random effects use the F-based cutoff of
+#' variation between groups (\code{random=TRUE} in \code{\link{timeto}}) is not included. Gaussian models without random effects use the F-based cutoff of
 #' \code{\link{profile.gcTMB}} by default.
 #'
 #' @param fitted A timetoTMB object, the result of \code{\link{timeto}}.
@@ -437,9 +436,9 @@ timevalue <- function(object, i, lpv){
 #' intervals also for the curves of fitted groups (\code{newdata} in \code{\link{timeto}}), with the
 #' random effects of the groups drawn from their conditional distribution at each bootstrap fit; for
 #' these, profile intervals are not available and Wald intervals are returned with a message. Times
-#' computed with \code{random=TRUE} for random effect terms without a fitted group, or with
-#' \code{residual=TRUE}, include further variation in their standard errors; for these, Wald intervals
-#' are returned with a message.
+#' computed with \code{random=TRUE} for random effect terms without a fitted group include the
+#' variation between groups in their standard errors; for these, Wald intervals are returned with a
+#' message.
 #' Bootstrap intervals need many fits of the model; with random effects this can take several minutes.
 #' Wald intervals are the default, as they need no further fits; profile likelihood intervals
 #' (\code{method="profile"}) follow the shape of the likelihood, e.g. for skewed estimates or small
@@ -506,9 +505,9 @@ confint.timetoTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "p
     if (is.null(fit)){
       message("Wald intervals: compute the times again with timeto() for ", method, " intervals.")
       method <- "wald"
-    } else if (any(timetoflag(object, "newvar")[parm]) || isTRUE(object$residual)){
+    } else if (any(timetoflag(object, "newvar")[parm])){
       message("Wald intervals: ", method, " intervals are only available for population times, ",
-              "timeto(..., random=FALSE, residual=FALSE), or times of fitted groups.")
+              "timeto(..., random=FALSE), or times of fitted groups.")
       method <- "wald"
     } else if (method == "profile" && any(timetoflag(object, "conditional")[parm])){
       message("Wald intervals: profile intervals are not available for the times of fitted groups; ",

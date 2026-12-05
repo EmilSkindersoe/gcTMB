@@ -53,7 +53,7 @@ test_that("random effects of several terms, nested and crossed factors and slope
   # times of fitted groups, with their predicted random effects
   f <- gcTMB(y ~ t, rform=b1 + b2 ~ 1 | g, data=d, model="linear")
   cf <- coef(lme4::lmer(y ~ t + (1 + t | g), data=d, REML=FALSE))$g
-  tt <- timeto(f, level=30, type="absolute", newdata=data.frame(g=c("g7", "g2")))
+  tt <- timeto(f, level=30, type="absolute", newdata=data.frame(g=c("g7", "g2")), random=TRUE)
   expect_equal(unname(coef(tt)), (30 - cf[c("g7", "g2"), "(Intercept)"])/cf[c("g7", "g2"), "t"], tolerance=1e-5)
 })
 

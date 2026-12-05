@@ -3,9 +3,11 @@
 #' The functions of gcTMB that fit a model many times, \code{\link{bootstrap}} and
 #' \code{\link{anova.gcTMB}} with \code{test = "boot"} (and the functions that compute a bootstrap
 #' sample, e.g. \code{\link{confint.gcTMB}} with \code{method = "boot"}), can run their fits in
-#' parallel, through the package future. gcTMB never chooses how: without the packages future and
-#' future.apply, or with the default plan of future, \code{future::plan(future::sequential)}, the fits
-#' run one after another; after \code{future::plan(future::multisession)} they are spread over
+#' parallel, through the package future. Except for \code{\link{fitmodels}}, which starts background
+#' R sessions of its own when no plan is set (\code{parallel=TRUE}), gcTMB does not choose how: without
+#' the packages future and future.apply, or with the default plan of future,
+#' \code{future::plan(future::sequential)}, the fits run one after another, with a message when they
+#' are expected to take more than a minute; after \code{future::plan(future::multisession)} they are spread over
 #' background R sessions, as many as \code{parallelly::availableCores()} (which respects the CPU
 #' limits of containers, cloud machines and job schedulers such as Slurm), or the number given by
 #' \code{workers}. The plan holds for the R session until it is changed, and other plans of future
@@ -37,17 +39,27 @@ NULL
 # serialisation: send the plain data of the TMB objects (see refitspec). With progress, a progress
 # bar counts the elements done: through progressr if installed, otherwise a text progress bar when
 # running one after another
-gcapply <- function(X, FUN, ..., progress=interactive()){
+gcapply <- function(X, FUN, ..., progress=interactive(), what="fits"){
   n <- length(X)
   par <- parallelplan()
   useprogressr <- progress && n > 0 && requireNamespace("progressr", quietly=TRUE)
   if (!par){
+    # one after another: after the first element, a message if all of them would take more than a
+    # minute, as a parallel plan could then save time
+    t0 <- proc.time()[["elapsed"]]
+    k <- 0L
+    timed <- function(x){
+      out <- FUN(x, ...)
+      k <<- k + 1L
+      if (k == 1L && n > 1) serialmessage(n, (proc.time()[["elapsed"]] - t0)*n, what)
+      out
+    }
     if (useprogressr){
       return(progressr::with_progress({
         p <- progressr::progressor(steps=n)
         lapply(X, function(x){
           on.exit(p())
-          FUN(x, ...)
+          timed(x)
         })
       }))
     }
@@ -55,7 +67,7 @@ gcapply <- function(X, FUN, ..., progress=interactive()){
     on.exit(pb$close())
     return(lapply(X, function(x){
       on.exit(pb$tick())
-      FUN(x, ...)
+      timed(x)
     }))
   }
   if (useprogressr){
@@ -68,6 +80,17 @@ gcapply <- function(X, FUN, ..., progress=interactive()){
     }))
   }
   future.apply::future_lapply(X, FUN, ..., future.seed=FALSE)
+}
+
+# the message of n jobs (what, e.g. "fits") that run one after another and are expected to take est
+# seconds in all: only above a minute, when a parallel plan could save time
+serialmessage <- function(n, est, what="fits"){
+  if (!is.finite(est) || est <= 60) return(invisible(FALSE))
+  t <- if (est < 3600) sprintf("%.0f min", est/60) else sprintf("%.1f h", est/3600)
+  message("gcTMB: the ", n, " ", what, " take about ", t, " one after another. ",
+          if (requireNamespace("future.apply", quietly=TRUE)) "In parallel they would take a fraction of that: set a plan before the call, e.g. future::plan(future::multisession), see ?gcTMB-parallel."
+          else "Installed, the packages future and future.apply can run them in parallel, see ?gcTMB-parallel.")
+  invisible(TRUE)
 }
 
 # TRUE when future.apply is installed and the plan of future is not sequential

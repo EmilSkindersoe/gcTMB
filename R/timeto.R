@@ -7,8 +7,7 @@
 #' @param level Numeric vector. Levels in percent of the asymptote b1, between 0 and 100 (default 50): the time at which the curve reaches p percent of b1, e.g. b2 + b3 log(p/(100 - p)) for the logistic curve, b2 - b3 log(-log(p/100)) for gompertz, and b2 (p/(100 - p))^(1/b3) for hill. For the logistic, normal and hill curves without truncation, the time of 50 percent is b2. For a curve truncated at the threshold b4 (the default of \code{\link{gcTMB}}), the levels are of the truncated curve, the time at which the curve f without truncation reaches f(b4) + p/100 (b1 - f(b4)). For the chapmanrichards and korf curves, the levels are of the growth above the intercept b4, and for preecebaines of the adult height b1. For \code{type="absolute"}, values of the response; the linear model, which has no asymptote, has only these.
 #' @param curves Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices. Each matrix is paired with an entry of level. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.
 #' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. \code{factor(x)}), with the numeric covariates at their means in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).
-#' @param random Logical. If TRUE, the times of rows of newdata with fitted groups are conditional on their random effects, and for the other random effect terms, the variance-covariance matrix of the random effects is included in the standard error estimation. If FALSE, the times are for the population curves.
-#' @param residual Logical. If TRUE, the residual variance is included in the standard error estimation (gaussian family only), with the variance function of the fit if it has one: the standard errors are those of the time at which a single observation reaches the level, see Details
+#' @param random Logical. FALSE (default): the times of the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the times of individual curves: the rows of newdata with a fitted group (e.g. a plant ID of the data) have the curve of that group, with its predicted random effects; the other rows (a new or missing level, or no grouping variable in newdata) are new curves: the population curve, with a standard error approximated from the variance of the random effects (first order), see Details.
 #' @param type Character string. "relative" (default) for levels relative to the asymptote, or "absolute" for the times at which the curves reach the responses in level, on the scale of the response (proportions for binomial, beta-binomial and beta). Responses outside the range of a curve, between zero and the asymptote, give NA, with a warning.
 #'
 #' @details Without curves and newdata, the curves are those of every combination of the levels of the
@@ -17,12 +16,29 @@
 #' are not in the data are included. These are population curves: the default has no grouping
 #' variables of the random effects.
 #'
-#' Without random effects, or with \code{random=FALSE}, the times are those of the
-#' population curves, with all random effects at zero, and their standard errors include the
-#' uncertainty of the fixed effects only. With \code{random=TRUE}, the standard errors also include the
-#' variance of the random effects, the variation of the time between groups.
+#' Without random effects, or with \code{random=FALSE} (the default), the times are those of the
+#' population curves of the covariates, the mean curves with all random effects at zero, and their
+#' standard errors include the uncertainty of the fixed effects only: the precision of the estimated
+#' times, which shrinks with more data. Grouping variables of the random effects in newdata are not
+#' used then, with a warning.
 #'
-#' If a row of newdata gives a level of a grouping factor that is in the fitted data, the time of
+#' With \code{random=TRUE}, the times are those of individual curves. For a curve of a new group (a
+#' level not in the data, a missing level, or no grouping variable in newdata), the estimate is that of
+#' the population curve, but the standard error also includes the variation of the time between groups,
+#' e.g. between the plants of a genotype: \strong{the standard error of a new curve is approximated from
+#' the variance of the random effects}, by the delta method to first order at the population curve,
+#' g' V g + h' D h, with the gradients g and h of the time with respect to the coefficients (covariance
+#' V) and to the random effects of a new group (covariance D, \code{\link{VarCorr}}), as in
+#' \code{\link{maxrate}}. The approximation can be poor when the random effects are large and the time
+#' depends nonlinearly on the parameters with random effects. For the
+#' times that are parameters of the model, e.g. the time of 50 percent of the logistic curve without
+#' truncation, b2, the standard deviation of the random effects of that parameter (see
+#' \code{\link{VarCorr}}) gives the variation between groups directly. With nested random effects, a
+#' row of newdata with only the outer grouping variable, e.g. the plot, has the curve of that plot and
+#' the variance of the random effects of a new plant within it.
+#'
+#' If a row of newdata gives a level of a grouping factor that is in the fitted data (with
+#' \code{random=TRUE}), the time of
 #' that row is for the curve of the group, with its predicted random effects (the conditional
 #' modes), as in \code{\link{predict.gcTMB}}. These are shrunken towards the population curve, more so
 #' for groups with few observations. Their standard errors include the uncertainty of the fixed
@@ -31,19 +47,6 @@
 #' missing level (NA) or a level that is not in the fitted data, are treated as above; the last two
 #' with a warning, as in \code{\link{maxrate}}. Profile intervals are not available
 #' for the times of fitted groups, see \code{\link{confint.timetoTMB}}.
-#'
-#' With \code{residual=TRUE} (gaussian family), the standard errors are those of the time at which a
-#' single observation, rather than the curve, reaches the level: the residual r of the observation shifts
-#' the response, and so the time by -r/f'(t), with the slope f'(t) of the curve at the estimated time t.
-#' The residual variance is sigma^2, or with a variance function (see \code{\link{varFunc}}) sigma^2 g^2,
-#' with g evaluated at the estimated time on the curve of the row: the fitted curve at t for
-#' \code{fitted(.)}, its growth rate at t for \code{rate(.)}, and t for a covariate that is the time
-#' variable. Other covariates of the variance function, and the strata of \code{varIdent}, are taken
-#' from \code{newdata}; a \code{varIdent} by the time itself gives an error, as it has no variance
-#' between the observed times. The uncertainty of sigma and of the parameters of the variance function
-#' is not included, and the residual is the same for all the times of the call, so that their
-#' covariances include it. Times reached where the curve is flat, near the asymptote, get large
-#' residual variances. Profile intervals are not available with \code{residual=TRUE}.
 #'
 #' @return A timetoTMB object: a list with the estimated times (\code{coef}), their covariance
 #'   matrix (\code{vcov}), and what \code{confint} and \code{profile} need. The times are named by
@@ -68,15 +71,19 @@
 #' timeto(fit2, level=90, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 #' @export
 #'
-timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=TRUE, residual=FALSE, type=c("relative", "absolute")){
+timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=FALSE, type=c("relative", "absolute")){
   type <- match.arg(type)
   absolute <- type == "absolute"
+  if (!(is.logical(random) && length(random) == 1 && !is.na(random))) stop("random must be TRUE or FALSE.")
+  # the levels as given, kept for partest with other curves
+  levels0 <- level
   # without curves or newdata: every combination of the categorical covariates, numeric ones at their means
   if (is.null(curves) && is.null(newdata)) newdata <- newdatagrid(x)
   if (!is.null(newdata)){
     if (!is.null(curves)) stop("give either curves or newdata, not both.")
-    # every entry of level for every curve
-    nl <- newdatacurves(x, newdata)
+    popcurvewarning(x, newdata, random, given=!missing(random))
+    # every entry of level for every curve, named by the grouping variables only for random=TRUE
+    nl <- newdatacurves(x, newdata, groups=random)
     rows <- rep(seq_along(nl), length(level))
     curves <- rep(nl, length(level))
     level <- rep(level, each=length(nl))
@@ -115,11 +122,6 @@ timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=TRUE, residual
   if (!absolute && islinear(modelindex(x$model))) stop("the linear model has no asymptote; use type=\"absolute\" for the times at which it reaches given responses.")
   if (!absolute && any(level <= 0 | level >= 100)) stop("level must be between 0 and 100 percent of the asymptote.")
 
-  if (residual == TRUE && x$family != "gaussian"){
-    stop("residual=TRUE is only available for the gaussian family.")
-  }
-  rvar <- if (residual) residpar(x)^2 else 0
-
   pv <- x$start
   pv[!x$fix] <- x$sdrl$par.fixed[seq_len(sum(!x$fix))]
   nb <- sum(!x$fix)
@@ -151,11 +153,11 @@ timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=TRUE, residual
   mod <- modelindex(x$model)
   lnk <- linkindex(x$link)
 
-  # gradient of each time w.r.t. the free coefficients, the fitted random effects, the random effects
-  # of a new group for each term, and the residual
+  # gradient of each time w.r.t. the free coefficients, the fitted random effects, and the random
+  # effects of a new group for each term
   tl <- numeric(nt)
   ql <- numeric(nt)
-  grad <- matrix(0, nt, nb + nu + sum(vapply(terms, function(tm) length(tm$pars), integer(1))) + 1)
+  grad <- matrix(0, nt, nb + nu + sum(vapply(terms, function(tm) length(tm$pars), integer(1))))
 
   for (i in seq_len(nt)){
     lpv <- as.vector(curves[[i]] %*% pv)
@@ -170,7 +172,7 @@ timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=TRUE, residual
       next
     }
 
-    # time and its gradient w.r.t. (b1-b5, u1-u5, r) from the gcTime TMB template
+    # time and its gradient w.r.t. (b1-b5, u1-u5) from the gcTime TMB template (its residual r at 0)
     tobj <- MakeADFun(list(model="gcTime", mod=mod, trunc=as.integer(fittrunc(x)), b1rate=as.integer(fitrate(x)), lnk=as.integer(lnk), absolute=as.integer(absolute), q=q),
                       list(b=lpv, u=u, r=0),
                       ADreport=TRUE, DLL="gcTMB_TMBExports", silent=TRUE)
@@ -178,19 +180,16 @@ timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=TRUE, residual
     tgrad <- tobj$gr()
     gu <- tgrad[6:10]
     gnew <- unlist(lapply(seq_along(terms), function(t) gu[terms[[t]]$pars] * loads[[t]][i, ] * newterm[i, t]))
-    # the residual at the time: its standard deviation sigma g(t), with the variance function g at the
-    # estimated time on this curve
-    gi <- if (residual && !is.null(x$variance)) timevarmult(x, tl[i], lpv + u, if (!is.null(newdata)) newdata[rows[i], , drop=FALSE]) else 1
-    grad[i, ] <- c((tgrad[1:5] %*% curves[[i]])[!x$fix], gu %*% W[[i]], gnew, tgrad[11]*gi)
+    grad[i, ] <- c((tgrad[1:5] %*% curves[[i]])[!x$fix], gu %*% W[[i]], gnew)
   }
 
   # covariance of the free coefficients and the fitted random effects: jointly for times of fitted
   # groups, otherwise of the coefficients only
   cbu <- if (any(cond)) jointcov(x) else as.matrix(bdiag(fixedcov(x)[seq_len(nb), seq_len(nb), drop=FALSE], matrix(0, nu, nu)))
-  cvc <- as.matrix(bdiag(c(list(cbu), lapply(recov(x), function(vc) vc$cov), list(matrix(rvar)))))
+  cvc <- as.matrix(bdiag(c(list(cbu), lapply(recov(x), function(vc) vc$cov))))
   tvar <- grad %*% cvc %*% t(grad)
   # the covariance of the times from the estimates alone, without the variance of the random effects of
-  # new groups and of the residual, for the comparisons of partest
+  # new groups, for the comparisons of partest
   ext <- nb + nu + seq_len(ncol(grad) - nb - nu)
   grad0 <- grad
   grad0[, ext] <- 0
@@ -204,34 +203,13 @@ timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=TRUE, residual
   colnames(tvar) <- rownames(tvar) <- colnames(cvar) <- rownames(cvar) <- tn
   # the fit, linear functions, random effect weights and levels are kept for profile and confint
   names(ql) <- names(tl)
-  res <- list(estimates=tl, variance=tvar, cmpvariance=cvar, fit=x, curves=curves, q=ql, type=type, random=random, residual=residual,
+  # the covariate values of the curve of each time, for the groups of partest
+  cdat <- if (!is.null(newdata)) data.frame(newdata[rows, , drop=FALSE], row.names=NULL, check.names=FALSE)
+  res <- list(estimates=tl, variance=tvar, cmpvariance=cvar, curvedata=cdat, levels=levels0, fit=x, curves=curves, q=ql, type=type, random=random,
               uweights=W, conditional=setNames(cond, names(tl)),
               newvar=setNames(apply(newterm, 1, any) & length(terms) > 0, names(tl)))
   class(res) <- "timetoTMB"
   return(res)
-}
-
-# multiplier g of the variance function at time t on the curve with linear predictors eta (b1-b5, with
-# random effects), for the covariates in the row nd of newdata (or none); the time variable is set to t
-timevarmult <- function(x, t, eta, nd=NULL){
-  tv <- all.vars(x$formula[[3]])
-  nd <- if (is.null(nd)) data.frame(row.names=1) else as.data.frame(nd)
-  nd[[tv]] <- t
-  pd <- list(x=t, mod=modelindex(x$model), trunc=fittrunc(x), b1rate=fitrate(x), lnk=linkindex(x$link))
-  em <- matrix(eta, nrow=1)
-  rate <- function(){
-    h <- ratestep(t)
-    p1 <- p2 <- pd
-    p1$x <- t + h
-    p2$x <- t - h
-    (predmean(p1, em) - predmean(p2, em))/(2*h)
-  }
-  v <- x$obj$env$parList(x$opt$par)$var_par
-  g <- tryCatch(varmult(x$variance, v, x$varlevels, nd, predmean(pd, em), rate),
-                error=function(e) stop("residual=TRUE: the variance function cannot be evaluated at the time ", signif(t, 4),
-                                       ": ", conditionMessage(e), " A variance for each time point (varIdent) has no variance between them.", call.=FALSE))
-  if (!is.finite(g)) stop("residual=TRUE: the variance function is not finite at the time ", signif(t, 4), ".", call.=FALSE)
-  g
 }
 
 # fraction of the asymptote at a time with level q (absolute=FALSE) or response q (absolute=TRUE), for
@@ -268,18 +246,37 @@ jointcov <- function(object, all=FALSE){
   as.matrix(C)[id, id, drop=FALSE]
 }
 
+# warning of timeto and maxrate with the default random=FALSE (not given) when newdata has grouping
+# variables of the random effects (after the bar of each term, not the covariates of the slopes): the
+# curves are the population curves of the covariates all the same
+popcurvewarning <- function(x, newdata, random, given=FALSE){
+  if (isTRUE(random) || given || is.null(newdata) || length(x$reterms) == 0) return(invisible())
+  gv <- intersect(names(newdata), unique(unlist(lapply(x$reterms, function(tm) all.vars(str2lang(tm$name)[[3]])))))
+  if (length(gv) > 0)
+    warning("newdata has the grouping variable", if (length(gv) > 1) "s", " ", paste(gv, collapse=", "), " of the random effects, ",
+            "but with random=FALSE (the default) the curves are the population curves of the covariates, without the random effects of these groups; ",
+            "random=TRUE gives the curves of the fitted groups.", call.=FALSE)
+  invisible()
+}
+
 # default newdata of timeto, maxrate and partest: every combination of the levels of the categorical
 # covariates of fform (and of the random slopes), with the numeric covariates at their means in the
 # fitted data; NULL without covariates. A numeric covariate made a factor in the formula, e.g.
 # factor(trt), counts as categorical, with its values in the data. With parm (1-5), only the covariates
 # of that parameter vary, the others are at their first level or mean, and the rows are named by the
 # covariates of parm only (NULL if it has none). The rows are named by the values, the means rounded
-newdatagrid <- function(x, parm=NULL){
+newdatagrid <- function(x, parm=NULL, by=NULL){
   tl <- c(lapply(x$fterms, function(ft) ft), if (is.null(parm)) lapply(x$reterms, function(tm) tm$xterms))
   tl <- Filter(function(ft) !is.null(ft$terms), tl)
   tv <- all.vars(x$formula[[3]])
   vars <- setdiff(unique(unlist(lapply(tl, function(ft) all.vars(ft$terms)))), tv)
   vary <- if (is.null(parm)) vars else setdiff(all.vars(x$fterms[[parm]]$terms), tv)
+  # the covariates of by vary too, also when they do not change parm
+  if (!is.null(by)){
+    miss <- setdiff(by, vars)
+    if (length(miss) > 0) stop("by must be among the covariates of fform: ", paste(vars, collapse=", "), "; not ", paste(miss, collapse=", "), ".", call.=FALSE)
+    vary <- union(vary, by)
+  }
   if (length(vary) == 0) return(NULL)
   xlev <- do.call(c, lapply(tl, function(ft) ft$xlev))
   # variables inside a factor expression of the formula, e.g. factor(trt)

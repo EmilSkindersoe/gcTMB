@@ -9,8 +9,7 @@ timeto(
   level = 50,
   curves = NULL,
   newdata = NULL,
-  random = TRUE,
-  residual = FALSE,
+  random = FALSE,
   type = c("relative", "absolute")
 )
 }
@@ -23,9 +22,7 @@ timeto(
 
 \item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. \code{factor(x)}), with the numeric covariates at their means in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).}
 
-\item{random}{Logical. If TRUE, the times of rows of newdata with fitted groups are conditional on their random effects, and for the other random effect terms, the variance-covariance matrix of the random effects is included in the standard error estimation. If FALSE, the times are for the population curves.}
-
-\item{residual}{Logical. If TRUE, the residual variance is included in the standard error estimation (gaussian family only), with the variance function of the fit if it has one: the standard errors are those of the time at which a single observation reaches the level, see Details}
+\item{random}{Logical. FALSE (default): the times of the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the times of individual curves: the rows of newdata with a fitted group (e.g. a plant ID of the data) have the curve of that group, with its predicted random effects; the other rows (a new or missing level, or no grouping variable in newdata) are new curves: the population curve, with a standard error approximated from the variance of the random effects (first order), see Details.}
 
 \item{type}{Character string. "relative" (default) for levels relative to the asymptote, or "absolute" for the times at which the curves reach the responses in level, on the scale of the response (proportions for binomial, beta-binomial and beta). Responses outside the range of a curve, between zero and the asymptote, give NA, with a warning.}
 }
@@ -47,12 +44,29 @@ the fitted data, named by these values (the means rounded to 4 significant digit
 are not in the data are included. These are population curves: the default has no grouping
 variables of the random effects.
 
-Without random effects, or with \code{random=FALSE}, the times are those of the
-population curves, with all random effects at zero, and their standard errors include the
-uncertainty of the fixed effects only. With \code{random=TRUE}, the standard errors also include the
-variance of the random effects, the variation of the time between groups.
+Without random effects, or with \code{random=FALSE} (the default), the times are those of the
+population curves of the covariates, the mean curves with all random effects at zero, and their
+standard errors include the uncertainty of the fixed effects only: the precision of the estimated
+times, which shrinks with more data. Grouping variables of the random effects in newdata are not
+used then, with a warning.
 
-If a row of newdata gives a level of a grouping factor that is in the fitted data, the time of
+With \code{random=TRUE}, the times are those of individual curves. For a curve of a new group (a
+level not in the data, a missing level, or no grouping variable in newdata), the estimate is that of
+the population curve, but the standard error also includes the variation of the time between groups,
+e.g. between the plants of a genotype: \strong{the standard error of a new curve is approximated from
+the variance of the random effects}, by the delta method to first order at the population curve,
+g' V g + h' D h, with the gradients g and h of the time with respect to the coefficients (covariance
+V) and to the random effects of a new group (covariance D, \code{\link{VarCorr}}), as in
+\code{\link{maxrate}}. The approximation can be poor when the random effects are large and the time
+depends nonlinearly on the parameters with random effects. For the
+times that are parameters of the model, e.g. the time of 50 percent of the logistic curve without
+truncation, b2, the standard deviation of the random effects of that parameter (see
+\code{\link{VarCorr}}) gives the variation between groups directly. With nested random effects, a
+row of newdata with only the outer grouping variable, e.g. the plot, has the curve of that plot and
+the variance of the random effects of a new plant within it.
+
+If a row of newdata gives a level of a grouping factor that is in the fitted data (with
+\code{random=TRUE}), the time of
 that row is for the curve of the group, with its predicted random effects (the conditional
 modes), as in \code{\link{predict.gcTMB}}. These are shrunken towards the population curve, more so
 for groups with few observations. Their standard errors include the uncertainty of the fixed
@@ -61,19 +75,6 @@ effects and the prediction error of the random effects, from the joint precision
 missing level (NA) or a level that is not in the fitted data, are treated as above; the last two
 with a warning, as in \code{\link{maxrate}}. Profile intervals are not available
 for the times of fitted groups, see \code{\link{confint.timetoTMB}}.
-
-With \code{residual=TRUE} (gaussian family), the standard errors are those of the time at which a
-single observation, rather than the curve, reaches the level: the residual r of the observation shifts
-the response, and so the time by -r/f'(t), with the slope f'(t) of the curve at the estimated time t.
-The residual variance is sigma^2, or with a variance function (see \code{\link{varFunc}}) sigma^2 g^2,
-with g evaluated at the estimated time on the curve of the row: the fitted curve at t for
-\code{fitted(.)}, its growth rate at t for \code{rate(.)}, and t for a covariate that is the time
-variable. Other covariates of the variance function, and the strata of \code{varIdent}, are taken
-from \code{newdata}; a \code{varIdent} by the time itself gives an error, as it has no variance
-between the observed times. The uncertainty of sigma and of the parameters of the variance function
-is not included, and the residual is the same for all the times of the call, so that their
-covariances include it. Times reached where the curve is flat, near the asymptote, get large
-residual variances. Profile intervals are not available with \code{residual=TRUE}.
 }
 \examples{
 fit <- gcTMB(Height ~ DAS, data=FabaHeights25, model="logistic")

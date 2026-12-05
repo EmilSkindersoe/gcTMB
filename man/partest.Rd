@@ -19,11 +19,13 @@ partest(x, ...)
   adjust = "single-step",
   level = 0.95,
   nsim = 1e+05,
+  by = NULL,
   ...
 )
 
 \method{partest}{timetoTMB}(
   x,
+  newdata = NULL,
   parm = NULL,
   contrasts = c("dunnett", "tukey"),
   ref = 1,
@@ -31,11 +33,13 @@ partest(x, ...)
   level = 0.95,
   nsim = 1e+05,
   ratio = FALSE,
+  by = NULL,
   ...
 )
 
 \method{partest}{maxrateTMB}(
   x,
+  newdata = NULL,
   parm = NULL,
   contrasts = c("dunnett", "tukey"),
   ref = 1,
@@ -43,6 +47,7 @@ partest(x, ...)
   level = 0.95,
   nsim = 1e+05,
   ratio = FALSE,
+  by = NULL,
   ...
 )
 
@@ -56,12 +61,18 @@ result of \code{\link{timeto}} or \code{\link{maxrate}}; or for print, a partest
 
 \item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each curve to
 compare; the rows are named as in \code{\link{timeto}}. NULL (default) for every combination of the
-levels of the categorical covariates of \code{parm}, see Details.}
+levels of the categorical covariates of \code{parm}, see Details. For a timetoTMB or maxrateTMB
+object, the curves to compare instead of those of the object: the times or rates are computed
+again for the rows of newdata, with the levels and the other settings of the object (e.g.
+\code{random}, \code{type}); NULL (default) for the curves of the object.}
 
 \item{parm}{Character string. For a gcTMB object, the parameter to compare, "b1" to "b5". For a timetoTMB
 object, the levels to compare, e.g. \code{50} or \code{"50\%"} (or \code{"y=10"} for absolute
 levels), and for a maxrateTMB object the quantities, "tmax", "rate" or "fraction"; NULL (default)
-for all of them.}
+for all of them. For a gcTMB object, several parameters, e.g. \code{c("b1", "b2")}, or NULL for all
+the parameters with covariates in fform, are compared in a part of the table each, every one with
+its own adjustment for the number of comparisons. Alternatively, a named numeric vector of
+weights, or a list of them, for tests of linear combinations, see Details.}
 
 \item{contrasts}{Character string. The comparisons: "dunnett" (default) for each curve against the
 reference curve \code{ref}, or "tukey" for all the pairs of curves}
@@ -79,6 +90,10 @@ Dunnett's method, by \code{contrasts}), a method of
 
 \item{nsim}{Integer. Number of simulations of the largest absolute test statistic for
 \code{adjust="single-step"}}
+
+\item{by}{Character vector or NULL. Covariates whose groups the comparisons are made within, e.g.
+\code{by=c("Treatment", "Soil")} to compare the genotypes within each combination of treatment
+and soil, with a part of the table for each group, see Details. NULL (default) for no groups.}
 
 \item{ratio}{Logical. For timetoTMB and maxrateTMB objects: if TRUE, the differences of the logs of
 the estimates, with the ratios and their confidence limits; the estimates must be positive.
@@ -144,9 +159,9 @@ between their curves: the times to reach each level, or the time, value and frac
 asymptote at the maximum growth rate, as differences on their own scale, or as ratios with
 \code{ratio=TRUE}. The comparisons are made within each level (timeto) or quantity (maxrate),
 each with its own adjustment for the number of comparisons, as the \code{by} groups of emmeans. The
-standard errors are those of the estimates: for the population curves of new groups of a model with
-random effects, and with \code{residual=TRUE} in timeto, the variance of the random effects and of
-the residual of the timeto object is left out, as the curves differ by the covariates only. These
+standard errors are those of the estimates: for the curves of new groups of a model with random
+effects (\code{random=TRUE} in timeto and maxrate), the variance of the random effects is left out,
+as the curves differ by the covariates only. These
 comparisons are exploratory: with \code{b1type="rate"} in \code{\link{gcTMB}}, the maximum growth rate
 is a parameter of the model, with likelihood ratio tests in \code{\link{anova.gcTMB}}, random effects
 and covariates of its own, and profile intervals.
@@ -154,6 +169,28 @@ and covariates of its own, and profile intervals.
 Without \code{newdata}, the curves are those of every combination of the levels of the categorical
 covariates of \code{parm}, with its numeric covariates at their means, as the default of
 \code{\link{timeto}}; the other covariates of fform do not change the parameter.
+
+With \code{by}, the curves are grouped by the values of these covariates, and the curves are
+compared within each group only, by the covariates that differ between them, as the \code{by}
+groups of emmeans: e.g. with \code{by="Soil"}, the genotypes on each soil. Each group is a family of
+its own for the adjustment, as in emmeans, and a part of the printed table; for timetoTMB and
+maxrateTMB objects, within each level or quantity. Without \code{newdata}, the covariates of
+\code{by} vary in the curves of a gcTMB object even if they do not change \code{parm}; for timetoTMB
+and maxrateTMB objects, they must be covariates of the curves, from their \code{newdata} or its
+default. When the differences are the same in every group, e.g. the genotype differences of b1 on
+each soil without an interaction of genotype and soil on b1, a note below the table says so. The
+differences of times and rates can differ between groups without an interaction, as they depend
+on the parameters nonlinearly.
+
+A named numeric vector as \code{parm} tests a linear combination: the weights of the coefficients
+of a gcTMB object, named as in \code{coef}, e.g.
+\code{parm=c("b1:SoilSandy"=1, "b1:TreatmentNotIrrigated"=-1)} tests whether the effects of sandy
+soil and of no irrigation on b1 are equal; or the weights of the estimates of a timetoTMB or
+maxrateTMB object, named as in its \code{coef} (on the log scale with \code{ratio=TRUE}). A list of
+such vectors tests several combinations, adjusted for their number (single-step by their joint
+distribution, or by \code{p.adjust}); the names of the list name them. \code{contrasts}, \code{ref}
+and \code{by} are then not used. With the log link of all the weighted coefficients, the exponentiated
+combination (a ratio for weights of 1 and -1) is given as well.
 
 The printed table can be written as a LaTeX table by \code{toLatex}, with the rules of the booktabs
 package. A table wider than the text, estimated from the number of characters of its columns, is

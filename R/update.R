@@ -334,13 +334,42 @@ converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e
 # the optimiser message of nlminb that did not converge, with a short explanation of its code and where
 # to read more (the section "Messages of the optimiser" of ?converged)
 optexplain <- function(msg){
-  code <- suppressWarnings(as.integer(sub(".*\\((\\d+)\\)\\s*$", "\\1", msg)))
+  code <- optcode(msg)
   why <- if (is.na(code)) NULL else switch(as.character(code),
     "7"="the likelihood is flat in some direction, so that some parameters are not determined by the data",
     "8"="the optimiser could not make further progress although the gradient is not close to zero, often from a likelihood that is very flat in some direction or not smooth; the fit may still be at the maximum",
-    "9"="raise eval.max of gcTMBcontrol",
-    "10"="raise iter.max of gcTMBcontrol",
+    "9"="the optimiser needs more evaluations of the likelihood",
+    "10"="the optimiser needs more iterations",
     NULL)
-  paste0(msg, if (!is.null(why)) paste0(": ", why), "; see the section \"Messages of the optimiser\" of ?converged",
-         if (!is.na(code) && code %in% 7:8) ", and try control=list(restart=TRUE)")
+  paste0(msg, if (!is.null(why)) paste0(": ", why), "; see the section \"Messages of the optimiser\" of ?converged. Fix: ", fithint(code))
+}
+
+# the code in brackets at the end of a message of nlminb, NA without one
+optcode <- function(msg) suppressWarnings(as.integer(sub(".*\\((\\d+)\\)\\s*$", "\\1", msg)))
+
+# the suggested fix of a problem of a fit, for the warnings of the fit, summary, converged and the
+# progress of verbose: kind is the code of a message of the optimiser that is not convergence (7, 8, 9,
+# 10; other codes and NA get a general fix), or "nonfinite" (the likelihood is not finite), "hessian"
+# (a Hessian that is not positive definite or nearly singular) or "corr" (a correlation of the random
+# effects close to -1 or 1)
+fithint <- function(kind){
+  general <- "control=list(restart=TRUE) optimises once more from the estimates; otherwise try other starting values (start, or a grid search with gsl, gsu and gsn of gcTMB)."
+  if (length(kind) != 1 || is.na(kind)) return(general)
+  switch(as.character(kind),
+    "7"=paste("see the flat or weakest direction in summary(fit), and simplify the parameters it involves: uncorrelated random effects",
+              "(the double bar, e.g. b1 + b2 ~ 1 || ID), fewer random effects, or a parameter fixed (fix of gcTMB);",
+              "control=list(restart=TRUE) shows whether the fit is at the maximum all the same."),
+    "8"=paste("control=list(restart=TRUE) shows whether the fit is at the maximum all the same; otherwise try other starting values",
+              "(start, or a grid search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large scale, covariates",
+              "on similar scales, or a simpler model (see the weakest direction in summary(fit))."),
+    "9"="raise eval.max of gcTMBcontrol, e.g. control=list(eval.max=4000) (default 2000).",
+    "10"="raise iter.max of gcTMBcontrol, e.g. control=list(iter.max=2000) (default 1000).",
+    nonfinite=paste("try other starting values (start, or a grid search with gsl, gsu and gsn of gcTMB), and check for observations",
+                    "the model cannot give, e.g. zeros with family=\"lognormal\", or positive counts where the curve is zero",
+                    "before its threshold b4; a log link keeps a parameter positive."),
+    hessian=paste("the data cannot separate the parameters of the direction: fix one of them (fix of gcTMB), drop a covariate",
+                  "or random effect among them, or use uncorrelated random effects (the double bar, e.g. b1 + b2 ~ 1 || ID)."),
+    corr=paste("the data cannot estimate the correlation: use uncorrelated random effects (the double bar, e.g. b1 + b2 ~ 1 || ID),",
+               "or fewer random effects."),
+    general)
 }

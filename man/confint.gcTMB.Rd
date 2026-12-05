@@ -71,9 +71,9 @@ Profile and bootstrap intervals for the times are for the population curves, and
 intervals also for the curves of fitted groups (\code{newdata} in \code{\link{timeto}}), with the
 random effects of the groups drawn from their conditional distribution at each bootstrap fit; for
 these, profile intervals are not available and Wald intervals are returned with a message. Times
-computed with \code{random=TRUE} for random effect terms without a fitted group, or with
-\code{residual=TRUE}, include further variation in their standard errors; for these, Wald intervals
-are returned with a message.
+computed with \code{random=TRUE} for random effect terms without a fitted group include the
+variation between groups in their standard errors; for these, Wald intervals are returned with a
+message.
 Bootstrap intervals need many fits of the model; with random effects this can take several minutes.
 Wald intervals are the default, as they need no further fits; profile likelihood intervals
 (\code{method="profile"}) follow the shape of the likelihood, e.g. for skewed estimates or small

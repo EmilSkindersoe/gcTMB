@@ -79,30 +79,53 @@ test_that("times of fitted groups and of the population", {
   expect_equal(unname(coef(tp)), bcoef(f)[[2]])
   expect_equal(unname(vcov(tp)[1, 1]), vcov(f)[2, 2])
   # a new group: the variance of the random effects of b2 is added
-  tn <- timeto(f, 50)
+  tn <- timeto(f, 50, random=TRUE)
   vc <- gcTMB:::recov(f)[[1]]
   expect_equal(unname(vcov(tn)[1, 1]), vcov(f)[2, 2] + vc$cov[2, 2], tolerance=1e-8)
   # fitted groups: the curves with their predicted random effects
-  tg <- timeto(f, 50, newdata=data.frame(id=c("1", "2")))
+  tg <- timeto(f, 50, newdata=data.frame(id=c("1", "2")), random=TRUE)
   pp <- predict(f, newdata=data.frame(id=c("1", "2")), type="parameters")
   expect_equal(unname(coef(tg)), unname(pp[, "b2"]), tolerance=1e-8)
   expect_true(all(tg$conditional))
   # profile intervals are not available for fitted groups
   expect_message(ci <- confint(tg, method="profile"), "Wald intervals")
   expect_equal(dim(ci), c(2, 2))
+  # the default: population curves, the precision of the fixed effects, with a warning for the ids
+  expect_equal(vcov(timeto(f, 50)), vcov(tp))
+  expect_warning(td <- timeto(f, 50, newdata=data.frame(id=c("1", "2"))), "population curves of the covariates")
+  expect_equal(unname(coef(td)), rep(unname(coef(tp)), 2))
 })
 
-test_that("residual variance only for the gaussian family", {
-  f <- gcTMB(y ~ day, truncated=FALSE, data=simgauss("logistic"))
-  t0 <- timeto(f, 90)
-  t1 <- timeto(f, 90, residual=TRUE)
-  expect_equal(coef(t1), coef(t0))
-  expect_gt(vcov(t1)[1, 1], vcov(t0)[1, 1])
-  set.seed(3)
-  dp <- data.frame(day=rep(days, each=3))
-  dp$y <- rpois(nrow(dp), gcmean("logistic", dp$day, truepars))
-  fp <- gcTMB(y ~ day, truncated=FALSE, data=dp, family="poisson")
-  expect_error(timeto(fp, residual=TRUE), "gaussian")
+test_that("nested random effects: the plot curve with a new plant, or the curve of a fitted plant", {
+  skip_on_cran()
+  d <- FabaHeights26[FabaHeights26$Plot_ID <= 6, ]
+  f <- suppressWarnings(gcTMB(Height ~ DAS, rform=b2 ~ 1 | Plot_ID/Plant_ID, data=d))
+  vc <- VarCorr(f)
+  tp <- timeto(f, 50)
+  # only the plot: the curve of that plot, and the variance of the random effects of a new plant in it
+  ndp <- data.frame(Plot_ID=1)
+  t1 <- timeto(f, 50, newdata=ndp, random=TRUE)
+  t1f <- suppressWarnings(timeto(f, 50, newdata=ndp))
+  expect_false(isTRUE(all.equal(unname(coef(t1)), unname(coef(tp)))))
+  expect_equal(unname(coef(t1f)), unname(coef(tp)))
+  m1 <- maxrate(f, newdata=ndp, random=TRUE)
+  expect_equal(unname(coef(m1)[1]), unname(coef(t1)), tolerance=1e-3)
+  # the plot curve with the variance of a new plant in it: a larger standard error than the plot alone
+  expect_true(all(m1$newvar))
+  expect_gt(vcov(t1)[1, 1], t1$cmpvariance[1, 1])
+  expect_gt(vcov(m1)[1, 1], m1$cmpvariance[1, 1])
+  # the plot and the plant: the curve of the plant, without the variance of new groups
+  pl <- as.character(d$Plant_ID[d$Plot_ID == 1][1])
+  ndq <- data.frame(Plot_ID=1, Plant_ID=pl)
+  t2 <- timeto(f, 50, newdata=ndq, random=TRUE)
+  expect_true(all(t2$conditional))
+  expect_false(any(t2$newvar))
+  expect_true(all(t1$newvar))
+  p2 <- predict(f, newdata=ndq, type="parameters")
+  expect_equal(unname(coef(maxrate(f, newdata=ndq, random=TRUE))[1]), unname(p2[, "b2"]), tolerance=1e-3)
+  # the default: the population curve, with a warning for the grouping variables
+  expect_warning(t3 <- timeto(f, 50, newdata=ndq), "grouping variables Plot_ID, Plant_ID")
+  expect_equal(unname(coef(t3)), unname(coef(tp)))
 })
 
 test_that("print returns the times invisibly", {
