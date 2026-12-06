@@ -30,6 +30,13 @@
 #' e.g. "holm", adjust the p-values only, and the confidence intervals are then not adjusted; "none"
 #' gives the unadjusted Wald tests.
 #'
+#' With \code{contrasts="rest"}, the reference curve is compared with the mean of all the other curves,
+#' each with the same weight however many observations it has: the difference of the reference from
+#' that mean (the row "ref - rest"), one test per group of \code{by}, so that no adjustment is needed
+#' within a group. It says whether the reference is larger or smaller than the others on average, not
+#' that it differs from each of them, which the comparisons with \code{contrasts="dunnett"} test. On
+#' the log scale (the log link, or \code{ratio=TRUE}), the mean of the others is their geometric mean.
+#'
 #' For a parameter with the log link, the differences are log ratios, and the ratios with their
 #' confidence limits are given as well. Whether all the curves have the same value of the parameter
 #' is tested by a likelihood ratio test of the models with and without the covariates of the
@@ -102,10 +109,13 @@
 #'   the parameters with covariates in fform, are compared in a part of the table each, every one with
 #'   its own adjustment for the number of comparisons.
 #' @param contrasts Character string. The comparisons: "dunnett" (default) for each curve against the
-#'   reference curve \code{ref}, or "tukey" for all the pairs of curves
-#' @param ref Integer or character string. The reference curve for \code{contrasts="dunnett"}: its
-#'   position, or its name as in the row names of the result; the first curve by default. Not used for
-#'   \code{contrasts="tukey"}
+#'   reference curve \code{ref}, "tukey" for all the pairs of curves, or "rest" for the reference curve
+#'   against the mean of all the other curves (with equal weights; within each group of \code{by}), a
+#'   single comparison, e.g. whether the genotype with the largest asymptote exceeds the others on
+#'   average, see Details
+#' @param ref Integer or character string. The reference curve for \code{contrasts="dunnett"} and
+#'   \code{contrasts="rest"}: its position (within each group of \code{by}), or its name as in the row
+#'   names of the result; the first curve by default. Not used for \code{contrasts="tukey"}
 #' @param adjust Character string. Adjustment for the number of comparisons: "single-step" (default)
 #'   for the single-step adjustment of the p-values and simultaneous confidence intervals (Tukey's or
 #'   Dunnett's method, by \code{contrasts}), a method of
@@ -144,6 +154,8 @@
 #' # all the pairs, by Tukey's method, for the curves given in newdata
 #' nd <- data.frame(trt=levels(FabaHeights25$trt))
 #' partest(fit, newdata=nd, parm="b1", contrasts="tukey")
+#' # the last treatment against the mean of the others
+#' partest(fit, newdata=nd, parm="b1", contrasts="rest", ref=nlevels(FabaHeights25$trt))
 #'
 #' # the times to 50% and 90% of the asymptote, and the maximum growth rates, as ratios
 #' fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
@@ -157,7 +169,7 @@ partest <- function(x, ...) UseMethod("partest")
 
 #' @rdname partest
 #' @export
-partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, ...){
+partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   k <- match(parm, paste("b", 1:5, sep=""))
   # several parameters, or NULL for all those with covariates in fform: the comparisons of each in a
@@ -204,7 +216,7 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
   if (nc < 2) stop(if (is.null(average)) "newdata must have at least two rows to compare." else "after averaging there are fewer than two curves to compare.")
   free <- which(!x$fix)
   if (all(Lk[, free, drop=FALSE] == 0)) stop(parm, " has no estimated coefficients.")
-  if (is.null(by) && all(pairmatrix(contrastpairs(cn, contrasts, ref), nc) %*% Lk == 0))
+  if (is.null(by) && all(contrastmatrix(cn, contrasts, ref)$D %*% Lk == 0))
     stop(parm, " is the same for all rows of newdata: it has no covariates that differ between them.")
   pv <- x$start
   nb <- length(free)
@@ -261,7 +273,7 @@ addmeans <- function(res, e, V, cn, fam, average, fit, level, ratio=FALSE){
 
 #' @rdname partest
 #' @export
-partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
+partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   # other curves: the times of the rows of newdata, with the levels and settings of x
   if (!is.null(newdata)){
@@ -276,7 +288,7 @@ partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett",
 
 #' @rdname partest
 #' @export
-partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
+partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   # other curves: the estimates of the rows of newdata, with the settings of x
   if (!is.null(newdata)) x <- maxrate(x$fit, newdata=newdata, random=isTRUE(x$random))
@@ -289,7 +301,7 @@ partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett"
 
 #' @rdname partest
 #' @export
-partest.aucTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
+partest.aucTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   # other curves: the areas of the rows of newdata, with the intervals and settings of x
   if (!is.null(newdata)) x <- auc(x$fit, from=x$from, to=x$to, newdata=newdata, random=isTRUE(x$random))
@@ -376,11 +388,11 @@ partestchunks <- function(e, V, cnames, key, header, contrasts, ref, adjust, lev
   for (g in unique(key)){
     id <- which(key == g)
     if (length(id) < 2) next
-    pairs <- contrastpairs(cnames[id], contrasts, ref)
-    dt <- difftests(e[id], V[id, id, drop=FALSE], pairmatrix(pairs, length(id)), adjust, level, nsim, rdf)
+    cm <- contrastmatrix(cnames[id], contrasts, ref)
+    dt <- difftests(e[id], V[id, id, drop=FALSE], cm$D, adjust, level, nsim, rdf)
     tab <- dt$table
     if (ratio) tab[c("ratio", "ratio.lower", "ratio.upper")] <- exp(tab[c("Estimate", "lower", "upper")])
-    ct <- paste(cnames[id][pairs[1, ]], "-", cnames[id][pairs[2, ]])
+    ct <- cm$labels
     rownames(tab) <- if (g == "") ct else paste(g, ": ", ct, sep="")
     attr(tab, "key") <- rep(g, nrow(tab))
     attr(tab, "header") <- rep(header[id[1]], nrow(tab))
@@ -460,10 +472,31 @@ partestadjust <- function(adjust){
 contrastpairs <- function(nm, contrasts, ref){
   nc <- length(nm)
   if (contrasts == "tukey") return(utils::combn(nc, 2))
-  r <- if (is.character(ref)) match(ref, nm) else ref
-  if (length(ref) != 1 || is.na(r) || !(r %in% seq_len(nc)))
-    stop("ref must be the position or the name of a curve: one of ", paste(nm, collapse=", "), ".")
+  r <- refindex(nm, ref)
   rbind(setdiff(seq_len(nc), r), r)
+}
+
+# the position of the reference curve ref (a position or a name) among the curves named nm
+refindex <- function(nm, ref){
+  r <- if (is.character(ref)) match(ref, nm) else ref
+  if (length(ref) != 1 || is.na(r) || !(r %in% seq_along(nm)))
+    stop("ref must be the position or the name of a curve: one of ", paste(nm, collapse=", "), ".")
+  r
+}
+
+# the contrasts of the curves named nm: a matrix of weights, a row for each comparison, and its labels.
+# "dunnett": each curve minus the reference; "tukey": each pair; "rest": the reference minus the mean of
+# the other curves, with equal weights, a single comparison
+contrastmatrix <- function(nm, contrasts, ref){
+  nc <- length(nm)
+  if (contrasts == "rest"){
+    r <- refindex(nm, ref)
+    D <- matrix(-1/(nc - 1), 1, nc)
+    D[1, r] <- 1
+    return(list(D=D, labels=paste(nm[r], "- rest")))
+  }
+  pairs <- contrastpairs(nm, contrasts, ref)
+  list(D=pairmatrix(pairs, nc), labels=paste(nm[pairs[1, ]], "-", nm[pairs[2, ]]))
 }
 
 # matrix of the differences of the pairs of nc estimates
@@ -598,13 +631,16 @@ partestcells <- function(x, digits=3, rows=seq_len(nrow(x))){
 # the footnotes of a partestTMB object, as in emmeans
 partestnotes <- function(x){
   dun <- identical(attr(x, "contrasts"), "dunnett")
+  rest <- identical(attr(x, "contrasts"), "rest")
   adj <- attr(x, "adjust")
   by <- attr(x, "by")
   m <- if (is.null(by)) nrow(x) else max(table(by))
-  method <- if (adj == "single-step") paste("single-step (", if (dun) "Dunnett" else "Tukey", ")", sep="") else adj
+  method <- if (adj == "single-step") (if (rest) "single-step" else paste("single-step (", if (dun) "Dunnett" else "Tukey", ")", sep="")) else adj
   ratio <- "ratio" %in% names(x)
   rp <- attr(x, "repeatedparms")
-  c(if (ratio && anyNA(x$ratio)) "For the parameters with the log link (those with a ratio), the estimates are differences on the log scale (log ratios), and the confidence limits are those of the ratios."
+  c(if (rest) paste("rest: the mean of the other curves", if (!is.null(by)) paste(" of each", attr(x, "byname")), ", with equal weights",
+                    if (ratio) "; the ratio is to their geometric mean", ".", sep=""),
+    if (ratio && anyNA(x$ratio)) "For the parameters with the log link (those with a ratio), the estimates are differences on the log scale (log ratios), and the confidence limits are those of the ratios."
     else if (ratio) "Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios."
     else if (!identical(attr(x, "link"), "identity") && !is.null(attr(x, "link"))) paste("Results are given on the ", attr(x, "link"), " scale.", sep=""),
     if (is.null(attr(x, "rdf"))) "Wald z tests." else paste("Wald t tests on ", attr(x, "rdf"), " degrees of freedom.", sep=""),
@@ -628,7 +664,8 @@ partestnotes <- function(x){
 partesttitle <- function(x){
   dun <- identical(attr(x, "contrasts"), "dunnett")
   lnk <- attr(x, "link")
-  paste(if (dun) "Differences to the reference" else "Pairwise differences", " of ", attr(x, "what"),
+  rest <- identical(attr(x, "contrasts"), "rest")
+  paste(if (rest) "Differences of the reference from the mean of the other curves" else if (dun) "Differences to the reference" else "Pairwise differences", " of ", attr(x, "what"),
         if (!is.null(attr(x, "meaning")) && !is.null(lnk) && !identical(lnk, "identity")) paste(" on the scale of its ", lnk, " link", sep=""), sep="")
 }
 

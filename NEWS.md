@@ -1,3 +1,14 @@
+# gcTMB 0.1.0.9046 (2026-12-06)
+
+* `partest()` has `contrasts = "rest"`: the reference curve (`ref`) against the
+  mean of all the other curves, with equal weights, a single comparison (per
+  group of `by`), e.g. whether the genotype with the largest asymptote exceeds
+  the others on average. It works for fits and for `timeto()`, `maxrate()` and
+  `auc()` results, with `by`, `average` and `ratio` (then the ratio to the
+  geometric mean of the others). For times, rates and areas it compares with
+  the mean of the other curves' quantities, not with the quantity of one curve
+  fitted to the pooled data of the other groups.
+
 # gcTMB 0.1.0.9045 (2026-12-06)
 
 * `random` of `predict()`, `fitted()`, `residuals()` and `plot()` can name

@@ -270,3 +270,42 @@ test_that("toLatex writes the table of partest, sideways when it is wider than t
   toLatex(pt, file=tf)
   expect_equal(readLines(tf), unclass(toLatex(pt)))
 })
+
+test_that("contrasts = \"rest\" compares the reference with the mean of the other curves", {
+  d <- fabatrt()
+  f <- gcTMB(Height ~ DAS, fform=b1 ~ geno * soil + trt, data=d)
+  # the genotypes averaged over the soils and treatments: the third against the mean of the other two
+  pr <- partest(f, average=c("soil", "trt"), contrasts="rest", ref=3, adjust="none")
+  pd <- partest(f, average=c("soil", "trt"), ref=3, adjust="none")
+  expect_equal(nrow(pr), 1)
+  expect_match(rownames(pr), "G3 - rest$")
+  # minus the mean of the Dunnett differences (other - reference)
+  expect_equal(pr$Estimate, -mean(pd$Estimate))
+  out <- capture.output(print(pr))
+  # after the table of the marginal means
+  expect_true(any(grepl("^Differences of the reference from the mean of the other curves", out)))
+  expect_true(any(grepl("rest: the mean of the other curves, with equal weights", out)))
+  # within each soil: one comparison per group
+  pb <- partest(f, average="trt", by="soil", contrasts="rest", ref=3, adjust="none")
+  expect_equal(nrow(pb), 2)
+  # the estimate and its standard error from the estimates and their covariance: the areas, which
+  # depend on b1 and so on the genotype (the times to 50% of the asymptote do not, in this model)
+  nd <- data.frame(geno=c("G1", "G2", "G3"), soil="Loamy", trt="0.1")
+  au <- auc(f, newdata=nd)
+  pa <- partest(au, contrasts="rest", ref=1, adjust="none")
+  w <- c(1, -0.5, -0.5)
+  expect_gt(abs(pa$Estimate), 0)
+  expect_equal(pa$Estimate, sum(w*coef(au)))
+  expect_equal(pa$Std.Error, sqrt(drop(t(w) %*% vcov(au) %*% w)))
+  # ratio = TRUE: the ratio to the geometric mean of the others
+  par <- partest(au, contrasts="rest", ref=1, ratio=TRUE, adjust="none")
+  expect_equal(par$ratio, unname(coef(au)[1]/sqrt(coef(au)[2]*coef(au)[3])))
+  # by name; maxrate and timeto objects
+  expect_equal(partest(au, contrasts="rest", ref="geno=G1,soil=Loamy,trt=0.1", adjust="none")$Estimate, pa$Estimate)
+  expect_equal(nrow(partest(maxrate(f, newdata=nd), parm="rate", contrasts="rest", ref=2)), 1)
+  tt <- timeto(f, 50, newdata=nd)
+  expect_equal(nrow(partest(tt, contrasts="rest", ref=1)), 1)
+  expect_error(partest(tt, contrasts="rest", ref=4), "ref must be the position or the name")
+  # without ref: the first curve
+  expect_equal(partest(au, contrasts="rest", adjust="none")$Estimate, pa$Estimate)
+})

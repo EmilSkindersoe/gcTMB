@@ -15,7 +15,7 @@ partest(x, ...)
   x,
   newdata = NULL,
   parm = "b1",
-  contrasts = c("dunnett", "tukey"),
+  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -29,7 +29,7 @@ partest(x, ...)
   x,
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey"),
+  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -44,7 +44,7 @@ partest(x, ...)
   x,
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey"),
+  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -59,7 +59,7 @@ partest(x, ...)
   x,
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey"),
+  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -94,11 +94,14 @@ the parameters with covariates in fform, are compared in a part of the table eac
 its own adjustment for the number of comparisons.}
 
 \item{contrasts}{Character string. The comparisons: "dunnett" (default) for each curve against the
-reference curve \code{ref}, or "tukey" for all the pairs of curves}
+reference curve \code{ref}, "tukey" for all the pairs of curves, or "rest" for the reference curve
+against the mean of all the other curves (with equal weights; within each group of \code{by}), a
+single comparison, e.g. whether the genotype with the largest asymptote exceeds the others on
+average, see Details}
 
-\item{ref}{Integer or character string. The reference curve for \code{contrasts="dunnett"}: its
-position, or its name as in the row names of the result; the first curve by default. Not used for
-\code{contrasts="tukey"}}
+\item{ref}{Integer or character string. The reference curve for \code{contrasts="dunnett"} and
+\code{contrasts="rest"}: its position (within each group of \code{by}), or its name as in the row
+names of the result; the first curve by default. Not used for \code{contrasts="tukey"}}
 
 \item{adjust}{Character string. Adjustment for the number of comparisons: "single-step" (default)
 for the single-step adjustment of the p-values and simultaneous confidence intervals (Tukey's or
@@ -170,6 +173,13 @@ seed and leaves the random number generator as it was. The other methods of \cod
 e.g. "holm", adjust the p-values only, and the confidence intervals are then not adjusted; "none"
 gives the unadjusted Wald tests.
 
+With \code{contrasts="rest"}, the reference curve is compared with the mean of all the other curves,
+each with the same weight however many observations it has: the difference of the reference from
+that mean (the row "ref - rest"), one test per group of \code{by}, so that no adjustment is needed
+within a group. It says whether the reference is larger or smaller than the others on average, not
+that it differs from each of them, which the comparisons with \code{contrasts="dunnett"} test. On
+the log scale (the log link, or \code{ratio=TRUE}), the mean of the others is their geometric mean.
+
 For a parameter with the log link, the differences are log ratios, and the ratios with their
 confidence limits are given as well. Whether all the curves have the same value of the parameter
 is tested by a likelihood ratio test of the models with and without the covariates of the
@@ -235,6 +245,8 @@ partest(fit, parm="b1")
 # all the pairs, by Tukey's method, for the curves given in newdata
 nd <- data.frame(trt=levels(FabaHeights25$trt))
 partest(fit, newdata=nd, parm="b1", contrasts="tukey")
+# the last treatment against the mean of the others
+partest(fit, newdata=nd, parm="b1", contrasts="rest", ref=nlevels(FabaHeights25$trt))
 
 # the times to 50\% and 90\% of the asymptote, and the maximum growth rates, as ratios
 fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
