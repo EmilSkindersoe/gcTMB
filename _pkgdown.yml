@@ -65,7 +65,7 @@ reference:
   - partest
   - toLatex.partestTMB
   - setvcov
-- title: Timing and maximum growth rates
+- title: Timing, maximum growth rates and areas under the curves
   contents:
   - timeto
   - timetoTMB-methods
@@ -74,6 +74,10 @@ reference:
   - maxrateTMB-methods
   - confint.maxrateTMB
   - profile.maxrateTMB
+  - auc
+  - aucTMB-methods
+  - confint.aucTMB
+  - profile.aucTMB
 - title: Data
   contents:
   - FabaHeights25
