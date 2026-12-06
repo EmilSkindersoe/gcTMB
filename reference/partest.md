@@ -24,7 +24,7 @@ partest(
   x,
   newdata = NULL,
   parm = "b1",
-  contrasts = c("dunnett", "tukey"),
+  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -39,7 +39,7 @@ partest(
   x,
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey"),
+  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -55,7 +55,7 @@ partest(
   x,
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey"),
+  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -71,7 +71,7 @@ partest(
   x,
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey"),
+  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -130,15 +130,18 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
 - contrasts:
 
   Character string. The comparisons: "dunnett" (default) for each curve
-  against the reference curve `ref`, or "tukey" for all the pairs of
-  curves
+  against the reference curve `ref`, "tukey" for all the pairs of
+  curves, or "rest" for the reference curve against the mean of all the
+  other curves (with equal weights; within each group of `by`), a single
+  comparison, e.g. whether the genotype with the largest asymptote
+  exceeds the others on average, see Details
 
 - ref:
 
   Integer or character string. The reference curve for
-  `contrasts="dunnett"`: its position, or its name as in the row names
-  of the result; the first curve by default. Not used for
-  `contrasts="tukey"`
+  `contrasts="dunnett"` and `contrasts="rest"`: its position (within
+  each group of `by`), or its name as in the row names of the result;
+  the first curve by default. Not used for `contrasts="tukey"`
 
 - adjust:
 
@@ -236,6 +239,16 @@ generator as it was. The other methods of
 [`p.adjust`](https://rdrr.io/r/stats/p.adjust.html), e.g. "holm", adjust
 the p-values only, and the confidence intervals are then not adjusted;
 "none" gives the unadjusted Wald tests.
+
+With `contrasts="rest"`, the reference curve is compared with the mean
+of all the other curves, each with the same weight however many
+observations it has: the difference of the reference from that mean (the
+row "ref - rest"), one test per group of `by`, so that no adjustment is
+needed within a group. It says whether the reference is larger or
+smaller than the others on average, not that it differs from each of
+them, which the comparisons with `contrasts="dunnett"` test. On the log
+scale (the log link, or `ratio=TRUE`), the mean of the others is their
+geometric mean.
 
 For a parameter with the log link, the differences are log ratios, and
 the ratios with their confidence limits are given as well. Whether all
@@ -342,10 +355,10 @@ partest(fit, parm="b1")
 #> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:
 #> 
 #>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL
-#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9990 0.994    0.919     1.07
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0451 1.084    1.001     1.17
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0335 1.089    1.005     1.18
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.1662 1.067    0.983     1.16
+#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9990 0.994    0.919     1.08
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0456 1.084    1.001     1.17
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0337 1.089    1.005     1.18
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.1640 1.067    0.983     1.16
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
@@ -358,14 +371,14 @@ partest(fit, newdata=nd, parm="b1", contrasts="tukey")
 #> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:
 #> 
 #>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL
-#>  trt=0.1 - trt=0.3  0.00614 0.0319   0.193  0.9997 1.006    0.922    1.099
-#>  trt=0.1 - trt=0.5 -0.08075 0.0323  -2.502  0.0946 0.922    0.844    1.008
-#>  trt=0.1 - trt=0.6 -0.08555 0.0327  -2.617  0.0719 0.918    0.839    1.005
-#>  trt=0.1 - trt=0.8 -0.06441 0.0332  -1.940  0.3000 0.938    0.856    1.028
-#>  trt=0.3 - trt=0.5 -0.08689 0.0312  -2.787  0.0460 0.917    0.841    0.999
-#>  trt=0.3 - trt=0.6 -0.09168 0.0316  -2.900  0.0334 0.912    0.836    0.996
+#>  trt=0.1 - trt=0.3  0.00614 0.0319   0.193  0.9997 1.006    0.922    1.098
+#>  trt=0.1 - trt=0.5 -0.08075 0.0323  -2.502  0.0944 0.922    0.844    1.008
+#>  trt=0.1 - trt=0.6 -0.08555 0.0327  -2.617  0.0721 0.918    0.839    1.005
+#>  trt=0.1 - trt=0.8 -0.06441 0.0332  -1.940  0.3006 0.938    0.856    1.027
+#>  trt=0.3 - trt=0.5 -0.08689 0.0312  -2.787  0.0457 0.917    0.841    0.999
+#>  trt=0.3 - trt=0.6 -0.09168 0.0316  -2.900  0.0339 0.912    0.836    0.995
 #>  trt=0.3 - trt=0.8 -0.07054 0.0322  -2.194  0.1867 0.932    0.853    1.018
-#>  trt=0.5 - trt=0.6 -0.00479 0.0320  -0.150  0.9999 0.995    0.911    1.087
+#>  trt=0.5 - trt=0.6 -0.00479 0.0320  -0.150  0.9998 0.995    0.911    1.087
 #>  trt=0.5 - trt=0.8  0.01634 0.0325   0.502  0.9871 1.016    0.929    1.112
 #>  trt=0.6 - trt=0.8  0.02114 0.0329   0.642  0.9681 1.021    0.933    1.118
 #> 
@@ -374,6 +387,19 @@ partest(fit, newdata=nd, parm="b1", contrasts="tukey")
 #> Confidence level used: 0.95.
 #> Conf-level adjustment: single-step (Tukey) method for 10 comparisons.
 #> P value adjustment: single-step (Tukey) method for 10 tests.
+# the last treatment against the mean of the others
+partest(fit, newdata=nd, parm="b1", contrasts="rest", ref=nlevels(FabaHeights25$trt))
+#> Differences of the reference from the mean of the other curves of b1 (maximum growth rate) on the scale of its log link:
+#> 
+#>  contrast       estimate     SE t.ratio p.value ratio lower.CL upper.CL
+#>  trt=0.8 - rest   0.0244 0.0262    0.93  0.3557  1.02    0.973     1.08
+#> 
+#> rest: the mean of the other curves, with equal weights; the ratio is to their geometric mean.
+#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Wald t tests on 189 degrees of freedom.
+#> Confidence level used: 0.95.
+#> Conf-level adjustment: single-step method for 1 comparisons.
+#> P value adjustment: single-step method for 1 tests.
 
 # the times to 50% and 90% of the asymptote, and the maximum growth rates, as ratios
 fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)

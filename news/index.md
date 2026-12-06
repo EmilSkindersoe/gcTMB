@@ -1,5 +1,20 @@
 # Changelog
 
+## gcTMB 0.1.0.9046 (2026-12-06)
+
+- [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  has `contrasts = "rest"`: the reference curve (`ref`) against the mean
+  of all the other curves, with equal weights, a single comparison (per
+  group of `by`), e.g. whether the genotype with the largest asymptote
+  exceeds the others on average. It works for fits and for
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  and [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md)
+  results, with `by`, `average` and `ratio` (then the ratio to the
+  geometric mean of the others). For times, rates and areas it compares
+  with the mean of the other curves’ quantities, not with the quantity
+  of one curve fitted to the pooled data of the other groups.
+
 ## gcTMB 0.1.0.9045 (2026-12-06)
 
 - `random` of [`predict()`](https://rdrr.io/r/stats/predict.html),

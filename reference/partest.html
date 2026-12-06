@@ -25,7 +25,7 @@ the maximum growth rates."><meta property="og:image" content="https://emilskinde
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9045</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9046</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,7 +83,7 @@ the maximum growth rates.</p>
 <span>  <span class="va">x</span>,</span>
 <span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parm <span class="op">=</span> <span class="st">"b1"</span>,</span>
-<span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span><span class="op">)</span>,</span>
+<span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span>, <span class="st">"rest"</span><span class="op">)</span>,</span>
 <span>  ref <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="st">"single-step"</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
@@ -98,7 +98,7 @@ the maximum growth rates.</p>
 <span>  <span class="va">x</span>,</span>
 <span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parm <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span><span class="op">)</span>,</span>
+<span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span>, <span class="st">"rest"</span><span class="op">)</span>,</span>
 <span>  ref <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="st">"single-step"</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
@@ -114,7 +114,7 @@ the maximum growth rates.</p>
 <span>  <span class="va">x</span>,</span>
 <span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parm <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span><span class="op">)</span>,</span>
+<span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span>, <span class="st">"rest"</span><span class="op">)</span>,</span>
 <span>  ref <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="st">"single-step"</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
@@ -130,7 +130,7 @@ the maximum growth rates.</p>
 <span>  <span class="va">x</span>,</span>
 <span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parm <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span><span class="op">)</span>,</span>
+<span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span>, <span class="st">"rest"</span><span class="op">)</span>,</span>
 <span>  ref <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="st">"single-step"</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
@@ -179,13 +179,16 @@ its own adjustment for the number of comparisons.</p></dd>
 
 <dt id="arg-contrasts">contrasts<a class="anchor" aria-label="anchor" href="#arg-contrasts"></a></dt>
 <dd><p>Character string. The comparisons: "dunnett" (default) for each curve against the
-reference curve <code>ref</code>, or "tukey" for all the pairs of curves</p></dd>
+reference curve <code>ref</code>, "tukey" for all the pairs of curves, or "rest" for the reference curve
+against the mean of all the other curves (with equal weights; within each group of <code>by</code>), a
+single comparison, e.g. whether the genotype with the largest asymptote exceeds the others on
+average, see Details</p></dd>
 
 
 <dt id="arg-ref">ref<a class="anchor" aria-label="anchor" href="#arg-ref"></a></dt>
-<dd><p>Integer or character string. The reference curve for <code>contrasts="dunnett"</code>: its
-position, or its name as in the row names of the result; the first curve by default. Not used for
-<code>contrasts="tukey"</code></p></dd>
+<dd><p>Integer or character string. The reference curve for <code>contrasts="dunnett"</code> and
+<code>contrasts="rest"</code>: its position (within each group of <code>by</code>), or its name as in the row
+names of the result; the first curve by default. Not used for <code>contrasts="tukey"</code></p></dd>
 
 
 <dt id="arg-adjust">adjust<a class="anchor" aria-label="anchor" href="#arg-adjust"></a></dt>
@@ -264,6 +267,12 @@ draws, which gives the adjusted p-values to about 0.002 for the default; the sim
 seed and leaves the random number generator as it was. The other methods of <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">p.adjust</a></code>,
 e.g. "holm", adjust the p-values only, and the confidence intervals are then not adjusted; "none"
 gives the unadjusted Wald tests.</p>
+<p>With <code>contrasts="rest"</code>, the reference curve is compared with the mean of all the other curves,
+each with the same weight however many observations it has: the difference of the reference from
+that mean (the row "ref - rest"), one test per group of <code>by</code>, so that no adjustment is needed
+within a group. It says whether the reference is larger or smaller than the others on average, not
+that it differs from each of them, which the comparisons with <code>contrasts="dunnett"</code> test. On
+the log scale (the log link, or <code>ratio=TRUE</code>), the mean of the others is their geometric mean.</p>
 <p>For a parameter with the log link, the differences are log ratios, and the ratios with their
 confidence limits are given as well. Whether all the curves have the same value of the parameter
 is tested by a likelihood ratio test of the models with and without the covariates of the
@@ -337,10 +346,10 @@ models. Biometrical Journal 50, 346-363.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9990 0.994    0.919     1.07</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0451 1.084    1.001     1.17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0335 1.089    1.005     1.18</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.1662 1.067    0.983     1.16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9990 0.994    0.919     1.08</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0456 1.084    1.001     1.17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0337 1.089    1.005     1.18</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.1640 1.067    0.983     1.16</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
@@ -353,14 +362,14 @@ models. Biometrical Journal 50, 346-363.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.3  0.00614 0.0319   0.193  0.9997 1.006    0.922    1.099</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.5 -0.08075 0.0323  -2.502  0.0946 0.922    0.844    1.008</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.6 -0.08555 0.0327  -2.617  0.0719 0.918    0.839    1.005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.8 -0.06441 0.0332  -1.940  0.3000 0.938    0.856    1.028</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.5 -0.08689 0.0312  -2.787  0.0460 0.917    0.841    0.999</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.6 -0.09168 0.0316  -2.900  0.0334 0.912    0.836    0.996</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.3  0.00614 0.0319   0.193  0.9997 1.006    0.922    1.098</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.5 -0.08075 0.0323  -2.502  0.0944 0.922    0.844    1.008</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.6 -0.08555 0.0327  -2.617  0.0721 0.918    0.839    1.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.8 -0.06441 0.0332  -1.940  0.3006 0.938    0.856    1.027</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.5 -0.08689 0.0312  -2.787  0.0457 0.917    0.841    0.999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.6 -0.09168 0.0316  -2.900  0.0339 0.912    0.836    0.995</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.8 -0.07054 0.0322  -2.194  0.1867 0.932    0.853    1.018</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.6 -0.00479 0.0320  -0.150  0.9999 0.995    0.911    1.087</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.6 -0.00479 0.0320  -0.150  0.9998 0.995    0.911    1.087</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.8  0.01634 0.0325   0.502  0.9871 1.016    0.929    1.112</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.8  0.02114 0.0329   0.642  0.9681 1.021    0.933    1.118</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -369,6 +378,19 @@ models. Biometrical Journal 50, 346-363.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Tukey) method for 10 comparisons.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P value adjustment: single-step (Tukey) method for 10 tests.</span>
+<span class="r-in"><span><span class="co"># the last treatment against the mean of the others</span></span></span>
+<span class="r-in"><span><span class="fu">partest</span><span class="op">(</span><span class="va">fit</span>, newdata<span class="op">=</span><span class="va">nd</span>, parm<span class="op">=</span><span class="st">"b1"</span>, contrasts<span class="op">=</span><span class="st">"rest"</span>, ref<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/nlevels.html" class="external-link">nlevels</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Differences of the reference from the mean of the other curves of b1 (maximum growth rate) on the scale of its log link:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast       estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - rest   0.0244 0.0262    0.93  0.3557  1.02    0.973     1.08</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> rest: the mean of the other curves, with equal weights; the ratio is to their geometric mean.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step method for 1 comparisons.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P value adjustment: single-step method for 1 tests.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the times to 50% and 90% of the asymptote, and the maximum growth rates, as ratios</span></span></span>
 <span class="r-in"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data<span class="op">=</span><span class="va">FabaHeights25</span><span class="op">)</span></span></span>
