@@ -121,8 +121,14 @@
 #'   gaussian and lognormal families and "quantile" with the other families. For the lognormal family the
 #'   quantile and pearson residuals are both the standardised residuals of log(y), so the normalized
 #'   residuals differ from them only by the decorrelation and suit the scatter plots and the QQ plot alike
-#' @param random Logical. If TRUE, residuals and fitted values of the validation plots include the
-#'   predicted random effects
+#' @param random Logical, or the names of grouping factors of the random effects. If TRUE (default),
+#'   residuals and fitted values of the validation plots include the predicted random effects, and the
+#'   curves plot draws the curve of each individual (each combination of the grouping variables). With
+#'   the names of grouping factors, only the random effect terms of these factors: e.g.
+#'   \code{random="Plot_ID"} for the curves of the plots with plants nested in plots
+#'   (\code{1 | Plot_ID/Plant_ID}), and \code{random=c("Plot_ID", "Plant_ID")} for the curves of the
+#'   plants, see \code{\link{predict.gcTMB}}. FALSE for none: residuals around the population curves,
+#'   and the curves plot without the curves of the individuals.
 #' @param xgrid Numeric vector or NULL. The values of x (the variable on the right-hand side of the
 #'   formula of the fit, e.g. the time) at which the curves are drawn, e.g. \code{seq(0, 61, by=0.1)}
 #'   to draw them from x = 0; NULL (default) for 200 values over the range of the observed x. The
@@ -249,8 +255,8 @@ plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves", "varian
   # the curves last: with the validation plots a single graph without a legend; alone, the individuals
   # with the data and the population curves side by side, with one legend; none with validation2 alone
   if ("validation1" %in% type){
-    plots$curves <- curveplot(x, xgrid, label=d$label) + ggplot2::theme(legend.position="none")
-  } else if ("curves" %in% type) plots$curves <- curveplot(x, xgrid, split=TRUE)
+    plots$curves <- curveplot(x, xgrid, label=d$label, random=random) + ggplot2::theme(legend.position="none")
+  } else if ("curves" %in% type) plots$curves <- curveplot(x, xgrid, split=TRUE, random=random)
   if (draw){
     if (length(plots) == 1) print(plots[[1]]) else drawplots(plots, ncol)
   }
@@ -274,7 +280,7 @@ numericcovariates <- function(fterms){
   }))))
 }
 
-curveplot <- function(x, xgrid=NULL, ngrid=200, split=FALSE, label=NULL){
+curveplot <- function(x, xgrid=NULL, ngrid=200, split=FALSE, label=NULL, random=TRUE){
   tvar <- all.vars(x$formula[[3]])
   if (length(tvar) != 1) stop("the time of the model must be a single variable for fit=TRUE.")
   mf <- model.frame(x$formula, data=x$data, na.action=na.omit)
@@ -290,8 +296,6 @@ curveplot <- function(x, xgrid=NULL, ngrid=200, split=FALSE, label=NULL){
   names(grid) <- tvar
 
   covvars <- unique(unlist(lapply(x$fterms, function(ft) all.vars(ft$terms))))
-  grpvars <- unique(unlist(lapply(x$reterms, function(tm) all.vars(str2lang(tm$name)[[3]]))))
-  slopevars <- unique(unlist(lapply(x$reterms, function(tm) all.vars(tm$xterms$terms))))
   # with two or more covariates, as in viewcurves: the line type by the covariate with the fewest values
   # (at most 6; the later one on a tie), the colour by the others
   ltvar <- NULL
@@ -343,9 +347,14 @@ curveplot <- function(x, xgrid=NULL, ngrid=200, split=FALSE, label=NULL){
   pg$cov <- covlab(pg)
   pg$lt <- ltlab(pg)
 
-  # curves of the individuals, with the covariates of their first observation
+  # curves of the individuals, with the covariates of their first observation: of each combination of
+  # the grouping variables of the random effect terms that random uses (all for TRUE, none for FALSE,
+  # e.g. the plots for random = "Plot_ID" with plants nested in plots)
   ig <- NULL
-  if (length(x$reterms) > 0){
+  use <- reuse(x, random)
+  if (any(use)){
+    grpvars <- unique(unlist(lapply(x$reterms[use], function(tm) all.vars(str2lang(tm$name)[[3]]))))
+    slopevars <- unique(unlist(lapply(x$reterms[use], function(tm) all.vars(tm$xterms$terms))))
     vars <- unique(c(grpvars, covvars, slopevars))
     ind <- obs[, vars, drop=FALSE]
     key <- do.call(paste, c(lapply(grpvars, function(v) as.character(ind[[v]])), sep="\r"))
@@ -353,7 +362,7 @@ curveplot <- function(x, xgrid=NULL, ngrid=200, split=FALSE, label=NULL){
     ind <- ind[stats::complete.cases(ind), , drop=FALSE]
     ind$curve <- seq_len(nrow(ind))
     ig <- merge(ind, grid)
-    ig$y <- predict(x, newdata=ig, random=TRUE)
+    ig$y <- predict(x, newdata=ig, random=random)
     ig$time <- ig[[tvar]]
     ig$cov <- covlab(ig)
     ig$lt <- ltlab(ig)

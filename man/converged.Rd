@@ -10,7 +10,10 @@ converged(
   singular = FALSE,
   sdtol = 1e-08,
   lltol = 1e-06,
-  restartgradtol = 1
+  restartgradtol = 1,
+  coeftol = 10,
+  ztol = 100,
+  scaletol = 10000
 )
 }
 \arguments{
@@ -32,10 +35,22 @@ optimiser message and the gradient are not checked against gradtol.}
 \item{restartgradtol}{Numeric. For a fit restarted by \code{control=list(restart=TRUE)}: the
 largest absolute gradient that a restart which hardly changed the log-likelihood can accept; a
 larger gradient is reported, as the optimiser then stalled twice at a point that is not a maximum.}
+
+\item{coeftol}{Numeric. Coefficients on the scale of a log or logit link (the effects of covariates,
+and the intercepts of logit links) larger than coeftol in absolute value are noted, as a sign of a
+parameter running off to the edge of its range, e.g. a complete separation.}
+
+\item{ztol}{Numeric. Wald statistics of the effects of covariates larger than ztol in absolute value
+are noted: their standard errors may not be reliable, e.g. near a boundary. The intercepts are not
+checked, as those of growth curves are usually determined very precisely.}
+
+\item{scaletol}{Numeric. Columns of the design matrices of the fixed effects whose standard deviations
+differ by a factor larger than scaletol are noted, a cause of false convergence.}
 }
 \value{
 TRUE or FALSE, with the attribute \code{reasons}, a character vector of the failed checks
-(empty for a converged fit). NA for a model with parameters set by \code{\link{update.gcTMB}}.
+(empty for a converged fit), and, when there are any, the attribute \code{notes}, the diagnostics
+above. NA for a model with parameters set by \code{\link{update.gcTMB}}.
 }
 \description{
 Whether the fit converged to a maximum of the likelihood. A fit that failed with an error and was
@@ -59,6 +74,12 @@ gradtol. With few groups and several correlated random effects, the likelihood i
 some directions for nlminb to report convergence or reach a gradient below gradtol, although the
 maximum is reached. A restart that made the log-likelihood worse (the first fit is then kept), or
 that leaves a gradient above restartgradtol, does not confirm the maximum.
+
+The notes (attribute \code{notes}, only when there are any) are the further diagnostics of
+\code{diagnose()} of glmmTMB: large coefficients on a log or logit scale, an asymptote b1 of the
+population curves beyond 100 times the largest observation, large Wald statistics, and covariates on
+very different scales. They do not decide the convergence: a fit with notes can have converged,
+but its estimates or standard errors deserve a closer look.
 }
 \section{Messages of the optimiser}{
 

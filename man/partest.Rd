@@ -91,8 +91,7 @@ levels), for a maxrateTMB object the quantities, "tmax", "rate" or "fraction", a
 object the intervals, e.g. \code{"[0,60]"}; NULL (default)
 for all of them. For a gcTMB object, several parameters, e.g. \code{c("b1", "b2")}, or NULL for all
 the parameters with covariates in fform, are compared in a part of the table each, every one with
-its own adjustment for the number of comparisons. Alternatively, a named numeric vector of
-weights, or a list of them, for tests of linear combinations, see Details.}
+its own adjustment for the number of comparisons.}
 
 \item{contrasts}{Character string. The comparisons: "dunnett" (default) for each curve against the
 reference curve \code{ref}, or "tukey" for all the pairs of curves}
@@ -222,16 +221,6 @@ and should be read with them. Without newdata, the covariates of \code{average} 
 a gcTMB object; for timetoTMB, maxrateTMB and aucTMB objects they must be covariates of the curves.
 \code{average} and \code{by} can be combined, e.g. the genotypes on each soil, averaged over the
 treatments.
-
-A named numeric vector as \code{parm} tests a linear combination: the weights of the coefficients
-of a gcTMB object, named as in \code{coef}, e.g.
-\code{parm=c("b1:SoilSandy"=1, "b1:TreatmentNotIrrigated"=-1)} tests whether the effects of sandy
-soil and of no irrigation on b1 are equal; or the weights of the estimates of a timetoTMB,
-maxrateTMB or aucTMB object, named as in its \code{coef} (on the log scale with \code{ratio=TRUE}). A list of
-such vectors tests several combinations, adjusted for their number (single-step by their joint
-distribution, or by \code{p.adjust}); the names of the list name them. \code{contrasts}, \code{ref}
-and \code{by} are then not used. With the log link of all the weighted coefficients, the exponentiated
-combination (a ratio for weights of 1 and -1) is given as well.
 
 The printed table can be written as a LaTeX table by \code{toLatex}, with the rules of the booktabs
 package. A table wider than the text, estimated from the number of characters of its columns, is

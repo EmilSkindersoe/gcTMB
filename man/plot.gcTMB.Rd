@@ -45,8 +45,14 @@ gaussian and lognormal families and "quantile" with the other families. For the 
 quantile and pearson residuals are both the standardised residuals of log(y), so the normalized
 residuals differ from them only by the decorrelation and suit the scatter plots and the QQ plot alike}
 
-\item{random}{Logical. If TRUE, residuals and fitted values of the validation plots include the
-predicted random effects}
+\item{random}{Logical, or the names of grouping factors of the random effects. If TRUE (default),
+residuals and fitted values of the validation plots include the predicted random effects, and the
+curves plot draws the curve of each individual (each combination of the grouping variables). With
+the names of grouping factors, only the random effect terms of these factors: e.g.
+\code{random="Plot_ID"} for the curves of the plots with plants nested in plots
+(\code{1 | Plot_ID/Plant_ID}), and \code{random=c("Plot_ID", "Plant_ID")} for the curves of the
+plants, see \code{\link{predict.gcTMB}}. FALSE for none: residuals around the population curves,
+and the curves plot without the curves of the individuals.}
 
 \item{xgrid}{Numeric vector or NULL. The values of x (the variable on the right-hand side of the
 formula of the fit, e.g. the time) at which the curves are drawn, e.g. \code{seq(0, 61, by=0.1)}

@@ -3,7 +3,7 @@
 #' @param x,object A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param newdata Data frame or NULL. The data for the predictions, with the time and the covariates of the model. If NULL, the original data is used.
 #'   For simulate, the times, covariates and grouping variables of the observations to simulate, e.g. new times or new individuals; each level of a grouping variable is one curve, with random effects shared by its rows. With re = "new" all levels get new random effects; with re = "fitted" the levels in the fitted data keep their fitted random effects and the other levels get new ones; with re = "none" there are no random effects. For binomial responses the number of trials is taken from the response in newdata (one for a binary response).
-#' @param random Logical. If TRUE, the random effects are included in the predictions, fitted values and residuals (conditional residuals). TRUE corresponds to the innermost level of \code{predict} and \code{fitted} of nlme, and FALSE to \code{level=0} (\code{re.form=NA} of lme4). Not an argument of simulate, see re.
+#' @param random Logical, or the names of grouping factors of the random effects. If TRUE, the random effects are included in the predictions, fitted values and residuals (conditional residuals). TRUE corresponds to the innermost level of \code{predict} and \code{fitted} of nlme, and FALSE to \code{level=0} (\code{re.form=NA} of lme4). With the names of grouping factors, only the random effect terms whose grouping factors are all among them are included, as the intermediate levels of nlme: for plants nested in plots (\code{rform=b1 ~ 1 | Plot_ID/Plant_ID}), \code{random="Plot_ID"} gives the curves of the plots and \code{random=c("Plot_ID", "Plant_ID")} (the same as TRUE here) the curves of the plants; for crossed factors, e.g. plants and years, \code{random="Plant_ID"} gives the curves of the plants without the effects of the years. The other terms count as new groups for intervals. Not an argument of simulate, see re.
 #'   For prediction intervals, random=TRUE gives the interval of a new observation in the group of each row of newdata, and random=FALSE the interval of a new observation in a new group, including the variance of the random effects. Rows of newdata with a level that is not in the fitted data are treated as new groups for that random effect term.
 #' @param re Character string. The random effects of simulate: "new" (default) draws new random effects for each simulation, i.e. new individuals; "fitted" keeps the fitted (predicted) random effects, i.e. new observations of the same individuals, as \code{fitted(random=TRUE)}; "none" simulates around the population curve without random effects, as \code{fitted(random=FALSE)}. With newdata, "fitted" keeps the fitted random effects of the levels in the fit and draws new ones for the other levels.
 #' @param se.fit Logical. If TRUE, predict returns the standard errors of the predicted means, by the delta method; with random=TRUE they include the uncertainty of the predicted random effects.
@@ -35,7 +35,10 @@
 #' summary returns a summary.gcTMB object with the coefficient table (Estimate, Std. Error, and the
 #' Wald test of a coefficient of zero: the z value and its p-value, or the t value with small-sample
 #' inference, see \code{\link{gcTMB}}), the variance components, log-likelihood, AIC and BIC, sample
-#' sizes and convergence information. If the Hessian of the parameters is not positive definite, or
+#' sizes and convergence information. \code{smallsample} notes asymptotic tests with few data (printed
+#' below the coefficients when there are covariates): random effects with fewer than 10 groups, or,
+#' without random effects and without t tests, fewer than 10 observations per parameter, for which the
+#' parametric bootstrap is more reliable. If the Hessian of the parameters is not positive definite, or
 #' passed as positive definite but is nearly singular (\code{nearsingular}; rounding can make a singular
 #' Hessian pass, depending on the platform),
 #' \code{flatdirs} holds the directions in which the likelihood is flat or not at a maximum: the
@@ -190,7 +193,9 @@ summary.gcTMB <- function(object, ...){
               maxgrad=max(abs(gr)), fiterror=object$fiterror, pdHess=object$sdrl$pdHess, modified=isTRUE(object$modified),
               nosdreport=isFALSE(object$control$sdreport), correlation=object$correlation, corgroup=object$corgroup,
               reterms=object$reterms, corrho=corpars(object), variance=object$variance, varpars=varpars(object),
-              vcovinfo=object$vcovinfo[c("type", "adjust", "cluster", "nclusters")])
+              vcovinfo=object$vcovinfo[c("type", "adjust", "cluster", "nclusters")],
+              smallsample=smallsamplenote(object, what=if (is.null(wdf)) "the z tests and Wald intervals are" else "the tests are",
+                                          boot="confint(method = \"boot\"), anova(test = \"boot\") or bootstrap()"))
   # the directions in which the likelihood is flat: of a Hessian that is not positive definite, and
   # of one that passed as positive definite but is nearly singular, which rounding can make of a
   # singular one (nearsingular)
@@ -240,8 +245,10 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
   printomitted(k, nrow(x$coefficients), "coefficients", get="summary(fit)$coefficients returns the whole table")
   if (!is.null(x$vcovinfo$type)) cat(vcovtext(x$vcovinfo), "\n", sep="")
   # covariates in fform: the adjusted tests of the differences between the curves are in partest
-  if (!all(grepl(":\\(Intercept\\)$", rownames(x$coefficients))))
+  if (!all(grepl(":\\(Intercept\\)$", rownames(x$coefficients)))){
     cat("Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().\n")
+    if (length(x$smallsample) > 0) cat(strwrap(x$smallsample), sep="\n")
+  }
   if (length(x$atbound) > 0) cat("At a bound: ", paste(names(x$atbound), "=", format(x$atbound, digits=digits), collapse=", "),
                                   "; the standard errors and Wald intervals do not account for the bound.\n", sep="")
   if (isTRUE(x$b3inverse)) cat("The coefficients of b3 are on the inverse scale: the rate 1/b3.\n")
@@ -468,6 +475,7 @@ predict.gcTMB <- function(object, newdata=NULL, random=TRUE, se.fit=FALSE, inter
 # random effects of the fitted levels if random=TRUE), the random effects design Zp for the TMB
 # template, and for each term the rows without a fitted level (newgroup)
 preddata <- function(object, newdata, random, covs=FALSE){
+  use <- reuse(object, random)
   form <- object$formula
   form[2] <- NULL
   x <- model.frame(form, data=newdata, na.action=na.pass)[, 1]
@@ -482,7 +490,7 @@ preddata <- function(object, newdata, random, covs=FALSE){
   eta <- matrix(eta, nrow=n)
 
   # random effects of the fitted levels; levels not in the fitted data get zero
-  rl <- relevels(object, newdata, use=random, covs=covs)
+  rl <- relevels(object, newdata, use=use, covs=covs)
   Zl <- rl$Zl
   newgroup <- rl$newgroup
   re <- ests[rn %in% "u", 1]
@@ -495,7 +503,7 @@ preddata <- function(object, newdata, random, covs=FALSE){
     uoff <- uoff + nl*np
     eta <- addre(eta, tm, Zl[[t]], U)
     # random slopes with missing covariates
-    if (random) eta[rowSums(is.na(rl$X[[t]])) > 0, unique(tm$pars)] <- NA
+    if (use[t]) eta[rowSums(is.na(rl$X[[t]])) > 0, unique(tm$pars)] <- NA
   }
   Zp <- if (length(Zl) > 0) do.call(cbind, unlist(Zl, recursive=FALSE)) else Matrix::sparseMatrix(i=integer(0), j=integer(0), x=numeric(0), dims=c(n, 0))
   list(x=x, Xs=Xs, eta=eta, Zp=Zp, Zl=Zl, X=rl$X, newgroup=newgroup,
@@ -530,7 +538,10 @@ relevels <- function(object, newdata, use=TRUE, skip=FALSE, covs=TRUE){
   Zl <- list()
   Xl <- list()
   newgroup <- matrix(TRUE, n, length(object$reterms))
+  # use: for all the terms, or one value per term (see reuse)
+  uses <- rep_len(use, length(object$reterms))
   for (t in seq_along(object$reterms)){
+    use <- uses[t]
     tm <- object$reterms[[t]]
     nl <- length(tm$levels)
     nc <- length(tm$cnms)
@@ -564,6 +575,31 @@ relevels <- function(object, newdata, use=TRUE, skip=FALSE, covs=TRUE){
     newgroup[, t] <- is.na(lid)
   }
   list(Zl=Zl, X=Xl, newgroup=newgroup)
+}
+
+# the random effect terms that predictions use, one value per term: random = TRUE for all, FALSE for
+# none, or the names of grouping factors: a term is used when all its grouping factors are among them,
+# e.g. "Plot_ID" for the curves of the plots and c("Plot_ID", "Plant_ID") for the curves of the plants
+# within the plots (the terms Plot_ID and Plant_ID:Plot_ID of 1 | Plot_ID/Plant_ID)
+reuse <- function(object, random){
+  nt <- length(object$reterms)
+  if (is.logical(random) && length(random) == 1 && !is.na(random)) return(rep(random, nt))
+  if (is.logical(random) && length(random) == nt && !anyNA(random)) return(random)
+  if (!is.character(random) || length(random) == 0 || anyNA(random))
+    stop("random must be TRUE, FALSE or the names of grouping factors of the random effects.", call.=FALSE)
+  gv <- lapply(object$reterms, function(tm) all.vars(str2lang(tm$group)))
+  allg <- unique(unlist(gv))
+  bad <- setdiff(random, allg)
+  if (length(bad) > 0)
+    stop("random names ", paste(bad, collapse=", "), ", not ", if (length(allg) == 0) "a grouping factor: the model has no random effects."
+         else paste("among the grouping factors of the random effects: ", paste(allg, collapse=", "), ".", sep=""), call.=FALSE)
+  use <- vapply(gv, function(g) all(g %in% random), logical(1))
+  if (!any(use)){
+    inner <- gv[[which.max(lengths(gv))]]
+    stop("no random effect term has only the grouping factors ", paste(random, collapse=", "),
+         ". For nested factors, name the outer ones too, e.g. random=c(\"", paste(rev(inner), collapse="\", \""), "\").", call.=FALSE)
+  }
+  use
 }
 
 # add the random effects U of term tm (a column for each random coefficient, a row for each level)
@@ -729,7 +765,8 @@ bootdraws <- function(object, boot, random){
   if (is.null(r)) return(matrix(t(est), ncol=nrow(est)))
   draws <- matrix(0, length(env$par), nrow(est))
   draws[-r, ] <- t(est)
-  if (random){
+  # with some of the terms (random as names of grouping factors), the others drop out in the design
+  if (any(reuse(object, random))){
     obj <- MakeADFun(env$data, env$parList(object$opt$par), map=env$map, random="u", DLL=env$DLL, silent=TRUE)
     for (k in seq_len(nrow(est))) draws[r, k] <- conddraw(obj, est[k, ])
     ok <- !is.na(draws[r[1], ])

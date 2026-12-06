@@ -64,7 +64,10 @@
 #'   previous model. For \code{test="F"}, the residual degrees of freedom (Res.Df) and residual sum of
 #'   squares (RSS) instead of the deviance, and the F statistic (F) and its p-value (Pr(>F)). For
 #'   \code{test="boot"}, additionally the bootstrap p-value (Pr(boot)), with the simulated likelihood ratio
-#'   statistics of each comparison in the attribute \code{"boot"}.
+#'   statistics of each comparison in the attribute \code{"boot"}. For the likelihood ratio tests, the
+#'   heading notes when a model has random effects with fewer than 10 groups, or, without random
+#'   effects, fewer than 10 observations per parameter: the chi-square p-values are then asymptotic
+#'   approximations that can be too liberal, and \code{test="boot"} is more reliable.
 #' @export
 anova.gcTMB <- function(object, ..., test=c("LR", "F", "boot"), nsim=1000, seed=NULL, progress=interactive()){
   if (identical(test, "Chisq")) test <- "LR"
@@ -124,7 +127,32 @@ anova.gcTMB <- function(object, ..., test=c("LR", "F", "boot"), nsim=1000, seed=
     names(lrs) <- paste(nm[ord][-length(ord)], nm[ord][-1], sep=" vs ")
     return(structure(tab, heading=heading, boot=lrs, class=c("anova", "data.frame")))
   }
-  structure(tab, heading="Likelihood ratio tests of gcTMB models\n", class=c("anova", "data.frame"))
+  note <- unique(unlist(lapply(fits[ord], smallsamplenote, what="the p-values of the likelihood ratio tests are",
+                               boot="anova(test = \"boot\")")))
+  structure(tab, heading=c("Likelihood ratio tests of gcTMB models\n", if (length(note) > 0) paste(strwrap(note[1]), collapse="\n")),
+            class=c("anova", "data.frame"))
+}
+
+# a note on asymptotic tests (Wald z tests, likelihood ratio tests) with few data: random effects with
+# fewer than 10 groups, or, without random effects and without small-sample inference (t tests), fewer
+# than 10 observations per parameter; NULL otherwise. what: the tests, e.g. "the z tests are"; boot:
+# the bootstrap alternatives
+smallsamplenote <- function(object, what, boot){
+  ng <- vapply(object$reterms, function(tm) length(tm$levels), numeric(1))
+  names(ng) <- vapply(object$reterms, function(tm) tm$group, character(1))
+  ng <- ng[!duplicated(names(ng))]
+  few <- ng[ng < 10]
+  if (length(few) > 0)
+    return(paste("Few groups (", paste(names(few), few, collapse=", "), "): ", what,
+                 " asymptotic and can be too liberal; the parametric bootstrap is more reliable: ", boot, ".", sep=""))
+  if (length(object$reterms) == 0 && is.null(waldrdf(object))){
+    n <- nobs(object)
+    p <- attr(logLik(object), "df")
+    if (is.finite(n) && is.finite(p) && p > 0 && n/p < 10)
+      return(paste("Few observations per parameter (", n, " for ", p, "): ", what,
+                   " asymptotic and can be too liberal; the parametric bootstrap is more reliable: ", boot, ".", sep=""))
+  }
+  NULL
 }
 
 # parametric bootstrap of the likelihood ratio statistics chisq of the models fits (ordered by their

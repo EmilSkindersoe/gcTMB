@@ -82,16 +82,6 @@
 #' \code{average} and \code{by} can be combined, e.g. the genotypes on each soil, averaged over the
 #' treatments.
 #'
-#' A named numeric vector as \code{parm} tests a linear combination: the weights of the coefficients
-#' of a gcTMB object, named as in \code{coef}, e.g.
-#' \code{parm=c("b1:SoilSandy"=1, "b1:TreatmentNotIrrigated"=-1)} tests whether the effects of sandy
-#' soil and of no irrigation on b1 are equal; or the weights of the estimates of a timetoTMB,
-#' maxrateTMB or aucTMB object, named as in its \code{coef} (on the log scale with \code{ratio=TRUE}). A list of
-#' such vectors tests several combinations, adjusted for their number (single-step by their joint
-#' distribution, or by \code{p.adjust}); the names of the list name them. \code{contrasts}, \code{ref}
-#' and \code{by} are then not used. With the log link of all the weighted coefficients, the exponentiated
-#' combination (a ratio for weights of 1 and -1) is given as well.
-#'
 #' The printed table can be written as a LaTeX table by \code{toLatex}, with the rules of the booktabs
 #' package. A table wider than the text, estimated from the number of characters of its columns, is
 #' set as a \code{sidewaystable} of the rotating package, turned by 90 degrees on its page.
@@ -110,8 +100,7 @@
 #'   object the intervals, e.g. \code{"[0,60]"}; NULL (default)
 #'   for all of them. For a gcTMB object, several parameters, e.g. \code{c("b1", "b2")}, or NULL for all
 #'   the parameters with covariates in fform, are compared in a part of the table each, every one with
-#'   its own adjustment for the number of comparisons. Alternatively, a named numeric vector of
-#'   weights, or a list of them, for tests of linear combinations, see Details.
+#'   its own adjustment for the number of comparisons.
 #' @param contrasts Character string. The comparisons: "dunnett" (default) for each curve against the
 #'   reference curve \code{ref}, or "tukey" for all the pairs of curves
 #' @param ref Integer or character string. The reference curve for \code{contrasts="dunnett"}: its
@@ -171,17 +160,6 @@ partest <- function(x, ...) UseMethod("partest")
 partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   k <- match(parm, paste("b", 1:5, sep=""))
-  # linear combinations of the coefficients, given by their weights
-  if (islincomb(parm)){
-    free <- which(!x$fix)
-    pv <- x$start
-    pv[free] <- x$sdrl$par.fixed[seq_along(free)]
-    V <- matrix(0, length(pv), length(pv))
-    V[free, free] <- fixedcov(x)[seq_along(free), seq_along(free)]
-    npi <- rep(1:5, vapply(x$Xs, ncol, integer(1)))
-    clink <- vapply(npi, function(p) x$link[[paste("b", p, sep="")]], character(1))
-    return(partestlincomb(pv, V, x$coefnames, parm, adjust, level, nsim, x, what="the coefficients", links=clink))
-  }
   # several parameters, or NULL for all those with covariates in fform: the comparisons of each in a
   # part of the table
   if (is.null(parm) || length(parm) > 1){
@@ -190,7 +168,7 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
     all <- is.null(parm)
     if (all) parm <- withcov
     bad <- setdiff(parm, paste("b", 1:5, sep=""))
-    if (length(bad) > 0 || !is.character(parm)) stop("parm must be among b1, b2, b3, b4 and b5, or named weights of the coefficients (see Details).")
+    if (length(bad) > 0 || !is.character(parm)) stop("parm must be among b1, b2, b3, b4 and b5.")
     if (length(parm) == 0) stop("no parameter has covariates in fform: there are no curves to compare.")
     parts <- lapply(parm, function(p){
       r <- tryCatch(partest.gcTMB(x, newdata=newdata, parm=p, contrasts=contrasts, ref=ref, adjust=adjust, level=level, nsim=nsim, by=by, average=average),
@@ -202,7 +180,7 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
     if (length(parts) == 1) return(parts[[1]])
     return(partestmerge(parts, x))
   }
-  if (is.na(k)) stop("parm must be one of b1, b2, b3, b4 and b5, or named weights of the coefficients (see Details).")
+  if (is.na(k)) stop("parm must be one of b1, b2, b3, b4 and b5.")
   contrasts <- match.arg(contrasts)
   adjust <- partestadjust(adjust)
   if (!is.null(average) && !is.character(average)) stop("average must be the names of covariates.")
@@ -290,8 +268,6 @@ partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett",
     lev <- if (!is.null(x$levels)) x$levels else unique(if (identical(x$type, "absolute")) x$q else 100*x$q)
     x <- timeto(x$fit, level=lev, newdata=newdata, random=isTRUE(x$random), type=x$type)
   }
-  if (islincomb(parm)) return(partestlincomb(x$estimates, if (is.null(x$cmpvariance)) x$variance else x$cmpvariance, names(x$estimates), parm,
-                                             adjust, level, nsim, x$fit, what="the times", logscale=ratio))
   if (is.numeric(parm)) parm <- if (identical(x$type, "absolute")) paste("y=", parm, sep="") else paste(parm, "%", sep="")
   partestestimates(x, x$cmpvariance, names(x$curves), "level", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
                    what=if (identical(x$type, "absolute")) "the times to reach the responses" else "the times to reach the levels of the asymptote",
@@ -306,8 +282,6 @@ partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett"
   if (!is.null(newdata)) x <- maxrate(x$fit, newdata=newdata, random=isTRUE(x$random))
   # the covariance of the estimates alone, without the variance of new groups (random=TRUE)
   V <- if (is.null(x$cmpvariance)) x$variance else x$cmpvariance
-  if (islincomb(parm)) return(partestlincomb(x$estimates, V, names(x$estimates), parm, adjust, level, nsim, x$fit,
-                                             what="the estimates of maxrate", logscale=ratio))
   partestestimates(x, V, names(x$curves)[x$curve], "quantity", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
                    what="the time (tmax), value (rate) and fraction of the asymptote (fraction) at the maximum growth rate",
                    average=average)
@@ -320,8 +294,6 @@ partest.aucTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "t
   # other curves: the areas of the rows of newdata, with the intervals and settings of x
   if (!is.null(newdata)) x <- auc(x$fit, from=x$from, to=x$to, newdata=newdata, random=isTRUE(x$random))
   V <- if (is.null(x$cmpvariance)) x$variance else x$cmpvariance
-  if (islincomb(parm)) return(partestlincomb(x$estimates, V, names(x$estimates), parm, adjust, level, nsim, x$fit,
-                                             what="the areas under the curves", logscale=ratio))
   partestestimates(x, V, names(x$curves), "interval", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
                    what="the areas under the curves between the times [from,to]", average=average)
 }
@@ -478,54 +450,6 @@ partestmerge <- function(parts, fit){
   res
 }
 
-# whether parm of partest gives linear combinations: a named numeric vector of weights, or a list of them
-islincomb <- function(parm){
-  named <- function(w) is.numeric(w) && !is.null(names(w)) && all(names(w) != "")
-  named(parm) || (is.list(parm) && length(parm) > 0 && all(vapply(parm, named, logical(1))))
-}
-
-# Wald tests of the linear combinations of parm (a named vector of weights, or a list of them) of the
-# estimates e (named nm, covariance V), adjusted for their number; with logscale, of the logs of the
-# estimates. links: the links of the estimates (for a fit, of its coefficients): with all the weighted
-# ones on the log scale, the combinations are also given exponentiated, as ratios
-partestlincomb <- function(e, V, nm, parm, adjust, level, nsim, fit, what, logscale=FALSE, links=NULL){
-  adjust <- partestadjust(adjust)
-  combs <- if (is.list(parm)) parm else list(parm)
-  bad <- setdiff(unlist(lapply(combs, names)), nm)
-  if (length(bad) > 0) stop("the names of the weights in parm must be among ", paste(nm, collapse=", "), "; not ", paste(bad, collapse=", "), ".")
-  W <- t(vapply(combs, function(w){
-    out <- setNames(numeric(length(nm)), nm)
-    out[names(w)] <- w
-    out
-  }, numeric(length(nm))))
-  used <- colSums(W != 0) > 0
-  if (logscale){
-    if (any(is.na(e[used])) || any(e[used] <= 0)) stop("ratio=TRUE needs positive estimates.")
-    e[used] <- log(e[used])
-    V[used, used] <- V[used, used] / outer(exp(e[used]), exp(e[used]))
-  }
-  dt <- difftests(e, V, W, adjust, level, nsim, waldrdf(fit))
-  res <- dt$table
-  ratio <- logscale || (!is.null(links) && all(links[used] == "log"))
-  if (ratio) res[c("ratio", "ratio.lower", "ratio.upper")] <- exp(res[c("Estimate", "lower", "upper")])
-  # the combinations named as given, or by their terms, e.g. "b1:SoilSandy - b1:TreatmentNotIrrigated"
-  term <- function(w){
-    s <- vapply(seq_along(w), function(i){
-      a <- abs(w[[i]])
-      sg <- if (i == 1) (if (w[[i]] < 0) "-" else "") else if (w[[i]] < 0) " - " else " + "
-      paste(sg, if (a != 1) paste(format(a), "*", sep=""), names(w)[i], sep="")
-    }, character(1))
-    paste(s, collapse="")
-  }
-  lab <- names(combs)
-  if (is.null(lab)) lab <- rep("", length(combs))
-  lab[lab == ""] <- vapply(combs[lab == ""], term, character(1))
-  rownames(res) <- make.unique(lab)
-  lk <- if (is.null(links)) (if (logscale) "log" else "identity") else if (all(links[used] == "identity")) "identity" else if (all(links[used] == "log")) "log" else "link"
-  partestresult(res, fit, what=what, parm=rownames(res), meaning=NULL, link=if (logscale) "log" else lk, contrasts="lincomb",
-                adjust=adjust, level=level, critical=dt$critical, by=NULL, ratio=logscale)
-}
-
 # the adjustment of partest, with "tukey" for "single-step"
 partestadjust <- function(adjust){
   adjust <- match.arg(adjust, c("single-step", "tukey", p.adjust.methods))
@@ -677,12 +601,10 @@ partestnotes <- function(x){
   adj <- attr(x, "adjust")
   by <- attr(x, "by")
   m <- if (is.null(by)) nrow(x) else max(table(by))
-  lincomb <- identical(attr(x, "contrasts"), "lincomb")
-  method <- if (adj == "single-step") (if (lincomb) "single-step" else paste("single-step (", if (dun) "Dunnett" else "Tukey", ")", sep="")) else adj
+  method <- if (adj == "single-step") paste("single-step (", if (dun) "Dunnett" else "Tukey", ")", sep="") else adj
   ratio <- "ratio" %in% names(x)
   rp <- attr(x, "repeatedparms")
-  c(if (ratio && lincomb) "Estimates are on the log scale; the ratio is the exponentiated combination, with its confidence limits."
-    else if (ratio && anyNA(x$ratio)) "For the parameters with the log link (those with a ratio), the estimates are differences on the log scale (log ratios), and the confidence limits are those of the ratios."
+  c(if (ratio && anyNA(x$ratio)) "For the parameters with the log link (those with a ratio), the estimates are differences on the log scale (log ratios), and the confidence limits are those of the ratios."
     else if (ratio) "Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios."
     else if (!identical(attr(x, "link"), "identity") && !is.null(attr(x, "link"))) paste("Results are given on the ", attr(x, "link"), " scale.", sep=""),
     if (is.null(attr(x, "rdf"))) "Wald z tests." else paste("Wald t tests on ", attr(x, "rdf"), " degrees of freedom.", sep=""),
@@ -706,7 +628,6 @@ partestnotes <- function(x){
 partesttitle <- function(x){
   dun <- identical(attr(x, "contrasts"), "dunnett")
   lnk <- attr(x, "link")
-  if (identical(attr(x, "contrasts"), "lincomb")) return(paste("Linear combinations of ", attr(x, "what"), sep=""))
   paste(if (dun) "Differences to the reference" else "Pairwise differences", " of ", attr(x, "what"),
         if (!is.null(attr(x, "meaning")) && !is.null(lnk) && !identical(lnk, "identity")) paste(" on the scale of its ", lnk, " link", sep=""), sep="")
 }

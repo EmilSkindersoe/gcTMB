@@ -147,6 +147,22 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   theme_gcTMB()
 ```
 
+### Nested random effects: the curves of each level
+
+With nested grouping factors, e.g. the plants of `FabaHeights26` within their plots, `rform = b1 ~ 1 | Plot_ID/Plant_ID` gives a random asymptote of each plot and of each plant within its plot. `random` of `predict()`, `fitted()` and `plot()` then chooses the level of the curves, as `level` of nlme: `FALSE` for the population curves, `"Plot_ID"` for the curve of each plot, and `c("Plot_ID", "Plant_ID")` (the same as `TRUE`) for the curve of each plant. A random effect term is used when all its grouping factors are named, so the plant term needs the plot as well.
+
+```{r}
+fitn <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Plot_ID/Plant_ID,
+              data = FabaHeights26)
+VarCorr(fitn)
+nd <- data.frame(Genotype = "Melodie", Plot_ID = 1, Plant_ID = c("1_1", "1_2", "1_3"), DAS = 80)
+cbind(nd, population = predict(fitn, newdata = nd, random = FALSE),
+      plot = predict(fitn, newdata = nd, random = "Plot_ID"),
+      plant = predict(fitn, newdata = nd, random = c("Plot_ID", "Plant_ID")))
+```
+
+The plants of plot 1 share its curve, which lies above the population curve, and each plant departs from it by its own random effect. `plot(fitn, type = "curves", random = "Plot_ID")` draws the curve of each plot instead of each plant.
+
 ### A numeric covariate with a spline
 
 A covariate measured on a scale, like the treatment levels 0.1 to 0.8 of `FabaHeights25` (see `?FabaHeights25`), can act on a parameter as a number, in a straight line or a smooth curve such as a natural spline `ns()` of the package splines in `fform`, or as a factor, with a free value for each level. The treatment is a factor, so `as.numeric(as.character())` gives its values (`as.numeric()` alone would give the codes 1 to 5 of the levels). The factor fits every level freely, so the likelihood ratio test of the straight line against it is a test of lack of fit, and the spline lies between the two:

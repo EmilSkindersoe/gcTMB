@@ -1,3 +1,31 @@
+# gcTMB 0.1.0.9045 (2026-12-06)
+
+* `random` of `predict()`, `fitted()`, `residuals()` and `plot()` can name
+  grouping factors of the random effects, for the intermediate levels of
+  nested random effects (as `level` of nlme): with plants nested in plots
+  (`rform = b1 ~ 1 | Plot_ID/Plant_ID`), `random = "Plot_ID"` gives the curves
+  of the plots and `random = c("Plot_ID", "Plant_ID")` those of the plants; with
+  crossed factors, the curves without the effects of the others. A random
+  effect term is used when all its grouping factors are named; the other terms
+  count as new groups for prediction intervals. The curves plot draws the curves
+  of the named groups, and with `random = FALSE` now only the population curves.
+* `converged()` notes (attribute `notes`, only when there are any) the further
+  diagnostics of glmmTMB's `diagnose()`: large coefficients on the scale of a
+  log or logit link (`coeftol`), an asymptote of the population curves beyond
+  100 times the largest observation, large Wald statistics of the effects of
+  covariates (`ztol`), and covariates on very different scales (`scaletol`).
+  The notes do not change whether a fit counts as converged.
+* `summary()` and `anova()` note asymptotic tests with few data: random effects
+  with fewer than 10 groups, or, without random effects and without t tests,
+  fewer than 10 observations per parameter, and point to the parametric
+  bootstrap (`confint(method = "boot")`, `anova(test = "boot")`, `bootstrap()`).
+* Removed: the linear combinations of `partest()` (a named vector of weights,
+  or a list of them, as `parm`, added in 0.1.0.9042), to keep `partest()`
+  simpler. `parm` is again the parameters of a fit, or the levels, quantities
+  or intervals of `timeto()`, `maxrate()` and `auc()` results; a named vector
+  of weights is an error. The comparisons between curves (`contrasts`, `by`,
+  `newdata`, `average`, `ratio`) are unchanged.
+
 # gcTMB 0.1.0.9044 (2026-12-06)
 
 * New `auc()`: the area under the fitted growth curves between two times

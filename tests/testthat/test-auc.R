@@ -205,7 +205,7 @@ test_that("auc for curves of newdata, fitted groups and new groups", {
   expect_equal(unname(coef(aw)), rep(unname(coef(a0)), 2))
 })
 
-test_that("partest compares the areas of the curves, with by, newdata, average and linear combinations", {
+test_that("partest compares the areas of the curves, with by, newdata and average", {
   d <- FabaHeights25
   d$trt <- factor(d$Treatment)
   d$soil <- factor(ifelse(d$Plant_ID %% 2 == 0, "Loamy", "Sandy"))
@@ -244,14 +244,6 @@ test_that("partest compares the areas of the curves, with by, newdata, average a
   pa <- partest(a, parm="[0,84]", average="soil", adjust="none")
   m <- attr(pa, "means")
   expect_equal(m$mean[1], mean(e[c("[0,84]:trt=0.1,soil=Loamy", "[0,84]:trt=0.1,soil=Sandy")]))
-  # linear combinations of the areas
-  w <- setNames(c(1, -1), c(i1, i0))
-  pl <- partest(a, parm=w)
-  expect_equal(pl$Estimate, p$Estimate[r])
-  expect_equal(pl$Std.Error, p$Std.Error[r])
-  pl2 <- partest(a, parm=list(diff=w, mean=setNames(c(0.5, 0.5), c(i1, i0))), adjust="none")
-  expect_equal(rownames(pl2), c("diff", "mean"))
-  expect_equal(pl2$Estimate[2], unname(mean(e[c(i1, i0)])))
   # a single curve: nothing to compare
   expect_error(partest(auc(gcTMB(Height ~ DAS, data=d))), "single curve")
   # random=TRUE: compared without the variance of new groups

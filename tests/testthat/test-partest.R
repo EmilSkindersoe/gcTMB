@@ -104,43 +104,14 @@ test_that("partest compares several parameters, each in a part of the table", {
   expect_error(partest(f, parm=c("b1", "b3")), "has no covariates")
 })
 
-test_that("partest tests linear combinations given as named weights in parm", {
+test_that("parm of partest takes parameters or levels, not weights of coefficients", {
   d <- fabatrt()
   f <- gcTMB(Height ~ DAS, fform=b1 ~ geno + soil + trt, data=d)
-  cf <- coef(f)
-  V <- vcov(f)
-  a <- "b1:soilSandy"; b <- "b1:genoG2"
-  p <- partest(f, parm=setNames(c(1, -1), c(a, b)), adjust="none")
-  expect_equal(rownames(p), paste(a, "-", b))
-  expect_equal(p$Estimate, unname(cf[a] - cf[b]))
-  expect_equal(p$Std.Error, sqrt(V[a, a] + V[b, b] - 2*V[a, b]))
-  expect_equal(p$p.value, 2*pt(-abs(p$Estimate/p$Std.Error), f$rdf))
-  # the same as the difference of two curves in newdata
-  nd <- data.frame(geno=c("G1", "G2"), soil=c("Sandy", "Loamy"), trt="0.1")
-  expect_equal(p$Estimate, -partest(f, newdata=nd, adjust="none")$Estimate)
-  # several, named, adjusted together; weights other than 1 and -1
-  pl <- partest(f, parm=list(eq=setNames(c(1, -1), c(a, b)), twice=setNames(c(2, 1), c(a, "b1:genoG3"))))
-  expect_equal(rownames(pl), c("eq", "twice"))
-  expect_equal(pl$Estimate[2], unname(2*cf[a] + cf["b1:genoG3"]))
-  expect_match(rownames(partest(f, parm=setNames(c(2, 1), c(a, "b1:genoG3")))), "^2\\*b1:soilSandy \\+ b1:genoG3$")
-  out <- capture.output(print(pl))
-  expect_match(out[1], "^Linear combinations of the coefficients")
-  expect_true(any(grepl("single-step method for 2 tests", out)))
-  expect_error(partest(f, parm=c("b1:nothere"=1)), "must be among")
-  # the log link: the exponentiated combination, a ratio
-  fl <- gcTMB(Height ~ DAS, fform=b1 ~ geno + soil, data=d, link=c(b1="log"))
-  pr <- partest(fl, parm=c("b1:soilSandy"=1, "b1:genoG2"=-1), adjust="none")
-  expect_equal(pr$ratio, exp(pr$Estimate))
-  # the estimates of maxrate, on the log scale with ratio=TRUE
-  mr <- maxrate(f)
-  nm <- names(coef(mr))[grep("^rate:", names(coef(mr)))][1:2]
-  pm <- partest(mr, parm=setNames(c(1, -1), nm), ratio=TRUE, adjust="none")
-  expect_equal(pm$ratio, unname(coef(mr)[nm[1]]/coef(mr)[nm[2]]))
-  # the times of timeto; unnamed numbers in parm are still levels
+  expect_error(partest(f, parm=c("b1:soilSandy"=1, "b1:genoG2"=-1)), "parm must be among")
+  expect_error(partest(f, parm=c("b1:soilSandy"=1)), "parm must be one of")
+  # numbers in parm of a timeto object are its levels: 3 genotypes x 2 soils x 5 treatments, each
+  # against the first
   tt <- timeto(f, c(50, 90))
-  pt1 <- partest(tt, parm=setNames(c(1, -1), names(coef(tt))[1:2]), adjust="none")
-  expect_equal(pt1$Estimate, unname(coef(tt)[1] - coef(tt)[2]))
-  # 3 genotypes x 2 soils x 5 treatments, each against the first
   expect_equal(nrow(partest(tt, parm=90)), 3*2*5 - 1)
 })
 

@@ -296,16 +296,31 @@ covtheta <- function(S, np, name){
 #' @param restartgradtol Numeric. For a fit restarted by \code{control=list(restart=TRUE)}: the
 #'   largest absolute gradient that a restart which hardly changed the log-likelihood can accept; a
 #'   larger gradient is reported, as the optimiser then stalled twice at a point that is not a maximum.
+#' @param coeftol Numeric. Coefficients on the scale of a log or logit link (the effects of covariates,
+#'   and the intercepts of logit links) larger than coeftol in absolute value are noted, as a sign of a
+#'   parameter running off to the edge of its range, e.g. a complete separation.
+#' @param ztol Numeric. Wald statistics of the effects of covariates larger than ztol in absolute value
+#'   are noted: their standard errors may not be reliable, e.g. near a boundary. The intercepts are not
+#'   checked, as those of growth curves are usually determined very precisely.
+#' @param scaletol Numeric. Columns of the design matrices of the fixed effects whose standard deviations
+#'   differ by a factor larger than scaletol are noted, a cause of false convergence.
+#'
+#' @details The notes (attribute \code{notes}, only when there are any) are the further diagnostics of
+#'   \code{diagnose()} of glmmTMB: large coefficients on a log or logit scale, an asymptote b1 of the
+#'   population curves beyond 100 times the largest observation, large Wald statistics, and covariates on
+#'   very different scales. They do not decide the convergence: a fit with notes can have converged,
+#'   but its estimates or standard errors deserve a closer look.
 #'
 #' @return TRUE or FALSE, with the attribute \code{reasons}, a character vector of the failed checks
-#'   (empty for a converged fit). NA for a model with parameters set by \code{\link{update.gcTMB}}.
+#'   (empty for a converged fit), and, when there are any, the attribute \code{notes}, the diagnostics
+#'   above. NA for a model with parameters set by \code{\link{update.gcTMB}}.
 #'
 #' @examples
 #' fit <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25)
 #' converged(fit)
 #'
 #' @export
-converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e-6, restartgradtol=1){
+converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e-6, restartgradtol=1, coeftol=10, ztol=100, scaletol=1e4){
   if (isTRUE(object$modified)) return(structure(NA, reasons="parameters set by update()"))
   s <- summary(object)
   sds <- unlist(lapply(s$varcor, function(vc) setNames(vc$sd, paste(vc$group, vc$labels))))
@@ -328,7 +343,61 @@ converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e
     if (!stable && is.finite(s$maxgrad) && s$maxgrad > gradtol) paste("the largest absolute gradient is", format(s$maxgrad, digits=2)),
     if (!is.finite(s$maxgrad)) "the gradient is not finite",
     if (singular && length(union(s$singular, small)) > 0) paste("singular fit:", paste(union(s$singular, small), collapse=", ")))
-  structure(length(reasons) == 0, reasons=reasons)
+  notes <- convergednotes(object, s, coeftol, ztol, scaletol)
+  out <- structure(length(reasons) == 0, reasons=reasons)
+  # only when a check found something, so that the printed result is otherwise unchanged
+  if (length(notes) > 0) attr(out, "notes") <- notes
+  out
+}
+
+# the diagnostics of converged() that do not decide the convergence (attribute notes), as diagnose() of
+# glmmTMB: coefficients that are large on the scale of a log or logit link (not the intercepts of log
+# links, which depend on the units of the data), an asymptote far beyond the data, large Wald statistics
+# of the effects of covariates (the intercepts of growth curves have large ones anyway), and columns of
+# the design matrices on very different scales
+convergednotes <- function(object, s, coeftol, ztol, scaletol){
+  cf <- s$coefficients
+  if (is.null(cf) || nrow(cf) == 0) return(character(0))
+  npi <- rep(1:5, vapply(object$Xs, ncol, integer(1)))[!object$fix]
+  lnk <- vapply(npi, function(p) object$link[[paste("b", p, sep="")]], character(1))
+  icpt <- grepl("(Intercept)", rownames(cf), fixed=TRUE)
+  big <- lnk %in% c("log", "logit", "logm1") & (!icpt | lnk == "logit") & is.finite(cf[, 1]) & abs(cf[, 1]) > coeftol
+  zbig <- !icpt & is.finite(cf[, 3]) & abs(cf[, 3]) > ztol
+  fmt <- function(v) format(v, digits=3)
+  out <- c(
+    if (any(big)) paste("large coefficients on the scale of their link (|b| > ", coeftol, "): ",
+                        paste(rownames(cf)[big], "=", fmt(cf[big, 1]), collapse=", "),
+                        "; a parameter may be running off to the edge of its range", sep=""),
+    if (any(zbig)) paste("large Wald statistics of effects of covariates (|", colnames(cf)[3], "| > ", ztol, "): ",
+                         paste(rownames(cf)[zbig], collapse=", "), "; their standard errors may not be reliable", sep=""))
+  # the asymptote of the population curves against the largest observation
+  ast <- asymptotenote(object)
+  if (!is.null(ast)) out <- c(out, ast)
+  # standard deviations of the non-constant columns of the design matrices of b1-b5
+  sds <- unlist(lapply(object$Xs, function(X) apply(X, 2, stats::sd)))
+  sds <- sds[is.finite(sds) & sds > 0]
+  if (length(sds) >= 2 && max(sds)/min(sds) > scaletol){
+    out <- c(out, paste("the covariates of the fixed effects are on very different scales (standard deviations of the columns of the design from ",
+                        fmt(min(sds)), " to ", fmt(max(sds)), "), a cause of false convergence; centre or rescale them, e.g. by scale()", sep=""))
+  }
+  out
+}
+
+# a note when the asymptote b1 of the population curves exceeds 100 times the largest absolute observed
+# response, e.g. an asymptote drifting away with no data near it; NULL otherwise, or when b1 is not an
+# asymptote (the linear model, b1type = "rate")
+asymptotenote <- function(object){
+  if (islinear(modelindex(object$model)) || fitrate(object)) return(NULL)
+  y <- tryCatch(stats::model.response(stats::model.frame(object$formula, data=object$data, na.action=stats::na.omit)), error=function(e) NULL)
+  if (is.null(y)) return(NULL)
+  if (is.matrix(y)) y <- y[, 1]/rowSums(y)
+  ymax <- max(abs(y), na.rm=TRUE)
+  b1 <- tryCatch(predict(object, random=FALSE, type="parameters")[, "b1"], error=function(e) NULL)
+  if (is.null(b1) || !is.finite(ymax) || ymax <= 0) return(NULL)
+  b1max <- max(abs(b1), na.rm=TRUE)
+  if (is.finite(b1max) && b1max > 100*ymax)
+    paste("the asymptote b1 of the population curves reaches ", format(b1max, digits=3), ", more than 100 times the largest observation (",
+          format(ymax, digits=3), "): it may be drifting away, with no data near it", sep="")
 }
 
 # the optimiser message of nlminb that did not converge, with a short explanation of its code and where

@@ -43,6 +43,3 @@ docs/
 
 # Excel lock files
 ~$*
-
-# nlme simulation project; remove this line once the folder has been moved out of the package
-/nlme-project-gcTMB/
