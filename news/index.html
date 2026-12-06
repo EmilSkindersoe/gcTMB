@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9048</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,10 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="gctmb-020-2026-12-07">gcTMB 0.2.0 (2026-12-07)<a class="anchor" aria-label="anchor" href="#gctmb-020-2026-12-07"></a></h2>
+<ul><li>The first version numbered for its publication on R-universe (<a href="https://emilskindersoe.r-universe.dev/gcTMB" class="external-link uri">https://emilskindersoe.r-universe.dev/gcTMB</a>), installed with <code>install.packages("gcTMB", repos = c("https://emilskindersoe.r-universe.dev", "https://cloud.r-project.org"))</code>. It works as 0.1.0.9048; the versions below are the development versions that led to it.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0.9048" id="gctmb-0109048-2026-12-07">gcTMB 0.1.0.9048 (2026-12-07)<a class="anchor" aria-label="anchor" href="#gctmb-0109048-2026-12-07"></a></h2>
 <ul><li>The refits of <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> and the fits of <code><a href="../reference/fitmodels.html">fitmodels()</a></code> no longer show the progress messages of <code>verbose</code>, which flooded the console (also from the workers of a parallel plan), even when the model was fitted with <code>verbose = TRUE</code> or <code>verbose = 5</code>. The calls of the refits keep <code>verbose</code>, so a <code><a href="../reference/refit.html">refit()</a></code> of one of them by the user shows them, as does a <code><a href="../reference/refit.html">refit()</a></code> of the original fit. <code><a href="../reference/bootstrap.html">bootstrap()</a></code>, <code>anova(test = "boot")</code>, <code>drop1(test = "boot")</code>, <code><a href="https://rdrr.io/r/stats/profile.html" class="external-link">profile()</a></code> and the profile and bootstrap intervals were already quiet.</li>

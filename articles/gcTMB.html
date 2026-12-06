@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9048</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -311,8 +311,8 @@ data.</p>
 <span><span class="co">#&gt;  chapmanrichards  4 -16799.2 33606.4   119.50 33631.9 0.9092 0.9092  2.336</span></span>
 <span><span class="co">#&gt;  korf             4 -16850.3 33708.6   221.73 33734.1 0.9079 0.9079  2.972</span></span>
 <span><span class="co">#&gt;  beta             4 -17134.0 34276.0   789.04 34301.4 0.8832 0.8832  5.396</span></span>
-<span><span class="co">#&gt;  linear           3 -17873.6 35753.1  2266.23 35772.3 0.8361 0.8361   9.82</span></span>
 <span><span class="co">#&gt;  preecebaines     6 -16739.5 33491.1          33529.3 0.9092 0.9092  1.269</span></span>
+<span><span class="co">#&gt;  linear           3 -17873.6 35753.1          35772.3 0.8361 0.8361   9.82</span></span>
 <span><span class="co">#&gt;  RMSE.c       ME.m       ME.c converged</span></span>
 <span><span class="co">#&gt;   11.71    0.08866    0.08866       yes</span></span>
 <span><span class="co">#&gt;   11.71   0.004894   0.004894       yes</span></span>
@@ -325,8 +325,8 @@ data.</p>
 <span><span class="co">#&gt;   11.87     0.5227     0.5227       yes</span></span>
 <span><span class="co">#&gt;   12.01     0.7346     0.7346       yes</span></span>
 <span><span class="co">#&gt;   12.83    -0.8241    -0.8241       yes</span></span>
-<span><span class="co">#&gt;   15.23  1.019e-13  1.024e-13       yes</span></span>
 <span><span class="co">#&gt;   11.71 -1.435e-07 -1.435e-07        no</span></span>
+<span><span class="co">#&gt;   15.23  3.905e-07  3.905e-07        no</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Models:</span></span>
 <span><span class="co">#&gt;   logistic         logistic</span></span>
@@ -347,6 +347,7 @@ data.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Not converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):</span></span>
 <span><span class="co">#&gt;   preecebaines: the largest absolute gradient is 0.009</span></span>
+<span><span class="co">#&gt;   linear: the largest absolute gradient is 0.0011</span></span>
 <span><span class="co">#&gt; deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fits</span>, models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"richards"</span>, <span class="st">"gompertz"</span>, <span class="st">"beta_capped"</span>, <span class="st">"linear"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gcTMB_files/figure-html/unnamed-chunk-2-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
@@ -538,6 +539,15 @@ the time of the first pods, is estimated.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Pods</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Tube_ID</span>, data <span class="op">=</span> <span class="va">FabaCounts23</span>,</span>
 <span>              family <span class="op">=</span> <span class="st">"poisson"</span>, fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: the optimiser did not converge: false convergence (8): the optimiser</span></span>
+<span><span class="co">#&gt; could not make further progress although the gradient is not close to zero,</span></span>
+<span><span class="co">#&gt; often from a likelihood that is very flat in some direction or not smooth; the</span></span>
+<span><span class="co">#&gt; fit may still be at the maximum; see the section "Messages of the optimiser" of</span></span>
+<span><span class="co">#&gt; ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the</span></span>
+<span><span class="co">#&gt; maximum all the same; otherwise try other starting values (start, or a grid</span></span>
+<span><span class="co">#&gt; search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large</span></span>
+<span><span class="co">#&gt; scale, covariates on similar scales, or a simpler model (see the weakest</span></span>
+<span><span class="co">#&gt; direction in summary(fit)).</span></span>
 <span><span class="va">genotypes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Genotype <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">FabaCounts23</span><span class="op">$</span><span class="va">Genotype</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">genotypes</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitp</span>, newdata <span class="op">=</span> <span class="va">genotypes</span>, type <span class="op">=</span> <span class="st">"parameters"</span>, random <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   Genotype        b1       b2       b3 b4</span></span>
@@ -650,37 +660,37 @@ Tukey’s method with simultaneous confidence intervals.</p>
 <span><span class="co">#&gt; Pairwise differences of b1 (maximum growth rate) on the scale of its log link:</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  contrast                           estimate    SE z.ratio p.value ratio</span></span>
-<span><span class="co">#&gt;  Genotype=Aurora - Genotype=Capri     0.3002 0.232   1.296  0.7877 1.350</span></span>
-<span><span class="co">#&gt;  Genotype=Aurora - Genotype=ILB938    0.4572 0.231   1.976  0.3558 1.580</span></span>
-<span><span class="co">#&gt;  Genotype=Aurora - Genotype=Lynx     -0.2752 0.231  -1.192  0.8420 0.759</span></span>
-<span><span class="co">#&gt;  Genotype=Aurora - Genotype=Melodie  -0.5368 0.245  -2.191  0.2414 0.585</span></span>
-<span><span class="co">#&gt;  Genotype=Aurora - Genotype=Navara   -0.1767 0.232  -0.762  0.9748 0.838</span></span>
-<span><span class="co">#&gt;  Genotype=Capri - Genotype=ILB938     0.1570 0.218   0.722  0.9802 1.170</span></span>
-<span><span class="co">#&gt;  Genotype=Capri - Genotype=Lynx      -0.5755 0.217  -2.649  0.0851 0.562</span></span>
-<span><span class="co">#&gt;  Genotype=Capri - Genotype=Melodie   -0.8370 0.232  -3.610  0.0044 0.433</span></span>
-<span><span class="co">#&gt;  Genotype=Capri - Genotype=Navara    -0.4769 0.218  -2.186  0.2438 0.621</span></span>
-<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Lynx     -0.7324 0.217  -3.376  0.0097 0.481</span></span>
+<span><span class="co">#&gt;  Genotype=Aurora - Genotype=Capri     0.3002 0.232   1.296  0.7876 1.350</span></span>
+<span><span class="co">#&gt;  Genotype=Aurora - Genotype=ILB938    0.4572 0.231   1.976  0.3559 1.580</span></span>
+<span><span class="co">#&gt;  Genotype=Aurora - Genotype=Lynx     -0.2752 0.231  -1.192  0.8418 0.759</span></span>
+<span><span class="co">#&gt;  Genotype=Aurora - Genotype=Melodie  -0.5368 0.245  -2.191  0.2403 0.585</span></span>
+<span><span class="co">#&gt;  Genotype=Aurora - Genotype=Navara   -0.1767 0.232  -0.762  0.9746 0.838</span></span>
+<span><span class="co">#&gt;  Genotype=Capri - Genotype=ILB938     0.1570 0.218   0.722  0.9801 1.170</span></span>
+<span><span class="co">#&gt;  Genotype=Capri - Genotype=Lynx      -0.5754 0.217  -2.649  0.0846 0.562</span></span>
+<span><span class="co">#&gt;  Genotype=Capri - Genotype=Melodie   -0.8370 0.232  -3.610  0.0043 0.433</span></span>
+<span><span class="co">#&gt;  Genotype=Capri - Genotype=Navara    -0.4769 0.218  -2.186  0.2429 0.621</span></span>
+<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Lynx     -0.7324 0.217  -3.376  0.0091 0.481</span></span>
 <span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Melodie  -0.9940 0.232  -4.288  0.0003 0.370</span></span>
-<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Navara   -0.6339 0.218  -2.907  0.0419 0.531</span></span>
-<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Melodie    -0.2616 0.231  -1.130  0.8700 0.770</span></span>
-<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Navara      0.0985 0.218   0.453  0.9976 1.104</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Navara   0.3601 0.232   1.549  0.6319 1.433</span></span>
+<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Navara   -0.6339 0.218  -2.907  0.0417 0.531</span></span>
+<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Melodie    -0.2616 0.231  -1.130  0.8704 0.770</span></span>
+<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Navara      0.0985 0.218   0.453  0.9975 1.104</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Navara   0.3601 0.232   1.549  0.6328 1.433</span></span>
 <span><span class="co">#&gt;  lower.CL upper.CL</span></span>
-<span><span class="co">#&gt;     0.698    2.612</span></span>
+<span><span class="co">#&gt;     0.698    2.611</span></span>
 <span><span class="co">#&gt;     0.817    3.054</span></span>
-<span><span class="co">#&gt;     0.393    1.467</span></span>
+<span><span class="co">#&gt;     0.393    1.466</span></span>
 <span><span class="co">#&gt;     0.291    1.175</span></span>
 <span><span class="co">#&gt;     0.433    1.623</span></span>
-<span><span class="co">#&gt;     0.629    2.175</span></span>
+<span><span class="co">#&gt;     0.630    2.174</span></span>
 <span><span class="co">#&gt;     0.303    1.044</span></span>
 <span><span class="co">#&gt;     0.224    0.838</span></span>
 <span><span class="co">#&gt;     0.333    1.156</span></span>
 <span><span class="co">#&gt;     0.259    0.892</span></span>
 <span><span class="co">#&gt;     0.191    0.716</span></span>
 <span><span class="co">#&gt;     0.285    0.987</span></span>
-<span><span class="co">#&gt;     0.398    1.489</span></span>
+<span><span class="co">#&gt;     0.398    1.488</span></span>
 <span><span class="co">#&gt;     0.594    2.051</span></span>
-<span><span class="co">#&gt;     0.739    2.780</span></span>
+<span><span class="co">#&gt;     0.739    2.779</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span></span>
 <span><span class="co">#&gt; Wald z tests.</span></span>

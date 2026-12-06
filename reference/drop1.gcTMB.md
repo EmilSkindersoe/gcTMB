@@ -173,7 +173,7 @@ d
 fit1 <- attr(d, "fits")[["b2: trt"]]
 fit1$call
 #> gcTMB(form = Height ~ DAS, fform = b1 ~ trt, data = FabaHeights25, 
-#>     start = list(fixef = c(115.480940716385, -1.7965761712211, 
+#>     start = list(fixef = c(115.480940716385, -1.79657617122111, 
 #>     10.1843931579462, 11.1921923593777, 8.71522385762561, 30.4324014303267, 
 #>     12.9539661274891, 0, 1), sigma = 7.58033099035625))
 if (FALSE) { # \dontrun{
