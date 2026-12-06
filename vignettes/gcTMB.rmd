@@ -136,7 +136,16 @@ p$curves + labs(x = "Days after sowing", colour = "Genotype", linetype = "Soil",
 summary(setvcov(fitre))$coefficients[1:4, ]
 ```
 
-`fixef()`, `ranef()` and `VarCorr()` extract the fixed effects, the predicted random effects and their covariance matrices. Random effects can have several terms, nested or crossed grouping factors, and random slopes; see the vignette *Fixed and random effects*.
+`fixef()`, `ranef()` and `VarCorr()` extract the fixed effects, the predicted random effects and their covariance matrices. Random effects can have several terms, nested or crossed grouping factors, and random slopes; see the vignette *Fixed and random effects*. With nested grouping factors, e.g. the plants within their plots, `random` of `predict()`, `fitted()` and `plot()` chooses the level of the curves: `FALSE` for the population curve, the outer factor for the curve of the plot, and both factors (or `TRUE`) for the curve of the plant:
+
+```{r}
+fitn <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Plot_ID/Plant_ID,
+              data = FabaHeights26)
+nd <- data.frame(Genotype = "Melodie", Plot_ID = 1, Plant_ID = "1_1", DAS = 80)
+c(population = predict(fitn, newdata = nd, random = FALSE),
+  plot = predict(fitn, newdata = nd, random = "Plot_ID"),
+  plant = predict(fitn, newdata = nd, random = c("Plot_ID", "Plant_ID")))
+```
 
 ## Count data and other distributions
 
@@ -245,3 +254,5 @@ The vignette *Simulation* repeats this for many data sets.
 ## Convergence
 
 `converged()` checks that the log-likelihood is finite, that the optimiser reports convergence with a largest absolute gradient below $10^{-3}$, and that the Hessian is positive definite. With few groups and several correlated random effects, the likelihood is often so flat in some directions that `nlminb` reports "singular convergence" or "false convergence", or stops with a gradient slightly above $10^{-3}$, although it is at the maximum. With `control = list(restart = TRUE)`, such a fit is optimised once more from its estimates; the fit keeps the better optimum, and `fit$restart$improvement` holds the improvement of the log-likelihood. `converged()` accepts a fit that the restart improved by less than `lltol` ($10^{-6}$ by default), since its maximum is stable. In a simulation study that does not need standard errors, `sdreport = FALSE` saves about a quarter of the time of each fit, but then the Hessian is not checked. For a long fit, `verbose = TRUE` in `gcTMB()` prints each stage of the fit with its time, and the negative log-likelihood and largest absolute gradient every 10 iterations of the optimiser (`verbose = 5` every 5). The other vignettes use `restart = TRUE` for the fits with several random effects.
+
+Further diagnostics, as `diagnose()` of glmmTMB, are notes of `converged()` (attribute `notes`, only when it finds something) that do not decide the convergence: coefficients that are large on a log or logit scale, an asymptote far beyond the data, large Wald statistics of the effects of covariates, and covariates on very different scales. `summary()` and `anova()` note when their asymptotic tests rest on few data, random effects with fewer than 10 groups, and point to the parametric bootstrap (`confint(method = "boot")`, `anova(test = "boot")`).
