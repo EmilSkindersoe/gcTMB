@@ -2,6 +2,7 @@
 % Please edit documentation in R/parallel.R
 \name{gcTMB-parallel}
 \alias{gcTMB-parallel}
+\alias{gcTMB_parallel}
 \title{Parallel computation in gcTMB}
 \description{
 The functions of gcTMB that fit a model many times, \code{\link{bootstrap}},

@@ -41,7 +41,8 @@ log-likelihood (logLik), AIC, BIC and BICc, the likelihood ratio statistic (LR) 
 (Pr(>LR)), for \code{test = "boot"} the bootstrap p-value (Pr(boot)), and \code{converged}
 (\code{"yes"} or \code{"no"}). The attribute \code{"fits"} holds the refits, named by the rows, e.g.
 to continue with the smaller model; \code{"reasons"} the reasons of the fits that did not converge;
-for \code{test = "boot"}, \code{"boot"} the simulated likelihood ratio statistics of each term.
+for \code{test = "boot"}, \code{"boot"} the simulated likelihood ratio statistics of each term;
+\code{"fforms"} the \code{fform} of each refit in short, as text.
 With no term to drop, only the row \code{<none>}.
 }
 \description{
@@ -67,8 +68,8 @@ effects are dropped, not random effects (whose tests are on the boundary of the 
 
 Each refit is \code{\link{refit}(object, fform = ..., startfrom = "fit")}: it starts from the
 estimates of \code{object}, the coefficients of the dropped term left out, and reuses all the other
-arguments of the fit. The refits run in parallel after \code{future::plan(future::multisession)}, see
-\link{gcTMB-parallel}, with a progress bar for \code{progress = TRUE}.
+arguments of the fit, except \code{verbose}: the refits do not show its progress messages. The refits run in parallel after \code{future::plan(future::multisession)}, see
+\link{gcTMB_parallel}, with a progress bar for \code{progress = TRUE}.
 
 The likelihood ratio statistic LR is twice the difference of the log-likelihoods of the full model
 and the refit, with the number of coefficients removed as degrees of freedom (Df), as
@@ -80,6 +81,13 @@ experimental units; without random effects it is BIC. The column \code{converged
 a fit that fails \code{\link{converged}} (the full model, row \code{<none>}, included): its
 log-likelihood may not be the maximum, and its test and criteria are not reliable. The reasons are in
 the attribute \code{"reasons"}.
+
+Under the table, the printout gives the \code{fform} of each smaller model, in short: the terms
+contained in no other term, written with \code{*}, e.g. \code{b1 ~ Genotype*Treatment +
+Genotype*Soil + Treatment*Soil} for the model without \code{Genotype:Treatment:Soil}. It then
+suggests the next step of backward selection by BIC: among the refits that converged, the smaller
+model with the lowest BIC, if it is lower than the BIC of the full model, with its \code{fform};
+its fit is in the attribute \code{"fits"}.
 
 \code{test = "boot"} adds parametric bootstrap p-values, as \code{\link{anova.gcTMB}} with
 \code{test = "boot"}: for each term, \code{nsim} responses are simulated from the refit without it,

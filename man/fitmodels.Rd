@@ -36,7 +36,9 @@ default the sigmoid curves: logistic, gompertz, hill, weibull, normal and gamma.
 \item{fform, fix, link, start}{The arguments of \code{\link{gcTMB}}: the same for all models, or a
 list with an entry for each model, see Details.}
 
-\item{...}{Further arguments of \code{\link{gcTMB}}, the same for all models.}
+\item{...}{Further arguments of \code{\link{gcTMB}}, the same for all models. The fits do not show
+the progress messages of \code{verbose}, which would flood the console; the calls of the fits
+keep it, so that \code{\link{refit}} of one of them shows them.}
 
 \item{rank}{Character string. The criterion the models are ranked by, a column of
 \code{\link{criteria}}, e.g. "AIC" (default), "BIC" or "CCC.m"; criteria where larger is better
@@ -84,7 +86,7 @@ the threshold b4 (fixed at 0 by default) with \code{fix=c(b4=FALSE)}, e.g. to co
 curves with \code{"beta_capped"}, which estimates the start of growth b4.
 
 The fits run in parallel (\code{parallel=TRUE}, the default, with the packages future and
-future.apply): with the plan of future set by the user (see \link{gcTMB-parallel}), or otherwise
+future.apply): with the plan of future set by the user (see \link{gcTMB_parallel}), or otherwise
 in background R sessions that fitmodels starts and closes itself, one for each model up to the
 number of cores less one (\code{parallelly::availableCores()}). Starting them takes a few seconds.
 The workers use the installed version of gcTMB. With \code{parallel=FALSE}, or without these

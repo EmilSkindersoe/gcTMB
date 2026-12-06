@@ -80,3 +80,27 @@ test_that("the elapsed time of a progress line is coloured by the time since the
   expect_match(out[4], paste0(magenta, "3 min 20 s"), fixed=TRUE)
   expect_match(out[5], paste0(green, "3 min 25 s"), fixed=TRUE)
 })
+
+test_that("the refits of drop1, bootstrap, anova, profile and fitmodels are quiet with verbose", {
+  old <- options(gcTMB.colour=FALSE)
+  on.exit(options(old))
+  d <- FabaHeights25
+  d$trt <- factor(d$Treatment)
+  expect_message(fv <- gcTMB(Height ~ DAS, fform=b1 ~ trt, data=d, verbose=TRUE), "gcTMB: fitted in")
+  f0 <- gcTMB(Height ~ DAS, data=d, verbose=5)
+  # no progress lines from the refits, whatever verbose the fit had
+  expect_no_message(dv <- drop1(fv, progress=FALSE))
+  expect_no_message(drop1(fv, test="boot", nsim=3, seed=1, progress=FALSE))
+  expect_no_message(bootstrap(fv, nsim=3, seed=1, progress=FALSE))
+  expect_no_message(anova(f0, fv, test="boot", nsim=3, seed=1, progress=FALSE))
+  expect_no_message(profile(fv, parm="b2:(Intercept)", level=0.5, progress=FALSE))
+  expect_no_message(fm <- fitmodels(Height ~ DAS, data=d, models=c("logistic", "gompertz"), verbose=TRUE,
+                                    parallel=FALSE, progress=FALSE))
+  # the refits are the same as without verbose
+  dq <- drop1(gcTMB(Height ~ DAS, fform=b1 ~ trt, data=d), progress=FALSE)
+  expect_equal(dv$logLik, dq$logLik)
+  # the calls keep verbose: a refit() by the user shows the progress again
+  expect_identical(stats::getCall(attr(dv, "fits")[[1]])$verbose, TRUE)
+  expect_match(paste(capture_messages(refit(attr(dv, "fits")[[1]])), collapse=""), "gcTMB: fitted in")
+  expect_match(paste(capture_messages(refit(fm$logistic)), collapse=""), "gcTMB: fitted in")
+})

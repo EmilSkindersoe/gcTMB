@@ -22,7 +22,7 @@
 #' curves with \code{"beta_capped"}, which estimates the start of growth b4.
 #'
 #' The fits run in parallel (\code{parallel=TRUE}, the default, with the packages future and
-#' future.apply): with the plan of future set by the user (see \link{gcTMB-parallel}), or otherwise
+#' future.apply): with the plan of future set by the user (see \link{gcTMB_parallel}), or otherwise
 #' in background R sessions that fitmodels starts and closes itself, one for each model up to the
 #' number of cores less one (\code{parallelly::availableCores()}). Starting them takes a few seconds.
 #' The workers use the installed version of gcTMB. With \code{parallel=FALSE}, or without these
@@ -38,7 +38,9 @@
 #'   default the sigmoid curves: logistic, gompertz, hill, weibull, normal and gamma.
 #' @param fform,fix,link,start The arguments of \code{\link{gcTMB}}: the same for all models, or a
 #'   list with an entry for each model, see Details.
-#' @param ... Further arguments of \code{\link{gcTMB}}, the same for all models.
+#' @param ... Further arguments of \code{\link{gcTMB}}, the same for all models. The fits do not show
+#'   the progress messages of \code{verbose}, which would flood the console; the calls of the fits
+#'   keep it, so that \code{\link{refit}} of one of them shows them.
 #' @param rank Character string. The criterion the models are ranked by, a column of
 #'   \code{\link{criteria}}, e.g. "AIC" (default), "BIC" or "CCC.m"; criteria where larger is better
 #'   (R2, CCC) rank decreasing.
@@ -140,8 +142,11 @@ fitmodels <- function(form, data, models=c("logistic", "gompertz", "hill", "weib
 # the fit of one model of fitmodels, on a worker of a parallel plan or in the session: gcTMB with the
 # arguments args and the data, with its warnings kept. The TMB object holds external pointers that do
 # not survive the way back from a worker, so it is left out, with the plain data to build it again
-# (refitspec; see rebuildfit). A fit that fails gives its error
+# (refitspec; see rebuildfit). A fit that fails gives its error. The fits are quiet whatever verbose:
+# its progress messages, from fit after fit or from the workers of a plan, would flood the console
+# (the calls of the fits, set by fitmodels and drop1, keep verbose, for a refit() of one of them)
 fitmodeljob <- function(args, data, strip=TRUE){
+  args$verbose <- NULL
   warn <- character()
   t0 <- proc.time()[["elapsed"]]
   fit <- tryCatch(withCallingHandlers(do.call(gcTMB, c(args[1], list(data=data), args[-1])),

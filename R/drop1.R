@@ -21,8 +21,8 @@
 #'
 #' Each refit is \code{\link{refit}(object, fform = ..., startfrom = "fit")}: it starts from the
 #' estimates of \code{object}, the coefficients of the dropped term left out, and reuses all the other
-#' arguments of the fit. The refits run in parallel after \code{future::plan(future::multisession)}, see
-#' \link{gcTMB-parallel}, with a progress bar for \code{progress = TRUE}.
+#' arguments of the fit, except \code{verbose}: the refits do not show its progress messages. The refits run in parallel after \code{future::plan(future::multisession)}, see
+#' \link{gcTMB_parallel}, with a progress bar for \code{progress = TRUE}.
 #'
 #' The likelihood ratio statistic LR is twice the difference of the log-likelihoods of the full model
 #' and the refit, with the number of coefficients removed as degrees of freedom (Df), as
@@ -34,6 +34,13 @@
 #' a fit that fails \code{\link{converged}} (the full model, row \code{<none>}, included): its
 #' log-likelihood may not be the maximum, and its test and criteria are not reliable. The reasons are in
 #' the attribute \code{"reasons"}.
+#'
+#' Under the table, the printout gives the \code{fform} of each smaller model, in short: the terms
+#' contained in no other term, written with \code{*}, e.g. \code{b1 ~ Genotype*Treatment +
+#' Genotype*Soil + Treatment*Soil} for the model without \code{Genotype:Treatment:Soil}. It then
+#' suggests the next step of backward selection by BIC: among the refits that converged, the smaller
+#' model with the lowest BIC, if it is lower than the BIC of the full model, with its \code{fform};
+#' its fit is in the attribute \code{"fits"}.
 #'
 #' \code{test = "boot"} adds parametric bootstrap p-values, as \code{\link{anova.gcTMB}} with
 #' \code{test = "boot"}: for each term, \code{nsim} responses are simulated from the refit without it,
@@ -60,7 +67,8 @@
 #'   (Pr(>LR)), for \code{test = "boot"} the bootstrap p-value (Pr(boot)), and \code{converged}
 #'   (\code{"yes"} or \code{"no"}). The attribute \code{"fits"} holds the refits, named by the rows, e.g.
 #'   to continue with the smaller model; \code{"reasons"} the reasons of the fits that did not converge;
-#'   for \code{test = "boot"}, \code{"boot"} the simulated likelihood ratio statistics of each term.
+#'   for \code{test = "boot"}, \code{"boot"} the simulated likelihood ratio statistics of each term;
+#'   \code{"fforms"} the \code{fform} of each refit in short, as text.
 #'   With no term to drop, only the row \code{<none>}.
 #' @seealso \code{\link{anova.gcTMB}} to compare two fits, \code{\link{refit}} for a single refit.
 #'
@@ -184,7 +192,8 @@ drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NUL
   if (any(conv == "no"))
     heading <- c(heading, paste("Not converged (", paste(names(reasons), collapse=", "),
                                 "): their tests and criteria are not reliable; the reasons are in attr(, \"reasons\").\n", sep=""))
-  structure(tab, heading=heading, fits=fits, reasons=reasons, boot=boot, class=c("gcTMBdrop1", "anova", "data.frame"))
+  fforms <- vapply(cands, function(cd) cd$text, character(1))
+  structure(tab, heading=heading, fits=fits, reasons=reasons, boot=boot, fforms=fforms, class=c("gcTMBdrop1", "anova", "data.frame"))
 }
 
 # the terms of fform that drop1 can remove: for each parameter with estimated coefficients, the terms
@@ -206,7 +215,7 @@ drop1candidates <- function(object){
       nr <- rhs
       nr[[p]] <- new
       ncol1 <- ncol(designmatrix(list(terms=terms(new)), object$data))
-      out[[paste("b", p, ": ", lab, sep="")]] <- list(fform=fformcall(nr), df=ncol(object$Xs[[p]]) - ncol1)
+      out[[paste("b", p, ": ", lab, sep="")]] <- list(fform=fformcall(nr), text=fformcompact(nr), df=ncol(object$Xs[[p]]) - ncol1)
     }
   }
   out
@@ -229,6 +238,48 @@ fformcall <- function(rhs){
 fformtext <- function(rhs){
   cl <- fformcall(rhs)
   if (is.null(cl)) "none" else paste(deparse(cl, width.cutoff=500L), collapse=" ")
+}
+
+# the right-hand side of a formula f in short: when the terms are hierarchical (every term with all the
+# terms it contains), only the terms contained in no other, written with *, e.g. A*B + A*C + B*C for
+# the two-way interactions of A, B and C; otherwise the terms as they are. "- 1" without intercept
+rhscompact <- function(f){
+  tt <- terms(f)
+  labs <- attr(tt, "term.labels")
+  int <- attr(tt, "intercept") == 1
+  if (length(labs) == 0) return(if (int) "1" else "-1")
+  fac <- attr(tt, "factors")
+  vars <- lapply(labs, function(l) rownames(fac)[fac[, l] > 0])
+  # the sets of variables of the terms; maximal: contained in no other term
+  inside <- function(a, b) all(a %in% b)
+  maximal <- vapply(seq_along(vars), function(i)
+    !any(vapply(seq_along(vars), function(j) j != i && length(vars[[j]]) > length(vars[[i]]) && inside(vars[[i]], vars[[j]]), logical(1))),
+    logical(1))
+  # hierarchical: every non-empty subset of the variables of a maximal term is a term
+  key <- function(v) paste(sort(v), collapse=":")
+  have <- vapply(vars, key, character(1))
+  hier <- all(vapply(vars[maximal], function(v){
+    subs <- unlist(lapply(seq_along(v), function(k) apply(utils::combn(v, k), 2, key)))
+    all(subs %in% have)
+  }, logical(1)))
+  if (!hier) return(paste0(paste(labs, collapse=" + "), if (!int) " - 1"))
+  # in the order of the formula: a maximal term where its first term contained in it is
+  first <- vapply(which(maximal), function(i) min(which(vapply(vars, inside, logical(1), b=vars[[i]]))), integer(1))
+  parts <- gsub(":", "*", labs[which(maximal)[order(first)]], fixed=TRUE)
+  paste0(paste(parts, collapse=" + "), if (!int) " - 1")
+}
+
+# fform in short (see rhscompact), as an argument of gcTMB, e.g. "b1 + b2 ~ A*B" or
+# "list(b1 ~ A + B, b2 ~ A*B)"; "none" when all parameters have only an intercept
+fformcompact <- function(rhs){
+  key <- vapply(rhs, function(f) deparse1(f[[2]]), character(1))
+  ks <- unique(key[key != "1"])
+  if (length(ks) == 0) return("none")
+  parts <- vapply(ks, function(k){
+    ps <- which(key == k)
+    paste(paste("b", ps, sep="", collapse=" + "), "~", rhscompact(rhs[[ps[1]]]))
+  }, character(1), USE.NAMES=FALSE)
+  if (length(parts) == 1) parts else paste0("list(", paste(parts, collapse=", "), ")")
 }
 
 # a row of the table of drop1 for the fit f against the full model with log-likelihood ll0 and k0
@@ -274,5 +325,35 @@ print.gcTMBdrop1 <- function(x, digits=max(getOption("digits") - 2L, 3L), signif
   }
   print(out, right=TRUE)
   if (stars) cat("---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n")
+  fforms <- attr(x, "fforms")
+  fforms <- fforms[names(fforms) %in% rownames(x)]
+  if (length(fforms) > 0){
+    cat("\nThe smaller models, fform of each refit:\n")
+    w <- max(nchar(names(fforms)))
+    cat(paste0("  ", formatC(names(fforms), width=-w), "  ", fforms, "\n"), sep="")
+    cat(drop1suggestion(x, fforms), sep="\n")
+  }
   invisible(x)
+}
+
+# the step of backward selection that drop1 suggests: among the refits that converged, the one with the
+# lowest BIC, if it is lower than the BIC of the full model; otherwise to keep the model
+drop1suggestion <- function(x, fforms){
+  rn <- rownames(x)
+  bic0 <- x$BIC[rn == "<none>"]
+  ok <- rn %in% names(fforms) & is.finite(x$BIC) & x$converged == "yes"
+  if (!any(ok) || length(bic0) != 1 || !is.finite(bic0)) return(character())
+  i <- which(ok)[which.min(x$BIC[ok])]
+  out <- if (x$BIC[i] < bic0){
+    c("", strwrap(paste0("Lowest BIC: without ", rn[i], " (BIC ", format(x$BIC[i], digits=6), ", full model ",
+                         format(bic0, digits=6), "). The suggested simpler model is the one without it:")),
+      paste0("  fform = ", fforms[[rn[i]]]),
+      paste0("fitted in attr(, \"fits\")[[\"", rn[i], "\"]]; call drop1() on it for the next step."))
+  } else {
+    c("", strwrap(paste0("No smaller model has a lower BIC than the full model (", format(bic0, digits=6),
+                         "): no simpler model is suggested.")))
+  }
+  if (any(rn %in% names(fforms) & x$converged == "no"))
+    out <- c(out, "The refits that did not converge are not considered.")
+  out
 }

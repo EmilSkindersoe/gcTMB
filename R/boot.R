@@ -4,7 +4,7 @@
 #' \code{\link{simulate.gcTMB}}), and fits the model again to each simulated response, with the iteration limits of the fit (\code{control} in \code{\link{gcTMB}}), starting at the
 #' estimates. The bootstrap sample can be used for confidence intervals of the model parameters and of
 #' the times of \code{\link{timeto}}, see \code{\link{confint.gcTMB}}, without fitting the models again.
-#' The fits run in parallel after \code{future::plan(future::multisession)}, see \link{gcTMB-parallel}.
+#' The fits run in parallel after \code{future::plan(future::multisession)}, see \link{gcTMB_parallel}.
 #'
 #' @param object A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param nsim Integer. Number of simulations

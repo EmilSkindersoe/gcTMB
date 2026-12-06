@@ -44,7 +44,7 @@
 #' @param test Character string. "LR" (default) for likelihood ratio tests, "F" for F-tests of gaussian or lognormal models
 #'   without random effects, or "boot" for parametric bootstrap likelihood ratio tests. "Chisq", the name in
 #'   earlier versions and in \code{stats::anova}, is accepted for "LR".
-#' @param nsim Integer. Number of simulations for \code{test="boot"}; the refits run in parallel after \code{future::plan(future::multisession)}, see \link{gcTMB-parallel}
+#' @param nsim Integer. Number of simulations for \code{test="boot"}; the refits run in parallel after \code{future::plan(future::multisession)}, see \link{gcTMB_parallel}
 #' @param seed Integer or NULL. Seed for the random number generator, for \code{test="boot"}; NULL (default) sets no seed: the draws continue from the current state of the random number generator
 #' @param progress Logical. Show a progress bar for \code{test="boot"}
 #'

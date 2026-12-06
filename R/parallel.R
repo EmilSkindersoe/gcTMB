@@ -31,6 +31,7 @@
 #' future::plan(future::sequential)
 #' }
 #' @name gcTMB-parallel
+#' @aliases gcTMB_parallel
 NULL
 
 # FUN applied to each element of X, as lapply, in parallel when future.apply is installed and a
@@ -88,8 +89,8 @@ serialmessage <- function(n, est, what="fits"){
   if (!is.finite(est) || est <= 60) return(invisible(FALSE))
   t <- if (est < 3600) sprintf("%.0f min", est/60) else sprintf("%.1f h", est/3600)
   message("gcTMB: the ", n, " ", what, " take about ", t, " one after another. ",
-          if (requireNamespace("future.apply", quietly=TRUE)) "In parallel they would take a fraction of that: set a plan before the call, e.g. future::plan(future::multisession), see ?gcTMB-parallel."
-          else "Installed, the packages future and future.apply can run them in parallel, see ?gcTMB-parallel.")
+          if (requireNamespace("future.apply", quietly=TRUE)) "In parallel they would take a fraction of that: set a plan before the call, e.g. future::plan(future::multisession), see ?gcTMB_parallel."
+          else "Installed, the packages future and future.apply can run them in parallel, see ?gcTMB_parallel.")
   invisible(TRUE)
 }
 

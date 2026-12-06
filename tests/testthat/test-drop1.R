@@ -20,6 +20,50 @@ test_that("only the terms contained in no other term of their parameter are offe
   expect_setequal(attr(terms(ff), "term.labels"), c("A", "B", "C", "A:B", "A:C", "B:C"))
 })
 
+test_that("the smaller models are shown in short, with the suggested step", {
+  # hierarchical formulas: the terms contained in no other, written with *, in the order of the formula
+  expect_identical(rhscompact(~ A*B*C - A:B:C), "A*B + A*C + B*C")
+  expect_identical(rhscompact(~ A + B + trt), "A + B + trt")
+  expect_identical(rhscompact(~ trt + A*B), "trt + A*B")
+  expect_identical(rhscompact(~ A*B - 1), "A*B - 1")
+  expect_identical(rhscompact(~ 1), "1")
+  # not hierarchical: the terms as they are
+  expect_identical(rhscompact(~ C + A:B), "C + A:B")
+  f3 <- gcTMB(Height ~ DAS, fform=b1 ~ A*B*C, data=fd)
+  expect_identical(drop1candidates(f3)[[1]]$text, "b1 ~ A*B + A*C + B*C")
+  # the shared formula split: a list, as an argument of gcTMB
+  expect_identical(attr(d, "fforms")[["b1: A:B"]], "list(b1 ~ A + B + trt, b2 ~ A*B + trt)")
+  expect_identical(names(attr(d, "fforms")), rownames(d)[-1])
+  ff <- eval(str2lang(attr(d, "fforms")[["b1: A:B"]]))
+  expect_setequal(attr(terms(ff[[1]]), "term.labels"), c("A", "B", "trt"))
+  expect_setequal(attr(terms(ff[[2]]), "term.labels"), c("A", "B", "trt", "A:B"))
+  # the printed suggestion: the converged refit with the lowest BIC, if below that of the full model
+  out <- paste(capture.output(print(d)), collapse="\n")
+  expect_match(out, "The smaller models, fform of each refit:", fixed=TRUE)
+  expect_match(out, "b2: A:B  list(b1 ~ A*B + trt, b2 ~ A + B + trt)", fixed=TRUE)
+  low <- rownames(d)[-1][which.min(d$BIC[-1])]
+  if (min(d$BIC[-1]) < d$BIC[1]){
+    expect_match(out, paste0("Lowest BIC: without ", low), fixed=TRUE)
+    expect_match(out, paste0("fform = ", attr(d, "fforms")[[low]]), fixed=TRUE)
+  }
+  # by BIC, not by p-value: the largest p-value is b1: A:B, the lowest BIC b2: trt
+  s <- d
+  s$BIC <- c(100, 99, 101, 95, 102)
+  s[["Pr(>LR)"]] <- c(NA, 0.5, 0.99, 0.01, 0.6)
+  out <- paste(capture.output(print(s)), collapse=" ")
+  expect_match(out, "Lowest BIC: without b2: trt (BIC 95, full model 100)", fixed=TRUE)
+  expect_match(out, paste0("fform = ", attr(d, "fforms")[["b2: trt"]]), fixed=TRUE)
+  # no smaller model with a lower BIC: none suggested
+  s$BIC <- c(90, 99, 101, 95, 102)
+  expect_match(paste(capture.output(print(s)), collapse=" "), "No smaller model has a lower BIC than the full model (90)", fixed=TRUE)
+  # a refit that did not converge is not suggested
+  s$BIC <- c(100, 99, 101, 95, 102)
+  s$converged[4] <- "no"
+  out <- paste(capture.output(print(s)), collapse=" ")
+  expect_match(out, "Lowest BIC: without b1: trt", fixed=TRUE)
+  expect_match(out, "did not converge are not considered", fixed=TRUE)
+})
+
 test_that("a formula shared by several parameters is split per parameter", {
   expect_equal(rownames(d), c("<none>", "b1: trt", "b1: A:B", "b2: trt", "b2: A:B"))
   fits <- attr(d, "fits")

@@ -1,3 +1,25 @@
+# gcTMB 0.1.0.9048 (2026-12-07)
+
+* The refits of `drop1()` and the fits of `fitmodels()` no longer show the
+  progress messages of `verbose`, which flooded the console (also from the
+  workers of a parallel plan), even when the model was fitted with
+  `verbose = TRUE` or `verbose = 5`. The calls of the refits keep `verbose`, so
+  a `refit()` of one of them by the user shows them, as does a `refit()` of
+  the original fit. `bootstrap()`, `anova(test = "boot")`,
+  `drop1(test = "boot")`, `profile()` and the profile and bootstrap intervals
+  were already quiet.
+* The help page on parallel computation can be opened with `?gcTMB_parallel`:
+  `?gcTMB-parallel`, which the hints of `bootstrap()`, `anova()`, `drop1()` and
+  `fitmodels()` suggested, failed, as R reads it as a subtraction. The hints
+  and the links of the help pages and vignettes now name `gcTMB_parallel`
+  (`help("gcTMB-parallel")` still works).
+* `drop1()` prints, under its table, the `fform` of each smaller model in
+  short, e.g. `b1 ~ Genotype*Treatment + Genotype*Soil + Treatment*Soil` for
+  the model without `Genotype:Treatment:Soil`, and suggests the next step of
+  backward selection by BIC: among the refits that converged, the smaller model
+  with the lowest BIC, if it is lower than the BIC of the full model, with its
+  `fform`. The short formulas are in the new attribute `"fforms"`.
+
 # gcTMB 0.1.0.9047 (2026-12-06)
 
 * `drop1()` has a method for gcTMB fits: for each fixed-effect term of `fform`
