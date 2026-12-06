@@ -16,7 +16,7 @@
 \arguments{
 \item{x, object}{A timetoTMB object, the result of \code{\link{timeto}}.}
 
-\item{n}{Integer or NULL. The maximum number of times printed; NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When times are left out, a note at the end says how many, and how to show or extract all of them}
+\item{n}{Integer or NULL. The maximum number of curves printed (rows of the table); NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When curves are left out, a note at the end says how many, and how to show or extract all of them}
 
 \item{...}{Not used; the methods other than print (and nobs) warn about arguments given here, e.g. an argument of gcTMB() by a misplaced parenthesis.}
 }

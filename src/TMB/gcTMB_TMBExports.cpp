@@ -4,6 +4,8 @@
 #include <TMB.hpp>
 #include "gcTMB.hpp"
 #include "gcTime.hpp"
+#include "gcAUC.hpp"
+#include "gcMaxrate.hpp"
 
 template<class Type>
 Type objective_function<Type>::operator() () {
@@ -12,6 +14,10 @@ Type objective_function<Type>::operator() () {
     return gcTMB(this);
   } else if(model == "gcTime") {
     return gcTime(this);
+  } else if(model == "gcAUC") {
+    return gcAUC(this);
+  } else if(model == "gcMaxrate") {
+    return gcMaxrate(this);
   } else {
     Rf_error("Unknown model.");
   }

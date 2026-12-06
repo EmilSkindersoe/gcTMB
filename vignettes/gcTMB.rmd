@@ -25,7 +25,7 @@ The package gcTMB fits growth curves over time by maximum likelihood with the Te
 
 1. *Growth models and their parameters* (`vignette("growth-models")`): the formulas of the growth models, the meaning of their parameters, inflection points and maximum growth rates, fitting and comparing the models, confidence intervals and simple treatment effects;
 2. *Fixed and random effects* (`vignette("fixed-random-effects")`): covariates and random effects of the parameters, likelihood ratio and F-tests of their inclusion, and count data;
-3. *Timing and maximum growth rates* (`vignette("timing-rates")`): `timeto()` and `maxrate()` with treatment and genotype effects, the maximum growth rate as a parameter, and pairwise comparisons;
+3. *Timing and maximum growth rates* (`vignette("timing-rates")`): `timeto()`, `maxrate()` and `auc()` with treatment and genotype effects, the maximum growth rate as a parameter, and pairwise comparisons;
 4. *Correlation structures* (`vignette("correlation")`): temporal correlation of the residuals within individuals over time, and spatial correlation between neighbouring trees, with a nugget for measurement error;
 5. *Variance functions* (`vignette("variance")`): a variance for each stratum, or a power, exponential or polynomial of the fitted curve, its growth rate or a covariate, products of these, and how variance functions trade off against random effects and autocorrelation;
 6. *Simulation* (`vignette("simulation")`): simulation studies, including the recovery of the autocorrelation parameter and of a variance function.
@@ -158,6 +158,14 @@ cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random 
 ```{r}
 timeto(fitre, level = 90, newdata = trts, random = FALSE)
 maxrate(fitre, newdata = trts)
+```
+
+`auc()` gives the area under the curves between two times (by default the range of the data), with standard errors by the delta method; `partest()` compares the areas of the curves, as it compares times and rates:
+
+```{r}
+a <- auc(fitre, newdata = trts)
+a
+partest(a, ratio = TRUE)
 ```
 
 With `b1type = "rate"`, $b_1$ is the maximum growth rate, so that covariates on $b_1$ are effects on the maximum growth rate: `anova()` tests whether they differ, and `partest()` with `contrasts = "tukey"` compares all pairs of genotypes, by Tukey's method with simultaneous confidence intervals.

@@ -274,7 +274,7 @@ newdatagrid <- function(x, parm=NULL, by=NULL){
   # the covariates of by vary too, also when they do not change parm
   if (!is.null(by)){
     miss <- setdiff(by, vars)
-    if (length(miss) > 0) stop("by must be among the covariates of fform: ", paste(vars, collapse=", "), "; not ", paste(miss, collapse=", "), ".", call.=FALSE)
+    if (length(miss) > 0) stop("by and average must be among the covariates of fform: ", paste(vars, collapse=", "), "; not ", paste(miss, collapse=", "), ".", call.=FALSE)
     vary <- union(vary, by)
   }
   if (length(vary) == 0) return(NULL)

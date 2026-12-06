@@ -3,30 +3,35 @@
 test_that("print methods cut long output, say so, and show all with n = Inf or the option", {
   f <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
   ids <- unique(FabaHeights25$Plant_ID)
-  mr <- maxrate(f, newdata=data.frame(Plant_ID=ids))
-  ntot <- length(coef(mr))
+  mr <- maxrate(f, newdata=data.frame(Plant_ID=ids), random=TRUE)
+  # a row for each curve (plant), with tmax, rate and fraction side by side
+  ntot <- length(ids)
+  expect_length(coef(mr), 3*ntot)
   # 100 rows by default
   expect_equal(gcTMB:::printrows(NULL, 250), 100L)
   expect_equal(gcTMB:::printrows(NULL, 30), 30L)
   # the option; the note says how many are left out and how to get them
-  old <- options(gcTMB.print.max=50)
+  old <- options(gcTMB.print.max=10)
   out <- capture.output(print(mr))
   options(old)
-  expect_true(any(grepl(paste("... ", ntot - 50, " more estimates not shown (50 of ", ntot, ")", sep=""), out, fixed=TRUE)))
+  expect_true(any(grepl(paste("... ", ntot - 10, " more curves not shown (10 of ", ntot, ")", sep=""), out, fixed=TRUE)))
   expect_true(any(grepl("print(x, n = Inf)", out, fixed=TRUE)))
   expect_true(any(grepl("options(gcTMB.print.max = Inf)", out, fixed=TRUE)))
-  expect_true(any(grepl("coef(x) and vcov(x) return all of them", out, fixed=TRUE)))
+  expect_true(any(grepl("coef(x) and vcov(x) return all the estimates", out, fixed=TRUE)))
+  expect_true(any(grepl("^ Plant_ID +tmax +SE +rate +SE +fraction +SE$", out)))
   # n; nothing is left out with Inf, and no note
   expect_false(any(grepl("not shown", capture.output(print(mr, n=Inf)))))
   expect_false(any(grepl("not shown", capture.output(print(mr)))))
-  expect_true(any(grepl(paste(ntot - 10, "more estimates not shown"), capture.output(print(mr, n=10)))))
+  expect_true(any(grepl(paste(ntot - 5, "more curves not shown"), capture.output(print(mr, n=5)))))
   expect_error(print(mr, n=-1), "non-negative")
   # the object itself keeps everything
-  expect_length(coef(mr), ntot)
+  expect_length(coef(mr), 3*ntot)
 
   # timeto
-  tt <- timeto(f, 50, newdata=data.frame(Plant_ID=ids[1:5]))
-  expect_true(any(grepl("2 more times not shown", capture.output(print(tt, n=3)))))
+  tt <- timeto(f, c(50, 90), newdata=data.frame(Plant_ID=ids[1:5]), random=TRUE)
+  out <- capture.output(print(tt, n=3))
+  expect_true(any(grepl("2 more curves not shown", out)))
+  expect_true(any(grepl("^ Plant_ID +50% +SE +90% +SE$", out)))
   # the coefficients of a fit and its summary
   f2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ factor(Treatment), data=FabaHeights25)
   ncf <- nrow(summary(f2)$coefficients)

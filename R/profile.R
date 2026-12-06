@@ -419,7 +419,7 @@ timevalue <- function(object, i, lpv){
 
 #' Confidence intervals for gcTMB models and times to reach a level of the asymptote
 #'
-#' Profile likelihood intervals (default), Wald intervals, or parametric bootstrap intervals for the
+#' Wald intervals (default), profile likelihood intervals, or parametric bootstrap intervals for the
 #' coefficients and variance parameters of a gcTMB model, or for the times estimated by
 #' \code{\link{timeto}}.
 #'

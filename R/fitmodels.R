@@ -88,7 +88,7 @@ fitmodels <- function(form, data, models=c("logistic", "gompertz", "hill", "weib
   args <- lapply(specs, function(sp) c(list(form=form, model=sp$model), Filter(Negate(is.null), sp[c("fform", "fix", "link", "start")]), dots))
   # in parallel: a plan of the user, or background R sessions of its own when none is set
   if (isTRUE(parallel) && n > 1 && !parallelplan() && requireNamespace("future.apply", quietly=TRUE)){
-    nw <- min(n, future::availableCores() - 1L)
+    nw <- min(n, parallelly::availableCores() - 1L)
     if (nw > 1){
       oplan <- future::plan(future::multisession, workers=nw)
       on.exit(future::plan(oplan), add=TRUE)

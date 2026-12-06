@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-This vignette covers the times at which growth curves reach a level of their asymptote, `timeto()`, and the maximum growth rates and their timing, `maxrate()`, for the heights of children of the Berkeley Child Guidance Study. The table of the inflection points and maximum growth rates of the growth models is in the vignette *Growth models and their parameters*.
+This vignette covers the times at which growth curves reach a level of their asymptote, `timeto()`, the maximum growth rates and their timing, `maxrate()`, and the area under the curves between two times, `auc()`, for the heights of children of the Berkeley Child Guidance Study. The table of the inflection points and maximum growth rates of the growth models is in the vignette *Growth models and their parameters*.
 
 ## The Preece-Baines model
 
@@ -73,6 +73,24 @@ mr
 confint(mr, method = "profile")
 ```
 
+## Area under the curve
+
+`auc()` gives the area under the fitted curve between two times, $\int_{t_0}^{t_1} f(t)\,dt$, in units of the response times units of time: e.g. the area under the disease progress curve (AUDPC) in plant pathology, the tumour burden over a period, or the cumulative biomass. Divided by the length of the interval it is the mean response over the interval. By default the interval is the range of the times in the data; `from` and `to` give one or several intervals, here the whole of childhood and the growth spurt:
+
+```{r}
+a <- auc(fitg, from = c(2, 8), to = c(18, 15))
+a
+coef(a) / c(16, 7)
+```
+
+The integral is computed by Gauss-Legendre quadrature, with the interval split at the kinks of the curve (the threshold $b_4$ of a truncated curve, the start and end of the beta curve, time 0 for the curves on positive times) and at the times the curve reaches several fractions of its asymptote, so that it is accurate to far below the standard error. Its gradient with respect to the parameters is that of the same quadrature, by automatic differentiation in the TMB template, and gives the standard error by the delta method. A truncated curve is zero up to its threshold, and the Chapman-Richards and Korf curves include their intercept $b_4$ in the area. The area is linear in the asymptote $b_1$ (and in the adult height of the Preece-Baines curve), so that its profile likelihood interval is computed by $b_1$; `method = "boot"` gives bootstrap intervals, as for `timeto()` and `maxrate()`.
+
+```{r, message = FALSE}
+confint(a, method = "profile")
+```
+
+`newdata`, `random` and `curves` work as for `timeto()`: the areas of the population curves of covariates, of fitted groups with their predicted random effects, or of new groups with the variance of the random effects added to their standard errors (`random = TRUE`).
+
 ## Timing and maximum growth rates of boys and girls
 
 Covariates on all five parameters give a curve for each sex, and random effects of the children on the adult height, the middle of puberty and the rate during puberty a curve for each child. The default starting values are those of the pooled data, with the contrasts of the girls zero; `gcTMBstart()` shows them, and `start` takes other values, one for each coefficient in this order:
@@ -98,6 +116,14 @@ The girls reach the middle of puberty, the peak of their growth spurt and their 
 
 ```{r}
 partest(fitre, newdata = sexes, parm = "b2", adjust = "none")
+```
+
+`partest()` compares the areas under the curves of the sexes within each interval, as it compares times and rates, here as ratios (`ratio = TRUE`):
+
+```{r}
+asex <- auc(fitre, from = c(2, 8), to = c(18, 15), newdata = sexes)
+asex
+partest(asex, ratio = TRUE, adjust = "none")
 ```
 
 The height and the growth rate of the population curves of the sexes, the growth rate by the differences of the predicted heights:

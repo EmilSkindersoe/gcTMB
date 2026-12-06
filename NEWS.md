@@ -1,3 +1,47 @@
+# gcTMB 0.1.0.9044 (2026-12-06)
+
+* New `auc()`: the area under the fitted growth curves between two times
+  (`from`, `to`; by default the range of the data), e.g. the AUDPC, a tumour
+  burden or a cumulative biomass, with the interface of `timeto()` and
+  `maxrate()` (`curves`, `newdata`, `random`). The integral is a
+  Gauss-Legendre quadrature split at the kinks of the curve (the threshold
+  b4 of a truncated curve, the start and end of the beta curve, time 0), with
+  the intercept b4 of the chapmanrichards and korf curves included; its
+  gradient is by automatic differentiation in a new TMB template, for
+  standard errors by the delta method. `confint()` gives Wald, profile (by
+  b1, in which the area is linear) and bootstrap intervals, and `partest()`
+  compares the areas between curves, with `by`, `newdata`, `average`,
+  `ratio` and linear combinations.
+* The standard errors of `maxrate()` use derivatives by automatic
+  differentiation, in a new TMB template, instead of central finite
+  differences. Where the inflection point is the root of an equation (the
+  gompertz, weibull, normal and gamma curves with an asymmetry b5), the root
+  is still found numerically and Newton steps on the tape give the exact
+  derivatives of the implicit function. The standard errors change by less
+  than 1e-8 relative; the finite differences were accurate to about 4e-8.
+* `fitmodels()` counts the cores with `parallelly::availableCores()`, as its
+  help page says, instead of `future::availableCores()`, which is deprecated
+  and gave a warning.
+* Help pages brought in line with the code: Wald intervals are the default of
+  `confint()` (the page of `confint.gcTMB` said profile intervals);
+  `predict(type = "parameters")` returns all the parameters the model uses
+  (not only b1-b3), with the asymptote for `b1type = "rate"`; and `n` of the
+  print of `timeto()` and `maxrate()` counts curves (rows of the table).
+
+# gcTMB 0.1.0.9043 (2026-12-05)
+
+* `partest()` has an argument `average`: the curves are compared by their
+  marginal means, averaged over the covariates it names with equal weights,
+  e.g. `partest(fit, parm = "b1", average = "Soil")` compares the genotypes on
+  average over the soils. The means are printed first, with their confidence
+  limits. For a fit the means are exact (the parameter is linear in the
+  coefficients on its link scale); for `timeto()` and `maxrate()` the times or
+  rates are averaged, with covariance A V A'. It combines with `by`.
+* The print of `timeto()` and `maxrate()` is a table with a row for each
+  curve, a column for each covariate, and the estimates and standard errors
+  side by side (`n` now counts curves), with a note on what the standard
+  errors describe.
+
 # gcTMB 0.1.0.9042 (2026-12-05)
 
 * `timeto()` and `maxrate()` have `random = FALSE` as default: the population

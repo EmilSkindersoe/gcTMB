@@ -53,7 +53,7 @@ simulations; implies \code{method="boot"}. With NULL (default), method="boot" si
 a matrix with the lower and upper confidence limits
 }
 \description{
-Profile likelihood intervals (default), Wald intervals, or parametric bootstrap intervals for the
+Wald intervals (default), profile likelihood intervals, or parametric bootstrap intervals for the
 coefficients and variance parameters of a gcTMB model, or for the times estimated by
 \code{\link{timeto}}.
 }

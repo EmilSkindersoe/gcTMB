@@ -1,76 +1,48 @@
-# History files
+# R history and session data
 .Rhistory
 .Rapp.history
-
-# Session Data files
 .RData
-
-# User-specific files
 .Ruserdata
-
-# Example code in package build process
-*-Ex.R
-
-# Output files from R CMD build
-/*.tar.gz
-
-# Output files from R CMD check
-/*.Rcheck/
-
-# RStudio files
-.Rproj.user/
-
-# knitted vignette (committed)
-!vignettes/gcTMB.pdf
-!vignettes/growth-models.pdf
-!vignettes/fixed-random-effects.pdf
-!vignettes/timing-rates.pdf
-!vignettes/correlation.pdf
-!vignettes/simulation.pdf
-!vignettes/variance.pdf
-
-# OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
-.httr-oauth
-
-# knitr and R markdown default cache directories
-*_cache/
-/cache/
-
-# Temporary files created by R markdown
-*.utf8.md
-*.knit.md
-
-# R Environment Variables
 .Renviron
-.Rproj.user
-src/gcTMB_TMBExports.so
+Rplots.pdf
+
+# RStudio and other editors
+.Rproj.user/
 gcTMB.Rproj
 .positai
 
-# nlme project to convert, and the converted batch version (local only)
-/nlme-project/
-/nlme-project-gcTMB/
-/nlme project/
+# R CMD build / check output
+*-Ex.R
+/*.tar.gz
+/*.Rcheck/
 
 # compiled code
 *.o
 *.so
 *.dll
 
+# R Markdown leftovers
+*_cache/
+/cache/
+*.utf8.md
+*.knit.md
+
+# OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
+.httr-oauth
+
 # local notes and project files (not published)
 TODO.md
 CLAUDE.md
 README.Rmd
 
-# pkgdown site, built locally for checking; GitHub Actions builds and publishes it
-docs/
-
 # hex sticker script (local only; the sticker itself, man/figures/logo.png, is committed)
 HexSticker.R
-Rplots.pdf
+
+# pkgdown site, built locally for checking; GitHub Actions builds and publishes it
+docs/
 
 # Excel lock files
 ~$*
 
-# local analysis of the 2026 field trial data (not published)
-AnalysisField26.R
+# nlme simulation project; remove this line once the folder has been moved out of the package
+/nlme-project-gcTMB/

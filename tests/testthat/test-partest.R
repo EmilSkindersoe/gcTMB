@@ -34,8 +34,47 @@ test_that("partest with by compares within the groups, adjusted within each, wit
   # groups in LaTeX
   tl <- toLatex(p2)
   expect_true("\\multicolumn{7}{l}{\\textit{soil = Sandy}} \\\\" %in% tl)
-  expect_error(partest(f2, parm="b1", by="trt"), "by must be among the covariates of fform")
+  expect_error(partest(f2, parm="b1", by="trt"), "by and average must be among the covariates of fform")
   expect_error(partest(f2, parm="b1", by=c("geno", "soil")), "nothing to compare")
+})
+
+test_that("partest with average compares marginal means, with equal weights", {
+  d <- fabatrt()
+  # genotype and soil: one mean per genotype, over the two soils
+  f1 <- gcTMB(Height ~ DAS, fform=b1 ~ geno + soil, data=d)
+  cf <- coef(f1)
+  V <- vcov(f1)
+  p <- partest(f1, parm="b1", average="soil", adjust="none")
+  m <- attr(p, "means")
+  # the mean of the first genotype over the two soils: intercept + soil/2
+  expect_equal(m$mean[1], unname(cf["b1:(Intercept)"] + cf["b1:soilSandy"]/2))
+  expect_equal(m$curve, paste("geno=", levels(d$geno), sep=""))
+  w <- setNames(numeric(length(cf)), names(cf)); w[c("b1:(Intercept)", "b1:soilSandy")] <- c(1, 0.5)
+  expect_equal(m$SE[1], sqrt(drop(w %*% V[names(cf), names(cf)] %*% w)))
+  # the differences of the means; in an additive model the same as without averaging
+  expect_equal(p$Estimate, unname(cf[c("b1:genoG2", "b1:genoG3")]))
+  out <- capture.output(print(p))
+  expect_match(out[1], "^Marginal means of b1 \\(asymptote\\), averaged over soil with equal weights")
+  expect_true(any(grepl("Differences to the reference of b1", out)))
+  # several covariates, and with by; the treatments not averaged over stay as curves
+  f <- gcTMB(Height ~ DAS, fform=b1 ~ geno + soil + trt, data=d)
+  cf <- coef(f)
+  expect_equal(nrow(attr(partest(f, parm="b1", average="soil", adjust="none"), "means")), 3*5)
+  p2 <- partest(f, parm="b1", average=c("soil", "trt"), adjust="none")
+  expect_equal(attr(p2, "means")$mean[1], unname(cf["b1:(Intercept)"] + cf["b1:soilSandy"]/2 +
+                                                     mean(c(0, cf[paste("b1:trt", levels(d$trt)[-1], sep="")]))))
+  pb <- partest(f, parm="b1", average="trt", by="soil", adjust="none")
+  expect_equal(nrow(pb), 4)
+  expect_error(partest(f, parm="b1", average="nothere"), "must be among the covariates")
+  # timeto and maxrate: the estimates averaged, with covariance A V A'
+  mr <- maxrate(f)
+  pm <- partest(mr, parm="rate", average=c("soil", "trt"), adjust="none")
+  mm <- attr(pm, "means")
+  r <- coef(mr)[grep("^rate:geno=G1,", names(coef(mr)))]
+  expect_equal(mm$mean[1], mean(r))
+  ids <- match(names(r), names(coef(mr)))
+  expect_equal(mm$SE[1], sqrt(sum(vcov(mr)[ids, ids]))/length(ids))
+  expect_equal(nrow(pm), 2)
 })
 
 test_that("partest compares several parameters, each in a part of the table", {

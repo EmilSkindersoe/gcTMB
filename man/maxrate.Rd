@@ -31,7 +31,7 @@ are numbered.
 \description{
 Estimates the time at which growth curves grow fastest, the inflection point, the maximum growth
 rate there, and the fraction of the asymptote reached at that time, with standard errors by the
-delta method. Confidence intervals by \code{confint}: Wald, profile likelihood or parametric
+delta method and automatic differentiation. Confidence intervals by \code{confint}: Wald, profile likelihood or parametric
 bootstrap intervals.
 }
 \details{
@@ -100,8 +100,11 @@ forms of the logistic curve without truncation, \code{rate} = b1/(4 b3) and \cod
 hold only with \code{truncated=FALSE}. The same holds for the curves of fitted groups, with their
 own b1-b4.
 
-The standard errors are by the delta method, with numerical derivatives of the quantities with
-respect to the parameters of the curves. Profile intervals are available for \code{tmax} (by b2,
+The standard errors are by the delta method, with the derivatives of the quantities with respect
+to the parameters of the curves by automatic differentiation in a TMB template. Where the
+inflection point is the root of an equation (the gompertz, weibull, normal and gamma curves with an
+asymmetry b5 different from 1), the root is found numerically and Newton steps from it on the tape
+of automatic differentiation give the exact derivatives of the implicit function. Profile intervals are available for \code{tmax} (by b2,
 unless the curve is at its threshold) and \code{rate} (by b1); for \code{fraction}, which depends
 on the shape of the curve only, \code{confint} returns Wald intervals with a message for
 \code{method="profile"}.

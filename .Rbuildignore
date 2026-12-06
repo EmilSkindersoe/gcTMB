@@ -2,21 +2,17 @@
 ^\.Rproj\.user$
 ^\.positai$
 ^\.claude$
+^\.github$
 ^README\.Rmd$
-^README-.*\.png$
-^data-raw$
 ^CLAUDE\.md$
+^TODO\.md$
+^HexSticker\.R$
+^data-raw$
+^tools$
 ^vignettes/.*\.html$
 ^vignettes/.*\.pdf$
 ^vignettes/articles$
-^TODO\.md$
-^nlme-project$
-^nlme-project-gcTMB$
-^nlme project$
-^profile_script\.R$
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
-^\.github$
-^AnalysisField26\.R$
-^tools$
+^nlme-project-gcTMB$

@@ -2,7 +2,7 @@
 #'
 #' Estimates the time at which growth curves grow fastest, the inflection point, the maximum growth
 #' rate there, and the fraction of the asymptote reached at that time, with standard errors by the
-#' delta method. Confidence intervals by \code{confint}: Wald, profile likelihood or parametric
+#' delta method and automatic differentiation. Confidence intervals by \code{confint}: Wald, profile likelihood or parametric
 #' bootstrap intervals.
 #'
 #' @param x A gcTMB object, the result of \code{\link{gcTMB}}.
@@ -81,8 +81,11 @@
 #' hold only with \code{truncated=FALSE}. The same holds for the curves of fitted groups, with their
 #' own b1-b4.
 #'
-#' The standard errors are by the delta method, with numerical derivatives of the quantities with
-#' respect to the parameters of the curves. Profile intervals are available for \code{tmax} (by b2,
+#' The standard errors are by the delta method, with the derivatives of the quantities with respect
+#' to the parameters of the curves by automatic differentiation in a TMB template. Where the
+#' inflection point is the root of an equation (the gompertz, weibull, normal and gamma curves with an
+#' asymmetry b5 different from 1), the root is found numerically and Newton steps from it on the tape
+#' of automatic differentiation give the exact derivatives of the implicit function. Profile intervals are available for \code{tmax} (by b2,
 #' unless the curve is at its threshold) and \code{rate} (by b1); for \code{fraction}, which depends
 #' on the shape of the curve only, \code{confint} returns Wald intervals with a message for
 #' \code{method="profile"}.
@@ -174,16 +177,8 @@ maxrate <- function(x, curves=NULL, newdata=NULL, random=FALSE){
     lpv <- as.vector(L %*% pv) + as.vector(W[[i]] %*% uhat)
     id <- (i - 1)*nq + seq_len(nq)
     est[id] <- maxratevalue(x, lpv)
-    # the parameters with random effects of a new group for this curve
-    newpars <- unlist(lapply(seq_along(terms), function(t) if (newterm[i, t]) terms[[t]]$pars))
-    # derivatives w.r.t. the linear predictors of b1-b5, by central differences
-    g <- sapply(1:5, function(j){
-      if (all(L[j, !x$fix] == 0) && all(W[[i]][j, ] == 0) && !(j %in% newpars)) return(rep(0, nq))
-      h <- 1e-5 * max(1, abs(lpv[j]))
-      e <- replace(numeric(5), j, h)
-      (maxratevalue(x, lpv + e) - maxratevalue(x, lpv - e)) / (2*h)
-    })
-    g <- matrix(g, nrow=nq)
+    # derivatives w.r.t. the linear predictors of b1-b5, by automatic differentiation
+    g <- maxrategradient(x, lpv, est[id])
     # the random effects of a new group u enter b1-b5 additively, so the gradient w.r.t. u is that w.r.t.
     # the parameters of the term, times its columns (first-order, at the population curve)
     gnew <- do.call(cbind, c(list(matrix(0, nq, 0)), lapply(seq_along(terms), function(t)
@@ -245,28 +240,69 @@ maxratevalue <- function(fit, lpv){
   maxrateR(modelindex(fit$model), b, fittrunc(fit))
 }
 
+# Jacobian of tmax, rate and fraction (est, from maxratevalue) w.r.t. the linear predictors lpv of
+# b1-b5 of a curve of the fit, a 3 x 5 matrix: from the gcMaxrate TMB template by automatic
+# differentiation (method="ad"), with the root of the inflection point found in R, or by central
+# differences of maxratevalue (method="fd", the method before version 0.1.0.9044, kept for checks).
+# Rows of estimates that are NA or infinite are NA
+maxrategradient <- function(fit, lpv, est=maxratevalue(fit, lpv), method=c("ad", "fd")){
+  method <- match.arg(method)
+  g <- matrix(NA_real_, 3, 5)
+  ok <- is.finite(est)
+  if (!any(ok)) return(g)
+  if (method == "fd"){
+    g <- t(sapply(1:5, function(j){
+      h <- 1e-5 * max(1, abs(lpv[j]))
+      e <- replace(numeric(5), j, h)
+      (maxratevalue(fit, lpv + e) - maxratevalue(fit, lpv - e)) / (2*h)
+    }))
+    g <- t(g)
+    g[!ok, ] <- NA
+    return(g)
+  }
+  mod <- modelindex(fit$model)
+  b <- curvepars(fit, lpv)
+  # the branch of maxrateR, and the root of the inflection point
+  branch <- 0L
+  x0 <- 0
+  if (isstart(mod)){
+    if (mod == 8 && b[3] <= 1) branch <- 3L
+  } else if (!islinear(mod)){
+    m0 <- maxrate0(mod, b[2], b[3], b[5])
+    x0 <- if (is.finite(m0[["x"]])) m0[["x"]] else 0
+    m <- gcmodel(mod)
+    if (fittrunc(fit) && !(m$logtime && b[4] <= 0)) branch <- if (!is.na(m0[["t"]]) && m0[["t"]] > b[4]) 1L else 2L
+  }
+  obj <- MakeADFun(list(model="gcMaxrate", mod=mod, b1rate=as.integer(fitrate(fit)), lnk=as.integer(linkindex(fit$link)),
+                        branch=branch, x0=x0),
+                   list(b=lpv), ADreport=TRUE, DLL="gcTMB_TMBExports", silent=TRUE)
+  J <- obj$gr()
+  g[ok, ] <- J[ok, , drop=FALSE]
+  g
+}
+
 # inflection point z of the curve without truncation for b1 = 1, as a function of b2, b3 and the
 # asymmetry a = b5: the time t, the fraction G of the asymptote and the rate r there; NA without an
 # inflection point at a positive time
 maxrate0 <- function(mod, b2, b3, a){
-  na <- c(t=NA, G=NA, r=NA)
+  na <- c(t=NA, G=NA, r=NA, x=NA)
   if (!all(is.finite(c(b2, b3, a))) || a <= 0) return(na)
   switch(mod,
     { # logistic, Richards: at z = 0
-      c(t=b2, G=(1 + a)^(-1/a), r=(1 + a)^(-(1 + a)/a) / b3)
+      c(t=b2, G=(1 + a)^(-1/a), r=(1 + a)^(-(1 + a)/a) / b3, x=0)
     },
     { # gompertz with a power a of the survival function: w = exp(-z), root of
       # (w - 1)(1 - exp(-w)) = (a - 1) w exp(-w)
       w <- if (a == 1) 1 else rootfind(function(w) (w - 1)*(-expm1(-w)) - (a - 1)*w*exp(-w), c(1e-8, 2), "upX")
       if (is.na(w)) return(na)
       S <- -expm1(-w)
-      c(t=b2 - b3*log(w), G=-expm1(a*log(S)), r=a*S^(a - 1)*w*exp(-w) / b3)
+      c(t=b2 - b3*log(w), G=-expm1(a*log(S)), r=a*S^(a - 1)*w*exp(-w) / b3, x=w)
     },
     { # hill, LL.5: v = (b2/t)^b3 = (b3 + 1)/(b3 a - 1)
       if (b3*a <= 1 || b2 <= 0) return(na)
       v <- (b3 + 1)/(b3*a - 1)
       tt <- b2 * v^(-1/b3)
-      c(t=tt, G=(1 + v)^(-a), r=b3*a*v*(1 + v)^(-a - 1) / tt)
+      c(t=tt, G=(1 + v)^(-a), r=b3*a*v*(1 + v)^(-a - 1) / tt, x=v)
     },
     { # exponentiated weibull: s = (b3 - 1)/b3 (t/b2)^b3, root of (a - 1) s/(e^s - 1) - s + 1 - 1/b3 = 0
       cc <- (b3 - 1)/b3
@@ -275,12 +311,12 @@ maxrate0 <- function(mod, b2, b3, a){
       if (is.na(s)) return(na)
       tt <- b2 * (s/cc)^(1/b3)
       E <- -expm1(-s)
-      c(t=tt, G=E^a, r=b3*a*s*exp(-s)*E^(a - 1) / tt)
+      c(t=tt, G=E^a, r=b3*a*s*exp(-s)*E^(a - 1) / tt, x=s)
     },
     { # normal, a power a of F: z root of (a - 1) phi(z)/Phi(z) - z = 0, z = 0 for a = 1
       z <- if (a == 1) 0 else rootfind(function(z) (a - 1)*exp(dnorm(z, log=TRUE) - pnorm(z, log.p=TRUE)) - z, c(-1, 1), "downX")
       if (is.na(z)) return(na)
-      c(t=b2 + b3*z, G=exp(a*pnorm(z, log.p=TRUE)), r=a*exp((a - 1)*pnorm(z, log.p=TRUE))*dnorm(z) / b3)
+      c(t=b2 + b3*z, G=exp(a*pnorm(z, log.p=TRUE)), r=a*exp((a - 1)*pnorm(z, log.p=TRUE))*dnorm(z) / b3, x=z)
     },
     { # gamma with shape k = b3 and scale b2/(k - 1), a power a of F: x = t (k - 1)/b2, root of
       # (a - 1) p(x)/P(x) + (k - 1)/x - 1 = 0, x = k - 1 for a = 1
@@ -289,7 +325,7 @@ maxrate0 <- function(mod, b2, b3, a){
       x <- if (a == 1) k - 1 else rootfind(function(x) (a - 1)*exp(dgamma(x, k, log=TRUE) - pgamma(x, k, log.p=TRUE)) + (k - 1)/x - 1,
                                            c(1e-8, k), "downX")
       if (is.na(x)) return(na)
-      c(t=x*b2/(k - 1), G=exp(a*pgamma(x, k, log.p=TRUE)), r=a*exp((a - 1)*pgamma(x, k, log.p=TRUE))*dgamma(x, k)*(k - 1)/b2)
+      c(t=x*b2/(k - 1), G=exp(a*pgamma(x, k, log.p=TRUE)), r=a*exp((a - 1)*pgamma(x, k, log.p=TRUE))*dgamma(x, k)*(k - 1)/b2, x=x)
     })
 }
 
@@ -342,7 +378,7 @@ maxrateR <- function(mod, b, trunc=FALSE){
 #' maxrateTMB Methods
 #'
 #' @param x,object A maxrateTMB object, the result of \code{\link{maxrate}}.
-#' @param n Integer or NULL. The maximum number of estimates printed; NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When estimates are left out, a note at the end says how many, and how to show or extract all of them
+#' @param n Integer or NULL. The maximum number of curves printed (rows of the table); NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When curves are left out, a note at the end says how many, and how to show or extract all of them
 #' @param ... Not used.
 #'
 #' @return The estimates of the timing and value of the maximum growth rate, and their covariance
@@ -356,12 +392,60 @@ NULL
 #' @method print maxrateTMB
 #' @export
 print.maxrateTMB <- function(x, n=NULL, ...){
-  cat("Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):\n\n")
-  tab <- data.frame(Estimate=x$estimates, Std.Error=sqrt(diag(x$variance)))
-  k <- printrows(n, nrow(tab))
-  print(tab[seq_len(k), , drop=FALSE], digits=3)
-  printomitted(k, nrow(tab), "estimates", get="coef(x) and vcov(x) return all of them, and confint(x) their intervals")
+  cat("Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):\n\n")
+  printestimates(x, names(x$curves)[x$curve], x$quantity, n)
   invisible(x)
+}
+
+# the table of the estimates of a timetoTMB or maxrateTMB object, with a row for each curve: a column
+# for each covariate of the curves (or their names, for curves given as matrices), and the estimate
+# and standard error of each level or quantity (qlab) side by side; n rows at most. cname: the curve of
+# each estimate. A footnote says what the standard errors describe
+printestimates <- function(x, cname, qlab, n=NULL, digits=3){
+  est <- x$estimates
+  se <- sqrt(diag(x$variance))
+  if (is.null(cname)) cname <- rep("", length(est))
+  curves <- unique(cname)
+  quants <- unique(qlab)
+  first <- match(curves, cname)
+  # the covariates of the curves, or their names
+  cd <- x$curvedata
+  left <- if (!is.null(cd)) {
+    out <- cd[first, , drop=FALSE]
+    out[] <- lapply(out, function(v) if (is.numeric(v)) format(signif(v, 4)) else as.character(v))
+    out
+  } else if (length(curves) > 1 || curves != "") data.frame(curve=curves, stringsAsFactors=FALSE) else NULL
+  cells <- lapply(quants, function(q){
+    id <- vapply(curves, function(cv){
+      i <- which(cname == cv & qlab == q)
+      if (length(i) == 0) NA_integer_ else i[1]
+    }, integer(1))
+    e <- est[id]
+    s <- se[id]
+    fmt <- function(v) ifelse(is.na(v), "NA", format(v, digits=digits))
+    setNames(data.frame(fmt(e), fmt(s), stringsAsFactors=FALSE), c(q, "SE"))
+  })
+  tab <- do.call(cbind, c(if (!is.null(left)) list(left), cells))
+  names(tab) <- make.names(names(tab), unique=TRUE)
+  heads <- c(if (!is.null(left)) names(left), unlist(lapply(quants, function(q) c(q, "SE"))))
+  k <- printrows(n, nrow(tab))
+  m <- as.matrix(tab[seq_len(k), , drop=FALSE])
+  # the covariates left-aligned, headers included
+  if (!is.null(left)) for (j in seq_len(ncol(left))){
+    w <- max(nchar(c(heads[j], m[, j])))
+    m[, j] <- formatC(m[, j], width=-w)
+    heads[j] <- formatC(heads[j], width=-w)
+  }
+  colnames(m) <- heads
+  rownames(m) <- rep("", nrow(m))
+  print(m, quote=FALSE, right=TRUE)
+  printomitted(k, nrow(tab), "curves", get="coef(x) and vcov(x) return all the estimates, and confint(x) their intervals")
+  nv <- x$newvar
+  note <- if (!is.null(nv) && any(nv)) "Standard errors of new curves (random=TRUE) include the variance of the random effects, a first-order approximation."
+          else if (any(maxrateflag(x))) "Curves of fitted groups, with their predicted random effects."
+          else if (length(x$fit$reterms) > 0) "Population curves of the covariates: the standard errors are the precision of the estimates."
+  if (!is.null(note)) cat("\n", note, "\n", sep="")
+  invisible()
 }
 
 #' @rdname maxrateTMB-methods

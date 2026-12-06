@@ -57,20 +57,36 @@
 #' With \code{by}, the curves are grouped by the values of these covariates, and the curves are
 #' compared within each group only, by the covariates that differ between them, as the \code{by}
 #' groups of emmeans: e.g. with \code{by="Soil"}, the genotypes on each soil. Each group is a family of
-#' its own for the adjustment, as in emmeans, and a part of the printed table; for timetoTMB and
-#' maxrateTMB objects, within each level or quantity. Without \code{newdata}, the covariates of
-#' \code{by} vary in the curves of a gcTMB object even if they do not change \code{parm}; for timetoTMB
-#' and maxrateTMB objects, they must be covariates of the curves, from their \code{newdata} or its
+#' its own for the adjustment, as in emmeans, and a part of the printed table; for timetoTMB,
+#' maxrateTMB and aucTMB objects, within each level, quantity or interval. Without \code{newdata}, the covariates of
+#' \code{by} vary in the curves of a gcTMB object even if they do not change \code{parm}; for timetoTMB,
+#' maxrateTMB and aucTMB objects, they must be covariates of the curves, from their \code{newdata} or its
 #' default. When the differences are the same in every group, e.g. the genotype differences of b1 on
 #' each soil without an interaction of genotype and soil on b1, a note below the table says so. The
 #' differences of times and rates can differ between groups without an interaction, as they depend
 #' on the parameters nonlinearly.
 #'
+#' With \code{average}, the curves are first averaged over the covariates it names, with equal weights
+#' (each combination of their levels counts the same, however many observations it has), as the
+#' marginal means of emmeans: e.g. the asymptote of each genotype averaged over the soils and
+#' treatments. The comparisons are then of these marginal means, and the printed result shows the
+#' means first, with unadjusted confidence limits. For a gcTMB object the parameter is linear in the
+#' coefficients on the scale of its link, so the mean is the parameter of the averaged design (on the
+#' log scale for the log link, a geometric mean on the original scale), exactly. For timetoTMB,
+#' maxrateTMB and aucTMB objects the estimates (times, rates or areas) are averaged, within each level, quantity or interval, and
+#' the covariance of the averages is A V A', with A the weights and V the covariance of the estimates;
+#' the average is linear in the estimates, so this adds no approximation to their delta method. With
+#' interactions, the marginal means average differences that change between the levels averaged over,
+#' and should be read with them. Without newdata, the covariates of \code{average} vary in the curves of
+#' a gcTMB object; for timetoTMB, maxrateTMB and aucTMB objects they must be covariates of the curves.
+#' \code{average} and \code{by} can be combined, e.g. the genotypes on each soil, averaged over the
+#' treatments.
+#'
 #' A named numeric vector as \code{parm} tests a linear combination: the weights of the coefficients
 #' of a gcTMB object, named as in \code{coef}, e.g.
 #' \code{parm=c("b1:SoilSandy"=1, "b1:TreatmentNotIrrigated"=-1)} tests whether the effects of sandy
-#' soil and of no irrigation on b1 are equal; or the weights of the estimates of a timetoTMB or
-#' maxrateTMB object, named as in its \code{coef} (on the log scale with \code{ratio=TRUE}). A list of
+#' soil and of no irrigation on b1 are equal; or the weights of the estimates of a timetoTMB,
+#' maxrateTMB or aucTMB object, named as in its \code{coef} (on the log scale with \code{ratio=TRUE}). A list of
 #' such vectors tests several combinations, adjusted for their number (single-step by their joint
 #' distribution, or by \code{p.adjust}); the names of the list name them. \code{contrasts}, \code{ref}
 #' and \code{by} are then not used. With the log link of all the weighted coefficients, the exponentiated
@@ -80,17 +96,18 @@
 #' package. A table wider than the text, estimated from the number of characters of its columns, is
 #' set as a \code{sidewaystable} of the rotating package, turned by 90 degrees on its page.
 #'
-#' @param x A gcTMB object, the result of \code{\link{gcTMB}}; a timetoTMB or maxrateTMB object, the
-#'   result of \code{\link{timeto}} or \code{\link{maxrate}}; or for print, a partestTMB object.
+#' @param x A gcTMB object, the result of \code{\link{gcTMB}}; a timetoTMB, maxrateTMB or aucTMB object,
+#'   the result of \code{\link{timeto}}, \code{\link{maxrate}} or \code{\link{auc}}; or for print, a partestTMB object.
 #' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each curve to
 #'   compare; the rows are named as in \code{\link{timeto}}. NULL (default) for every combination of the
-#'   levels of the categorical covariates of \code{parm}, see Details. For a timetoTMB or maxrateTMB
-#'   object, the curves to compare instead of those of the object: the times or rates are computed
-#'   again for the rows of newdata, with the levels and the other settings of the object (e.g.
+#'   levels of the categorical covariates of \code{parm}, see Details. For a timetoTMB, maxrateTMB or
+#'   aucTMB object, the curves to compare instead of those of the object: the times, rates or areas are
+#'   computed again for the rows of newdata, with the levels (intervals) and the other settings of the object (e.g.
 #'   \code{random}, \code{type}); NULL (default) for the curves of the object.
 #' @param parm Character string. For a gcTMB object, the parameter to compare, "b1" to "b5". For a timetoTMB
 #'   object, the levels to compare, e.g. \code{50} or \code{"50\%"} (or \code{"y=10"} for absolute
-#'   levels), and for a maxrateTMB object the quantities, "tmax", "rate" or "fraction"; NULL (default)
+#'   levels), for a maxrateTMB object the quantities, "tmax", "rate" or "fraction", and for an aucTMB
+#'   object the intervals, e.g. \code{"[0,60]"}; NULL (default)
 #'   for all of them. For a gcTMB object, several parameters, e.g. \code{c("b1", "b2")}, or NULL for all
 #'   the parameters with covariates in fform, are compared in a part of the table each, every one with
 #'   its own adjustment for the number of comparisons. Alternatively, a named numeric vector of
@@ -107,16 +124,20 @@
 #' @param level Numeric between 0 and 1. The level of the confidence intervals
 #' @param nsim Integer. Number of simulations of the largest absolute test statistic for
 #'   \code{adjust="single-step"}
-#' @param ratio Logical. For timetoTMB and maxrateTMB objects: if TRUE, the differences of the logs of
+#' @param ratio Logical. For timetoTMB, maxrateTMB and aucTMB objects: if TRUE, the differences of the logs of
 #'   the estimates, with the ratios and their confidence limits; the estimates must be positive.
 #'   FALSE (default) for the differences on the scale of the estimates.
 #' @param by Character vector or NULL. Covariates whose groups the comparisons are made within, e.g.
 #'   \code{by=c("Treatment", "Soil")} to compare the genotypes within each combination of treatment
 #'   and soil, with a part of the table for each group, see Details. NULL (default) for no groups.
+#' @param average Character vector or NULL. Covariates to average over, with equal weights: the
+#'   curves are compared by their marginal means, e.g. \code{average=c("Soil", "Treatment")} to
+#'   compare the genotypes on average over the soils and treatments, see Details. NULL (default) for no
+#'   averaging.
 #' @param ... Not used by partest. For print with \code{latex=TRUE}, the arguments of \code{\link{toLatex.partestTMB}}.
 #'
 #' @return A data frame of class partestTMB with a row for each comparison, named "a - b" (preceded
-#'   by the level or quantity for timetoTMB and maxrateTMB objects, e.g. "rate: a - b"): the
+#'   by the level, quantity or interval for timetoTMB, maxrateTMB and aucTMB objects, e.g. "rate: a - b"): the
 #'   estimated difference a - b, its standard error, the test statistic, the p-value and the
 #'   confidence limits, with the ratio and its limits for the log link or \code{ratio=TRUE}.
 #' @references Dunnett, C. W. (1955). A multiple comparison procedure for comparing several treatments
@@ -147,7 +168,7 @@ partest <- function(x, ...) UseMethod("partest")
 
 #' @rdname partest
 #' @export
-partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, ...){
+partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   k <- match(parm, paste("b", 1:5, sep=""))
   # linear combinations of the coefficients, given by their weights
@@ -172,7 +193,7 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
     if (length(bad) > 0 || !is.character(parm)) stop("parm must be among b1, b2, b3, b4 and b5, or named weights of the coefficients (see Details).")
     if (length(parm) == 0) stop("no parameter has covariates in fform: there are no curves to compare.")
     parts <- lapply(parm, function(p){
-      r <- tryCatch(partest.gcTMB(x, newdata=newdata, parm=p, contrasts=contrasts, ref=ref, adjust=adjust, level=level, nsim=nsim, by=by),
+      r <- tryCatch(partest.gcTMB(x, newdata=newdata, parm=p, contrasts=contrasts, ref=ref, adjust=adjust, level=level, nsim=nsim, by=by, average=average),
                     error=function(e) if (all) NULL else stop(e))
       r
     })
@@ -184,18 +205,28 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
   if (is.na(k)) stop("parm must be one of b1, b2, b3, b4 and b5, or named weights of the coefficients (see Details).")
   contrasts <- match.arg(contrasts)
   adjust <- partestadjust(adjust)
+  if (!is.null(average) && !is.character(average)) stop("average must be the names of covariates.")
   if (is.null(newdata)){
-    newdata <- newdatagrid(x, parm=k, by=by)
+    # the covariates of by and average vary in the curves too
+    newdata <- newdatagrid(x, parm=k, by=c(by, average))
     if (is.null(newdata)) stop(parm, " has no covariates in fform: there are no curves to compare. Give them in newdata.")
   }
   # the linear function of the coefficients for each row, named as the curves of timeto
   L <- newdatacurves(x, newdata, groups=FALSE)
-  nc <- length(L)
-  if (nc < 2) stop("newdata must have at least two rows to compare.")
+  cn <- names(L)
   Lk <- t(vapply(L, function(Li) Li[k, ], numeric(ncol(L[[1]]))))
+  # marginal means: the rows averaged over the covariates of average, with equal weights
+  if (!is.null(average)){
+    av <- averagerows(newdata, average)
+    Lk <- av$A %*% Lk
+    newdata <- av$cd
+    cn <- av$labels
+  }
+  nc <- length(cn)
+  if (nc < 2) stop(if (is.null(average)) "newdata must have at least two rows to compare." else "after averaging there are fewer than two curves to compare.")
   free <- which(!x$fix)
   if (all(Lk[, free, drop=FALSE] == 0)) stop(parm, " has no estimated coefficients.")
-  if (is.null(by) && all(pairmatrix(contrastpairs(names(L), contrasts, ref), nc) %*% Lk == 0))
+  if (is.null(by) && all(pairmatrix(contrastpairs(cn, contrasts, ref), nc) %*% Lk == 0))
     stop(parm, " is the same for all rows of newdata: it has no covariates that differ between them.")
   pv <- x$start
   nb <- length(free)
@@ -203,19 +234,56 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
   vc <- fixedcov(x)[seq_len(nb), seq_len(nb), drop=FALSE]
   e <- as.vector(Lk %*% pv)
   V <- Lk[, free, drop=FALSE] %*% vc %*% t(Lk[, free, drop=FALSE])
-  ch <- partestby(newdata, names(L), by, x)
+  ch <- partestby(newdata, cn, by, x)
   lnk <- x$link[[parm]]
   res <- partestchunks(e, V, ch$cnames, ch$key, ch$header, contrasts, ref, adjust, level, nsim, waldrdf(x),
                        logscale=FALSE, ratio=identical(lnk, "log"))
-  partestresult(res$table, x, what=paste(parm, " (", parmmeaning(x, k), ")", sep=""), parm=parm, meaning=parmmeaning(x, k),
-                link=lnk, contrasts=contrasts, adjust=adjust, level=level, critical=res$critical,
-                by=if (is.null(by)) NULL else res$key, byheader=res$header, byname=if (!is.null(by)) "group", repeated=res$repeated,
-                bynames=by, compared=ch$compared)
+  out <- partestresult(res$table, x, what=paste(parm, " (", parmmeaning(x, k), ")", sep=""), parm=parm, meaning=parmmeaning(x, k),
+                       link=lnk, contrasts=contrasts, adjust=adjust, level=level, critical=res$critical,
+                       by=if (is.null(by)) NULL else res$key, byheader=res$header, byname=if (!is.null(by)) "group", repeated=res$repeated,
+                       bynames=by, compared=ch$compared)
+  if (!is.null(average)) out <- addmeans(out, e, V, cn, rep("", nc), average, x, level, ratio=identical(lnk, "log"))
+  out
+}
+
+# the averaging matrix of the rows of cd over the covariates in average, with equal weights: a row for
+# each combination of the other covariates (A), their values (cd) and the names of these curves from
+# the covariates that vary between them (labels); extra: a further key that the rows are grouped by
+# (the level or quantity of timeto and maxrate)
+averagerows <- function(cd, average, extra=NULL){
+  bad <- setdiff(average, names(cd))
+  if (length(bad) > 0) stop("average must be among the covariates of the curves: ", paste(names(cd), collapse=", "), "; not ", paste(bad, collapse=", "), ".")
+  keep <- setdiff(names(cd), average)
+  key <- do.call(paste, c(if (!is.null(extra)) list(extra), lapply(keep, function(v) as.character(cd[[v]])), list(sep="\r")))
+  if (length(key) == 0 || (length(keep) == 0 && is.null(extra))) key <- rep("", nrow(cd))
+  groups <- unique(key)
+  A <- t(vapply(groups, function(g){ w <- as.numeric(key == g); w/sum(w) }, numeric(nrow(cd))))
+  first <- match(groups, key)
+  cdn <- cd[first, keep, drop=FALSE]
+  rownames(cdn) <- NULL
+  varying <- keep[vapply(keep, function(v) length(unique(cdn[[v]])) > 1, logical(1))]
+  fmt <- function(v) if (is.numeric(v)) format(signif(v, 4), trim=TRUE) else as.character(v)
+  labels <- if (length(varying) > 0) do.call(paste, c(lapply(varying, function(v) paste(v, fmt(cdn[[v]]), sep="=")), sep=",")) else
+    rep("all", length(groups))
+  list(A=matrix(A, nrow=length(groups)), cd=cdn, labels=labels, extra=if (!is.null(extra)) extra[first])
+}
+
+# the marginal means (e, covariance V) of the curves named cn, in the groups fam (levels or quantities,
+# "" for a fit), as the attribute means of a partestTMB object, with unadjusted confidence limits, and
+# with ratio the exponentiated means
+addmeans <- function(res, e, V, cn, fam, average, fit, level, ratio=FALSE){
+  se <- sqrt(pmax(diag(as.matrix(V)), 0))
+  z <- zquant(fit, level)
+  m <- data.frame(group=fam, curve=cn, mean=e, SE=se, lower=e - z*se, upper=e + z*se, stringsAsFactors=FALSE)
+  if (ratio) m[c("exp.mean", "exp.lower", "exp.upper")] <- exp(m[c("mean", "lower", "upper")])
+  attr(res, "means") <- m
+  attr(res, "averaged") <- average
+  res
 }
 
 #' @rdname partest
 #' @export
-partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, ...){
+partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   # other curves: the times of the rows of newdata, with the levels and settings of x
   if (!is.null(newdata)){
@@ -226,12 +294,13 @@ partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett",
                                              adjust, level, nsim, x$fit, what="the times", logscale=ratio))
   if (is.numeric(parm)) parm <- if (identical(x$type, "absolute")) paste("y=", parm, sep="") else paste(parm, "%", sep="")
   partestestimates(x, x$cmpvariance, names(x$curves), "level", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
-                   what=if (identical(x$type, "absolute")) "the times to reach the responses" else "the times to reach the levels of the asymptote")
+                   what=if (identical(x$type, "absolute")) "the times to reach the responses" else "the times to reach the levels of the asymptote",
+                   average=average)
 }
 
 #' @rdname partest
 #' @export
-partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, ...){
+partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   # other curves: the estimates of the rows of newdata, with the settings of x
   if (!is.null(newdata)) x <- maxrate(x$fit, newdata=newdata, random=isTRUE(x$random))
@@ -240,13 +309,27 @@ partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett"
   if (islincomb(parm)) return(partestlincomb(x$estimates, V, names(x$estimates), parm, adjust, level, nsim, x$fit,
                                              what="the estimates of maxrate", logscale=ratio))
   partestestimates(x, V, names(x$curves)[x$curve], "quantity", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
-                   what="the time (tmax), value (rate) and fraction of the asymptote (fraction) at the maximum growth rate")
+                   what="the time (tmax), value (rate) and fraction of the asymptote (fraction) at the maximum growth rate",
+                   average=average)
+}
+
+#' @rdname partest
+#' @export
+partest.aucTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  # other curves: the areas of the rows of newdata, with the intervals and settings of x
+  if (!is.null(newdata)) x <- auc(x$fit, from=x$from, to=x$to, newdata=newdata, random=isTRUE(x$random))
+  V <- if (is.null(x$cmpvariance)) x$variance else x$cmpvariance
+  if (islincomb(parm)) return(partestlincomb(x$estimates, V, names(x$estimates), parm, adjust, level, nsim, x$fit,
+                                             what="the areas under the curves", logscale=ratio))
+  partestestimates(x, V, names(x$curves), "interval", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
+                   what="the areas under the curves between the times [from,to]", average=average)
 }
 
 # comparisons of the estimates of a timetoTMB or maxrateTMB object between their curves (named cnames,
 # one per estimate), within each level or quantity (byname), and within the groups of the covariates by,
 # with the covariance V of the estimates
-partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust, level, nsim, ratio, by, what){
+partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust, level, nsim, ratio, by, what, average=NULL){
   adjust <- partestadjust(adjust)
   fit <- x$fit
   est <- x$estimates
@@ -254,6 +337,21 @@ partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust,
   if (is.null(cnames) || all(cnames == "")) stop("x has a single curve: there are no curves to compare.")
   # the level or quantity of each estimate: its name without the name of the curve
   fam <- ifelse(cnames == "", names(est), substr(names(est), 1, nchar(names(est)) - nchar(cnames) - 1))
+  # marginal means: the estimates averaged over the covariates of average, with equal weights, within
+  # each level or quantity; the covariance of the averages is A V A'
+  if (!is.null(average)){
+    if (!is.character(average)) stop("average must be the names of covariates.")
+    if (is.null(x$curvedata)) stop("average needs the covariates of the curves: give them in newdata, or leave out curves.")
+    av <- averagerows(x$curvedata, average, extra=fam)
+    A <- av$A
+    A[, is.na(est)] <- 0
+    est <- setNames(as.vector(A %*% ifelse(is.na(est), 0, est)), paste(av$extra, av$labels, sep=":"))
+    est[rowSums(av$A[, is.na(x$estimates), drop=FALSE]) > 0] <- NA
+    V <- A %*% V %*% t(A)
+    fam <- av$extra
+    cnames <- av$labels
+    x <- list(estimates=est, fit=fit, curvedata=av$cd)
+  }
   fams <- unique(fam)
   if (!is.null(parm)){
     bad <- setdiff(parm, fams)
@@ -262,15 +360,17 @@ partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust,
   }
   id <- which(fam %in% fams)
   if (ratio && any(est[id] <= 0, na.rm=TRUE)) stop("ratio=TRUE needs positive estimates.")
-  if (!is.null(by) && is.null(x$curvedata)) stop("by needs the covariates of the curves: give them in newdata of ", if (inherits(x, "timetoTMB")) "timeto" else "maxrate", ", or leave out curves.")
+  if (!is.null(by) && is.null(x$curvedata)) stop("by needs the covariates of the curves: give them in newdata of ", if (inherits(x, "timetoTMB")) "timeto" else if (inherits(x, "aucTMB")) "auc" else "maxrate", ", or leave out curves.")
   ch <- partestby(x$curvedata[id, , drop=FALSE], cnames[id], by, fit)
   key <- ifelse(ch$key == "", fam[id], paste(fam[id], ch$key, sep=","))
   header <- ifelse(ch$header == "", paste(byname, "=", fam[id]), paste(byname, " = ", fam[id], ", ", ch$header, sep=""))
   res <- partestchunks(est[id], V[id, id, drop=FALSE], ch$cnames, key, header, contrasts, ref, adjust, level, nsim, waldrdf(fit),
                        logscale=ratio, ratio=ratio, base=fam[id])
-  partestresult(res$table, fit, what=what, parm=unique(fam[id]), meaning=NULL, link=if (ratio) "log" else "identity",
-                contrasts=contrasts, adjust=adjust, level=level, critical=res$critical, by=res$key, byheader=res$header,
-                byname=if (is.null(by)) byname else "group", ratio=ratio, repeated=res$repeated, bynames=by, compared=ch$compared)
+  out <- partestresult(res$table, fit, what=what, parm=unique(fam[id]), meaning=NULL, link=if (ratio) "log" else "identity",
+                       contrasts=contrasts, adjust=adjust, level=level, critical=res$critical, by=res$key, byheader=res$header,
+                       byname=if (is.null(by)) byname else "group", ratio=ratio, repeated=res$repeated, bynames=by, compared=ch$compared)
+  if (!is.null(average)) out <- addmeans(out, est[id], V[id, id, drop=FALSE], cnames[id], fam[id], average, fit, level)
+  out
 }
 
 # the groups of the curves for the covariates by, from the covariate values of the curves (the rows of
@@ -363,6 +463,18 @@ partestmerge <- function(parts, fit){
                        compared=attr(p1, "compared"))
   # the parameters whose differences are the same in every group of by
   attr(res, "repeatedparms") <- vapply(parts, attr, character(1), "parm")[get("repeated")]
+  # the marginal means of each parameter
+  ms <- lapply(seq_along(parts), function(i){
+    m <- attr(parts[[i]], "means")
+    if (is.null(m)) return(NULL)
+    m$group <- heads[i]
+    m
+  })
+  if (any(!vapply(ms, is.null, logical(1)))){
+    cols <- unique(unlist(lapply(ms, names)))
+    attr(res, "means") <- do.call(rbind, lapply(Filter(Negate(is.null), ms), function(m){ m[setdiff(cols, names(m))] <- NA; m[cols] }))
+    attr(res, "averaged") <- attr(p1, "averaged")
+  }
   res
 }
 
@@ -614,6 +726,30 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
     return(invisible(x))
   }
   warnunused(match.call(expand.dots=FALSE)$..., "print")
+  # marginal means first, as emmeans
+  m <- attr(x, "means")
+  if (!is.null(m)){
+    cat("Marginal means of ", attr(x, "what"), ", averaged over ", paste(attr(x, "averaged"), collapse=" and "),
+        " with equal weights:
+
+", sep="")
+    fmt <- function(v) ifelse(is.na(v), "NA", format(v, digits=digits))
+    for (g in unique(m$group)){
+      if (g != "") cat(g, ":
+", sep="")
+      mg <- m[m$group == g, , drop=FALSE]
+      t <- data.frame(curve=format(mg$curve, justify="left"), mean=fmt(mg$mean), SE=fmt(mg$SE),
+                      lower.CL=fmt(mg$lower), upper.CL=fmt(mg$upper), stringsAsFactors=FALSE)
+      if ("exp.mean" %in% names(mg)) t[c("exp(mean)", "exp.lower", "exp.upper")] <- lapply(mg[c("exp.mean", "exp.lower", "exp.upper")], fmt)
+      names(t)[1] <- format("curve", width=max(nchar(t$curve)))
+      print(t, row.names=FALSE, right=TRUE)
+      cat("
+")
+    }
+    cat("Confidence limits of the means: unadjusted, ", format(attr(x, "level")), ".
+
+", sep="")
+  }
   cat(partesttitle(x), ":\n\n", sep="")
   k <- printrows(n, nrow(x))
   # the comparisons left out that are significant at the level of the confidence limits

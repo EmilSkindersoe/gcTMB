@@ -200,3 +200,47 @@ test_that("bootstrap intervals of fitted groups draw their random effects at eac
   expect_true(all(is.finite(ci)) && all(ci[, 1] < ci[, 2]))
   expect_true(all(ci[, 1] <= coef(mr)[1:2] + 1 & ci[, 2] >= coef(mr)[1:2] - 1))
 })
+
+test_that("the gradient of maxrate by automatic differentiation agrees with numerical derivatives for every branch", {
+  set.seed(2)
+  sim <- function(m, b, t, trunc=FALSE){
+    mu <- gcTMB:::gcmeanR(gcTMB:::modelindex(m), t, b[1], b[2], b[3], b[4], b[5], trunc=trunc)
+    data.frame(day=rep(t, 2), y=rep(mu, 2) + rnorm(2*length(t), 0, max(abs(mu))/100))
+  }
+  asym <- list(fix=c(b5=FALSE), link=c(b5="log"), start=c(b5=0))
+  cases <- list(
+    list(m="logistic", b=c(50, 10, 2.5, 12, 1), t=0:30, a=list(start=c(b4=12)), tr=TRUE, thr=TRUE),
+    list(m="logistic", b=c(50, 10, 2.5, 5, 1), t=0:24, a=list(start=c(b4=5)), tr=TRUE),
+    list(m="logistic", b=c(50, 10, 2.5, 0, 2), t=0:24, a=c(list(truncated=FALSE), asym)),
+    list(m="gompertz", b=c(50, 10, 2.5, 0, 2), t=0:24, a=c(list(truncated=FALSE), asym)),
+    list(m="gompertz", b=c(50, 10, 2.5, 4, 0.6), t=0:24, a=list(start=c(b4=4, b5=0), fix=c(b5=FALSE), link=c(b5="log")), tr=TRUE),
+    list(m="hill", b=c(50, 10, 4, 0, 1.5), t=1:30, a=asym),
+    list(m="weibull", b=c(50, 10, 3, 0, 2), t=1:30, a=asym),
+    list(m="weibull", b=c(50, 10, 3, 13, 1), t=1:30, a=list(start=c(b4=13)), tr=TRUE, thr=TRUE),
+    list(m="normal", b=c(50, 10, 2.5, 0, 2), t=0:24, a=c(list(truncated=FALSE), asym)),
+    list(m="gamma", b=c(50, 10, 4, 3, 2), t=1:30, a=list(start=c(b4=3, b5=0), fix=c(b5=FALSE), link=c(b5="log")), tr=TRUE),
+    list(m="gompertz", b=c(50, 10, 2.5, 0, 1), t=0:24, a=list(truncated=FALSE, b1type="rate", link=c(b1="log"))),
+    list(m="chapmanrichards", b=c(25, 0.05, 1.5, 1.3, 1), t=seq(2, 50, 2), a=list(start=c(b4=1.3))),
+    list(m="korf", b=c(30, 3, 1.5, 1.3, 1), t=seq(2, 60, 2), a=list(start=c(b4=1.3))),
+    list(m="beta", b=c(50, 12, 20, 0, 1), t=0:30, a=list()),
+    list(m="preecebaines", b=c(170, 13, 158, 0.1, 1), t=seq(2, 20, 0.5), a=list())
+  )
+  for (s in cases){
+    f <- suppressWarnings(do.call(gcTMB, c(list(y ~ day, data=sim(s$m, s$b, s$t, isTRUE(s$tr)), model=s$m), s$a)))
+    lab <- paste(s$m, paste(s$b, collapse=","))
+    pv <- f$start
+    pv[!f$fix] <- f$sdrl$par.fixed[seq_len(sum(!f$fix))]
+    est <- gcTMB:::maxratevalue(f, pv)
+    # the branch of a truncated curve that grows fastest just after its threshold
+    if (isTRUE(s$thr)) expect_equal(unname(est[1]), unname(pv[4]), label=lab)
+    Jad <- gcTMB:::maxrategradient(f, pv, est)
+    Jref <- numDeriv::jacobian(function(p) gcTMB:::maxratevalue(f, p), pv, method="Richardson", method.args=list(r=6, d=1e-3))
+    used <- !f$fix
+    err <- apply(abs(Jad[, used] - Jref[, used]), 1, max) / pmax(apply(abs(Jref[, used]), 1, max), 1e-8)
+    expect_true(all(err < 1e-7), label=paste(lab, "max error", signif(max(err), 2)))
+    # the standard errors of maxrate are those of this gradient
+    V <- vcov(f)[seq_len(sum(used)), seq_len(sum(used))]
+    se <- sqrt(diag(Jad[, used] %*% V %*% t(Jad[, used])))
+    expect_equal(unname(sqrt(diag(vcov(maxrate(f))))), unname(se), tolerance=1e-10, label=lab)
+  }
+})
