@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9046</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9047</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -270,15 +270,6 @@ takes other values, one for each coefficient in this order:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitre</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">Age</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">+</span> <span class="va">b3</span> <span class="op">+</span> <span class="va">b4</span> <span class="op">+</span> <span class="va">b5</span> <span class="op">~</span> <span class="va">Sex</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">+</span> <span class="va">b5</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">ID</span>,</span>
 <span>               data <span class="op">=</span> <span class="va">berkeley</span>, model <span class="op">=</span> <span class="st">"preecebaines"</span>, control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>restart <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: the optimiser did not converge: false convergence (8): the optimiser</span></span>
-<span><span class="co">#&gt; could not make further progress although the gradient is not close to zero,</span></span>
-<span><span class="co">#&gt; often from a likelihood that is very flat in some direction or not smooth; the</span></span>
-<span><span class="co">#&gt; fit may still be at the maximum; see the section "Messages of the optimiser" of</span></span>
-<span><span class="co">#&gt; ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the</span></span>
-<span><span class="co">#&gt; maximum all the same; otherwise try other starting values (start, or a grid</span></span>
-<span><span class="co">#&gt; search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large</span></span>
-<span><span class="co">#&gt; scale, covariates on similar scales, or a simpler model (see the weakest</span></span>
-<span><span class="co">#&gt; direction in summary(fit)).</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fitre</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Call:</span></span>
 <span><span class="co">#&gt; gcTMB(form = Height ~ Age, fform = b1 + b2 + b3 + b4 + b5 ~ Sex, </span></span>
@@ -315,10 +306,7 @@ takes other values, one for each coefficient in this order:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Residual standard deviation: 2.087</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Optimiser: false convergence (8), maximum absolute gradient 0.006</span></span>
-<span><span class="co">#&gt; Warning: the optimiser did not converge: false convergence (8): the optimiser could not make further progress although the gradient is not close to zero, often from a likelihood that is very flat in some direction or not smooth; the fit may still be at the maximum; see the section "Messages of the optimiser" of ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the maximum all the same; otherwise try other starting values (start, or a grid search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large scale, covariates on similar scales, or a simpler model (see the weakest direction in summary(fit)).</span></span>
-<span><span class="co">#&gt; The Hessian passed, but its weakest direction (eigenvalue 0.0093 of the Hessian scaled to a unit diagonal) is the likeliest cause of the message of the optimiser:</span></span>
-<span><span class="co">#&gt;   b1:(Intercept) (+0.62), b1:Sexfemale (-0.56), b2:(Intercept) (-0.33), b2:Sexfemale (+0.33)</span></span>
+<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 0.023</span></span>
 <span><span class="fu"><a href="../reference/converged.html">converged</a></span><span class="op">(</span><span class="va">fitre</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>With 17 parameters and strongly correlated random effects, the fit
@@ -443,15 +431,6 @@ there:</p>
 <span><span class="va">fitrr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">Age</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">+</span> <span class="va">b4</span> <span class="op">~</span> <span class="va">Sex</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">+</span> <span class="va">b4</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">ID</span>, data <span class="op">=</span> <span class="va">spurt</span>,</span>
 <span>               model <span class="op">=</span> <span class="st">"chapmanrichards"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">120</span><span class="op">)</span>, fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, b1type <span class="op">=</span> <span class="st">"rate"</span>,</span>
 <span>               link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1 <span class="op">=</span> <span class="st">"log"</span>, b3 <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span>, control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>restart <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: the optimiser did not converge: false convergence (8): the optimiser</span></span>
-<span><span class="co">#&gt; could not make further progress although the gradient is not close to zero,</span></span>
-<span><span class="co">#&gt; often from a likelihood that is very flat in some direction or not smooth; the</span></span>
-<span><span class="co">#&gt; fit may still be at the maximum; see the section "Messages of the optimiser" of</span></span>
-<span><span class="co">#&gt; ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the</span></span>
-<span><span class="co">#&gt; maximum all the same; otherwise try other starting values (start, or a grid</span></span>
-<span><span class="co">#&gt; search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large</span></span>
-<span><span class="co">#&gt; scale, covariates on similar scales, or a simpler model (see the weakest</span></span>
-<span><span class="co">#&gt; direction in summary(fit)).</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fitrr</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Call:</span></span>
 <span><span class="co">#&gt; gcTMB(form = Height ~ Age, fform = b1 + b2 + b4 ~ Sex, rform = b1 + </span></span>
@@ -467,13 +446,13 @@ there:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
 <span><span class="co">#&gt;                  Estimate Std. Error z value Pr(&gt;|z|)    </span></span>
-<span><span class="co">#&gt; b1:(Intercept)   2.007186   0.014296 140.404   &lt;2e-16 ***</span></span>
-<span><span class="co">#&gt; b1:Sexfemale    -0.002927   0.020022  -0.146    0.884    </span></span>
+<span><span class="co">#&gt; b1:(Intercept)   2.007187   0.014296 140.403   &lt;2e-16 ***</span></span>
+<span><span class="co">#&gt; b1:Sexfemale    -0.002928   0.020022  -0.146    0.884    </span></span>
 <span><span class="co">#&gt; b2:(Intercept)   0.381010   0.005656  67.360   &lt;2e-16 ***</span></span>
-<span><span class="co">#&gt; b2:Sexfemale     0.072460   0.005456  13.281   &lt;2e-16 ***</span></span>
-<span><span class="co">#&gt; b3:(Intercept)   4.477681   0.052745  84.893   &lt;2e-16 ***</span></span>
-<span><span class="co">#&gt; b4:(Intercept) 131.815353   0.598137 220.376   &lt;2e-16 ***</span></span>
-<span><span class="co">#&gt; b4:Sexfemale    -7.368564   0.835741  -8.817   &lt;2e-16 ***</span></span>
+<span><span class="co">#&gt; b2:Sexfemale     0.072460   0.005456  13.280   &lt;2e-16 ***</span></span>
+<span><span class="co">#&gt; b3:(Intercept)   4.477680   0.052745  84.893   &lt;2e-16 ***</span></span>
+<span><span class="co">#&gt; b4:(Intercept) 131.815333   0.598137 220.377   &lt;2e-16 ***</span></span>
+<span><span class="co">#&gt; b4:Sexfemale    -7.368538   0.835739  -8.817   &lt;2e-16 ***</span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">#&gt; Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().</span></span>
@@ -487,10 +466,7 @@ there:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Residual standard deviation: 1.57</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Optimiser: false convergence (8), maximum absolute gradient 0.0014</span></span>
-<span><span class="co">#&gt; Warning: the optimiser did not converge: false convergence (8): the optimiser could not make further progress although the gradient is not close to zero, often from a likelihood that is very flat in some direction or not smooth; the fit may still be at the maximum; see the section "Messages of the optimiser" of ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the maximum all the same; otherwise try other starting values (start, or a grid search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large scale, covariates on similar scales, or a simpler model (see the weakest direction in summary(fit)).</span></span>
-<span><span class="co">#&gt; The Hessian passed, but its weakest direction (eigenvalue 0.045 of the Hessian scaled to a unit diagonal) is the likeliest cause of the message of the optimiser:</span></span>
-<span><span class="co">#&gt;   b2:(Intercept) (+0.69), b1:(Intercept) (+0.41), b3:(Intercept) (+0.36), b1:Sexfemale (-0.33), b2:Sexfemale (-0.31)</span></span>
+<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 0.0018</span></span>
 <span><span class="fu"><a href="../reference/maxrate.html">maxrate</a></span><span class="op">(</span><span class="va">fitrr</span>, newdata <span class="op">=</span> <span class="va">sexes</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -549,8 +525,8 @@ plus the asymptote:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Sex <span class="op">=</span> <span class="va">sexes</span><span class="op">$</span><span class="va">Sex</span>, peak_rate <span class="op">=</span> <span class="va">pars</span><span class="op">[</span>, <span class="st">"b1"</span><span class="op">]</span>, height_before_spurt <span class="op">=</span> <span class="va">pars</span><span class="op">[</span>, <span class="st">"b4"</span><span class="op">]</span>,</span>
 <span>           growth_in_spurt <span class="op">=</span> <span class="va">pars</span><span class="op">[</span>, <span class="st">"asymptote"</span><span class="op">]</span>, adult_height <span class="op">=</span> <span class="va">pars</span><span class="op">[</span>, <span class="st">"b4"</span><span class="op">]</span> <span class="op">+</span> <span class="va">pars</span><span class="op">[</span>, <span class="st">"asymptote"</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      Sex peak_rate height_before_spurt growth_in_spurt adult_height</span></span>
-<span><span class="co">#&gt; 1   male  7.442348            131.8154        52.79488     184.6102</span></span>
-<span><span class="co">#&gt; 2 female  7.420599            124.4468        44.22911     168.6759</span></span></code></pre></div>
+<span><span class="co">#&gt; 1   male  7.442351            131.8153        52.79489     184.6102</span></span>
+<span><span class="co">#&gt; 2 female  7.420595            124.4468        44.22911     168.6759</span></span></code></pre></div>
 <p>The adult heights agree with the asymptotes
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
 of the Preece-Baines curves of the sexes above.</p>

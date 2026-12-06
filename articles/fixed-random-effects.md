@@ -3,9 +3,10 @@
 This vignette covers covariates (fixed effects) and random effects of
 the parameters of the growth curves, and likelihood ratio tests of their
 inclusion, for a height-diameter model of Scots pine trees, for the
-heights of faba bean plants under a numeric treatment, and for counts of
-pods of faba bean plants. The growth models and their parameters are
-introduced in the vignette *Growth models and their parameters*.
+heights of faba bean plants under a numeric treatment and in a factorial
+field trial, and for counts of pods of faba bean plants. The growth
+models and their parameters are introduced in the vignette *Growth
+models and their parameters*.
 
 ## The height-diameter model
 
@@ -102,7 +103,7 @@ summary(fitre)
 #> 
 #> Residual standard deviation: 0.9868
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.0031
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.003
 ```
 
 ### Testing the fixed effects
@@ -151,6 +152,95 @@ The model without random effects treats the 1678 trees as independent,
 while the trees of a plot are alike, so its tests are too optimistic;
 the test with the random effects is the one to use.
 
+### Dropping terms of a factorial design
+
+A designed experiment is usually analysed with the full factorial model
+first, e.g. the soil type, the genotype and their interaction and the
+irrigation of the faba bean plants of `FabaHeights26` on the asymptote
+$`b_1`$ and the time of the maximum growth rate $`b_2`$, with random
+effects of the plants. [`drop1()`](https://rdrr.io/r/stats/add1.html)
+simplifies it one step: for every term that can be removed, it fits the
+model again without it and compares the refit with the full model.
+
+``` r
+
+fitf <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Soil * Genotype + Treatment,
+              rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights26,
+              control = gcTMBcontrol(restart = TRUE))
+d <- drop1(fitf)
+d
+#> Single term deletions of the fixed effects of gcTMB model
+#> fform: b1 + b2 ~ Soil * Genotype + Treatment
+#> 
+#>                   Df logLik   AIC   BIC  BICc       LR Pr(>LR) converged    
+#> <none>               -12583 25213 25359 25305                        yes    
+#> b1: Treatment      1 -12665 25374 25514 25462 162.7936  <2e-16       yes ***
+#> b1: Soil:Genotype  3 -12585 25210 25337 25290   2.9098    0.41       yes    
+#> b2: Treatment      1 -12705 25455 25595 25543 244.1296  <2e-16       yes ***
+#> b2: Soil:Genotype  3 -12586 25211 25338 25292   4.2410    0.24       yes    
+#> ---
+#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+```
+
+The terms follow the principle of marginality, as
+[`drop1()`](https://rdrr.io/r/stats/add1.html) of linear models: a term
+can be removed only if no other term of its parameter contains it, so
+`Soil * Genotype` offers its interaction but not the main effects of the
+soil and the genotype, which go only once the interaction is gone. Each
+parameter is handled on its own: the formula `b1 + b2 ~ ...` is split,
+and a term can be dropped from $`b_1`$ while it stays on $`b_2`$ (rows
+`b1: ...` and `b2: ...`). Removing the last term of a parameter leaves
+its intercept, also for a formula without one, e.g. `~ Genotype - 1`.
+Only fixed effects are dropped, as the tests of random effects are on
+the boundary of the parameter space.
+
+Each refit is `refit(fitf, fform = ..., startfrom = "fit")`: it starts
+from the estimates of the full model and reuses its other arguments
+(here `restart = TRUE`), and the refits run in parallel after
+`future::plan(future::multisession)` (see
+[`?"gcTMB-parallel"`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)).
+The columns are the number of coefficients removed (Df), the
+log-likelihood and the criteria of each refit, and the likelihood ratio
+statistic against the full model with its p-value, the same as
+[`anova()`](https://rdrr.io/r/stats/anova.html) of the two fits gives.
+BICc (Delattre, Lavielle and Poursat, 2014; see
+[`?criteria`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md))
+counts the coefficients of covariates that are constant within a plant,
+such as the soil and the genotype, with the logarithm of the 320 plants
+instead of that of the 4315 observations, so for the fixed effects of a
+design with repeated measurements it penalises by the number of
+experimental units. The column `converged` flags fits that fail
+[`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md),
+whose tests and criteria are not reliable; the reasons are in
+`attr(d, "reasons")`.
+
+The refits are kept in `attr(d, "fits")`, named by the rows, so the next
+step starts from the model without the term chosen, the one with the
+largest p-value or whose removal lowers the chosen criterion the most:
+
+``` r
+
+fitf1 <- attr(d, "fits")[["b1: Soil:Genotype"]]
+drop1(fitf1)
+```
+
+`scope` restricts the terms, e.g. `drop1(fitf, scope = "Treatment")` for
+the irrigation on both parameters, and `test = "boot"` adds parametric
+bootstrap p-values as `anova(test = "boot")`, from responses simulated
+from each smaller model; all its fits run in one parallel batch:
+
+``` r
+
+future::plan(future::multisession)
+drop1(fitf, test = "boot", nsim = 500, seed = 1)
+future::plan(future::sequential)
+```
+
+The tests of a model chosen by repeated
+[`drop1()`](https://rdrr.io/r/stats/add1.html) steps on the same data
+are optimistic, as the dropped terms were selected for their small
+effects.
+
 ### Sandwich standard errors
 
 The standard errors of
@@ -177,7 +267,7 @@ while the likelihood ratio tests and profile intervals are unchanged:
 fitres <- setvcov(fitre)
 cbind(model = sqrt(diag(vcov(fitre))), sandwich = sqrt(diag(vcov(fitres))))[1:4, ]
 #>                      model   sandwich
-#> b1:(Intercept) 1.117374082 1.34026613
+#> b1:(Intercept) 1.117374079 1.34026611
 #> b1:Dmean       0.064642571 0.06813807
 #> b2:(Intercept) 0.009514311 0.01634832
 #> b3:(Intercept) 0.060407852 0.13574484
@@ -242,11 +332,11 @@ anova(fitred, fitre)
 VarCorr(fitre)
 #> $Plot
 #>            b1           b2
-#> b1 18.5670899 -0.192100145
+#> b1 18.5670902 -0.192100149
 #> b2 -0.1921001  0.002467335
 #> attr(,"stddev")
 #>         b1         b2 
-#> 4.30895462 0.04967227 
+#> 4.30895465 0.04967227 
 #> attr(,"correlation")
 #>           b1        b2
 #> b1  1.000000 -0.897515
@@ -334,7 +424,7 @@ p$curves + labs(x = "Diameter at breast height (cm)", colour = "Mean diameter\no
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-11-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-14-1.png)
 
 ``` r
 
@@ -351,7 +441,7 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-12-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-15-1.png)
 
 ### Nested random effects: the curves of each level
 
@@ -478,7 +568,7 @@ ggplot(cbind(nd, pb1), aes(x = Treatment, y = fit)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-15-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-18-1.png)
 
 ## Non-normal responses
 
@@ -495,15 +585,6 @@ genotype, and a random asymptote for each plant:
 
 fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, data = FabaCounts23,
               family = "poisson", fix = c(b4 = FALSE))
-#> Warning: the optimiser did not converge: false convergence (8): the optimiser
-#> could not make further progress although the gradient is not close to zero,
-#> often from a likelihood that is very flat in some direction or not smooth; the
-#> fit may still be at the maximum; see the section "Messages of the optimiser" of
-#> ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the
-#> maximum all the same; otherwise try other starting values (start, or a grid
-#> search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large
-#> scale, covariates on similar scales, or a simpler model (see the weakest
-#> direction in summary(fit)).
 summary(fitp)
 #> Call:
 #> gcTMB(form = Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 
@@ -539,10 +620,7 @@ summary(fitp)
 #>  Groups  Name Std.Dev.
 #>  Tube_ID b1   3.36    
 #> 
-#> Optimiser: false convergence (8), maximum absolute gradient 0.27
-#> Warning: the optimiser did not converge: false convergence (8): the optimiser could not make further progress although the gradient is not close to zero, often from a likelihood that is very flat in some direction or not smooth; the fit may still be at the maximum; see the section "Messages of the optimiser" of ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the maximum all the same; otherwise try other starting values (start, or a grid search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large scale, covariates on similar scales, or a simpler model (see the weakest direction in summary(fit)).
-#> The Hessian passed, but its weakest direction (eigenvalue 0.043 of the Hessian scaled to a unit diagonal) is the likeliest cause of the message of the optimiser:
-#>   b2:(Intercept) (+0.61), b1:(Intercept) (+0.39), b2:GenotypeMelodie (-0.30), b2:GenotypeLynx (-0.30), b2:GenotypeNavara (-0.29), b2:GenotypeCapri (-0.20)
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.27
 genotypes <- data.frame(Genotype = sort(unique(FabaCounts23$Genotype)))
 cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random = FALSE))
 #>   Genotype        b1       b2       b3 b4
@@ -570,7 +648,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods, colour = Genotype)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-17-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-20-1.png)
 
 By genotype, the curves of the plants together with the population
 curves of the genotypes (`random = FALSE`), the fixed effects, with 95%
@@ -592,7 +670,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-18-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-21-1.png)
 
 The estimated threshold improves the fit over the default threshold at
 sowing:
@@ -624,7 +702,7 @@ draws are random, and `seed` makes the plots reproducible.
 plot(fitp, seed = 1)
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-20-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-23-1.png)
 
 The simulations of [`simulate()`](https://rdrr.io/r/stats/simulate.html)
 can also be used for simulation-based residuals, for example with the
@@ -638,6 +716,9 @@ for each simulation, and `re = "none"` simulates around the population
 curve.
 
 ## References
+
+Delattre, M., Lavielle, M. and Poursat, M.-A. (2014). A note on BIC in
+mixed-effects models. *Electronic Journal of Statistics* 8, 456–475.
 
 Dunn, P.K. and Smyth, G.K. (1996). Randomized quantile residuals.
 *Journal of Computational and Graphical Statistics* 5, 236–244.

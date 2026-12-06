@@ -1,11 +1,11 @@
 # Parallel computation in gcTMB
 
 The functions of gcTMB that fit a model many times,
-[`bootstrap`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md)
-and
+[`bootstrap`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md),
 [`anova.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/anova.gcTMB.md)
-with `test = "boot"` (and the functions that compute a bootstrap sample,
-e.g.
+with `test = "boot"` and
+[`drop1.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/drop1.gcTMB.md)
+(and the functions that compute a bootstrap sample, e.g.
 [`confint.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/confint.gcTMB.md)
 with `method = "boot"`), can run their fits in parallel, through the
 package future. Except for

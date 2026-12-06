@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9046</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9047</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,13 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.0.9047" id="gctmb-0109047-2026-12-06">gcTMB 0.1.0.9047 (2026-12-06)<a class="anchor" aria-label="anchor" href="#gctmb-0109047-2026-12-06"></a></h2>
+<ul><li>
+<code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> has a method for gcTMB fits: for each fixed-effect term of <code>fform</code> that can be removed under marginality (a term contained in no other term of its parameter), the model is fitted again without it, by <code><a href="../reference/refit.html">refit()</a></code> starting from the fit, in parallel with a progress bar, and compared with the full model by a likelihood ratio test, AIC, BIC and BICc. Each parameter is handled separately: a formula shared by several parameters is split, so that a term can be dropped from b1 while it stays on b2 (rows such as <code>"b1: Genotype:Treatment"</code>). A column flags fits that fail <code><a href="../reference/converged.html">converged()</a></code>, <code>test = "boot"</code> adds parametric bootstrap p-values as <code>anova(test = "boot")</code>, <code>scope</code> restricts the terms, and the refits are kept in the attribute <code>"fits"</code>. Fixed effects only.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> states that the optimiser did not converge, or that the log-likelihood is not finite, in one short line, and gives the fix on a line of its own (the explanation of the optimiser’s message stays in <code><a href="../reference/converged.html">converged()</a></code> and <code><a href="../reference/converged.html">?converged</a></code>).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0.9046" id="gctmb-0109046-2026-12-06">gcTMB 0.1.0.9046 (2026-12-06)<a class="anchor" aria-label="anchor" href="#gctmb-0109046-2026-12-06"></a></h2>
 <ul><li>
