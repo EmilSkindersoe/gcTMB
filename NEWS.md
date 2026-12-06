@@ -1,3 +1,11 @@
+# gcTMB 0.2.0 (2026-12-07)
+
+* The first version numbered for its publication on R-universe
+  (<https://emilskindersoe.r-universe.dev/gcTMB>), installed with
+  `install.packages("gcTMB", repos = c("https://emilskindersoe.r-universe.dev", "https://cloud.r-project.org"))`.
+  It works as 0.1.0.9048; the versions below are the development versions
+  that led to it.
+
 # gcTMB 0.1.0.9048 (2026-12-07)
 
 * The refits of `drop1()` and the fits of `fitmodels()` no longer show the
