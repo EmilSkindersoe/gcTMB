@@ -42,6 +42,12 @@ test_that("summary repeats the warning of a fit that did not converge", {
   expect_warning(f <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25, control=list(iter.max=2)),
                  "the optimiser did not converge")
   expect_output(print(summary(f)), paste("Warning: the optimiser did not converge:", f$opt$message), fixed=TRUE)
+  # the warning in short, and the fix on the next line of its own
+  s <- capture.output(print(summary(f)))
+  w <- grep("^Warning: the optimiser did not converge", s)
+  expect_length(w, 1)
+  expect_false(grepl("Fix:", s[w], fixed=TRUE))
+  expect_equal(s[w + 1], paste("Fix:", fithint(optcode(f$opt$message))))
   # a converged fit has no such warning
   s <- capture.output(print(summary(gcTMB(Height ~ DAS, data=FabaHeights25))))
   expect_false(any(grepl("did not converge", s)))

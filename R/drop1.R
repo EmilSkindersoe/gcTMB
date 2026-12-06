@@ -1,0 +1,278 @@
+#' Drop single fixed-effect terms from a gcTMB model
+#'
+#' For each term of the fixed effects (\code{fform}) that can be removed, \code{drop1} fits the model
+#' again without it and compares the refit with the full model, by a likelihood ratio test and by the
+#' information criteria AIC, BIC and BICc, as \code{\link[stats]{drop1}} does for linear models. It is
+#' the first step of simplifying a model of a factorial design, e.g. \code{fform = b1 + b2 ~
+#' Genotype*Treatment*Soil}: the term with the largest p-value, or whose removal lowers the chosen
+#' criterion the most, is dropped, and \code{drop1} is called again on the smaller model.
+#'
+#' The terms follow the principle of marginality, as for \code{drop1} of linear models: a term can be
+#' removed only if it is contained in no other term of the same parameter. \code{Genotype*Treatment*Soil}
+#' offers only the three-way interaction, \code{Genotype*Soil + Treatment} offers \code{Genotype:Soil}
+#' and \code{Treatment}, and the main effects of \code{Genotype} and \code{Soil} only once their
+#' interaction is gone. Each parameter b1-b5 is handled separately: a formula shared by several
+#' parameters, e.g. \code{b1 + b2 ~ Genotype*Treatment}, is split per parameter, so that a term can be
+#' dropped from b1 while it stays on b2. The rows are named by the parameter and the term, e.g.
+#' \code{"b1: Genotype:Treatment"}. Removing the last term of a parameter leaves its intercept, also for
+#' a formula without intercept (\code{~ Genotype - 1}, one coefficient per genotype, becomes \code{~ 1}).
+#' Parameters whose coefficients are all fixed (e.g. b4 and b5 by default) offer no terms. Only fixed
+#' effects are dropped, not random effects (whose tests are on the boundary of the parameter space).
+#'
+#' Each refit is \code{\link{refit}(object, fform = ..., startfrom = "fit")}: it starts from the
+#' estimates of \code{object}, the coefficients of the dropped term left out, and reuses all the other
+#' arguments of the fit. The refits run in parallel after \code{future::plan(future::multisession)}, see
+#' \link{gcTMB-parallel}, with a progress bar for \code{progress = TRUE}.
+#'
+#' The likelihood ratio statistic LR is twice the difference of the log-likelihoods of the full model
+#' and the refit, with the number of coefficients removed as degrees of freedom (Df), as
+#' \code{\link{anova.gcTMB}} of the two fits gives. BICc (see \code{\link{criteria}}) penalises the
+#' coefficients of covariates that are constant within the groups of the random effects (e.g. the
+#' treatment of a plant) by the logarithm of the number of groups instead of the number of observations,
+#' so for the fixed effects of a design with repeated measurements it is the criterion that counts the
+#' experimental units; without random effects it is BIC. The column \code{converged} is \code{"no"} for
+#' a fit that fails \code{\link{converged}} (the full model, row \code{<none>}, included): its
+#' log-likelihood may not be the maximum, and its test and criteria are not reliable. The reasons are in
+#' the attribute \code{"reasons"}.
+#'
+#' \code{test = "boot"} adds parametric bootstrap p-values, as \code{\link{anova.gcTMB}} with
+#' \code{test = "boot"}: for each term, \code{nsim} responses are simulated from the refit without it,
+#' both models are fitted to each of them, and \code{Pr(boot)} is the proportion of the simulated
+#' likelihood ratio statistics at least as large as the observed one. All the bootstrap fits run in one
+#' parallel batch.
+#'
+#' @param object A gcTMB object, the result of \code{\link{gcTMB}}.
+#' @param scope Character vector or missing. The terms to try, by their row names (e.g.
+#'   \code{"b1: Treatment"}) or by their labels (e.g. \code{"Treatment"}, for every parameter that has
+#'   it); missing (default) for all terms that can be removed. A term contained in another term of its
+#'   parameter cannot be given.
+#' @param test Character string. "LR" (default) for likelihood ratio tests, or "boot" for parametric
+#'   bootstrap likelihood ratio tests in addition. "Chisq" is accepted for "LR".
+#' @param nsim Integer. Number of simulations of each test for \code{test = "boot"}.
+#' @param seed Integer or NULL. Seed for the random number generator, for \code{test = "boot"}; NULL
+#'   (default) sets no seed.
+#' @param progress Logical. Show a progress bar for the refits and the bootstrap fits.
+#' @param ... Not used.
+#'
+#' @return A data frame of class \code{gcTMBdrop1} (and \code{anova}) with a row for the full model
+#'   (\code{<none>}) and one for each dropped term: the number of coefficients removed (Df), the
+#'   log-likelihood (logLik), AIC, BIC and BICc, the likelihood ratio statistic (LR) and its p-value
+#'   (Pr(>LR)), for \code{test = "boot"} the bootstrap p-value (Pr(boot)), and \code{converged}
+#'   (\code{"yes"} or \code{"no"}). The attribute \code{"fits"} holds the refits, named by the rows, e.g.
+#'   to continue with the smaller model; \code{"reasons"} the reasons of the fits that did not converge;
+#'   for \code{test = "boot"}, \code{"boot"} the simulated likelihood ratio statistics of each term.
+#'   With no term to drop, only the row \code{<none>}.
+#' @seealso \code{\link{anova.gcTMB}} to compare two fits, \code{\link{refit}} for a single refit.
+#'
+#' @examples
+#' FabaHeights25$trt <- factor(FabaHeights25$Treatment)
+#' fit <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ trt, data = FabaHeights25)
+#' d <- drop1(fit)
+#' d
+#' # the model without the treatment on b2
+#' fit1 <- attr(d, "fits")[["b2: trt"]]
+#' fit1$call
+#' \dontrun{
+#' # in parallel, with parametric bootstrap tests
+#' future::plan(future::multisession)
+#' drop1(fit, test = "boot", nsim = 200, seed = 1)
+#' future::plan(future::sequential)
+#' }
+#' @importFrom stats drop1
+#' @export
+drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NULL, progress=interactive(), ...){
+  if (identical(test, "Chisq")) test <- "LR"
+  test <- match.arg(test)
+  if (isTRUE(object$modified)) stop("the parameters of this model were set by update(), not estimated; drop1() needs a fitted model.", call.=FALSE)
+  env <- parent.frame()
+  cands <- drop1candidates(object)
+  if (!missing(scope)){
+    if (!is.character(scope)) stop("scope must be a character vector of terms, e.g. \"b1: Treatment\" or \"Treatment\".")
+    lab <- sub("^b[1-5]: ", "", names(cands))
+    pick <- names(cands) %in% scope | lab %in% scope
+    bad <- setdiff(scope, c(names(cands), lab[pick]))
+    if (length(bad) > 0) stop("these terms cannot be dropped (not in fform, or contained in another term of their parameter): ",
+                              paste(bad, collapse=", "), if (length(cands) > 0) paste(". Terms that can be dropped:", paste(names(cands), collapse=", ")), ".", call.=FALSE)
+    cands <- cands[pick]
+  }
+
+  ll0 <- logLik(object)
+  k0 <- attr(ll0, "df")
+  cv0 <- converged(object)
+  row0 <- drop1row(object, ll0, k0)
+  rows <- list(row0)
+  conv <- if (isTRUE(cv0)) "yes" else "no"
+  reasons <- if (!isTRUE(cv0)) list("<none>"=attr(cv0, "reasons")) else list()
+  fits <- list()
+
+  if (length(cands) > 0){
+    calls <- lapply(cands, function(cd) refitcall(object, list(fform=cd$fform), "fit", env))
+    data <- eval(stats::getCall(object)$data, env)
+    args <- lapply(calls, function(cl){
+      a <- as.list(cl)[-1]
+      a$data <- NULL
+      a <- a[c("form", setdiff(names(a), "form"))]
+      lapply(a, eval, envir=env)
+    })
+    res <- gcapply(args, fitmodeljob, data=data, strip=parallelplan(), progress=progress, what="refits")
+    fits <- lapply(seq_along(res), function(i){
+      r <- res[[i]]
+      if (!is.null(r$error)) return(r$error)
+      fit <- rebuildfit(r)
+      # the call of refit(), with the data by name, so that the fit prints, refits and updates as usual
+      fit$call <- calls[[i]]
+      attr(fit, "fitwarnings") <- r$warn
+      fit
+    })
+    names(fits) <- names(cands)
+    for (i in seq_along(fits)){
+      f <- fits[[i]]
+      if (!inherits(f, "gcTMB")){
+        rows[[i + 1]] <- c(Df=cands[[i]]$df, logLik=NA, AIC=NA, BIC=NA, BICc=NA, LR=NA, p=NA)
+        conv <- c(conv, "no")
+        reasons[[names(fits)[i]]] <- f
+        next
+      }
+      rows[[i + 1]] <- drop1row(f, ll0, k0)
+      cv <- converged(f)
+      conv <- c(conv, if (isTRUE(cv)) "yes" else "no")
+      if (!isTRUE(cv)) reasons[[names(fits)[i]]] <- attr(cv, "reasons")
+    }
+  }
+  m <- do.call(rbind, rows)
+  tab <- data.frame(Df=m[, "Df"], logLik=m[, "logLik"], AIC=m[, "AIC"], BIC=m[, "BIC"], BICc=m[, "BICc"],
+                    LR=m[, "LR"], "Pr(>LR)"=m[, "p"], row.names=c("<none>", names(cands)), check.names=FALSE)
+  if (any(tab$LR < -1e-6, na.rm=TRUE))
+    warning("a refit without a term has a higher log-likelihood than the full model: the full model is not at its maximum; check its convergence, e.g. refit it with control = list(restart = TRUE).", call.=FALSE)
+
+  heading <- c(paste("Single term deletions of the fixed effects of gcTMB model\n",
+                     "fform: ", fformtext(object$fform), "\n", sep=""))
+  boot <- NULL
+  if (length(cands) == 0){
+    heading <- c(heading, "No term can be dropped: no estimated parameter has covariates in fform.\n")
+  } else if (test == "boot"){
+    ok <- which(vapply(fits, inherits, logical(1), "gcTMB") & tab$Df[-1] > 0 & is.finite(tab$LR[-1]))
+    pb <- rep(NA_real_, nrow(tab))
+    if (length(ok) > 0){
+      if (!is.null(seed)) set.seed(seed)
+      smalls <- lapply(fits[ok], refitspec)
+      jobs <- unlist(lapply(seq_along(ok), function(j){
+        sims <- simulate(fits[[ok[j]]], nsim=nsim)
+        lapply(as.list(sims), function(y) list(k=j, y=y))
+      }), recursive=FALSE)
+      lr <- unlist(gcapply(jobs, drop1bootjob, smalls=smalls, large=refitspec(object), progress=progress, what="bootstrap fits"))
+      # the larger model cannot fit worse: negative values are optimisation tolerance
+      lr <- pmax(lr, 0)
+      kk <- vapply(jobs, function(j) j$k, numeric(1))
+      boot <- lapply(seq_along(ok), function(j) unname(lr[kk == j]))
+      names(boot) <- names(fits)[ok]
+      pb[ok + 1] <- vapply(seq_along(ok), function(j){
+        b <- boot[[j]]
+        b <- b[!is.na(b)]
+        (1 + sum(b >= tab$LR[ok[j] + 1] - 1e-8)) / (1 + length(b))
+      }, numeric(1))
+      nok <- vapply(boot, function(b) sum(!is.na(b)), numeric(1))
+    }
+    tab[["Pr(boot)"]] <- pb
+    heading <- c(heading, paste("Parametric bootstrap likelihood ratio tests, simulations from each smaller model: ", nsim,
+                                if (length(ok) > 0 && any(nok < nsim)) paste(", with finite fits:", paste(nok, collapse=", ")), "\n", sep=""))
+  } else {
+    note <- smallsamplenote(object, what="the p-values of the likelihood ratio tests are", boot="drop1(test = \"boot\")")
+    if (length(note) > 0) heading <- c(heading, paste(paste(strwrap(note), collapse="\n"), "\n", sep=""))
+  }
+  tab$converged <- conv
+  if (any(conv == "no"))
+    heading <- c(heading, paste("Not converged (", paste(names(reasons), collapse=", "),
+                                "): their tests and criteria are not reliable; the reasons are in attr(, \"reasons\").\n", sep=""))
+  structure(tab, heading=heading, fits=fits, reasons=reasons, boot=boot, class=c("gcTMBdrop1", "anova", "data.frame"))
+}
+
+# the terms of fform that drop1 can remove: for each parameter with estimated coefficients, the terms
+# contained in no other term of its formula (drop.scope). A list named "bp: term" with the fform of the
+# refit without the term (a call, see fformcall) and the number of coefficients removed (df)
+drop1candidates <- function(object){
+  rhs <- object$fform
+  npi <- rep(1:5, vapply(object$Xs, ncol, integer(1)))
+  out <- list()
+  for (p in 1:5){
+    # fixed parameters (also those the model does not use) have no effects to test
+    if (all(object$fix[npi == p])) next
+    tt <- terms(rhs[[p]])
+    if (length(attr(tt, "term.labels")) == 0) next
+    for (lab in stats::drop.scope(tt)){
+      keep <- setdiff(attr(tt, "term.labels"), lab)
+      new <- if (length(keep) == 0) ~ 1 else stats::reformulate(keep, intercept=attr(tt, "intercept") == 1)
+      environment(new) <- environment(rhs[[p]])
+      nr <- rhs
+      nr[[p]] <- new
+      ncol1 <- ncol(designmatrix(list(terms=terms(new)), object$data))
+      out[[paste("b", p, ": ", lab, sep="")]] <- list(fform=fformcall(nr), df=ncol(object$Xs[[p]]) - ncol1)
+    }
+  }
+  out
+}
+
+# fform as a call from the right-hand side formulas of b1-b5 (as fit$fform): the parameters with the same
+# formula share one, e.g. list(b1 + b2 ~ trt, b3 ~ x); NULL when all have only an intercept
+fformcall <- function(rhs){
+  key <- vapply(rhs, function(f) deparse1(f[[2]]), character(1))
+  calls <- lapply(unique(key[key != "1"]), function(k){
+    ps <- which(key == k)
+    call("~", str2lang(paste("b", ps, sep="", collapse=" + ")), rhs[[ps[1]]][[2]])
+  })
+  if (length(calls) == 0) return(NULL)
+  if (length(calls) == 1) return(calls[[1]])
+  as.call(c(list(as.name("list")), calls))
+}
+
+# fform as text, for the heading of drop1
+fformtext <- function(rhs){
+  cl <- fformcall(rhs)
+  if (is.null(cl)) "none" else paste(deparse(cl, width.cutoff=500L), collapse=" ")
+}
+
+# a row of the table of drop1 for the fit f against the full model with log-likelihood ll0 and k0
+# parameters
+drop1row <- function(f, ll0, k0){
+  ll <- logLik(f)
+  L <- as.numeric(ll)
+  k <- attr(ll, "df")
+  n <- nobs(f)
+  df <- k0 - k
+  lr <- 2*(as.numeric(ll0) - L)
+  c(Df=if (df == 0) NA else df, logLik=L, AIC=-2*L + 2*k, BIC=-2*L + log(n)*k, BICc=-2*L + bicpenalty(f, k, n),
+    LR=if (df == 0) NA else lr, p=if (df > 0) pchisq(max(lr, 0), df, lower.tail=FALSE) else NA)
+}
+
+# the likelihood ratio statistic of a bootstrap fit of drop1: the response job$y simulated from the
+# refit smalls[[job$k]] (see refitspec), fitted by it and by the full model large
+drop1bootjob <- function(job, smalls, large){
+  anovajob(job$y, smalls[[job$k]], large)
+}
+
+#' @export
+print.gcTMBdrop1 <- function(x, digits=max(getOption("digits") - 2L, 3L), signif.stars=getOption("show.signif.stars"), ...){
+  cat(attr(x, "heading"), sep="")
+  cat("\n")
+  out <- data.frame(row.names=rownames(x))
+  pcols <- c("Pr(>LR)", "Pr(boot)")
+  for (nm in names(x)){
+    v <- x[[nm]]
+    out[[nm]] <- if (nm %in% pcols){
+      s <- format.pval(v, digits=max(1L, digits - 3L), eps=.Machine$double.eps)
+      ifelse(is.na(v), "", s)
+    } else if (is.numeric(v)){
+      s <- if (nm == "Df") format(v) else format(v, digits=digits)
+      ifelse(is.na(v), "", s)
+    } else v
+  }
+  pv <- if ("Pr(boot)" %in% names(x)) x[["Pr(boot)"]] else x[["Pr(>LR)"]]
+  stars <- isTRUE(signif.stars) && any(pv < 0.1, na.rm=TRUE)
+  if (stars){
+    out[[" "]] <- ifelse(is.na(pv), "", as.character(stats::symnum(pv, corr=FALSE, na=FALSE, cutpoints=c(0, 0.001, 0.01, 0.05, 0.1, 1),
+                                                           symbols=c("***", "**", "*", ".", " "))))
+  }
+  print(out, right=TRUE)
+  if (stars) cat("---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n")
+  invisible(x)
+}

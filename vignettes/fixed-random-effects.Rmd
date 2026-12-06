@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-This vignette covers covariates (fixed effects) and random effects of the parameters of the growth curves, and likelihood ratio tests of their inclusion, for a height-diameter model of Scots pine trees, for the heights of faba bean plants under a numeric treatment, and for counts of pods of faba bean plants. The growth models and their parameters are introduced in the vignette *Growth models and their parameters*.
+This vignette covers covariates (fixed effects) and random effects of the parameters of the growth curves, and likelihood ratio tests of their inclusion, for a height-diameter model of Scots pine trees, for the heights of faba bean plants under a numeric treatment and in a factorial field trial, and for counts of pods of faba bean plants. The growth models and their parameters are introduced in the vignette *Growth models and their parameters*.
 
 ## The height-diameter model
 
@@ -68,6 +68,39 @@ anova(fit, fitdm, test = "F")
 ```
 
 The model without random effects treats the 1678 trees as independent, while the trees of a plot are alike, so its tests are too optimistic; the test with the random effects is the one to use.
+
+### Dropping terms of a factorial design
+
+A designed experiment is usually analysed with the full factorial model first, e.g. the soil type, the genotype and their interaction and the irrigation of the faba bean plants of `FabaHeights26` on the asymptote $b_1$ and the time of the maximum growth rate $b_2$, with random effects of the plants. `drop1()` simplifies it one step: for every term that can be removed, it fits the model again without it and compares the refit with the full model.
+
+```{r, message = FALSE}
+fitf <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Soil * Genotype + Treatment,
+              rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights26,
+              control = gcTMBcontrol(restart = TRUE))
+d <- drop1(fitf)
+d
+```
+
+The terms follow the principle of marginality, as `drop1()` of linear models: a term can be removed only if no other term of its parameter contains it, so `Soil * Genotype` offers its interaction but not the main effects of the soil and the genotype, which go only once the interaction is gone. Each parameter is handled on its own: the formula `b1 + b2 ~ ...` is split, and a term can be dropped from $b_1$ while it stays on $b_2$ (rows `b1: ...` and `b2: ...`). Removing the last term of a parameter leaves its intercept, also for a formula without one, e.g. `~ Genotype - 1`. Only fixed effects are dropped, as the tests of random effects are on the boundary of the parameter space.
+
+Each refit is `refit(fitf, fform = ..., startfrom = "fit")`: it starts from the estimates of the full model and reuses its other arguments (here `restart = TRUE`), and the refits run in parallel after `future::plan(future::multisession)` (see `?"gcTMB-parallel"`). The columns are the number of coefficients removed (Df), the log-likelihood and the criteria of each refit, and the likelihood ratio statistic against the full model with its p-value, the same as `anova()` of the two fits gives. BICc (Delattre, Lavielle and Poursat, 2014; see `?criteria`) counts the coefficients of covariates that are constant within a plant, such as the soil and the genotype, with the logarithm of the 320 plants instead of that of the 4315 observations, so for the fixed effects of a design with repeated measurements it penalises by the number of experimental units. The column `converged` flags fits that fail `converged()`, whose tests and criteria are not reliable; the reasons are in `attr(d, "reasons")`.
+
+The refits are kept in `attr(d, "fits")`, named by the rows, so the next step starts from the model without the term chosen, the one with the largest p-value or whose removal lowers the chosen criterion the most:
+
+```{r, eval = FALSE}
+fitf1 <- attr(d, "fits")[["b1: Soil:Genotype"]]
+drop1(fitf1)
+```
+
+`scope` restricts the terms, e.g. `drop1(fitf, scope = "Treatment")` for the irrigation on both parameters, and `test = "boot"` adds parametric bootstrap p-values as `anova(test = "boot")`, from responses simulated from each smaller model; all its fits run in one parallel batch:
+
+```{r, eval = FALSE}
+future::plan(future::multisession)
+drop1(fitf, test = "boot", nsim = 500, seed = 1)
+future::plan(future::sequential)
+```
+
+The tests of a model chosen by repeated `drop1()` steps on the same data are optimistic, as the dropped terms were selected for their small effects.
 
 ### Sandwich standard errors
 
@@ -256,6 +289,8 @@ plot(fitp, seed = 1)
 The simulations of `simulate()` can also be used for simulation-based residuals, for example with the package DHARMa (Hartig, 2026) and its function `createDHARMa()`. With `re = "fitted"`, the simulations are conditional on the predicted random effects, like the residuals of `plot()`, and the simulation-based residuals are then essentially the same as the quantile residuals. With `re = "new"` (the default), new random effects are drawn for each simulation, and `re = "none"` simulates around the population curve.
 
 ## References
+
+Delattre, M., Lavielle, M. and Poursat, M.-A. (2014). A note on BIC in mixed-effects models. *Electronic Journal of Statistics* 8, 456--475.
 
 Dunn, P.K. and Smyth, G.K. (1996). Randomized quantile residuals. *Journal of Computational and Graphical Statistics* 5, 236--244. doi:10.1080/10618600.1996.10474708.
 

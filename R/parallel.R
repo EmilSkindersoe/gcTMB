@@ -1,7 +1,7 @@
 #' Parallel computation in gcTMB
 #'
-#' The functions of gcTMB that fit a model many times, \code{\link{bootstrap}} and
-#' \code{\link{anova.gcTMB}} with \code{test = "boot"} (and the functions that compute a bootstrap
+#' The functions of gcTMB that fit a model many times, \code{\link{bootstrap}},
+#' \code{\link{anova.gcTMB}} with \code{test = "boot"} and \code{\link{drop1.gcTMB}} (and the functions that compute a bootstrap
 #' sample, e.g. \code{\link{confint.gcTMB}} with \code{method = "boot"}), can run their fits in
 #' parallel, through the package future. Except for \code{\link{fitmodels}}, which starts background
 #' R sessions of its own when no plan is set (\code{parallel=TRUE}), gcTMB does not choose how: without

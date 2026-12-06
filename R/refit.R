@@ -71,15 +71,20 @@ refit.default <- function(object, ...){
 #' @export
 refit.gcTMB <- function(object, ..., startfrom=c("data", "fit")){
   startfrom <- match.arg(startfrom)
-  # the call of the fit with the arguments in ... changed, as stats::update (an unnamed first argument
-  # updates the formula)
   extras <- match.call(expand.dots=FALSE)$...
+  eval(refitcall(object, extras, startfrom, parent.frame()), parent.frame())
+}
+
+# the call of refit(object, ...): the call of the fit with the arguments extras (a list of unevaluated
+# arguments, as match.call gives those in ...) changed, as stats::update (an unnamed first argument
+# updates the formula), with the starting values of startfrom; env is where the call is evaluated
+refitcall <- function(object, extras, startfrom="data", env=parent.frame()){
   cl <- stats::getCall(object)
   if (length(extras) > 0){
     nm <- names(extras)
     if (is.null(nm)) nm <- rep("", length(extras))
     if (nm[1] == ""){
-      cl$form <- stats::update.formula(stats::formula(eval(cl$form, parent.frame())), eval(extras[[1]], parent.frame()))
+      cl$form <- stats::update.formula(stats::formula(eval(cl$form, env)), eval(extras[[1]], env))
       extras <- extras[-1]
       nm <- nm[-1]
     }
@@ -89,8 +94,8 @@ refit.gcTMB <- function(object, ..., startfrom=c("data", "fit")){
                               " without refitting, use update().")
     for (a in nm) cl[a] <- list(extras[[a]])
   }
-  if (startfrom == "fit") cl <- fitstartcall(object, cl, names(extras), parent.frame())
-  eval(cl, parent.frame())
+  if (startfrom == "fit") cl <- fitstartcall(object, cl, names(extras), env)
+  cl
 }
 
 # the refit call cl of refit(startfrom="fit"): starting values from the fit object for what the call

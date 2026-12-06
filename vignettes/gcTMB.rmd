@@ -122,6 +122,13 @@ fitre0 <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Soil + Genotype, rform = b1 + b2
 anova(fitre0, fitre)
 ```
 
+`drop1()` is the first step in simplifying such a factorial model: it fits the model again without each term that can be removed under marginality, for each parameter separately, and compares each refit with the full model by a likelihood ratio test, AIC, BIC and BICc. Here only the interaction can go, from $b_1$ or from $b_2$. The refits start from the estimates of the fit and keep its other arguments, here `restart = TRUE` so that all the fits pass `converged()` (column `converged`); they run in parallel after `future::plan(future::multisession)`.
+
+```{r}
+fitrer <- refit(fitre, control = gcTMBcontrol(restart = TRUE), startfrom = "fit")
+drop1(fitrer)
+```
+
 `plot(type = "curves")` draws the curves of the plants and, next to them, the population curves of each soil type and genotype and their growth rates, with their 95% confidence intervals:
 
 ```{r, fig.width = 10, fig.height = 4.5}

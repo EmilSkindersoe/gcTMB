@@ -15,6 +15,7 @@ S3method(confint,maxrateTMB)
 S3method(confint,profile.gcTMB)
 S3method(confint,timetoTMB)
 S3method(df.residual,gcTMB)
+S3method(drop1,gcTMB)
 S3method(fitted,gcTMB)
 S3method(fixef,default)
 S3method(fixef,gcTMB)
@@ -31,6 +32,7 @@ S3method(predict,gcTMB)
 S3method(print,aucTMB)
 S3method(print,bootstrap.gcTMB)
 S3method(print,gcTMB)
+S3method(print,gcTMBdrop1)
 S3method(print,gcTMBmodels)
 S3method(print,maxrateTMB)
 S3method(print,partestTMB)
@@ -125,6 +127,7 @@ importFrom(stats,
   dgamma,
   dlogis,
   dnorm,
+  drop1,
   fitted,
   lm,
   lm.fit,

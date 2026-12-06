@@ -1,3 +1,21 @@
+# gcTMB 0.1.0.9047 (2026-12-06)
+
+* `drop1()` has a method for gcTMB fits: for each fixed-effect term of `fform`
+  that can be removed under marginality (a term contained in no other term of
+  its parameter), the model is fitted again without it, by `refit()` starting
+  from the fit, in parallel with a progress bar, and compared with the full
+  model by a likelihood ratio test, AIC, BIC and BICc. Each parameter is handled
+  separately: a formula shared by several parameters is split, so that a term
+  can be dropped from b1 while it stays on b2 (rows such as
+  `"b1: Genotype:Treatment"`). A column flags fits that fail `converged()`,
+  `test = "boot"` adds parametric bootstrap p-values as `anova(test = "boot")`,
+  `scope` restricts the terms, and the refits are kept in the attribute
+  `"fits"`. Fixed effects only.
+* `summary()` states that the optimiser did not converge, or that the
+  log-likelihood is not finite, in one short line, and gives the fix on a line
+  of its own (the explanation of the optimiser's message stays in
+  `converged()` and `?converged`).
+
 # gcTMB 0.1.0.9046 (2026-12-06)
 
 * `partest()` has `contrasts = "rest"`: the reference curve (`ref`) against the

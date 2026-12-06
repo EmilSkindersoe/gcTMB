@@ -58,6 +58,7 @@ reference:
 - title: Inference
   contents:
   - anova.gcTMB
+  - drop1.gcTMB
   - confint.gcTMB
   - profile.gcTMB
   - bootstrap
