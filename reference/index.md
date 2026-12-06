@@ -98,7 +98,7 @@
 - [`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md)
   : Set the covariance of the estimates of a fit
 
-## Timing and maximum growth rates
+## Timing, maximum growth rates and areas under the curves
 
 - [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
   : Time to reach a level of the asymptote
@@ -118,6 +118,16 @@
   : Confidence intervals for the maximum growth rate and its timing
 - [`profile(`*`<maxrateTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/profile.maxrateTMB.md)
   : Profile likelihood of the maximum growth rate and its timing
+- [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md) :
+  Area under the growth curve between two times
+- [`print(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/aucTMB-methods.md)
+  [`coef(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/aucTMB-methods.md)
+  [`vcov(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/aucTMB-methods.md)
+  : aucTMB Methods
+- [`confint(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/confint.aucTMB.md)
+  : Confidence intervals for the area under the curve
+- [`profile(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/profile.aucTMB.md)
+  : Profile likelihood of the area under the curve
 
 ## Data
 

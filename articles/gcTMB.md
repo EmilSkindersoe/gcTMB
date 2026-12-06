@@ -19,9 +19,10 @@ go into each topic in depth:
     and F-tests of their inclusion, and count data;
 3.  *Timing and maximum growth rates*
     ([`vignette("timing-rates")`](https://emilskindersoe.github.io/gcTMB/articles/timing-rates.md)):
-    [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
-    and
+    [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
     [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+    and
+    [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md)
     with treatment and genotype effects, the maximum growth rate as a
     parameter, and pairwise comparisons;
 4.  *Correlation structures*
@@ -128,27 +129,6 @@ fits <- fitmodels(Height ~ DAS, data = FabaHeights26,
                   fix = list(richards = c(b5 = FALSE)), link = list(richards = c(b5 = "log")),
                   # the forestry curves from zero at sowing, instead of their default breast height of 1.3
                   start = list(chapmanrichards = c(b4 = 0), korf = c(b4 = 0)))
-#> Warning in warn_future_reexport_deprecation("availableCores"):
-#> future::availableCores() is deprecated. Please use the identical
-#> parallelly::availableCores() instead [base::tryCatch() -> tryCatchList() ->
-#> tryCatchOne() -> doTryCatch() -> tryCatchList() -> tryCatchOne() ->
-#> doTryCatch() -> base::withCallingHandlers() -> base::saveRDS() ->
-#> base::do.call() -> base::(function (what, args, quote = FALSE, envir =
-#> parent.frame()) { if (!is.list(args)) stop("second argument must be a list") if
-#> (quote) args <- lapply(args, enquote) .Internal(do.call(what, args, envir))
-#> })() -> (function (..., seed = NULL) { if (!is.null(seed)) { set.seed(seed) if
-#> (requireNamespace("htmlwidgets", quietly = TRUE)) {
-#> htmlwidgets::setWidgetIdSeed(seed) } } options(knitr.graphics.rel_path = FALSE)
-#> rmarkdown::render(envir = globalenv(), ...) })() -> rmarkdown::render() ->
-#> knitr::knit() -> knitr::process_file() -> xfun:::handle_error() ->
-#> knitr::with_options() -> base::withCallingHandlers() -> knitr::process_group()
-#> -> knitr::call_block() -> knitr::block_exec() -> knitr::eng_r() ->
-#> knitr::in_input_dir() -> knitr::in_dir() -> knitr::evaluate() ->
-#> evaluate::evaluate() -> base::withRestarts() -> withRestartList() ->
-#> withOneRestart() -> doWithOneRestart() -> withRestartList() -> withOneRestart()
-#> -> doWithOneRestart() -> evaluate::with_handlers() -> base::eval() -> eval() ->
-#> base::withCallingHandlers() -> base::withVisible() -> base::eval() -> eval() ->
-#> gcTMB::fitmodels() -> future::availableCores()]
 fits
 #> Comparison of 13 growth models (Height ~ DAS), ranked by AIC:
 #> 
@@ -362,7 +342,26 @@ and
 extract the fixed effects, the predicted random effects and their
 covariance matrices. Random effects can have several terms, nested or
 crossed grouping factors, and random slopes; see the vignette *Fixed and
-random effects*.
+random effects*. With nested grouping factors, e.g. the plants within
+their plots, `random` of
+[`predict()`](https://rdrr.io/r/stats/predict.html),
+[`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) chooses the
+level of the curves: `FALSE` for the population curve, the outer factor
+for the curve of the plot, and both factors (or `TRUE`) for the curve of
+the plant:
+
+``` r
+
+fitn <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Plot_ID/Plant_ID,
+              data = FabaHeights26)
+nd <- data.frame(Genotype = "Melodie", Plot_ID = 1, Plant_ID = "1_1", DAS = 80)
+c(population = predict(fitn, newdata = nd, random = FALSE),
+  plot = predict(fitn, newdata = nd, random = "Plot_ID"),
+  plant = predict(fitn, newdata = nd, random = c("Plot_ID", "Plant_ID")))
+#> population       plot      plant 
+#>   66.42528   71.13222   72.01444
+```
 
 ## Count data and other distributions
 
@@ -407,43 +406,82 @@ delta method, and confidence intervals by
 timeto(fitre, level = 90, newdata = trts, random = FALSE)
 #> Times to reach the percentages of the asymptote:
 #> 
-#>                                 Estimate Std.Error
-#> 90%:Soil=Loamy,Genotype=Lynx        78.2     0.515
-#> 90%:Soil=Sandy,Genotype=Lynx        75.1     0.534
-#> 90%:Soil=Loamy,Genotype=Melodie     76.0     0.511
-#> 90%:Soil=Sandy,Genotype=Melodie     72.3     0.527
-#> 90%:Soil=Loamy,Genotype=Navarra     78.5     0.510
-#> 90%:Soil=Sandy,Genotype=Navarra     75.9     0.523
-#> 90%:Soil=Loamy,Genotype=Stella      75.1     0.511
-#> 90%:Soil=Sandy,Genotype=Stella      72.8     0.526
-maxrate(fitre, newdata = trts)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
+#>  Soil  Genotype  90%    SE
+#>  Loamy Lynx     78.2 0.515
+#>  Sandy Lynx     75.1 0.534
+#>  Loamy Melodie  76.0 0.511
+#>  Sandy Melodie  72.3 0.527
+#>  Loamy Navarra  78.5 0.510
+#>  Sandy Navarra  75.9 0.523
+#>  Loamy Stella   75.1 0.511
+#>  Sandy Stella   72.8 0.526
 #> 
-#>                                      Estimate Std.Error
-#> tmax:Soil=Loamy,Genotype=Lynx          60.667  4.99e-01
-#> rate:Soil=Loamy,Genotype=Lynx           2.296  6.35e-02
-#> fraction:Soil=Loamy,Genotype=Lynx       0.500  1.97e-05
-#> tmax:Soil=Sandy,Genotype=Lynx          57.587  5.20e-01
-#> rate:Soil=Sandy,Genotype=Lynx           1.814  6.28e-02
-#> fraction:Soil=Sandy,Genotype=Lynx       0.500  2.94e-05
-#> tmax:Soil=Loamy,Genotype=Melodie       58.517  4.95e-01
-#> rate:Soil=Loamy,Genotype=Melodie        2.537  6.38e-02
-#> fraction:Soil=Loamy,Genotype=Melodie    0.500  2.53e-05
-#> tmax:Soil=Sandy,Genotype=Melodie       54.776  5.13e-01
-#> rate:Soil=Sandy,Genotype=Melodie        1.893  6.29e-02
-#> fraction:Soil=Sandy,Genotype=Melodie    0.499  4.07e-05
-#> tmax:Soil=Loamy,Genotype=Navarra       61.006  4.93e-01
-#> rate:Soil=Loamy,Genotype=Navarra        2.591  6.40e-02
-#> fraction:Soil=Loamy,Genotype=Navarra    0.500  1.87e-05
-#> tmax:Soil=Sandy,Genotype=Navarra       58.361  5.08e-01
-#> rate:Soil=Sandy,Genotype=Navarra        2.046  6.31e-02
-#> fraction:Soil=Sandy,Genotype=Navarra    0.500  2.63e-05
-#> tmax:Soil=Loamy,Genotype=Stella        57.618  4.95e-01
-#> rate:Soil=Loamy,Genotype=Stella         2.446  6.37e-02
-#> fraction:Soil=Loamy,Genotype=Stella     0.500  2.82e-05
-#> tmax:Soil=Sandy,Genotype=Stella        55.252  5.12e-01
-#> rate:Soil=Sandy,Genotype=Stella         1.875  6.29e-02
-#> fraction:Soil=Sandy,Genotype=Stella     0.500  3.85e-05
+#> Population curves of the covariates: the standard errors are the precision of the estimates.
+maxrate(fitre, newdata = trts)
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> 
+#>  Soil  Genotype tmax    SE rate     SE fraction       SE
+#>  Loamy Lynx     60.7 0.499 2.30 0.0635    0.500 1.97e-05
+#>  Sandy Lynx     57.6 0.520 1.81 0.0628    0.500 2.94e-05
+#>  Loamy Melodie  58.5 0.495 2.54 0.0638    0.500 2.53e-05
+#>  Sandy Melodie  54.8 0.513 1.89 0.0629    0.499 4.07e-05
+#>  Loamy Navarra  61.0 0.493 2.59 0.0640    0.500 1.87e-05
+#>  Sandy Navarra  58.4 0.508 2.05 0.0631    0.500 2.63e-05
+#>  Loamy Stella   57.6 0.495 2.45 0.0637    0.500 2.82e-05
+#>  Sandy Stella   55.3 0.512 1.88 0.0629    0.500 3.85e-05
+#> 
+#> Population curves of the covariates: the standard errors are the precision of the estimates.
+```
+
+[`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md) gives
+the area under the curves between two times (by default the range of the
+data), with standard errors by the delta method;
+[`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+compares the areas of the curves, as it compares times and rates:
+
+``` r
+
+a <- auc(fitre, newdata = trts)
+a
+#> Areas under the curves between the times [from,to]:
+#> 
+#>  Soil  Genotype [28,122]    SE
+#>  Loamy Lynx         4472  98.1
+#>  Sandy Lynx         3706 108.1
+#>  Loamy Melodie      5111 100.1
+#>  Sandy Melodie      4030 112.8
+#>  Loamy Navarra      5019  95.0
+#>  Sandy Navarra      4131 104.5
+#>  Loamy Stella       4996 102.6
+#>  Sandy Stella       3965 112.0
+#> 
+#> Population curves of the covariates: the standard errors are the precision of the estimates.
+partest(a, ratio = TRUE)
+#> Differences to the reference of the areas under the curves between the times [from,to]:
+#> 
+#> interval = [28,122]:
+#>  contrast                                               estimate     SE z.ratio
+#>  Soil=Sandy,Genotype=Lynx - Soil=Loamy,Genotype=Lynx     -0.1879 0.0365   -5.15
+#>  Soil=Loamy,Genotype=Melodie - Soil=Loamy,Genotype=Lynx   0.1334 0.0294    4.54
+#>  Soil=Sandy,Genotype=Melodie - Soil=Loamy,Genotype=Lynx  -0.1040 0.0356   -2.93
+#>  Soil=Loamy,Genotype=Navarra - Soil=Loamy,Genotype=Lynx   0.1154 0.0290    3.99
+#>  Soil=Sandy,Genotype=Navarra - Soil=Loamy,Genotype=Lynx  -0.0793 0.0335   -2.37
+#>  Soil=Loamy,Genotype=Stella - Soil=Loamy,Genotype=Lynx    0.1107 0.0300    3.69
+#>  Soil=Sandy,Genotype=Stella - Soil=Loamy,Genotype=Lynx   -0.1203 0.0358   -3.36
+#>  p.value ratio lower.CL upper.CL
+#>   <.0001 0.829    0.753    0.912
+#>   <.0001 1.143    1.058    1.235
+#>   0.0213 0.901    0.821    0.989
+#>   0.0005 1.122    1.040    1.211
+#>   0.0975 0.924    0.846    1.009
+#>   0.0016 1.117    1.032    1.209
+#>   0.0052 0.887    0.807    0.974
+#> 
+#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Wald z tests.
+#> Confidence level used: 0.95.
+#> Conf-level adjustment: single-step (Dunnett) method for 7 comparisons per interval.
+#> P value adjustment: single-step (Dunnett) method for 7 tests per interval.
 ```
 
 With `b1type = "rate"`, $`b_1`$ is the maximum growth rate, so that
@@ -542,7 +580,7 @@ between them, with that of the fitted structure; the vignette
 plot(fitrec, type = "correlation")
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-13-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-15-1.png)
 
 In space,
 [`corExp()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
@@ -609,7 +647,7 @@ deviation of the residuals of each day as points:
 plot(fitrev, type = "variance", xgrid = seq(0, 125, by = 0.5))
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-15-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-17-1.png)
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) gives confidence
 intervals of the population curves by the delta method, here of the soil
@@ -629,7 +667,7 @@ ggplot(ci, aes(x = DAS, y = fit, colour = trt, fill = trt)) +
   theme_gcTMB()
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-16-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-18-1.png)
 
 The vignette *Variance functions* shows how variance functions change
 the confidence intervals of a curve, and how they trade off against
@@ -683,3 +721,15 @@ prints each stage of the fit with its time, and the negative
 log-likelihood and largest absolute gradient every 10 iterations of the
 optimiser (`verbose = 5` every 5). The other vignettes use
 `restart = TRUE` for the fits with several random effects.
+
+Further diagnostics, as `diagnose()` of glmmTMB, are notes of
+[`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
+(attribute `notes`, only when it finds something) that do not decide the
+convergence: coefficients that are large on a log or logit scale, an
+asymptote far beyond the data, large Wald statistics of the effects of
+covariates, and covariates on very different scales.
+[`summary()`](https://rdrr.io/r/base/summary.html) and
+[`anova()`](https://rdrr.io/r/stats/anova.html) note when their
+asymptotic tests rest on few data, random effects with fewer than 10
+groups, and point to the parametric bootstrap
+(`confint(method = "boot")`, `anova(test = "boot")`).

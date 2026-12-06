@@ -469,27 +469,6 @@ start0 <- list(chapmanrichards = c(b4 = 0), korf = c(b4 = 0))
 allfits <- list("b1, b2, b3" = fitmodels(Height ~ DAS, data = FabaHeights25, models = c(growth, "linear"), start = start0),
                 "b1, b2, b3, b4, b5" = fitmodels(Height ~ DAS, data = FabaHeights25, models = growth, start = start0,
                                                  fix = c(b4 = FALSE, b5 = FALSE), link = c(b5 = "log")))
-#> Warning in warn_future_reexport_deprecation("availableCores"):
-#> future::availableCores() is deprecated. Please use the identical
-#> parallelly::availableCores() instead [base::tryCatch() -> tryCatchList() ->
-#> tryCatchOne() -> doTryCatch() -> tryCatchList() -> tryCatchOne() ->
-#> doTryCatch() -> base::withCallingHandlers() -> base::saveRDS() ->
-#> base::do.call() -> base::(function (what, args, quote = FALSE, envir =
-#> parent.frame()) { if (!is.list(args)) stop("second argument must be a list") if
-#> (quote) args <- lapply(args, enquote) .Internal(do.call(what, args, envir))
-#> })() -> (function (..., seed = NULL) { if (!is.null(seed)) { set.seed(seed) if
-#> (requireNamespace("htmlwidgets", quietly = TRUE)) {
-#> htmlwidgets::setWidgetIdSeed(seed) } } options(knitr.graphics.rel_path = FALSE)
-#> rmarkdown::render(envir = globalenv(), ...) })() -> rmarkdown::render() ->
-#> knitr::knit() -> knitr::process_file() -> xfun:::handle_error() ->
-#> knitr::with_options() -> base::withCallingHandlers() -> knitr::process_group()
-#> -> knitr::call_block() -> knitr::block_exec() -> knitr::eng_r() ->
-#> knitr::in_input_dir() -> knitr::in_dir() -> knitr::evaluate() ->
-#> evaluate::evaluate() -> base::withRestarts() -> withRestartList() ->
-#> withOneRestart() -> doWithOneRestart() -> withRestartList() -> withOneRestart()
-#> -> doWithOneRestart() -> evaluate::with_handlers() -> base::eval() -> eval() ->
-#> base::withCallingHandlers() -> base::withVisible() -> base::eval() -> eval() ->
-#> gcTMB::fitmodels() -> future::availableCores()]
 lapply(allfits, function(f) coef(f$logistic))
 #> $`b1, b2, b3`
 #> b1:(Intercept) b2:(Intercept) b3:(Intercept)      log_sigma 

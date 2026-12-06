@@ -90,8 +90,17 @@ plot(
 
 - random:
 
-  Logical. If TRUE, residuals and fitted values of the validation plots
-  include the predicted random effects
+  Logical, or the names of grouping factors of the random effects. If
+  TRUE (default), residuals and fitted values of the validation plots
+  include the predicted random effects, and the curves plot draws the
+  curve of each individual (each combination of the grouping variables).
+  With the names of grouping factors, only the random effect terms of
+  these factors: e.g. `random="Plot_ID"` for the curves of the plots
+  with plants nested in plots (`1 | Plot_ID/Plant_ID`), and
+  `random=c("Plot_ID", "Plant_ID")` for the curves of the plants, see
+  [`predict.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md).
+  FALSE for none: residuals around the population curves, and the curves
+  plot without the curves of the individuals.
 
 - xgrid:
 

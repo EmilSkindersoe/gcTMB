@@ -1,5 +1,119 @@
 # Changelog
 
+## gcTMB 0.1.0.9045 (2026-12-06)
+
+- `random` of [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
+  [`residuals()`](https://rdrr.io/r/stats/residuals.html) and
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) can name
+  grouping factors of the random effects, for the intermediate levels of
+  nested random effects (as `level` of nlme): with plants nested in
+  plots (`rform = b1 ~ 1 | Plot_ID/Plant_ID`), `random = "Plot_ID"`
+  gives the curves of the plots and `random = c("Plot_ID", "Plant_ID")`
+  those of the plants; with crossed factors, the curves without the
+  effects of the others. A random effect term is used when all its
+  grouping factors are named; the other terms count as new groups for
+  prediction intervals. The curves plot draws the curves of the named
+  groups, and with `random = FALSE` now only the population curves.
+- [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
+  notes (attribute `notes`, only when there are any) the further
+  diagnostics of glmmTMB’s `diagnose()`: large coefficients on the scale
+  of a log or logit link (`coeftol`), an asymptote of the population
+  curves beyond 100 times the largest observation, large Wald statistics
+  of the effects of covariates (`ztol`), and covariates on very
+  different scales (`scaletol`). The notes do not change whether a fit
+  counts as converged.
+- [`summary()`](https://rdrr.io/r/base/summary.html) and
+  [`anova()`](https://rdrr.io/r/stats/anova.html) note asymptotic tests
+  with few data: random effects with fewer than 10 groups, or, without
+  random effects and without t tests, fewer than 10 observations per
+  parameter, and point to the parametric bootstrap
+  (`confint(method = "boot")`, `anova(test = "boot")`,
+  [`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md)).
+- Removed: the linear combinations of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  (a named vector of weights, or a list of them, as `parm`, added in
+  0.1.0.9042), to keep
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  simpler. `parm` is again the parameters of a fit, or the levels,
+  quantities or intervals of
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  and [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md)
+  results; a named vector of weights is an error. The comparisons
+  between curves (`contrasts`, `by`, `newdata`, `average`, `ratio`) are
+  unchanged.
+
+## gcTMB 0.1.0.9044 (2026-12-06)
+
+- New
+  [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md):
+  the area under the fitted growth curves between two times (`from`,
+  `to`; by default the range of the data), e.g. the AUDPC, a tumour
+  burden or a cumulative biomass, with the interface of
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  (`curves`, `newdata`, `random`). The integral is a Gauss-Legendre
+  quadrature split at the kinks of the curve (the threshold b4 of a
+  truncated curve, the start and end of the beta curve, time 0), with
+  the intercept b4 of the chapmanrichards and korf curves included; its
+  gradient is by automatic differentiation in a new TMB template, for
+  standard errors by the delta method.
+  [`confint()`](https://rdrr.io/r/stats/confint.html) gives Wald,
+  profile (by b1, in which the area is linear) and bootstrap intervals,
+  and
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  compares the areas between curves, with `by`, `newdata`, `average`,
+  `ratio` and linear combinations.
+- The standard errors of
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  use derivatives by automatic differentiation, in a new TMB template,
+  instead of central finite differences. Where the inflection point is
+  the root of an equation (the gompertz, weibull, normal and gamma
+  curves with an asymmetry b5), the root is still found numerically and
+  Newton steps on the tape give the exact derivatives of the implicit
+  function. The standard errors change by less than 1e-8 relative; the
+  finite differences were accurate to about 4e-8.
+- [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+  counts the cores with
+  [`parallelly::availableCores()`](https://parallelly.futureverse.org/reference/availableCores.html),
+  as its help page says, instead of
+  [`future::availableCores()`](https://parallelly.futureverse.org/reference/availableCores.html),
+  which is deprecated and gave a warning.
+- Help pages brought in line with the code: Wald intervals are the
+  default of [`confint()`](https://rdrr.io/r/stats/confint.html) (the
+  page of `confint.gcTMB` said profile intervals);
+  `predict(type = "parameters")` returns all the parameters the model
+  uses (not only b1-b3), with the asymptote for `b1type = "rate"`; and
+  `n` of the print of
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  counts curves (rows of the table).
+
+## gcTMB 0.1.0.9043 (2026-12-05)
+
+- [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  has an argument `average`: the curves are compared by their marginal
+  means, averaged over the covariates it names with equal weights,
+  e.g. `partest(fit, parm = "b1", average = "Soil")` compares the
+  genotypes on average over the soils. The means are printed first, with
+  their confidence limits. For a fit the means are exact (the parameter
+  is linear in the coefficients on its link scale); for
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  the times or rates are averaged, with covariance A V A’. It combines
+  with `by`.
+- The print of
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  is a table with a row for each curve, a column for each covariate, and
+  the estimates and standard errors side by side (`n` now counts
+  curves), with a note on what the standard errors describe.
+
 ## gcTMB 0.1.0.9042 (2026-12-05)
 
 - [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)

@@ -22,7 +22,10 @@
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/SorghumMaize.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/TumourGrowth.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/anova.gcTMB.html</loc></url>
+<url><loc>https://emilskindersoe.github.io/gcTMB/reference/auc.html</loc></url>
+<url><loc>https://emilskindersoe.github.io/gcTMB/reference/aucTMB-methods.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/bootstrap.html</loc></url>
+<url><loc>https://emilskindersoe.github.io/gcTMB/reference/confint.aucTMB.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/confint.gcTMB.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/confint.maxrateTMB.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/converged.html</loc></url>
@@ -43,6 +46,7 @@
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/partest.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/plot.gcTMB.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/plot.gcTMBmodels.html</loc></url>
+<url><loc>https://emilskindersoe.github.io/gcTMB/reference/profile.aucTMB.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/profile.gcTMB.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/profile.maxrateTMB.html</loc></url>
 <url><loc>https://emilskindersoe.github.io/gcTMB/reference/profile.timetoTMB.html</loc></url>

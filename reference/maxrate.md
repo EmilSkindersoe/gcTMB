@@ -2,9 +2,9 @@
 
 Estimates the time at which growth curves grow fastest, the inflection
 point, the maximum growth rate there, and the fraction of the asymptote
-reached at that time, with standard errors by the delta method.
-Confidence intervals by `confint`: Wald, profile likelihood or
-parametric bootstrap intervals.
+reached at that time, with standard errors by the delta method and
+automatic differentiation. Confidence intervals by `confint`: Wald,
+profile likelihood or parametric bootstrap intervals.
 
 ## Usage
 
@@ -159,12 +159,17 @@ truncation, `rate` = b1/(4 b3) and `fraction` = 1/2, hold only with
 `truncated=FALSE`. The same holds for the curves of fitted groups, with
 their own b1-b4.
 
-The standard errors are by the delta method, with numerical derivatives
-of the quantities with respect to the parameters of the curves. Profile
-intervals are available for `tmax` (by b2, unless the curve is at its
-threshold) and `rate` (by b1); for `fraction`, which depends on the
-shape of the curve only, `confint` returns Wald intervals with a message
-for `method="profile"`.
+The standard errors are by the delta method, with the derivatives of the
+quantities with respect to the parameters of the curves by automatic
+differentiation in a TMB template. Where the inflection point is the
+root of an equation (the gompertz, weibull, normal and gamma curves with
+an asymmetry b5 different from 1), the root is found numerically and
+Newton steps from it on the tape of automatic differentiation give the
+exact derivatives of the implicit function. Profile intervals are
+available for `tmax` (by b2, unless the curve is at its threshold) and
+`rate` (by b1); for `fraction`, which depends on the shape of the curve
+only, `confint` returns Wald intervals with a message for
+`method="profile"`.
 
 ## See also
 
@@ -178,12 +183,10 @@ for confidence intervals,
 fit <- gcTMB(Height ~ DAS, data=FabaHeights25, model="logistic")
 mr <- maxrate(fit)
 mr
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
 #> 
-#>          Estimate Std.Error
-#> tmax       30.730   0.68220
-#> rate        2.560   0.09415
-#> fraction    0.454   0.00778
+#>  tmax    SE rate     SE fraction      SE
+#>  30.7 0.682 2.56 0.0941    0.454 0.00778
 confint(mr, method="wald")
 #>               2.5 %     97.5 %
 #> tmax     29.3846302 32.0753316
@@ -193,49 +196,35 @@ confint(mr, method="wald")
 # the Richards curve, with an estimated asymmetry
 fitr <- gcTMB(Height ~ DAS, data=FabaHeights25, fix=c(b5=FALSE), link=c(b5="log"))
 maxrate(fitr)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
 #> 
-#>          Estimate Std.Error
-#> tmax       30.666    3.0276
-#> rate        2.560    0.0957
-#> fraction    0.452    0.0854
+#>  tmax   SE rate     SE fraction     SE
+#>  30.7 3.03 2.56 0.0957    0.452 0.0854
 
 # a curve for each treatment level
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
 maxrate(fit2)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
 #> 
-#>                  Estimate Std.Error
-#> tmax:trt=0.1       30.432   1.44817
-#> rate:trt=0.1        2.441   0.10164
-#> fraction:trt=0.1    0.452   0.00922
-#> tmax:trt=0.3       29.080   1.42992
-#> rate:trt=0.3        2.426   0.09967
-#> fraction:trt=0.3    0.447   0.01029
-#> tmax:trt=0.5       31.004   1.37572
-#> rate:trt=0.5        2.647   0.10751
-#> fraction:trt=0.5    0.454   0.00857
-#> tmax:trt=0.6       31.507   1.39258
-#> rate:trt=0.6        2.659   0.10806
-#> fraction:trt=0.6    0.456   0.00821
-#> tmax:trt=0.8       31.732   1.41979
-#> rate:trt=0.8        2.604   0.10688
-#> fraction:trt=0.8    0.457   0.00813
+#>  trt tmax   SE rate     SE fraction      SE
+#>  0.1 30.4 1.45 2.44 0.1016    0.452 0.00922
+#>  0.3 29.1 1.43 2.43 0.0997    0.447 0.01029
+#>  0.5 31.0 1.38 2.65 0.1075    0.454 0.00857
+#>  0.6 31.5 1.39 2.66 0.1081    0.456 0.00821
+#>  0.8 31.7 1.42 2.60 0.1069    0.457 0.00813
 
 # the curves of two fitted plants, with their predicted random effects
 fitre <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
 mrp <- maxrate(fitre, newdata=data.frame(Plant_ID=c(6, 7)), random=TRUE)
 mrp
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
 #> 
-#>                     Estimate Std.Error
-#> tmax:Plant_ID=6       30.612   0.26353
-#> rate:Plant_ID=6        2.715   0.05320
-#> fraction:Plant_ID=6    0.453   0.00305
-#> tmax:Plant_ID=7       30.612   0.26353
-#> rate:Plant_ID=7        2.495   0.05099
-#> fraction:Plant_ID=7    0.453   0.00305
+#>  Plant_ID tmax    SE rate     SE fraction      SE
+#>  6        30.6 0.264 2.71 0.0532    0.453 0.00305
+#>  7        30.6 0.264 2.49 0.0510    0.453 0.00305
+#> 
+#> Curves of fitted groups, with their predicted random effects.
 confint(mrp)
 #>                          2.5 %     97.5 %
 #> tmax:Plant_ID=6     30.0957231 31.1287388

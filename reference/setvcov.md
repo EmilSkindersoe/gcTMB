@@ -218,7 +218,9 @@ summary(frs)
 timeto(frs, 50)
 #> Times to reach the percentages of the asymptote:
 #> 
-#>     Estimate Std.Error
-#> 50%       33     0.719
+#>  50%    SE
+#>   33 0.719
+#> 
+#> Population curves of the covariates: the standard errors are the precision of the estimates.
 # }
 ```

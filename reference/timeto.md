@@ -165,10 +165,8 @@ tt <- timeto(fit, level=c(10, 50, 90))
 tt
 #> Times to reach the percentages of the asymptote:
 #> 
-#>     Estimate Std.Error
-#> 10%     10.8     0.423
-#> 50%     32.9     0.911
-#> 90%     60.3     2.743
+#>   10%    SE  50%    SE  90%   SE
+#>  10.8 0.423 32.9 0.911 60.3 2.74
 confint(tt)
 #>         2.5 %   97.5 %
 #> 10%  9.997343 11.66661
@@ -178,8 +176,8 @@ confint(tt)
 timeto(fit, level=50, type="absolute")
 #> Times to reach the responses:
 #> 
-#>      Estimate Std.Error
-#> y=50     28.8     0.336
+#>  y=50    SE
+#>  28.8 0.336
 
 # a curve for each treatment level
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
@@ -187,20 +185,20 @@ fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
 timeto(fit2, level=90)
 #> Times to reach the percentages of the asymptote:
 #> 
-#>             Estimate Std.Error
-#> 90%:trt=0.1     60.2      2.90
-#> 90%:trt=0.3     59.0      2.82
-#> 90%:trt=0.5     60.7      2.92
-#> 90%:trt=0.6     61.2      2.96
-#> 90%:trt=0.8     61.4      2.98
+#>  trt  90%   SE
+#>  0.1 60.2 2.90
+#>  0.3 59.0 2.82
+#>  0.5 60.7 2.92
+#>  0.6 61.2 2.96
+#>  0.8 61.4 2.98
 # the same, with the curves given in newdata
 timeto(fit2, level=90, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 #> Times to reach the percentages of the asymptote:
 #> 
-#>             Estimate Std.Error
-#> 90%:trt=0.1     60.2      2.90
-#> 90%:trt=0.3     59.0      2.82
-#> 90%:trt=0.5     60.7      2.92
-#> 90%:trt=0.6     61.2      2.96
-#> 90%:trt=0.8     61.4      2.98
+#>  trt  90%   SE
+#>  0.1 60.2 2.90
+#>  0.3 59.0 2.82
+#>  0.5 60.7 2.92
+#>  0.6 61.2 2.96
+#>  0.8 61.4 2.98
 ```

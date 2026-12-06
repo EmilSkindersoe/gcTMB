@@ -70,10 +70,8 @@ coef(fit)
 #>      log_sigma 
 #>      1.7673499 
 maxrate(fit)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
 #> 
-#>          Estimate Std.Error
-#> tmax       10.866   0.19993
-#> rate        6.830   0.18381
-#> fraction    0.883   0.00762
+#>  tmax  SE rate    SE fraction      SE
+#>  10.9 0.2 6.83 0.184    0.883 0.00762
 ```

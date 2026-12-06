@@ -353,6 +353,68 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
 
 ![](fixed-random-effects_files/figure-html/unnamed-chunk-12-1.png)
 
+### Nested random effects: the curves of each level
+
+With nested grouping factors, e.g. the plants of `FabaHeights26` within
+their plots, `rform = b1 ~ 1 | Plot_ID/Plant_ID` gives a random
+asymptote of each plot and of each plant within its plot. `random` of
+[`predict()`](https://rdrr.io/r/stats/predict.html),
+[`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) then chooses
+the level of the curves, as `level` of nlme: `FALSE` for the population
+curves, `"Plot_ID"` for the curve of each plot, and
+`c("Plot_ID", "Plant_ID")` (the same as `TRUE`) for the curve of each
+plant. A random effect term is used when all its grouping factors are
+named, so the plant term needs the plot as well.
+
+``` r
+
+fitn <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Plot_ID/Plant_ID,
+              data = FabaHeights26)
+VarCorr(fitn)
+#> $`Plant_ID:Plot_ID`
+#>          b1
+#> b1 42.59431
+#> attr(,"stddev")
+#>       b1 
+#> 6.526432 
+#> attr(,"correlation")
+#>    b1
+#> b1  1
+#> attr(,"cv")
+#>         b1 
+#> 0.09376634 
+#> 
+#> $Plot_ID
+#>          b1
+#> b1 150.0002
+#> attr(,"stddev")
+#>       b1 
+#> 12.24746 
+#> attr(,"correlation")
+#>    b1
+#> b1  1
+#> attr(,"cv")
+#>        b1 
+#> 0.1759613 
+#> 
+#> attr(,"sc")
+#> [1] 4.765855
+nd <- data.frame(Genotype = "Melodie", Plot_ID = 1, Plant_ID = c("1_1", "1_2", "1_3"), DAS = 80)
+cbind(nd, population = predict(fitn, newdata = nd, random = FALSE),
+      plot = predict(fitn, newdata = nd, random = "Plot_ID"),
+      plant = predict(fitn, newdata = nd, random = c("Plot_ID", "Plant_ID")))
+#>   Genotype Plot_ID Plant_ID DAS population     plot    plant
+#> 1  Melodie       1      1_1  80   66.42528 71.13222 72.01444
+#> 2  Melodie       1      1_2  80   66.42528 71.13222 77.33109
+#> 3  Melodie       1      1_3  80   66.42528 71.13222 70.35621
+```
+
+The plants of plot 1 share its curve, which lies above the population
+curve, and each plant departs from it by its own random effect.
+`plot(fitn, type = "curves", random = "Plot_ID")` draws the curve of
+each plot instead of each plant.
+
 ### A numeric covariate with a spline
 
 A covariate measured on a scale, like the treatment levels 0.1 to 0.8 of
@@ -416,7 +478,7 @@ ggplot(cbind(nd, pb1), aes(x = Treatment, y = fit)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-14-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-15-1.png)
 
 ## Non-normal responses
 
@@ -496,7 +558,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods, colour = Genotype)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-16-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-17-1.png)
 
 By genotype, the curves of the plants together with the population
 curves of the genotypes (`random = FALSE`), the fixed effects, with 95%
@@ -518,7 +580,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-17-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-18-1.png)
 
 The estimated threshold improves the fit over the default threshold at
 sowing:
@@ -550,7 +612,7 @@ draws are random, and `seed` makes the plots reproducible.
 plot(fitp, seed = 1)
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-19-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-20-1.png)
 
 The simulations of [`simulate()`](https://rdrr.io/r/stats/simulate.html)
 can also be used for simulation-based residuals, for example with the

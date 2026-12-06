@@ -93,15 +93,24 @@ simulate(
 
 - random:
 
-  Logical. If TRUE, the random effects are included in the predictions,
-  fitted values and residuals (conditional residuals). TRUE corresponds
-  to the innermost level of `predict` and `fitted` of nlme, and FALSE to
-  `level=0` (`re.form=NA` of lme4). Not an argument of simulate, see re.
-  For prediction intervals, random=TRUE gives the interval of a new
-  observation in the group of each row of newdata, and random=FALSE the
-  interval of a new observation in a new group, including the variance
-  of the random effects. Rows of newdata with a level that is not in the
-  fitted data are treated as new groups for that random effect term.
+  Logical, or the names of grouping factors of the random effects. If
+  TRUE, the random effects are included in the predictions, fitted
+  values and residuals (conditional residuals). TRUE corresponds to the
+  innermost level of `predict` and `fitted` of nlme, and FALSE to
+  `level=0` (`re.form=NA` of lme4). With the names of grouping factors,
+  only the random effect terms whose grouping factors are all among them
+  are included, as the intermediate levels of nlme: for plants nested in
+  plots (`rform=b1 ~ 1 | Plot_ID/Plant_ID`), `random="Plot_ID"` gives
+  the curves of the plots and `random=c("Plot_ID", "Plant_ID")` (the
+  same as TRUE here) the curves of the plants; for crossed factors, e.g.
+  plants and years, `random="Plant_ID"` gives the curves of the plants
+  without the effects of the years. The other terms count as new groups
+  for intervals. Not an argument of simulate, see re. For prediction
+  intervals, random=TRUE gives the interval of a new observation in the
+  group of each row of newdata, and random=FALSE the interval of a new
+  observation in a new group, including the variance of the random
+  effects. Rows of newdata with a level that is not in the fitted data
+  are treated as new groups for that random effect term.
 
 - type:
 
@@ -131,7 +140,8 @@ simulate(
   log(f))/sigma, multiplied by the square root of the weights. For
   predict, the type of prediction: "response" (default), the mean
   response at the times of newdata, or "parameters", the parameters
-  b1-b3 of the curve of each row of newdata (with its covariates in
+  among b1-b5 that the model uses, of the curve of each row of newdata,
+  with a column asymptote for b1type="rate" (with its covariates in
   fform and, with random=TRUE, the random effects of its groups);
   newdata then needs no time. The standard errors of the parameters are
   those of the estimates, by the delta method, and their confidence
@@ -256,12 +266,16 @@ summary returns a summary.gcTMB object with the coefficient table
 value and its p-value, or the t value with small-sample inference, see
 [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)),
 the variance components, log-likelihood, AIC and BIC, sample sizes and
-convergence information. If the Hessian of the parameters is not
-positive definite, or passed as positive definite but is nearly singular
-(`nearsingular`; rounding can make a singular Hessian pass, depending on
-the platform), `flatdirs` holds the directions in which the likelihood
-is flat or not at a maximum: the eigenvectors of the Hessian (scaled to
-a unit diagonal) with an eigenvalue below 1e-6, each with its
+convergence information. `smallsample` notes asymptotic tests with few
+data (printed below the coefficients when there are covariates): random
+effects with fewer than 10 groups, or, without random effects and
+without t tests, fewer than 10 observations per parameter, for which the
+parametric bootstrap is more reliable. If the Hessian of the parameters
+is not positive definite, or passed as positive definite but is nearly
+singular (`nearsingular`; rounding can make a singular Hessian pass,
+depending on the platform), `flatdirs` holds the directions in which the
+likelihood is flat or not at a maximum: the eigenvectors of the Hessian
+(scaled to a unit diagonal) with an eigenvalue below 1e-6, each with its
 `eigenvalue` and the `loadings` of the parameters of at least 0.2 in
 absolute value. Changing these parameters together in the proportions of
 the loadings hardly changes the likelihood, so the data cannot separate

@@ -1,6 +1,6 @@
 # Confidence intervals for gcTMB models and times to reach a level of the asymptote
 
-Profile likelihood intervals (default), Wald intervals, or parametric
+Wald intervals (default), profile likelihood intervals, or parametric
 bootstrap intervals for the coefficients and variance parameters of a
 gcTMB model, or for the times estimated by
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).

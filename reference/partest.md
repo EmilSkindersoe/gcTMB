@@ -30,6 +30,7 @@ partest(
   level = 0.95,
   nsim = 1e+05,
   by = NULL,
+  average = NULL,
   ...
 )
 
@@ -45,6 +46,7 @@ partest(
   nsim = 1e+05,
   ratio = FALSE,
   by = NULL,
+  average = NULL,
   ...
 )
 
@@ -60,6 +62,23 @@ partest(
   nsim = 1e+05,
   ratio = FALSE,
   by = NULL,
+  average = NULL,
+  ...
+)
+
+# S3 method for class 'aucTMB'
+partest(
+  x,
+  newdata = NULL,
+  parm = NULL,
+  contrasts = c("dunnett", "tukey"),
+  ref = 1,
+  adjust = "single-step",
+  level = 0.95,
+  nsim = 1e+05,
+  ratio = FALSE,
+  by = NULL,
+  average = NULL,
   ...
 )
 
@@ -73,10 +92,10 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
 
   A gcTMB object, the result of
   [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md);
-  a timetoTMB or maxrateTMB object, the result of
-  [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
-  or
-  [`maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md);
+  a timetoTMB, maxrateTMB or aucTMB object, the result of
+  [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
+  [`maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  or [`auc`](https://emilskindersoe.github.io/gcTMB/reference/auc.md);
   or for print, a partestTMB object.
 
 - ...:
@@ -90,24 +109,23 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   each curve to compare; the rows are named as in
   [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
   NULL (default) for every combination of the levels of the categorical
-  covariates of `parm`, see Details. For a timetoTMB or maxrateTMB
-  object, the curves to compare instead of those of the object: the
-  times or rates are computed again for the rows of newdata, with the
-  levels and the other settings of the object (e.g. `random`, `type`);
-  NULL (default) for the curves of the object.
+  covariates of `parm`, see Details. For a timetoTMB, maxrateTMB or
+  aucTMB object, the curves to compare instead of those of the object:
+  the times, rates or areas are computed again for the rows of newdata,
+  with the levels (intervals) and the other settings of the object (e.g.
+  `random`, `type`); NULL (default) for the curves of the object.
 
 - parm:
 
   Character string. For a gcTMB object, the parameter to compare, "b1"
   to "b5". For a timetoTMB object, the levels to compare, e.g. `50` or
-  `"50%"` (or `"y=10"` for absolute levels), and for a maxrateTMB object
-  the quantities, "tmax", "rate" or "fraction"; NULL (default) for all
-  of them. For a gcTMB object, several parameters, e.g. `c("b1", "b2")`,
-  or NULL for all the parameters with covariates in fform, are compared
-  in a part of the table each, every one with its own adjustment for the
-  number of comparisons. Alternatively, a named numeric vector of
-  weights, or a list of them, for tests of linear combinations, see
-  Details.
+  `"50%"` (or `"y=10"` for absolute levels), for a maxrateTMB object the
+  quantities, "tmax", "rate" or "fraction", and for an aucTMB object the
+  intervals, e.g. `"[0,60]"`; NULL (default) for all of them. For a
+  gcTMB object, several parameters, e.g. `c("b1", "b2")`, or NULL for
+  all the parameters with covariates in fform, are compared in a part of
+  the table each, every one with its own adjustment for the number of
+  comparisons.
 
 - contrasts:
 
@@ -147,9 +165,17 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   within each combination of treatment and soil, with a part of the
   table for each group, see Details. NULL (default) for no groups.
 
+- average:
+
+  Character vector or NULL. Covariates to average over, with equal
+  weights: the curves are compared by their marginal means, e.g.
+  `average=c("Soil", "Treatment")` to compare the genotypes on average
+  over the soils and treatments, see Details. NULL (default) for no
+  averaging.
+
 - ratio:
 
-  Logical. For timetoTMB and maxrateTMB objects: if TRUE, the
+  Logical. For timetoTMB, maxrateTMB and aucTMB objects: if TRUE, the
   differences of the logs of the estimates, with the ratios and their
   confidence limits; the estimates must be positive. FALSE (default) for
   the differences on the scale of the estimates.
@@ -177,10 +203,11 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
 ## Value
 
 A data frame of class partestTMB with a row for each comparison, named
-"a - b" (preceded by the level or quantity for timetoTMB and maxrateTMB
-objects, e.g. "rate: a - b"): the estimated difference a - b, its
-standard error, the test statistic, the p-value and the confidence
-limits, with the ratio and its limits for the log link or `ratio=TRUE`.
+"a - b" (preceded by the level, quantity or interval for timetoTMB,
+maxrateTMB and aucTMB objects, e.g. "rate: a - b"): the estimated
+difference a - b, its standard error, the test statistic, the p-value
+and the confidence limits, with the ratio and its limits for the log
+link or `ratio=TRUE`.
 
 ## Details
 
@@ -252,27 +279,37 @@ the curves are compared within each group only, by the covariates that
 differ between them, as the `by` groups of emmeans: e.g. with
 `by="Soil"`, the genotypes on each soil. Each group is a family of its
 own for the adjustment, as in emmeans, and a part of the printed table;
-for timetoTMB and maxrateTMB objects, within each level or quantity.
-Without `newdata`, the covariates of `by` vary in the curves of a gcTMB
-object even if they do not change `parm`; for timetoTMB and maxrateTMB
-objects, they must be covariates of the curves, from their `newdata` or
-its default. When the differences are the same in every group, e.g. the
-genotype differences of b1 on each soil without an interaction of
-genotype and soil on b1, a note below the table says so. The differences
-of times and rates can differ between groups without an interaction, as
-they depend on the parameters nonlinearly.
+for timetoTMB, maxrateTMB and aucTMB objects, within each level,
+quantity or interval. Without `newdata`, the covariates of `by` vary in
+the curves of a gcTMB object even if they do not change `parm`; for
+timetoTMB, maxrateTMB and aucTMB objects, they must be covariates of the
+curves, from their `newdata` or its default. When the differences are
+the same in every group, e.g. the genotype differences of b1 on each
+soil without an interaction of genotype and soil on b1, a note below the
+table says so. The differences of times and rates can differ between
+groups without an interaction, as they depend on the parameters
+nonlinearly.
 
-A named numeric vector as `parm` tests a linear combination: the weights
-of the coefficients of a gcTMB object, named as in `coef`, e.g.
-`parm=c("b1:SoilSandy"=1, "b1:TreatmentNotIrrigated"=-1)` tests whether
-the effects of sandy soil and of no irrigation on b1 are equal; or the
-weights of the estimates of a timetoTMB or maxrateTMB object, named as
-in its `coef` (on the log scale with `ratio=TRUE`). A list of such
-vectors tests several combinations, adjusted for their number
-(single-step by their joint distribution, or by `p.adjust`); the names
-of the list name them. `contrasts`, `ref` and `by` are then not used.
-With the log link of all the weighted coefficients, the exponentiated
-combination (a ratio for weights of 1 and -1) is given as well.
+With `average`, the curves are first averaged over the covariates it
+names, with equal weights (each combination of their levels counts the
+same, however many observations it has), as the marginal means of
+emmeans: e.g. the asymptote of each genotype averaged over the soils and
+treatments. The comparisons are then of these marginal means, and the
+printed result shows the means first, with unadjusted confidence limits.
+For a gcTMB object the parameter is linear in the coefficients on the
+scale of its link, so the mean is the parameter of the averaged design
+(on the log scale for the log link, a geometric mean on the original
+scale), exactly. For timetoTMB, maxrateTMB and aucTMB objects the
+estimates (times, rates or areas) are averaged, within each level,
+quantity or interval, and the covariance of the averages is A V A', with
+A the weights and V the covariance of the estimates; the average is
+linear in the estimates, so this adds no approximation to their delta
+method. With interactions, the marginal means average differences that
+change between the levels averaged over, and should be read with them.
+Without newdata, the covariates of `average` vary in the curves of a
+gcTMB object; for timetoTMB, maxrateTMB and aucTMB objects they must be
+covariates of the curves. `average` and `by` can be combined, e.g. the
+genotypes on each soil, averaged over the treatments.
 
 The printed table can be written as a LaTeX table by `toLatex`, with the
 rules of the booktabs package. A table wider than the text, estimated

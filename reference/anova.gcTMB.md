@@ -66,7 +66,12 @@ model. For `test="F"`, the residual degrees of freedom (Res.Df) and
 residual sum of squares (RSS) instead of the deviance, and the F
 statistic (F) and its p-value (Pr(\>F)). For `test="boot"`, additionally
 the bootstrap p-value (Pr(boot)), with the simulated likelihood ratio
-statistics of each comparison in the attribute `"boot"`.
+statistics of each comparison in the attribute `"boot"`. For the
+likelihood ratio tests, the heading notes when a model has random
+effects with fewer than 10 groups, or, without random effects, fewer
+than 10 observations per parameter: the chi-square p-values are then
+asymptotic approximations that can be too liberal, and `test="boot"` is
+more reliable.
 
 ## Details
 

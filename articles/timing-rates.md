@@ -3,11 +3,13 @@
 This vignette covers the times at which growth curves reach a level of
 their asymptote,
 [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
-and the maximum growth rates and their timing,
+the maximum growth rates and their timing,
 [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
-for the heights of children of the Berkeley Child Guidance Study. The
-table of the inflection points and maximum growth rates of the growth
-models is in the vignette *Growth models and their parameters*.
+and the area under the curves between two times,
+[`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md), for
+the heights of children of the Berkeley Child Guidance Study. The table
+of the inflection points and maximum growth rates of the growth models
+is in the vignette *Growth models and their parameters*.
 
 ## The Preece-Baines model
 
@@ -82,15 +84,13 @@ tt <- timeto(fitg, level = c(90, 95, 99))
 tt
 #> Times to reach the percentages of the asymptote:
 #> 
-#>     Estimate Std.Error
-#> 90%     11.3    0.0627
-#> 95%     12.6    0.1002
-#> 99%     14.9    0.2183
+#>   90%     SE  95%  SE  99%    SE
+#>  11.3 0.0627 12.6 0.1 14.9 0.218
 timeto(fitg, level = 150, type = "absolute")
 #> Times to reach the responses:
 #> 
-#>       Estimate Std.Error
-#> y=150     11.3    0.0439
+#>  y=150     SE
+#>   11.3 0.0439
 ```
 
 [`confint()`](https://rdrr.io/r/stats/confint.html) gives Wald intervals
@@ -131,18 +131,72 @@ puberty $`b_2`$.
 
 mr <- maxrate(fitg)
 mr
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
 #> 
-#>          Estimate Std.Error
-#> tmax       10.866   0.19993
-#> rate        6.830   0.18381
-#> fraction    0.883   0.00762
+#>  tmax  SE rate    SE fraction      SE
+#>  10.9 0.2 6.83 0.184    0.883 0.00762
 confint(mr, method = "profile")
 #>               2.5 %     97.5 %
 #> tmax     10.4171679 11.2174743
 #> rate      6.4965849  7.2257125
 #> fraction  0.8684475  0.8983488
 ```
+
+## Area under the curve
+
+[`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md) gives
+the area under the fitted curve between two times,
+$`\int_{t_0}^{t_1} f(t)\,dt`$, in units of the response times units of
+time: e.g. the area under the disease progress curve (AUDPC) in plant
+pathology, the tumour burden over a period, or the cumulative biomass.
+Divided by the length of the interval it is the mean response over the
+interval. By default the interval is the range of the times in the data;
+`from` and `to` give one or several intervals, here the whole of
+childhood and the growth spurt:
+
+``` r
+
+a <- auc(fitg, from = c(2, 8), to = c(18, 15))
+a
+#> Areas under the curves between the times [from,to]:
+#> 
+#>  [2,18]   SE [8,15]   SE
+#>    2204 2.26   1048 1.22
+coef(a) / c(16, 7)
+#>   [2,18]   [8,15] 
+#> 137.7513 149.7409
+```
+
+The integral is computed by Gauss-Legendre quadrature, with the interval
+split at the kinks of the curve (the threshold $`b_4`$ of a truncated
+curve, the start and end of the beta curve, time 0 for the curves on
+positive times) and at the times the curve reaches several fractions of
+its asymptote, so that it is accurate to far below the standard error.
+Its gradient with respect to the parameters is that of the same
+quadrature, by automatic differentiation in the TMB template, and gives
+the standard error by the delta method. A truncated curve is zero up to
+its threshold, and the Chapman-Richards and Korf curves include their
+intercept $`b_4`$ in the area. The area is linear in the asymptote
+$`b_1`$ (and in the adult height of the Preece-Baines curve), so that
+its profile likelihood interval is computed by $`b_1`$;
+`method = "boot"` gives bootstrap intervals, as for
+[`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+and
+[`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md).
+
+``` r
+
+confint(a, method = "profile")
+#>           2.5 %   97.5 %
+#> [2,18] 2199.580 2208.457
+#> [8,15] 1045.791 1050.578
+```
+
+`newdata`, `random` and `curves` work as for
+[`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md):
+the areas of the population curves of covariates, of fitted groups with
+their predicted random effects, or of new groups with the variance of
+the random effects added to their standard errors (`random = TRUE`).
 
 ## Timing and maximum growth rates of boys and girls
 
@@ -216,21 +270,19 @@ sexes <- data.frame(Sex = c("male", "female"))
 timeto(fitre, level = c(90, 99), newdata = sexes, random = FALSE)
 #> Times to reach the percentages of the asymptote:
 #> 
-#>                Estimate Std.Error
-#> 90%:Sex=male       14.4     0.162
-#> 90%:Sex=female     12.1     0.150
-#> 99%:Sex=male       19.4     0.290
-#> 99%:Sex=female     16.9     0.268
-maxrate(fitre, newdata = sexes)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
+#>  Sex     90%    SE  99%    SE
+#>  male   14.4 0.162 19.4 0.290
+#>  female 12.1 0.150 16.9 0.268
 #> 
-#>                     Estimate Std.Error
-#> tmax:Sex=male         13.050    0.1991
-#> rate:Sex=male          6.326    0.1717
-#> fraction:Sex=male      0.855    0.0047
-#> tmax:Sex=female       10.019    0.3102
-#> rate:Sex=female        6.221    0.1468
-#> fraction:Sex=female    0.828    0.0107
+#> Population curves of the covariates: the standard errors are the precision of the estimates.
+maxrate(fitre, newdata = sexes)
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> 
+#>  Sex    tmax    SE rate    SE fraction     SE
+#>  male     13 0.199 6.33 0.172    0.855 0.0047
+#>  female   10 0.310 6.22 0.147    0.828 0.0107
+#> 
+#> Population curves of the covariates: the standard errors are the precision of the estimates.
 ```
 
 The girls reach the middle of puberty, the peak of their growth spurt
@@ -247,6 +299,38 @@ partest(fitre, newdata = sexes, parm = "b2", adjust = "none")
 #>  contrast              estimate    SE z.ratio p.value lower.CL upper.CL
 #>  Sex=female - Sex=male    -2.27 0.296   -7.67  <.0001    -2.85    -1.69
 #> 
+#> Wald z tests.
+#> Confidence level used: 0.95.
+#> P value adjustment: none.
+```
+
+[`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+compares the areas under the curves of the sexes within each interval,
+as it compares times and rates, here as ratios (`ratio = TRUE`):
+
+``` r
+
+asex <- auc(fitre, from = c(2, 8), to = c(18, 15), newdata = sexes)
+asex
+#> Areas under the curves between the times [from,to]:
+#> 
+#>  Sex    [2,18]   SE [8,15]   SE
+#>  male     2228 11.0   1042 5.64
+#>  female   2188 10.8   1038 6.19
+#> 
+#> Population curves of the covariates: the standard errors are the precision of the estimates.
+partest(asex, ratio = TRUE, adjust = "none")
+#> Differences to the reference of the areas under the curves between the times [from,to]:
+#> 
+#> interval = [2,18]:
+#>  contrast              estimate      SE z.ratio p.value ratio lower.CL upper.CL
+#>  Sex=female - Sex=male -0.01790 0.00698  -2.565  0.0103 0.982    0.969    0.996
+#> 
+#> interval = [8,15]:
+#>  contrast              estimate      SE z.ratio p.value ratio lower.CL upper.CL
+#>  Sex=female - Sex=male -0.00358 0.00805  -0.445  0.6563 0.996    0.981    1.012
+#> 
+#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald z tests.
 #> Confidence level used: 0.95.
 #> P value adjustment: none.
@@ -270,7 +354,7 @@ ggplot(curves, aes(x = Age, y = value, colour = Sex)) +
   theme_gcTMB()
 ```
 
-![](timing-rates_files/figure-html/unnamed-chunk-8-1.png)
+![](timing-rates_files/figure-html/unnamed-chunk-11-1.png)
 
 ### Effects on the maximum growth rate
 
@@ -334,15 +418,13 @@ summary(fitrr)
 #> 
 #> Optimiser: relative convergence (4), maximum absolute gradient 0.0018
 maxrate(fitrr, newdata = sexes)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
 #> 
-#>                     Estimate Std.Error
-#> tmax:Sex=male         11.752  0.119577
-#> rate:Sex=male          7.442  0.106395
-#> fraction:Sex=male      0.366  0.000111
-#> tmax:Sex=female        9.874  0.088034
-#> rate:Sex=female        7.421  0.107250
-#> fraction:Sex=female    0.366  0.000111
+#>  Sex     tmax    SE rate    SE fraction       SE
+#>  male   11.75 0.120 7.44 0.106    0.366 0.000111
+#>  female  9.87 0.088 7.42 0.107    0.366 0.000111
+#> 
+#> Population curves of the covariates: the standard errors are the precision of the estimates.
 ```
 
 Whether boys and girls have the same peak height velocity is a

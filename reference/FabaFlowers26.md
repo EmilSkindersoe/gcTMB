@@ -113,9 +113,11 @@ timeto(fit, level=50, newdata=expand.grid(Soil=c("Loamy", "Sandy"),
                                           Treatment=c("Irrigated", "NotIrrigated")), random=FALSE)
 #> Times to reach the percentages of the asymptote:
 #> 
-#>                                       Estimate Std.Error
-#> 50%:Soil=Loamy,Treatment=Irrigated        74.9     0.165
-#> 50%:Soil=Sandy,Treatment=Irrigated        74.2     0.230
-#> 50%:Soil=Loamy,Treatment=NotIrrigated     73.6     0.252
-#> 50%:Soil=Sandy,Treatment=NotIrrigated     72.4     0.485
+#>  Soil  Treatment     50%    SE
+#>  Loamy Irrigated    74.9 0.165
+#>  Sandy Irrigated    74.2 0.230
+#>  Loamy NotIrrigated 73.6 0.252
+#>  Sandy NotIrrigated 72.4 0.485
+#> 
+#> Population curves of the covariates: the standard errors are the precision of the estimates.
 ```
