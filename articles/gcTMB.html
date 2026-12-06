@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9047</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9048</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -475,7 +475,16 @@ parallel after <code>future::plan(future::multisession)</code>.</p>
 <span><span class="co">#&gt;                   Df logLik   AIC   BIC  BICc     LR Pr(&gt;LR) converged</span></span>
 <span><span class="co">#&gt; &lt;none&gt;               -12714 25470 25604 25554                      yes</span></span>
 <span><span class="co">#&gt; b1: Soil:Genotype  3 -12715 25466 25580 25539 1.7583    0.62       yes</span></span>
-<span><span class="co">#&gt; b2: Soil:Genotype  3 -12715 25466 25581 25539 2.1152    0.55       yes</span></span></code></pre></div>
+<span><span class="co">#&gt; b2: Soil:Genotype  3 -12715 25466 25581 25539 2.1152    0.55       yes</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; The smaller models, fform of each refit:</span></span>
+<span><span class="co">#&gt;   b1: Soil:Genotype  list(b1 ~ Soil + Genotype, b2 ~ Soil*Genotype)</span></span>
+<span><span class="co">#&gt;   b2: Soil:Genotype  list(b1 ~ Soil*Genotype, b2 ~ Soil + Genotype)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Lowest BIC: without b1: Soil:Genotype (BIC 25580.2, full model</span></span>
+<span><span class="co">#&gt; 25603.5). The suggested simpler model is the one without it:</span></span>
+<span><span class="co">#&gt;   fform = list(b1 ~ Soil + Genotype, b2 ~ Soil*Genotype)</span></span>
+<span><span class="co">#&gt; fitted in attr(, "fits")[["b1: Soil:Genotype"]]; call drop1() on it for the next step.</span></span></code></pre></div>
 <p><code>plot(type = "curves")</code> draws the curves of the plants
 and, next to them, the population curves of each soil type and genotype
 and their growth rates, with their 95% confidence intervals:</p>

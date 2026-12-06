@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9047</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9048</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -247,7 +247,18 @@ without it and compares the refit with the full model.</p>
 <span><span class="co">#&gt; b2: Treatment      1 -12705 25455 25595 25543 244.1296  &lt;2e-16       yes ***</span></span>
 <span><span class="co">#&gt; b2: Soil:Genotype  3 -12586 25211 25338 25292   4.2410    0.24       yes    </span></span>
 <span><span class="co">#&gt; ---</span></span>
-<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code></pre></div>
+<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; The smaller models, fform of each refit:</span></span>
+<span><span class="co">#&gt;   b1: Treatment      list(b1 ~ Soil*Genotype, b2 ~ Soil*Genotype + Treatment)</span></span>
+<span><span class="co">#&gt;   b1: Soil:Genotype  list(b1 ~ Soil + Genotype + Treatment, b2 ~ Soil*Genotype + Treatment)</span></span>
+<span><span class="co">#&gt;   b2: Treatment      list(b1 ~ Soil*Genotype + Treatment, b2 ~ Soil*Genotype)</span></span>
+<span><span class="co">#&gt;   b2: Soil:Genotype  list(b1 ~ Soil*Genotype + Treatment, b2 ~ Soil + Genotype + Treatment)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Lowest BIC: without b1: Soil:Genotype (BIC 25337.1, full model</span></span>
+<span><span class="co">#&gt; 25359.3). The suggested simpler model is the one without it:</span></span>
+<span><span class="co">#&gt;   fform = list(b1 ~ Soil + Genotype + Treatment, b2 ~ Soil*Genotype + Treatment)</span></span>
+<span><span class="co">#&gt; fitted in attr(, "fits")[["b1: Soil:Genotype"]]; call drop1() on it for the next step.</span></span></code></pre></div>
 <p>The terms follow the principle of marginality, as
 <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> of linear models: a term can be removed only if no
 other term of its parameter contains it, so <code>Soil * Genotype</code>
@@ -268,7 +279,7 @@ space.</p>
 the estimates of the full model and reuses its other arguments (here
 <code>restart = TRUE</code>), and the refits run in parallel after
 <code>future::plan(future::multisession)</code> (see
-<code><a href="../reference/gcTMB-parallel.html">?"gcTMB-parallel"</a></code>). The columns are the number of
+<code><a href="../reference/gcTMB-parallel.html">?gcTMB_parallel</a></code>). The columns are the number of
 coefficients removed (Df), the log-likelihood and the criteria of each
 refit, and the likelihood ratio statistic against the full model with
 its p-value, the same as <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of the two fits gives.

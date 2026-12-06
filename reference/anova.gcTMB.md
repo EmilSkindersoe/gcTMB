@@ -44,7 +44,7 @@ anova(
 
   Integer. Number of simulations for `test="boot"`; the refits run in
   parallel after `future::plan(future::multisession)`, see
-  [gcTMB-parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)
+  [gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)
 
 - seed:
 

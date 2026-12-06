@@ -328,6 +328,15 @@ drop1(fitrer)
 #> <none>               -12714 25470 25604 25554                      yes
 #> b1: Soil:Genotype  3 -12715 25466 25580 25539 1.7583    0.62       yes
 #> b2: Soil:Genotype  3 -12715 25466 25581 25539 2.1152    0.55       yes
+#> 
+#> The smaller models, fform of each refit:
+#>   b1: Soil:Genotype  list(b1 ~ Soil + Genotype, b2 ~ Soil*Genotype)
+#>   b2: Soil:Genotype  list(b1 ~ Soil*Genotype, b2 ~ Soil + Genotype)
+#> 
+#> Lowest BIC: without b1: Soil:Genotype (BIC 25580.2, full model
+#> 25603.5). The suggested simpler model is the one without it:
+#>   fform = list(b1 ~ Soil + Genotype, b2 ~ Soil*Genotype)
+#> fitted in attr(, "fits")[["b1: Soil:Genotype"]]; call drop1() on it for the next step.
 ```
 
 `plot(type = "curves")` draws the curves of the plants and, next to

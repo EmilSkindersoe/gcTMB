@@ -17,7 +17,7 @@ criterion the most, is dropped, and drop1 is called again on the smaller model."
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9047</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9048</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -121,7 +121,8 @@ log-likelihood (logLik), AIC, BIC and BICc, the likelihood ratio statistic (LR) 
 (Pr(&gt;LR)), for <code>test = "boot"</code> the bootstrap p-value (Pr(boot)), and <code>converged</code>
 (<code>"yes"</code> or <code>"no"</code>). The attribute <code>"fits"</code> holds the refits, named by the rows, e.g.
 to continue with the smaller model; <code>"reasons"</code> the reasons of the fits that did not converge;
-for <code>test = "boot"</code>, <code>"boot"</code> the simulated likelihood ratio statistics of each term.
+for <code>test = "boot"</code>, <code>"boot"</code> the simulated likelihood ratio statistics of each term;
+<code>"fforms"</code> the <code>fform</code> of each refit in short, as text.
 With no term to drop, only the row <code>&lt;none&gt;</code>.</p>
     </div>
     <div class="section level2">
@@ -139,8 +140,8 @@ Parameters whose coefficients are all fixed (e.g. b4 and b5 by default) offer no
 effects are dropped, not random effects (whose tests are on the boundary of the parameter space).</p>
 <p>Each refit is <code><a href="refit.html">refit</a>(object, fform = ..., startfrom = "fit")</code>: it starts from the
 estimates of <code>object</code>, the coefficients of the dropped term left out, and reuses all the other
-arguments of the fit. The refits run in parallel after <code>future::plan(future::multisession)</code>, see
-<a href="gcTMB-parallel.html">gcTMB-parallel</a>, with a progress bar for <code>progress = TRUE</code>.</p>
+arguments of the fit, except <code>verbose</code>: the refits do not show its progress messages. The refits run in parallel after <code>future::plan(future::multisession)</code>, see
+<a href="gcTMB-parallel.html">gcTMB_parallel</a>, with a progress bar for <code>progress = TRUE</code>.</p>
 <p>The likelihood ratio statistic LR is twice the difference of the log-likelihoods of the full model
 and the refit, with the number of coefficients removed as degrees of freedom (Df), as
 <code><a href="anova.gcTMB.html">anova.gcTMB</a></code> of the two fits gives. BICc (see <code><a href="criteria.html">criteria</a></code>) penalises the
@@ -151,6 +152,12 @@ experimental units; without random effects it is BIC. The column <code>converged
 a fit that fails <code><a href="converged.html">converged</a></code> (the full model, row <code>&lt;none&gt;</code>, included): its
 log-likelihood may not be the maximum, and its test and criteria are not reliable. The reasons are in
 the attribute <code>"reasons"</code>.</p>
+<p>Under the table, the printout gives the <code>fform</code> of each smaller model, in short: the terms
+contained in no other term, written with <code>*</code>, e.g. <code>b1 ~ Genotype*Treatment +
+Genotype*Soil + Treatment*Soil</code> for the model without <code>Genotype:Treatment:Soil</code>. It then
+suggests the next step of backward selection by BIC: among the refits that converged, the smaller
+model with the lowest BIC, if it is lower than the BIC of the full model, with its <code>fform</code>;
+its fit is in the attribute <code>"fits"</code>.</p>
 <p><code>test = "boot"</code> adds parametric bootstrap p-values, as <code><a href="anova.gcTMB.html">anova.gcTMB</a></code> with
 <code>test = "boot"</code>: for each term, <code>nsim</code> responses are simulated from the refit without it,
 both models are fitted to each of them, and <code>Pr(boot)</code> is the proportion of the simulated
@@ -177,6 +184,15 @@ parallel batch.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> b2: trt  4 -690.1 1396.2 1422.6 1422.6  2.4098   0.661       yes  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> The smaller models, fform of each refit:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   b1: trt  b2 ~ trt</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   b2: trt  b1 ~ trt</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Lowest BIC: without b2: trt (BIC 1422.59, full model 1441.38). The</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> suggested simpler model is the one without it:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fform = b1 ~ trt</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fitted in attr(, "fits")[["b2: trt"]]; call drop1() on it for the next step.</span>
 <span class="r-in"><span><span class="co"># the model without the treatment on b2</span></span></span>
 <span class="r-in"><span><span class="va">fit1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">d</span>, <span class="st">"fits"</span><span class="op">)</span><span class="op">[[</span><span class="st">"b2: trt"</span><span class="op">]</span><span class="op">]</span></span></span>
 <span class="r-in"><span><span class="va">fit1</span><span class="op">$</span><span class="va">call</span></span></span>

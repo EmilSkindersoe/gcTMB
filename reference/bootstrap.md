@@ -12,7 +12,7 @@ see
 [`confint.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/confint.gcTMB.md),
 without fitting the models again. The fits run in parallel after
 `future::plan(future::multisession)`, see
-[gcTMB-parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md).
+[gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md).
 
 ## Usage
 

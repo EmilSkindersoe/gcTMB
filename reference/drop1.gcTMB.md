@@ -73,8 +73,9 @@ for `test = "boot"` the bootstrap p-value (Pr(boot)), and `converged`
 (`"yes"` or `"no"`). The attribute `"fits"` holds the refits, named by
 the rows, e.g. to continue with the smaller model; `"reasons"` the
 reasons of the fits that did not converge; for `test = "boot"`, `"boot"`
-the simulated likelihood ratio statistics of each term. With no term to
-drop, only the row `<none>`.
+the simulated likelihood ratio statistics of each term; `"fforms"` the
+`fform` of each refit in short, as text. With no term to drop, only the
+row `<none>`.
 
 ## Details
 
@@ -97,10 +98,10 @@ random effects (whose tests are on the boundary of the parameter space).
 Each refit is
 [`refit`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)`(object, fform = ..., startfrom = "fit")`:
 it starts from the estimates of `object`, the coefficients of the
-dropped term left out, and reuses all the other arguments of the fit.
-The refits run in parallel after `future::plan(future::multisession)`,
-see
-[gcTMB-parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md),
+dropped term left out, and reuses all the other arguments of the fit,
+except `verbose`: the refits do not show its progress messages. The
+refits run in parallel after `future::plan(future::multisession)`, see
+[gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md),
 with a progress bar for `progress = TRUE`.
 
 The likelihood ratio statistic LR is twice the difference of the
@@ -119,6 +120,14 @@ it is BIC. The column `converged` is `"no"` for a fit that fails
 (the full model, row `<none>`, included): its log-likelihood may not be
 the maximum, and its test and criteria are not reliable. The reasons are
 in the attribute `"reasons"`.
+
+Under the table, the printout gives the `fform` of each smaller model,
+in short: the terms contained in no other term, written with `*`, e.g.
+`b1 ~ Genotype*Treatment + Genotype*Soil + Treatment*Soil` for the model
+without `Genotype:Treatment:Soil`. It then suggests the next step of
+backward selection by BIC: among the refits that converged, the smaller
+model with the lowest BIC, if it is lower than the BIC of the full
+model, with its `fform`; its fit is in the attribute `"fits"`.
 
 `test = "boot"` adds parametric bootstrap p-values, as
 [`anova.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/anova.gcTMB.md)
@@ -151,6 +160,15 @@ d
 #> b2: trt  4 -690.1 1396.2 1422.6 1422.6  2.4098   0.661       yes  
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> 
+#> The smaller models, fform of each refit:
+#>   b1: trt  b2 ~ trt
+#>   b2: trt  b1 ~ trt
+#> 
+#> Lowest BIC: without b2: trt (BIC 1422.59, full model 1441.38). The
+#> suggested simpler model is the one without it:
+#>   fform = b1 ~ trt
+#> fitted in attr(, "fits")[["b2: trt"]]; call drop1() on it for the next step.
 # the model without the treatment on b2
 fit1 <- attr(d, "fits")[["b2: trt"]]
 fit1$call

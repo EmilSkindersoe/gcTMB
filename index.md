@@ -11,19 +11,29 @@ automatic differentiation.
 
 ## Installation
 
-gcTMB is installed from GitHub; it compiles its TMB model, so a C++
-compiler is needed (Rtools on Windows).
+gcTMB is installed from
+[R-universe](https://emilskindersoe.r-universe.dev/gcTMB), which has
+binaries for Windows and macOS, so no compiler is needed:
+
+``` r
+
+install.packages("gcTMB", repos = c("https://emilskindersoe.r-universe.dev", "https://cloud.r-project.org"))
+```
+
+R-universe builds every version pushed to GitHub, usually within an
+hour. To install the newest version straight from GitHub, which compiles
+the TMB model and so needs a C++ compiler (Rtools on Windows), use
 
 ``` r
 
 pak::pak("EmilSkindersoe/gcTMB")
 ```
 
-The same command updates an installed gcTMB to the newest version on
-GitHub. Run it in a new R session (in RStudio, Session \> Restart R)
-without gcTMB loaded, as a loaded package cannot be replaced, and
-restart R afterwards: until then, the session keeps using the old
-version. `packageVersion("gcTMB")` shows the installed version, and
+Either command also updates an installed gcTMB. Run it in a new R
+session (in RStudio, Session \> Restart R) without gcTMB loaded, as a
+loaded package cannot be replaced, and restart R afterwards: until then,
+the session keeps using the old version. `packageVersion("gcTMB")` shows
+the installed version, and
 [NEWS.md](https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md)
 lists the changes of each version.
 
@@ -292,12 +302,10 @@ confint(tt, method = "profile")
 #> 50%  9.664311 10.137903
 #> 90% 15.044105 16.338969
 maxrate(fit)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and proportion of total growth at inflection (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
 #> 
-#>          Estimate Std.Error
-#> tmax        9.770    0.1170
-#> rate        4.850    0.1821
-#> fraction    0.488    0.0022
+#>  tmax    SE rate    SE fraction     SE
+#>  9.77 0.117 4.85 0.182    0.488 0.0022
 ```
 
 ### Treatment effects, random effects and autocorrelation
@@ -397,12 +405,14 @@ The times to reach 90% of the asymptote for each treatment:
 timeto(fit1, level = 90, newdata = data.frame(trt = levels(FabaHeights25$trt)), random = FALSE)
 #> Times to reach the percentages of the asymptote:
 #> 
-#>             Estimate Std.Error
-#> 90%:trt=0.1     59.9      1.36
-#> 90%:trt=0.3     58.6      1.32
-#> 90%:trt=0.5     61.0      1.37
-#> 90%:trt=0.6     61.6      1.39
-#> 90%:trt=0.8     61.9      1.40
+#>  trt  90%   SE
+#>  0.1 59.9 1.36
+#>  0.3 58.6 1.32
+#>  0.5 61.0 1.37
+#>  0.6 61.6 1.39
+#>  0.8 61.9 1.40
+#> 
+#> Population curves of the covariates: the standard errors are the precision of the estimates.
 ```
 
 ### Counts

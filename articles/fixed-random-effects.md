@@ -180,6 +180,17 @@ d
 #> b2: Soil:Genotype  3 -12586 25211 25338 25292   4.2410    0.24       yes    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> 
+#> The smaller models, fform of each refit:
+#>   b1: Treatment      list(b1 ~ Soil*Genotype, b2 ~ Soil*Genotype + Treatment)
+#>   b1: Soil:Genotype  list(b1 ~ Soil + Genotype + Treatment, b2 ~ Soil*Genotype + Treatment)
+#>   b2: Treatment      list(b1 ~ Soil*Genotype + Treatment, b2 ~ Soil*Genotype)
+#>   b2: Soil:Genotype  list(b1 ~ Soil*Genotype + Treatment, b2 ~ Soil + Genotype + Treatment)
+#> 
+#> Lowest BIC: without b1: Soil:Genotype (BIC 25337.1, full model
+#> 25359.3). The suggested simpler model is the one without it:
+#>   fform = list(b1 ~ Soil + Genotype + Treatment, b2 ~ Soil*Genotype + Treatment)
+#> fitted in attr(, "fits")[["b1: Soil:Genotype"]]; call drop1() on it for the next step.
 ```
 
 The terms follow the principle of marginality, as
@@ -198,7 +209,7 @@ Each refit is `refit(fitf, fform = ..., startfrom = "fit")`: it starts
 from the estimates of the full model and reuses its other arguments
 (here `restart = TRUE`), and the refits run in parallel after
 `future::plan(future::multisession)` (see
-[`?"gcTMB-parallel"`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)).
+[`?gcTMB_parallel`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)).
 The columns are the number of coefficients removed (Df), the
 log-likelihood and the criteria of each refit, and the likelihood ratio
 statistic against the full model with its p-value, the same as

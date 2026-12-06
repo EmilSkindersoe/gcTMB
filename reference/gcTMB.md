@@ -725,7 +725,7 @@ fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, ve
 #>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  0.2 s
 #>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.2 s
 #>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.2 s
-#>   25 iterations, -logLik 513.67481, 0.2 s: relative convergence (4)
+#>   25 iterations, -logLik 513.67481, 0.1 s: relative convergence (4)
 #> gcTMB: covariance of the estimates (sdreport) ... 
 #> 0.1 s
 #> gcTMB: fitted in 0.3 s

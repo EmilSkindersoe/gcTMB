@@ -61,7 +61,11 @@ x[i]
 
   Further arguments of
   [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md),
-  the same for all models.
+  the same for all models. The fits do not show the progress messages of
+  `verbose`, which would flood the console; the calls of the fits keep
+  it, so that
+  [`refit`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
+  of one of them shows them.
 
 - rank:
 
@@ -130,7 +134,7 @@ b4.
 The fits run in parallel (`parallel=TRUE`, the default, with the
 packages future and future.apply): with the plan of future set by the
 user (see
-[gcTMB-parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)),
+[gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)),
 or otherwise in background R sessions that fitmodels starts and closes
 itself, one for each model up to the number of cores less one
 ([`parallelly::availableCores()`](https://parallelly.futureverse.org/reference/availableCores.html)).

@@ -1,5 +1,42 @@
 # Changelog
 
+## gcTMB 0.1.0.9048 (2026-12-07)
+
+- The refits of [`drop1()`](https://rdrr.io/r/stats/add1.html) and the
+  fits of
+  [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+  no longer show the progress messages of `verbose`, which flooded the
+  console (also from the workers of a parallel plan), even when the
+  model was fitted with `verbose = TRUE` or `verbose = 5`. The calls of
+  the refits keep `verbose`, so a
+  [`refit()`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
+  of one of them by the user shows them, as does a
+  [`refit()`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
+  of the original fit.
+  [`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md),
+  `anova(test = "boot")`, `drop1(test = "boot")`,
+  [`profile()`](https://rdrr.io/r/stats/profile.html) and the profile
+  and bootstrap intervals were already quiet.
+- The help page on parallel computation can be opened with
+  [`?gcTMB_parallel`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md):
+  `?gcTMB-parallel`, which the hints of
+  [`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md),
+  [`anova()`](https://rdrr.io/r/stats/anova.html),
+  [`drop1()`](https://rdrr.io/r/stats/add1.html) and
+  [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+  suggested, failed, as R reads it as a subtraction. The hints and the
+  links of the help pages and vignettes now name `gcTMB_parallel`
+  ([`help("gcTMB-parallel")`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)
+  still works).
+- [`drop1()`](https://rdrr.io/r/stats/add1.html) prints, under its
+  table, the `fform` of each smaller model in short,
+  e.g. `b1 ~ Genotype*Treatment + Genotype*Soil + Treatment*Soil` for
+  the model without `Genotype:Treatment:Soil`, and suggests the next
+  step of backward selection by BIC: among the refits that converged,
+  the smaller model with the lowest BIC, if it is lower than the BIC of
+  the full model, with its `fform`. The short formulas are in the new
+  attribute `"fforms"`.
+
 ## gcTMB 0.1.0.9047 (2026-12-06)
 
 - [`drop1()`](https://rdrr.io/r/stats/add1.html) has a method for gcTMB

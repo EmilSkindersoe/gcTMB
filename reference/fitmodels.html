@@ -11,7 +11,7 @@ so that each can be used as any other, e.g. fits[[&quot;gompertz&quot;]]."><meta
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9047</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9048</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,7 +100,9 @@ list with an entry for each model, see Details.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Further arguments of <code><a href="gcTMB.html">gcTMB</a></code>, the same for all models.</p></dd>
+<dd><p>Further arguments of <code><a href="gcTMB.html">gcTMB</a></code>, the same for all models. The fits do not show
+the progress messages of <code>verbose</code>, which would flood the console; the calls of the fits
+keep it, so that <code><a href="refit.html">refit</a></code> of one of them shows them.</p></dd>
 
 
 <dt id="arg-rank">rank<a class="anchor" aria-label="anchor" href="#arg-rank"></a></dt>
@@ -156,7 +158,7 @@ logistic curve with and without an estimated asymmetry b5, the Richards curve, w
 the threshold b4 (fixed at 0 by default) with <code>fix=c(b4=FALSE)</code>, e.g. to compare the sigmoid
 curves with <code>"beta_capped"</code>, which estimates the start of growth b4.</p>
 <p>The fits run in parallel (<code>parallel=TRUE</code>, the default, with the packages future and
-future.apply): with the plan of future set by the user (see <a href="gcTMB-parallel.html">gcTMB-parallel</a>), or otherwise
+future.apply): with the plan of future set by the user (see <a href="gcTMB-parallel.html">gcTMB_parallel</a>), or otherwise
 in background R sessions that fitmodels starts and closes itself, one for each model up to the
 number of cores less one (<code><a href="https://parallelly.futureverse.org/reference/availableCores.html" class="external-link">parallelly::availableCores()</a></code>). Starting them takes a few seconds.
 The workers use the installed version of gcTMB. With <code>parallel=FALSE</code>, or without these
