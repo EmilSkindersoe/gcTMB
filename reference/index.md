@@ -78,6 +78,9 @@
   : Likelihood ratio tests for gcTMB models
 - [`drop1(`*`<gcTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/drop1.gcTMB.md)
   : Drop single fixed-effect terms from a gcTMB model
+- [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  [`print(`*`<gcTMBcreatemodel>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  : Build a gcTMB model by a selection algorithm
 - [`confint(`*`<gcTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/confint.gcTMB.md)
   [`confint(`*`<timetoTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/confint.gcTMB.md)
   : Confidence intervals for gcTMB models and times to reach a level of

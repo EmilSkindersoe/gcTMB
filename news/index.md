@@ -1,5 +1,70 @@
 # Changelog
 
+## gcTMB 0.2.2 (2026-12-07)
+
+- New function
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md),
+  which builds a model from a fitted one by a selection algorithm. This
+  first version has `method = "drop"`, backward elimination by
+  [`drop1()`](https://rdrr.io/r/stats/add1.html): each round drops the
+  term with the largest likelihood ratio p-value above `p.drop` (0.05 by
+  default), or, with `criterion = "AIC"`, `"BIC"` or `"BICc"`, the term
+  whose removal lowers the criterion the most, until none can go.
+  Marginality holds at every round, each parameter is handled
+  separately, and the terms of `mechanistic` (e.g.
+  `mechanistic = list(b1 ~ Genotype)`) are never offered for removal.
+  The refits of each round run in parallel under the `future` plan;
+  refits that fail or do not pass
+  [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
+  are not dropped in their round, with a note. The result holds the
+  final model (`$fit`), the path (the dropped term of each round with
+  its test and the criteria of the model after it, printed as a table)
+  and the [`drop1()`](https://rdrr.io/r/stats/add1.html) table of each
+  round. The methods `"scm"`, `"scm+"`, `"samba"` and `"cossac"` are
+  planned and stop with an error for now.
+
+## gcTMB 0.2.1 (2026-12-07)
+
+- [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  has a compact letter display, `cld = TRUE`: the estimates of the
+  curves (or their marginal means, with `average`) with their standard
+  errors, unadjusted confidence limits and letters, such that curves
+  sharing a letter do not differ significantly at the level `1 - level`
+  (0.05 by default), from the p-values of the table; with the
+  single-step adjustment, two curves share a letter exactly when the
+  simultaneous interval of their difference covers 0. The letters are
+  made within each family of the adjustment (each group of `by`, each
+  parameter, and each level, quantity or interval of
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  and
+  [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md)),
+  by the insert-and-absorb algorithm of Piepho (2004), with “a” for the
+  largest estimate, and printed aligned in columns before the
+  comparisons, with a note on what they mean. They need all the pairs,
+  so `contrasts = "tukey"` is the default with `cld = TRUE`, and
+  `"dunnett"` or `"rest"` are an error. The result is still the table of
+  the comparisons; the means with the letters (column `group`) are its
+  attribute `"means"`, e.g.
+  `partest(fit, parm = "b1", average = c("Treatment", "Soil"), cld = TRUE)`.
+- [`toLatex()`](https://rdrr.io/r/utils/toLatex.html) of a
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  result (and `print(latex = TRUE)`) has the new argument `means`: the
+  table of the means, with the letters of `cld = TRUE`, above the
+  comparisons. It is the default with `cld = TRUE`.
+- The column of the attribute `"means"` of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  that names the level, quantity or parameter of a mean is now called
+  `family` (it was `group`, the name of the letters now). With
+  `ratio = TRUE` for the times, rates and areas of
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  and
+  [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md),
+  the marginal means of `average` are now on the log scale, as the
+  comparisons, with `exp.mean`, `exp.lower` and `exp.upper` on the
+  original scale, as for a parameter with the log link.
+
 ## gcTMB 0.2.0 (2026-12-07)
 
 - The first version numbered for its publication on R-universe

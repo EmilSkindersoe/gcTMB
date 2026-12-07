@@ -25,7 +25,7 @@ the maximum growth rates."><meta property="og:image" content="https://emilskinde
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -90,6 +90,7 @@ the maximum growth rates.</p>
 <span>  nsim <span class="op">=</span> <span class="fl">1e+05</span>,</span>
 <span>  by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  average <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cld <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -106,6 +107,7 @@ the maximum growth rates.</p>
 <span>  ratio <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  average <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cld <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -122,6 +124,7 @@ the maximum growth rates.</p>
 <span>  ratio <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  average <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cld <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -138,6 +141,7 @@ the maximum growth rates.</p>
 <span>  ratio <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  average <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cld <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -220,6 +224,13 @@ compare the genotypes on average over the soils and treatments, see Details. NUL
 averaging.</p></dd>
 
 
+<dt id="arg-cld">cld<a class="anchor" aria-label="anchor" href="#arg-cld"></a></dt>
+<dd><p>Logical. If TRUE, a compact letter display of the curves: their estimates (or marginal
+means) with letters, such that curves sharing a letter do not differ significantly at the level
+<code>1 - level</code>, in the attribute <code>"means"</code> and printed before the comparisons, see Details.
+It needs all the pairs, <code>contrasts="tukey"</code>, the default with cld. FALSE (default) for none.</p></dd>
+
+
 <dt id="arg-ratio">ratio<a class="anchor" aria-label="anchor" href="#arg-ratio"></a></dt>
 <dd><p>Logical. For timetoTMB, maxrateTMB and aucTMB objects: if TRUE, the differences of the logs of
 the estimates, with the ratios and their confidence limits; the estimates must be positive.
@@ -246,7 +257,12 @@ for the table in the console.</p></dd>
     <p>A data frame of class partestTMB with a row for each comparison, named "a - b" (preceded
 by the level, quantity or interval for timetoTMB, maxrateTMB and aucTMB objects, e.g. "rate: a - b"): the
 estimated difference a - b, its standard error, the test statistic, the p-value and the
-confidence limits, with the ratio and its limits for the log link or <code>ratio=TRUE</code>.</p>
+confidence limits, with the ratio and its limits for the log link or <code>ratio=TRUE</code>. With
+<code>average</code> or <code>cld=TRUE</code>, the attribute <code>"means"</code> is a data frame of the estimates of the
+curves (marginal means with average): their family (the group of <code>by</code>, the parameter, level,
+quantity or interval), curve, mean, SE and unadjusted confidence limits, with <code>exp.mean</code>,
+<code>exp.lower</code> and <code>exp.upper</code> on the original scale for the log scale, and with cld the
+letters in <code>group</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -320,6 +336,24 @@ and should be read with them. Without newdata, the covariates of <code>average</
 a gcTMB object; for timetoTMB, maxrateTMB and aucTMB objects they must be covariates of the curves.
 <code>average</code> and <code>by</code> can be combined, e.g. the genotypes on each soil, averaged over the
 treatments.</p>
+<p>With <code>cld=TRUE</code>, the result has a compact letter display of the curves (Piepho, 2004): the
+estimates of the curves (or their marginal means, with <code>average</code>) with their standard errors and
+unadjusted confidence limits, in the attribute <code>"means"</code>, with a column <code>group</code> of letters,
+such that two curves share a letter when their difference is not significant at the level
+<code>1 - level</code> (0.05 by default), by the p-values of the table. The letters need all the pairs, so
+<code>contrasts</code> is <code>"tukey"</code> by default with <code>cld=TRUE</code>, and other contrasts are an error. With
+the single-step adjustment, two curves share a letter exactly when the simultaneous confidence
+interval of their difference covers 0; with <code>adjust="none"</code> the letters come from unadjusted
+p-values, which a note says. The letters are made within each family of the adjustment: each
+group of <code>by</code>, each parameter, and each level, quantity or interval for timetoTMB, maxrateTMB
+and aucTMB objects. "a" goes to the largest estimate, and the next letters follow the estimates down;
+for the log link or <code>ratio=TRUE</code>, the means are on the log scale, and given on the original
+scale as well. The letters are found by the insert-and-absorb algorithm of Piepho (2004), with its
+sweep of redundant letters, and printed aligned in columns, as in emmeans. They should be read with
+care: "not significantly different" does not mean "equal" (a curve with a large standard error may
+share a letter with curves that differ much), and they need not be transitive: a curve with "ab" does
+not differ significantly from the curves with "a" nor from those with "b", although these differ from
+each other. The comparisons and their confidence intervals say more.</p>
 <p>The printed table can be written as a LaTeX table by <code>toLatex</code>, with the rules of the booktabs
 package. A table wider than the text, estimated from the number of characters of its columns, is
 set as a <code>sidewaystable</code> of the rotating package, turned by 90 degrees on its page.</p>
@@ -330,6 +364,8 @@ set as a <code>sidewaystable</code> of the rotating package, turned by 90 degree
 with a control. Journal of the American Statistical Association 50, 1096-1121.</p>
 <p>Hothorn, T., Bretz, F. and Westfall, P. (2008). Simultaneous inference in general parametric
 models. Biometrical Journal 50, 346-363.</p>
+<p>Piepho, H.-P. (2004). An algorithm for a letter-based representation of all-pairwise comparisons.
+Journal of Computational and Graphical Statistics 13, 456-466.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -346,10 +382,10 @@ models. Biometrical Journal 50, 346-363.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9990 0.994    0.919     1.08</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0456 1.084    1.001     1.17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0337 1.089    1.005     1.18</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.1640 1.067    0.983     1.16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9990 0.994    0.919     1.07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0451 1.084    1.001     1.17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0335 1.089    1.005     1.18</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.1662 1.067    0.983     1.16</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
@@ -362,14 +398,14 @@ models. Biometrical Journal 50, 346-363.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.3  0.00614 0.0319   0.193  0.9997 1.006    0.922    1.098</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.5 -0.08075 0.0323  -2.502  0.0944 0.922    0.844    1.008</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.6 -0.08555 0.0327  -2.617  0.0721 0.918    0.839    1.005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.8 -0.06441 0.0332  -1.940  0.3006 0.938    0.856    1.027</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.5 -0.08689 0.0312  -2.787  0.0457 0.917    0.841    0.999</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.6 -0.09168 0.0316  -2.900  0.0339 0.912    0.836    0.995</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.3  0.00614 0.0319   0.193  0.9997 1.006    0.922    1.099</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.5 -0.08075 0.0323  -2.502  0.0946 0.922    0.844    1.008</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.6 -0.08555 0.0327  -2.617  0.0719 0.918    0.839    1.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.8 -0.06441 0.0332  -1.940  0.3000 0.938    0.856    1.028</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.5 -0.08689 0.0312  -2.787  0.0460 0.917    0.841    0.999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.6 -0.09168 0.0316  -2.900  0.0334 0.912    0.836    0.996</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.8 -0.07054 0.0322  -2.194  0.1867 0.932    0.853    1.018</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.6 -0.00479 0.0320  -0.150  0.9998 0.995    0.911    1.087</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.6 -0.00479 0.0320  -0.150  0.9999 0.995    0.911    1.087</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.8  0.01634 0.0325   0.502  0.9871 1.016    0.929    1.112</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.8  0.02114 0.0329   0.642  0.9681 1.021    0.933    1.118</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -391,6 +427,40 @@ models. Biometrical Journal 50, 346-363.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step method for 1 comparisons.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P value adjustment: single-step method for 1 tests.</span>
+<span class="r-in"><span><span class="co"># a compact letter display: treatments sharing a letter do not differ significantly</span></span></span>
+<span class="r-in"><span><span class="fu">partest</span><span class="op">(</span><span class="va">fit</span>, newdata<span class="op">=</span><span class="va">nd</span>, parm<span class="op">=</span><span class="st">"b1"</span>, cld<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates of b1 (maximum growth rate), with a compact letter display:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  curve    mean     SE lower.CL upper.CL exp(mean) exp.lower exp.upper group</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 0.893 0.0416    0.810    0.975      2.44      2.25      2.65    ab</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 0.886 0.0411    0.805    0.967      2.43      2.24      2.63     b</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 0.973 0.0406    0.893    1.053      2.65      2.44      2.87    a </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 0.978 0.0406    0.898    1.058      2.66      2.45      2.88    a </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 0.957 0.0410    0.876    1.038      2.60      2.40      2.82    ab</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Confidence limits of the means: unadjusted, 0.95.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Means on the log scale, with exp(mean) and its limits on the original scale.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Curves sharing a letter do not differ significantly at the 0.05 level (single-step (Tukey) method for 10 comparisons).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.3  0.00614 0.0319   0.193  0.9997 1.006    0.922    1.099</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.5 -0.08075 0.0323  -2.502  0.0946 0.922    0.844    1.008</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.6 -0.08555 0.0327  -2.617  0.0719 0.918    0.839    1.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.8 -0.06441 0.0332  -1.940  0.3000 0.938    0.856    1.028</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.5 -0.08689 0.0312  -2.787  0.0460 0.917    0.841    0.999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.6 -0.09168 0.0316  -2.900  0.0334 0.912    0.836    0.996</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.8 -0.07054 0.0322  -2.194  0.1867 0.932    0.853    1.018</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.6 -0.00479 0.0320  -0.150  0.9999 0.995    0.911    1.087</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.8  0.01634 0.0325   0.502  0.9871 1.016    0.929    1.112</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.8  0.02114 0.0329   0.642  0.9681 1.021    0.933    1.118</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Tukey) method for 10 comparisons.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P value adjustment: single-step (Tukey) method for 10 tests.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the times to 50% and 90% of the asymptote, and the maximum growth rates, as ratios</span></span></span>
 <span class="r-in"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data<span class="op">=</span><span class="va">FabaHeights25</span><span class="op">)</span></span></span>

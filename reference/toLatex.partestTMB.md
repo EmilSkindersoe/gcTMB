@@ -4,7 +4,9 @@ Writes the table of
 [`partest`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
 as a LaTeX table, with the rules of the booktabs package, the
 comparisons of each level or quantity under its own heading, and the
-footnotes of the printed table below it.
+footnotes of the printed table below it. With the compact letter display
+(`cld=TRUE`), the means with their letters are a tabular above the
+comparisons, in the same table.
 
 ## Usage
 
@@ -19,6 +21,7 @@ toLatex(
   textwidth = 345,
   placement = "htbp",
   file = NULL,
+  means = NULL,
   ...
 )
 ```
@@ -63,6 +66,14 @@ toLatex(
   Character string or NULL. A file to write the table to; NULL (default)
   to write none
 
+- means:
+
+  Logical or NULL. If TRUE, the table of the means (the estimates of the
+  curves, or their marginal means with `average`) above the comparisons,
+  with the letters of the compact letter display (`cld=TRUE` in
+  [`partest`](https://emilskindersoe.github.io/gcTMB/reference/partest.md))
+  in the column Group; NULL (default) for TRUE with cld, FALSE otherwise
+
 - ...:
 
   Not used.
@@ -101,16 +112,16 @@ toLatex(pt, caption="Differences of the asymptotes between the treatments.", lab
 #> \toprule
 #> Contrast & Estimate & SE & $t$ & $p$ & Lower & Upper \\
 #> \midrule
-#> trt=0.1 $-$ trt=0.3 & 1.80 & 4.88 & 0.368 & 0.9961 & $-$11.6 & 15.24 \\
-#> trt=0.1 $-$ trt=0.5 & $-$10.18 & 5.11 & $-$1.995 & 0.2724 & $-$24.3 & 3.88 \\
-#> trt=0.1 $-$ trt=0.6 & $-$11.19 & 5.18 & $-$2.159 & 0.1991 & $-$25.5 & 3.09 \\
-#> trt=0.1 $-$ trt=0.8 & $-$8.72 & 5.19 & $-$1.678 & 0.4501 & $-$23.0 & 5.60 \\
-#> trt=0.3 $-$ trt=0.5 & $-$11.98 & 5.01 & $-$2.393 & 0.1208 & $-$25.8 & 1.81 \\
-#> trt=0.3 $-$ trt=0.6 & $-$12.99 & 5.09 & $-$2.550 & 0.0838 & $-$27.0 & 1.05 \\
-#> trt=0.3 $-$ trt=0.8 & $-$10.51 & 5.10 & $-$2.060 & 0.2413 & $-$24.6 & 3.55 \\
-#> trt=0.5 $-$ trt=0.6 & $-$1.01 & 5.24 & $-$0.192 & 0.9997 & $-$15.4 & 13.42 \\
-#> trt=0.5 $-$ trt=0.8 & 1.47 & 5.25 & 0.280 & 0.9987 & $-$13.0 & 15.94 \\
-#> trt=0.6 $-$ trt=0.8 & 2.48 & 5.31 & 0.466 & 0.9903 & $-$12.2 & 17.11 \\
+#> trt=0.1 $-$ trt=0.3 & 1.80 & 4.88 & 0.368 & 0.9961 & $-$11.7 & 15.26 \\
+#> trt=0.1 $-$ trt=0.5 & $-$10.18 & 5.11 & $-$1.995 & 0.2722 & $-$24.3 & 3.90 \\
+#> trt=0.1 $-$ trt=0.6 & $-$11.19 & 5.18 & $-$2.159 & 0.1995 & $-$25.5 & 3.11 \\
+#> trt=0.1 $-$ trt=0.8 & $-$8.72 & 5.19 & $-$1.678 & 0.4507 & $-$23.0 & 5.61 \\
+#> trt=0.3 $-$ trt=0.5 & $-$11.98 & 5.01 & $-$2.393 & 0.1216 & $-$25.8 & 1.83 \\
+#> trt=0.3 $-$ trt=0.6 & $-$12.99 & 5.09 & $-$2.550 & 0.0838 & $-$27.0 & 1.06 \\
+#> trt=0.3 $-$ trt=0.8 & $-$10.51 & 5.10 & $-$2.060 & 0.2418 & $-$24.6 & 3.56 \\
+#> trt=0.5 $-$ trt=0.6 & $-$1.01 & 5.24 & $-$0.192 & 0.9997 & $-$15.5 & 13.44 \\
+#> trt=0.5 $-$ trt=0.8 & 1.47 & 5.25 & 0.280 & 0.9987 & $-$13.0 & 15.95 \\
+#> trt=0.6 $-$ trt=0.8 & 2.48 & 5.31 & 0.466 & 0.9904 & $-$12.2 & 17.13 \\
 #> \bottomrule
 #> \end{tabular}
 #> 

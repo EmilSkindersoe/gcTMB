@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,7 +68,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Growth models and their parameters</h1>
             
-            <h4 data-toc-skip class="date">2026-12-06</h4>
+            <h4 data-toc-skip class="date">2026-12-07</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/growth-models.Rmd" class="external-link"><code>vignettes/growth-models.Rmd</code></a></small>
       <div class="d-none name"><code>growth-models.Rmd</code></div>
@@ -880,7 +880,7 @@ listed below the table, and not ranked.</p>
 <span><span class="co">#&gt;     0.07395    0.07395       yes</span></span>
 <span><span class="co">#&gt;     0.06537    0.06537       yes</span></span>
 <span><span class="co">#&gt;     0.07156    0.07156       yes</span></span>
-<span><span class="co">#&gt;   2.665e-15  1.724e-15       yes</span></span>
+<span><span class="co">#&gt;  -1.421e-14 -1.515e-14       yes</span></span>
 <span><span class="co">#&gt;  -7.682e-07 -7.682e-07        no</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Models:</span></span>
@@ -926,9 +926,9 @@ listed below the table, and not ranked.</p>
 <span><span class="co">#&gt;   6.933e-07  6.933e-07       yes</span></span>
 <span><span class="co">#&gt;  -8.657e-08 -8.657e-08       yes</span></span>
 <span><span class="co">#&gt;  -0.0003362 -0.0003362        no</span></span>
-<span><span class="co">#&gt;  -9.902e-06 -9.902e-06        no</span></span>
+<span><span class="co">#&gt;  -1.039e-05 -1.039e-05        no</span></span>
 <span><span class="co">#&gt;    0.004944   0.004944        no</span></span>
-<span><span class="co">#&gt;     0.06202    0.06202        no</span></span>
+<span><span class="co">#&gt;     0.06136    0.06136        no</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Models:</span></span>
 <span><span class="co">#&gt;   logistic         logistic; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")</span></span>
@@ -949,7 +949,7 @@ listed below the table, and not ranked.</p>
 <span><span class="co">#&gt;   gompertz: the Hessian is nearly singular; flat direction: b2:(Intercept) (+0.81), b5:(Intercept) (+0.42), b3:(Intercept) (+0.41); the largest absolute gradient is 0.0011</span></span>
 <span><span class="co">#&gt;   hill: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)</span></span>
 <span><span class="co">#&gt;   weibull: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)</span></span>
-<span><span class="co">#&gt;   gamma: the optimiser did not converge: false convergence (8); the largest absolute gradient is 0.0042</span></span>
+<span><span class="co">#&gt;   gamma: the optimiser did not converge: false convergence (8); the largest absolute gradient is 0.0021</span></span>
 <span><span class="co">#&gt; deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.</span></span></code></pre></div>
 <p>The curves of both sets, each model in the same colour in both plots;
 the colours of Set1 of ColorBrewer (without its yellow and grey),
