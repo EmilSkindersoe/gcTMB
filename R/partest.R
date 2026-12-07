@@ -89,6 +89,25 @@
 #' \code{average} and \code{by} can be combined, e.g. the genotypes on each soil, averaged over the
 #' treatments.
 #'
+#' With \code{cld=TRUE}, the result has a compact letter display of the curves (Piepho, 2004): the
+#' estimates of the curves (or their marginal means, with \code{average}) with their standard errors and
+#' unadjusted confidence limits, in the attribute \code{"means"}, with a column \code{group} of letters,
+#' such that two curves share a letter when their difference is not significant at the level
+#' \code{1 - level} (0.05 by default), by the p-values of the table. The letters need all the pairs, so
+#' \code{contrasts} is \code{"tukey"} by default with \code{cld=TRUE}, and other contrasts are an error. With
+#' the single-step adjustment, two curves share a letter exactly when the simultaneous confidence
+#' interval of their difference covers 0; with \code{adjust="none"} the letters come from unadjusted
+#' p-values, which a note says. The letters are made within each family of the adjustment: each
+#' group of \code{by}, each parameter, and each level, quantity or interval for timetoTMB, maxrateTMB
+#' and aucTMB objects. "a" goes to the largest estimate, and the next letters follow the estimates down;
+#' for the log link or \code{ratio=TRUE}, the means are on the log scale, and given on the original
+#' scale as well. The letters are found by the insert-and-absorb algorithm of Piepho (2004), with its
+#' sweep of redundant letters, and printed aligned in columns, as in emmeans. They should be read with
+#' care: "not significantly different" does not mean "equal" (a curve with a large standard error may
+#' share a letter with curves that differ much), and they need not be transitive: a curve with "ab" does
+#' not differ significantly from the curves with "a" nor from those with "b", although these differ from
+#' each other. The comparisons and their confidence intervals say more.
+#'
 #' The printed table can be written as a LaTeX table by \code{toLatex}, with the rules of the booktabs
 #' package. A table wider than the text, estimated from the number of characters of its columns, is
 #' set as a \code{sidewaystable} of the rotating package, turned by 90 degrees on its page.
@@ -133,17 +152,29 @@
 #'   curves are compared by their marginal means, e.g. \code{average=c("Soil", "Treatment")} to
 #'   compare the genotypes on average over the soils and treatments, see Details. NULL (default) for no
 #'   averaging.
+#' @param cld Logical. If TRUE, a compact letter display of the curves: their estimates (or marginal
+#'   means) with letters, such that curves sharing a letter do not differ significantly at the level
+#'   \code{1 - level}, in the attribute \code{"means"} and printed before the comparisons, see Details.
+#'   It needs all the pairs, \code{contrasts="tukey"}, the default with cld. FALSE (default) for none.
 #' @param ... Not used by partest. For print with \code{latex=TRUE}, the arguments of \code{\link{toLatex.partestTMB}}.
 #'
 #' @return A data frame of class partestTMB with a row for each comparison, named "a - b" (preceded
 #'   by the level, quantity or interval for timetoTMB, maxrateTMB and aucTMB objects, e.g. "rate: a - b"): the
 #'   estimated difference a - b, its standard error, the test statistic, the p-value and the
-#'   confidence limits, with the ratio and its limits for the log link or \code{ratio=TRUE}.
+#'   confidence limits, with the ratio and its limits for the log link or \code{ratio=TRUE}. With
+#'   \code{average} or \code{cld=TRUE}, the attribute \code{"means"} is a data frame of the estimates of the
+#'   curves (marginal means with average): their family (the group of \code{by}, the parameter, level,
+#'   quantity or interval), curve, mean, SE and unadjusted confidence limits, with \code{exp.mean},
+#'   \code{exp.lower} and \code{exp.upper} on the original scale for the log scale, and with cld the
+#'   letters in \code{group}.
 #' @references Dunnett, C. W. (1955). A multiple comparison procedure for comparing several treatments
 #'   with a control. Journal of the American Statistical Association 50, 1096-1121.
 #'
 #'   Hothorn, T., Bretz, F. and Westfall, P. (2008). Simultaneous inference in general parametric
 #'   models. Biometrical Journal 50, 346-363.
+#'
+#'   Piepho, H.-P. (2004). An algorithm for a letter-based representation of all-pairwise comparisons.
+#'   Journal of Computational and Graphical Statistics 13, 456-466.
 #' @seealso \code{\link{toLatex.partestTMB}} for a LaTeX table of the comparisons
 #' @examples
 #' FabaHeights25$trt <- factor(FabaHeights25$Treatment)
@@ -156,6 +187,8 @@
 #' partest(fit, newdata=nd, parm="b1", contrasts="tukey")
 #' # the last treatment against the mean of the others
 #' partest(fit, newdata=nd, parm="b1", contrasts="rest", ref=nlevels(FabaHeights25$trt))
+#' # a compact letter display: treatments sharing a letter do not differ significantly
+#' partest(fit, newdata=nd, parm="b1", cld=TRUE)
 #'
 #' # the times to 50% and 90% of the asymptote, and the maximum growth rates, as ratios
 #' fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
@@ -169,8 +202,9 @@ partest <- function(x, ...) UseMethod("partest")
 
 #' @rdname partest
 #' @export
-partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, ...){
+partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, cld=FALSE, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   k <- match(parm, paste("b", 1:5, sep=""))
   # several parameters, or NULL for all those with covariates in fform: the comparisons of each in a
   # part of the table
@@ -183,7 +217,7 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
     if (length(bad) > 0 || !is.character(parm)) stop("parm must be among b1, b2, b3, b4 and b5.")
     if (length(parm) == 0) stop("no parameter has covariates in fform: there are no curves to compare.")
     parts <- lapply(parm, function(p){
-      r <- tryCatch(partest.gcTMB(x, newdata=newdata, parm=p, contrasts=contrasts, ref=ref, adjust=adjust, level=level, nsim=nsim, by=by, average=average),
+      r <- tryCatch(partest.gcTMB(x, newdata=newdata, parm=p, contrasts=contrasts, ref=ref, adjust=adjust, level=level, nsim=nsim, by=by, average=average, cld=cld),
                     error=function(e) if (all) NULL else stop(e))
       r
     })
@@ -193,7 +227,6 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
     return(partestmerge(parts, x))
   }
   if (is.na(k)) stop("parm must be one of b1, b2, b3, b4 and b5.")
-  contrasts <- match.arg(contrasts)
   adjust <- partestadjust(adjust)
   if (!is.null(average) && !is.character(average)) stop("average must be the names of covariates.")
   if (is.null(newdata)){
@@ -227,12 +260,15 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
   ch <- partestby(newdata, cn, by, x)
   lnk <- x$link[[parm]]
   res <- partestchunks(e, V, ch$cnames, ch$key, ch$header, contrasts, ref, adjust, level, nsim, waldrdf(x),
-                       logscale=FALSE, ratio=identical(lnk, "log"))
+                       logscale=FALSE, ratio=identical(lnk, "log"), cld=cld)
   out <- partestresult(res$table, x, what=paste(parm, " (", parmmeaning(x, k), ")", sep=""), parm=parm, meaning=parmmeaning(x, k),
                        link=lnk, contrasts=contrasts, adjust=adjust, level=level, critical=res$critical,
                        by=if (is.null(by)) NULL else res$key, byheader=res$header, byname=if (!is.null(by)) "group", repeated=res$repeated,
                        bynames=by, compared=ch$compared)
-  if (!is.null(average)) out <- addmeans(out, e, V, cn, rep("", nc), average, x, level, ratio=identical(lnk, "log"))
+  # the means (marginal means with average) of the curves; with cld, in the groups of by, with their letters
+  if (!is.null(average) || cld)
+    out <- addmeans(out, e, V, if (cld) ch$cnames else cn, if (cld) ch$header else rep("", nc), average, x, level,
+                    ratio=identical(lnk, "log"), letters=if (cld) res$letters)
   out
 }
 
@@ -261,59 +297,137 @@ averagerows <- function(cd, average, extra=NULL){
 # the marginal means (e, covariance V) of the curves named cn, in the groups fam (levels or quantities,
 # "" for a fit), as the attribute means of a partestTMB object, with unadjusted confidence limits, and
 # with ratio the exponentiated means
-addmeans <- function(res, e, V, cn, fam, average, fit, level, ratio=FALSE){
+addmeans <- function(res, e, V, cn, fam, average, fit, level, ratio=FALSE, letters=NULL){
   se <- sqrt(pmax(diag(as.matrix(V)), 0))
   z <- zquant(fit, level)
-  m <- data.frame(group=fam, curve=cn, mean=e, SE=se, lower=e - z*se, upper=e + z*se, stringsAsFactors=FALSE)
+  m <- data.frame(family=fam, curve=cn, mean=e, SE=se, lower=e - z*se, upper=e + z*se, stringsAsFactors=FALSE)
   if (ratio) m[c("exp.mean", "exp.lower", "exp.upper")] <- exp(m[c("mean", "lower", "upper")])
+  # the compact letter display: curves sharing a letter do not differ significantly
+  if (!is.null(letters)){
+    m$group <- letters
+    attr(res, "cld") <- TRUE
+  }
   attr(res, "means") <- m
   attr(res, "averaged") <- average
   res
 }
 
+# the contrasts of partest with the compact letter display cld: all the pairs, "tukey", the default with
+# cld=TRUE (miss: contrasts not given)
+cldcontrasts <- function(cld, contrasts, miss){
+  if (!is.logical(cld) || length(cld) != 1 || is.na(cld)) stop("cld must be TRUE or FALSE.")
+  contrasts <- if (cld && miss) "tukey" else match.arg(contrasts, c("dunnett", "tukey", "rest"))
+  if (cld && contrasts != "tukey")
+    stop("cld=TRUE needs the comparisons of all the pairs of curves: contrasts=\"tukey\" (the default with cld=TRUE), not \"", contrasts, "\".")
+  contrasts
+}
+
+# the compact letter display of n curves with estimates est, by the insert-and-absorb algorithm of
+# Piepho (2004), with its sweep: sig is a logical n x n matrix, TRUE for the pairs that differ
+# significantly. Each letter is a column, the curves that share it; every pair that does not differ
+# shares a letter, and no pair that differs does. "a" goes to the column of the largest estimate, the
+# next letters in the order of the largest estimates of their columns. Returns a string per curve
+cldletters <- function(sig, est){
+  n <- length(est)
+  sig[is.na(sig)] <- FALSE
+  sig <- sig | t(sig)
+  # absorb: drop the columns contained in another column
+  absorb <- function(cols){
+    keep <- rep(TRUE, length(cols))
+    for (a in seq_along(cols)) for (b in seq_along(cols))
+      if (a != b && keep[a] && keep[b] && all(!cols[[a]] | cols[[b]])) keep[a] <- FALSE
+    cols[keep]
+  }
+  cols <- list(rep(TRUE, n))
+  pr <- which(sig & upper.tri(sig), arr.ind=TRUE)
+  pr <- pr[order(pr[, 1], pr[, 2]), , drop=FALSE]
+  for (r in seq_len(nrow(pr))){
+    i <- pr[r, 1]
+    j <- pr[r, 2]
+    # insert: each column with both curves is split in two, one without each of them
+    cols <- absorb(unlist(lapply(cols, function(cl){
+      if (!(cl[i] && cl[j])) return(list(cl))
+      a <- cl; a[i] <- FALSE
+      b <- cl; b[j] <- FALSE
+      list(a, b)
+    }), recursive=FALSE))
+  }
+  # sweep: leave out a letter of a curve when the curve shares another letter with each of the other
+  # curves of its column, and has another letter
+  for (k in seq_along(cols)){
+    for (i in which(cols[[k]])){
+      others <- setdiff(which(cols[[k]]), i)
+      rest <- cols[-k]
+      if (!any(vapply(rest, `[`, logical(1), i))) next
+      covered <- vapply(others, function(j) any(vapply(rest, function(cl) cl[i] && cl[j], logical(1))), logical(1))
+      if (all(covered)) cols[[k]][i] <- FALSE
+    }
+  }
+  cols <- absorb(cols[vapply(cols, any, logical(1))])
+  # "a" to the largest estimate: the columns in the order of the ranks of their members
+  rk <- rank(-est, na.last=TRUE, ties.method="first")
+  key <- vapply(cols, function(cl) min(rk[cl]), numeric(1))
+  size <- vapply(cols, sum, numeric(1))
+  cols <- cols[order(key, -size)]
+  sym <- c(letters, LETTERS, 0:9)
+  if (length(cols) > length(sym)) stop("the compact letter display needs more than ", length(sym), " letters.")
+  vapply(seq_len(n), function(i) paste(sym[seq_along(cols)][vapply(cols, `[`, logical(1), i)], collapse=""), character(1))
+}
+
+# the letters of a family (strings of cldletters) aligned in columns, one per letter, as emmeans
+cldalign <- function(g){
+  sym <- c(letters, LETTERS, 0:9)
+  g[is.na(g)] <- ""
+  used <- sym[sym %in% unlist(strsplit(g, ""))]
+  vapply(strsplit(g, ""), function(l) paste(ifelse(used %in% l, used, " "), collapse=""), character(1))
+}
+
 #' @rdname partest
 #' @export
-partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
+partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   # other curves: the times of the rows of newdata, with the levels and settings of x
   if (!is.null(newdata)){
     lev <- if (!is.null(x$levels)) x$levels else unique(if (identical(x$type, "absolute")) x$q else 100*x$q)
     x <- timeto(x$fit, level=lev, newdata=newdata, random=isTRUE(x$random), type=x$type)
   }
   if (is.numeric(parm)) parm <- if (identical(x$type, "absolute")) paste("y=", parm, sep="") else paste(parm, "%", sep="")
-  partestestimates(x, x$cmpvariance, names(x$curves), "level", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
+  partestestimates(x, x$cmpvariance, names(x$curves), "level", parm, contrasts, ref, adjust, level, nsim, ratio, by,
                    what=if (identical(x$type, "absolute")) "the times to reach the responses" else "the times to reach the levels of the asymptote",
-                   average=average)
+                   average=average, cld=cld)
 }
 
 #' @rdname partest
 #' @export
-partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
+partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   # other curves: the estimates of the rows of newdata, with the settings of x
   if (!is.null(newdata)) x <- maxrate(x$fit, newdata=newdata, random=isTRUE(x$random))
   # the covariance of the estimates alone, without the variance of new groups (random=TRUE)
   V <- if (is.null(x$cmpvariance)) x$variance else x$cmpvariance
-  partestestimates(x, V, names(x$curves)[x$curve], "quantity", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
+  partestestimates(x, V, names(x$curves)[x$curve], "quantity", parm, contrasts, ref, adjust, level, nsim, ratio, by,
                    what="the time (tmax), value (rate) and fraction of the asymptote (fraction) at the maximum growth rate",
-                   average=average)
+                   average=average, cld=cld)
 }
 
 #' @rdname partest
 #' @export
-partest.aucTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, ...){
+partest.aucTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   # other curves: the areas of the rows of newdata, with the intervals and settings of x
   if (!is.null(newdata)) x <- auc(x$fit, from=x$from, to=x$to, newdata=newdata, random=isTRUE(x$random))
   V <- if (is.null(x$cmpvariance)) x$variance else x$cmpvariance
-  partestestimates(x, V, names(x$curves), "interval", parm, match.arg(contrasts), ref, adjust, level, nsim, ratio, by,
-                   what="the areas under the curves between the times [from,to]", average=average)
+  partestestimates(x, V, names(x$curves), "interval", parm, contrasts, ref, adjust, level, nsim, ratio, by,
+                   what="the areas under the curves between the times [from,to]", average=average, cld=cld)
 }
 
 # comparisons of the estimates of a timetoTMB or maxrateTMB object between their curves (named cnames,
 # one per estimate), within each level or quantity (byname), and within the groups of the covariates by,
 # with the covariance V of the estimates
-partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust, level, nsim, ratio, by, what, average=NULL){
+partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust, level, nsim, ratio, by, what, average=NULL, cld=FALSE){
   adjust <- partestadjust(adjust)
   fit <- x$fit
   est <- x$estimates
@@ -349,11 +463,22 @@ partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust,
   key <- ifelse(ch$key == "", fam[id], paste(fam[id], ch$key, sep=","))
   header <- ifelse(ch$header == "", paste(byname, "=", fam[id]), paste(byname, " = ", fam[id], ", ", ch$header, sep=""))
   res <- partestchunks(est[id], V[id, id, drop=FALSE], ch$cnames, key, header, contrasts, ref, adjust, level, nsim, waldrdf(fit),
-                       logscale=ratio, ratio=ratio, base=fam[id])
+                       logscale=ratio, ratio=ratio, base=fam[id], cld=cld)
   out <- partestresult(res$table, fit, what=what, parm=unique(fam[id]), meaning=NULL, link=if (ratio) "log" else "identity",
                        contrasts=contrasts, adjust=adjust, level=level, critical=res$critical, by=res$key, byheader=res$header,
                        byname=if (is.null(by)) byname else "group", ratio=ratio, repeated=res$repeated, bynames=by, compared=ch$compared)
-  if (!is.null(average)) out <- addmeans(out, est[id], V[id, id, drop=FALSE], cnames[id], fam[id], average, fit, level)
+  # the means (marginal means with average) of the curves, on the log scale with ratio; with cld, in the
+  # groups of the comparisons, with their letters
+  if (!is.null(average) || cld){
+    me <- est[id]
+    mV <- V[id, id, drop=FALSE]
+    if (ratio){
+      mV <- mV / outer(me, me)
+      me <- log(me)
+    }
+    out <- addmeans(out, me, mV, if (cld) ch$cnames else cnames[id], if (cld) header else fam[id], average, fit, level,
+                    ratio=ratio, letters=if (cld) res$letters)
+  }
   out
 }
 
@@ -378,18 +503,26 @@ partestby <- function(cdat, nm, by, fit){
 # groups key (with the headers header): the comparisons within each group, adjusted within it. With
 # logscale, the differences of the logs of e; with ratio, the ratios and their limits. Groups with
 # the same base (the level or quantity) whose differences are all the same are flagged as repeated
-partestchunks <- function(e, V, cnames, key, header, contrasts, ref, adjust, level, nsim, rdf, logscale=FALSE, ratio=FALSE, base=rep("", length(e))){
+partestchunks <- function(e, V, cnames, key, header, contrasts, ref, adjust, level, nsim, rdf, logscale=FALSE, ratio=FALSE, base=rep("", length(e)), cld=FALSE){
   if (logscale){
     V <- V / outer(e, e)
     e <- log(e)
   }
   tabs <- list()
   crit <- numeric(0)
+  lets <- rep("", length(e))
   for (g in unique(key)){
     id <- which(key == g)
     if (length(id) < 2) next
     cm <- contrastmatrix(cnames[id], contrasts, ref)
     dt <- difftests(e[id], V[id, id, drop=FALSE], cm$D, adjust, level, nsim, rdf)
+    # the compact letter display of the group, from the p-values of all its pairs (contrasts "tukey")
+    if (cld){
+      pairs <- contrastpairs(cnames[id], contrasts, ref)
+      sig <- matrix(FALSE, length(id), length(id))
+      sig[t(pairs)] <- dt$table$p.value < 1 - level
+      lets[id] <- cldletters(sig, e[id])
+    }
     tab <- dt$table
     if (ratio) tab[c("ratio", "ratio.lower", "ratio.upper")] <- exp(tab[c("Estimate", "lower", "upper")])
     ct <- cm$labels
@@ -411,7 +544,7 @@ partestchunks <- function(e, V, cnames, key, header, contrasts, ref, adjust, lev
     length(tb) < 2 || all(vapply(tb[-1], function(t) nrow(t) == nrow(tb[[1]]) &&
       isTRUE(all.equal(t[c("Estimate", "Std.Error")], tb[[1]][c("Estimate", "Std.Error")], check.attributes=FALSE, tolerance=1e-8)), logical(1)))
   }, logical(1)))
-  list(table=do.call(rbind, tabs), key=get("key"), header=get("header"), critical=crit, repeated=rep)
+  list(table=do.call(rbind, tabs), key=get("key"), header=get("header"), critical=crit, repeated=rep, letters=lets)
 }
 
 # the comparisons of several parameters of a fit (partestTMB objects of one parameter each) in one table:
@@ -451,13 +584,14 @@ partestmerge <- function(parts, fit){
   ms <- lapply(seq_along(parts), function(i){
     m <- attr(parts[[i]], "means")
     if (is.null(m)) return(NULL)
-    m$group <- heads[i]
+    m$family <- ifelse(m$family == "", heads[i], paste(heads[i], m$family, sep=", "))
     m
   })
   if (any(!vapply(ms, is.null, logical(1)))){
     cols <- unique(unlist(lapply(ms, names)))
     attr(res, "means") <- do.call(rbind, lapply(Filter(Negate(is.null), ms), function(m){ m[setdiff(cols, names(m))] <- NA; m[cols] }))
     attr(res, "averaged") <- attr(p1, "averaged")
+    attr(res, "cld") <- attr(p1, "cld")
   }
   res
 }
@@ -634,8 +768,9 @@ partestnotes <- function(x){
   rest <- identical(attr(x, "contrasts"), "rest")
   adj <- attr(x, "adjust")
   by <- attr(x, "by")
-  m <- if (is.null(by)) nrow(x) else max(table(by))
-  method <- if (adj == "single-step") (if (rest) "single-step" else paste("single-step (", if (dun) "Dunnett" else "Tukey", ")", sep="")) else adj
+  pm <- partestmethod(x)
+  m <- pm$m
+  method <- pm$method
   ratio <- "ratio" %in% names(x)
   rp <- attr(x, "repeatedparms")
   c(if (rest) paste("rest: the mean of the other curves", if (!is.null(by)) paste(" of each", attr(x, "byname")), ", with equal weights",
@@ -658,6 +793,59 @@ partestnotes <- function(x){
                               " are the same in every group of ", paste(attr(x, "bynames"), collapse=" and "),
                               ": the model has no interaction of ", paste(attr(x, "compared"), collapse=" and "), " with ",
                               paste(attr(x, "bynames"), collapse=" and "), " on ", if (length(rp) == 1) "it" else "them", ".", sep=""))
+}
+
+# the title of the means of a partestTMB object: the marginal means (average), or the estimates of the
+# curves (cld)
+partestmeanstitle <- function(x){
+  av <- attr(x, "averaged")
+  if (is.null(av)) paste("Estimates of ", attr(x, "what"), if (isTRUE(attr(x, "cld"))) ", with a compact letter display", sep="")
+  else paste("Marginal means of ", attr(x, "what"), ", averaged over ", paste(av, collapse=" and "), " with equal weights",
+             if (isTRUE(attr(x, "cld"))) ", with a compact letter display", sep="")
+}
+
+# the cells of the means of a partestTMB object, formatted with digits significant digits: a list of
+# character data frames, one for each family (named by it), with the columns curve, mean, SE, the
+# confidence limits, the exponentiated mean and limits for the log scale, and the letters aligned in
+# columns (group)
+partestmeanscells <- function(x, digits=3){
+  m <- attr(x, "means")
+  fmt <- function(v) ifelse(is.na(v), "NA", format(v, digits=digits))
+  fam <- factor(m$family, levels=unique(m$family))
+  out <- lapply(split(m, fam), function(mg){
+    t <- data.frame(curve=mg$curve, mean=fmt(mg$mean), SE=fmt(mg$SE), lower.CL=fmt(mg$lower), upper.CL=fmt(mg$upper),
+                    stringsAsFactors=FALSE)
+    if ("exp.mean" %in% names(mg)) t[c("exp(mean)", "exp.lower", "exp.upper")] <- lapply(mg[c("exp.mean", "exp.lower", "exp.upper")], fmt)
+    if ("group" %in% names(mg)) t$group <- cldalign(mg$group)
+    rownames(t) <- NULL
+    t
+  })
+  names(out) <- levels(fam)
+  out
+}
+
+# the adjustment of a partestTMB object, as the notes name it, and the number of comparisons per family
+partestmethod <- function(x){
+  adj <- attr(x, "adjust")
+  by <- attr(x, "by")
+  rest <- identical(attr(x, "contrasts"), "rest")
+  dun <- identical(attr(x, "contrasts"), "dunnett")
+  list(method=if (adj == "single-step") (if (rest) "single-step" else paste("single-step (", if (dun) "Dunnett" else "Tukey", ")", sep="")) else adj,
+       m=if (is.null(by)) nrow(x) else max(table(by)),
+       per=if (!is.null(by)) paste(" per", attr(x, "byname")) else "")
+}
+
+# the notes below the means of a partestTMB object: the confidence limits, and the meaning of the letters
+partestmeansnotes <- function(x){
+  pm <- partestmethod(x)
+  alpha <- format(1 - attr(x, "level"))
+  c(paste("Confidence limits of the means: unadjusted, ", format(attr(x, "level")), ".", sep=""),
+    if ("exp.mean" %in% names(attr(x, "means"))) "Means on the log scale, with exp(mean) and its limits on the original scale.",
+    if (isTRUE(attr(x, "cld")))
+      c(paste("Curves sharing a letter do not differ significantly at the ", alpha, " level (",
+              if (attr(x, "adjust") == "none") paste("unadjusted p-values of ", pm$m, " comparisons", sep="")
+              else paste(pm$method, " method for ", pm$m, " comparisons", sep=""), pm$per, ").", sep=""),
+        if (attr(x, "adjust") == "none") "The letters come from unadjusted p-values: they do not control the familywise error rate."))
 }
 
 # the title of a partestTMB object
@@ -687,26 +875,18 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
   # marginal means first, as emmeans
   m <- attr(x, "means")
   if (!is.null(m)){
-    cat("Marginal means of ", attr(x, "what"), ", averaged over ", paste(attr(x, "averaged"), collapse=" and "),
-        " with equal weights:
-
-", sep="")
-    fmt <- function(v) ifelse(is.na(v), "NA", format(v, digits=digits))
-    for (g in unique(m$group)){
-      if (g != "") cat(g, ":
-", sep="")
-      mg <- m[m$group == g, , drop=FALSE]
-      t <- data.frame(curve=format(mg$curve, justify="left"), mean=fmt(mg$mean), SE=fmt(mg$SE),
-                      lower.CL=fmt(mg$lower), upper.CL=fmt(mg$upper), stringsAsFactors=FALSE)
-      if ("exp.mean" %in% names(mg)) t[c("exp(mean)", "exp.lower", "exp.upper")] <- lapply(mg[c("exp.mean", "exp.lower", "exp.upper")], fmt)
+    cat(partestmeanstitle(x), ":\n\n", sep="")
+    blocks <- partestmeanscells(x, digits)
+    for (i in seq_along(blocks)){
+      g <- names(blocks)[i]
+      if (g != "") cat(g, ":\n", sep="")
+      t <- blocks[[i]]
+      t$curve <- format(t$curve, justify="left")
       names(t)[1] <- format("curve", width=max(nchar(t$curve)))
       print(t, row.names=FALSE, right=TRUE)
-      cat("
-")
+      cat("\n")
     }
-    cat("Confidence limits of the means: unadjusted, ", format(attr(x, "level")), ".
-
-", sep="")
+    cat(paste(partestmeansnotes(x), collapse="\n"), "\n\n", sep="")
   }
   cat(partesttitle(x), ":\n\n", sep="")
   k <- printrows(n, nrow(x))
@@ -732,7 +912,8 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
 #'
 #' Writes the table of \code{\link{partest}} as a LaTeX table, with the rules of the booktabs package,
 #' the comparisons of each level or quantity under its own heading, and the footnotes of the printed
-#' table below it.
+#' table below it. With the compact letter display (\code{cld=TRUE}), the means with their letters are
+#' a tabular above the comparisons, in the same table.
 #'
 #' A table wider than the text is set as a \code{sidewaystable} of the rotating package, turned by 90
 #' degrees on its page. The width is estimated from the number of characters of the widest cell of
@@ -750,6 +931,10 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
 #'   345 is that of the article class with a 10 pt font
 #' @param placement Character string. The placement of a \code{table}, e.g. "htbp"
 #' @param file Character string or NULL. A file to write the table to; NULL (default) to write none
+#' @param means Logical or NULL. If TRUE, the table of the means (the estimates of the curves, or
+#'   their marginal means with \code{average}) above the comparisons, with the letters of the compact
+#'   letter display (\code{cld=TRUE} in \code{\link{partest}}) in the column Group; NULL (default) for
+#'   TRUE with cld, FALSE otherwise
 #' @param ... Not used.
 #'
 #' @return A character vector of class Latex with the lines of the table, invisibly when written to a
@@ -764,48 +949,75 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
 #' @importFrom utils toLatex
 #' @method toLatex partestTMB
 #' @export
-toLatex.partestTMB <- function(object, digits=3, caption=NULL, label=NULL, sideways=NULL, textwidth=345, placement="htbp", file=NULL, ...){
+toLatex.partestTMB <- function(object, digits=3, caption=NULL, label=NULL, sideways=NULL, textwidth=345, placement="htbp", file=NULL, means=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "toLatex")
-  blocks <- partestcells(object, digits)
-  all <- do.call(rbind, unname(blocks))
-  heads <- c("Contrast", "Estimate", "SE", if (is.null(attr(object, "rdf"))) "$z$" else "$t$", "$p$",
-             if ("ratio" %in% names(all)) "Ratio", "Lower", "Upper")
-  nc <- ncol(all)
-  if (is.null(sideways)){
-    w <- vapply(seq_len(nc), function(j) max(nchar(c(gsub("$", "", heads[j], fixed=TRUE), all[[j]]))), numeric(1))
-    sideways <- 5*sum(w) + 12*nc > textwidth
-  }
   esc <- function(s){
     s <- gsub("\\", "\\textbackslash{}", s, fixed=TRUE)
     s <- gsub("([&%$#_{}])", "\\\\\\1", s)
     s <- gsub("~", "\\textasciitilde{}", s, fixed=TRUE)
     gsub("^", "\\textasciicircum{}", s, fixed=TRUE)
   }
-  cell <- function(t){
-    t$contrast <- gsub(" - ", " $-$ ", esc(t$contrast), fixed=TRUE)
-    t[-1] <- lapply(t[-1], function(v) sub("^<", "$<$", sub("^-", "$-$", v)))
-    paste(do.call(paste, c(t, sep=" & ")), "\\\\")
-  }
-  env <- if (sideways) "sidewaystable" else "table"
-  body <- unlist(lapply(seq_along(blocks), function(i){
+  num <- function(v) sub("^<", "$<$", sub("^-", "$-$", v))
+  # the rows of a tabular from blocks of cells, each block under its heading
+  body <- function(blocks, cell, nc) unlist(lapply(seq_along(blocks), function(i){
     b <- names(blocks)[i]
     c(if (b != "") c(if (i > 1) "\\midrule", paste("\\multicolumn{", nc, "}{l}{\\textit{", esc(b), "}} \\\\", sep="")),
       cell(blocks[[i]]))
   }))
+  tabular <- function(heads, rows){
+    nc <- length(heads)
+    c(paste("\\begin{tabular}{l", strrep("r", nc - 1), "}", sep=""), "\\toprule", paste(paste(heads, collapse=" & "), "\\\\"),
+      "\\midrule", rows, "\\bottomrule", "\\end{tabular}")
+  }
+  # the width of a table in pt, from the characters of the widest cell of each column
+  width <- function(heads, all){
+    w <- vapply(seq_along(heads), function(j) max(nchar(c(gsub("$", "", heads[j], fixed=TRUE), all[[j]]))), numeric(1))
+    5*sum(w) + 12*length(heads)
+  }
+  # the comparisons
+  blocks <- partestcells(object, digits)
+  all <- do.call(rbind, unname(blocks))
+  heads <- c("Contrast", "Estimate", "SE", if (is.null(attr(object, "rdf"))) "$z$" else "$t$", "$p$",
+             if ("ratio" %in% names(all)) "Ratio", "Lower", "Upper")
+  nc <- ncol(all)
+  cell <- function(t){
+    t$contrast <- gsub(" - ", " $-$ ", esc(t$contrast), fixed=TRUE)
+    t[-1] <- lapply(t[-1], num)
+    paste(do.call(paste, c(t, sep=" & ")), "\\\\")
+  }
+  wd <- width(heads, all)
+  # the means above the comparisons, with the letters of the compact letter display; by default with cld
+  if (is.null(means)) means <- isTRUE(attr(object, "cld"))
+  mtab <- NULL
+  if (means && !is.null(attr(object, "means"))){
+    mb <- partestmeanscells(object, digits)
+    mall <- do.call(rbind, unname(mb))
+    mheads <- c("Curve", "Mean", "SE", "Lower", "Upper", if ("exp(mean)" %in% names(mall)) c("exp(Mean)", "Lower", "Upper"),
+                if ("group" %in% names(mall)) "Group")
+    mcell <- function(t){
+      t$curve <- esc(t$curve)
+      # the letters aligned in columns, a missing letter as space of its width
+      if ("group" %in% names(t))
+        t$group <- vapply(strsplit(t$group, ""), function(l)
+          paste("\\texttt{", paste(ifelse(l == " ", "\\phantom{x}", l), collapse=""), "}", sep=""), character(1))
+      nums <- !names(t) %in% c("curve", "group")
+      t[nums] <- lapply(t[nums], num)
+      paste(do.call(paste, c(t, sep=" & ")), "\\\\")
+    }
+    mtab <- c(tabular(mheads, body(mb, mcell, length(mheads))), "", "\\medskip")
+    wd <- max(wd, width(mheads, mall))
+  }
+  if (is.null(sideways)) sideways <- wd > textwidth
+  env <- if (sideways) "sidewaystable" else "table"
   out <- c(paste("% needs \\usepackage{booktabs}", if (sideways) " and \\usepackage{rotating}", sep=""),
            paste("\\begin{", env, "}", if (!sideways) paste("[", placement, "]", sep=""), sep=""),
            "\\centering",
            paste("\\caption{", if (is.null(caption)) esc(partesttitle(object)) else caption, "}", sep=""),
            if (!is.null(label)) paste("\\label{", label, "}", sep=""),
-           paste("\\begin{tabular}{l", strrep("r", nc - 1), "}", sep=""),
-           "\\toprule",
-           paste(paste(heads, collapse=" & "), "\\\\"),
-           "\\midrule",
-           body,
-           "\\bottomrule",
-           "\\end{tabular}",
+           mtab,
+           tabular(heads, body(blocks, cell, nc)),
            "",
-           paste("\\par\\smallskip{\\footnotesize ", esc(paste(partestnotes(object), collapse=" ")), "}", sep=""),
+           paste("\\par\\smallskip{\\footnotesize ", esc(paste(c(if (!is.null(mtab)) partestmeansnotes(object), partestnotes(object)), collapse=" ")), "}", sep=""),
            paste("\\end{", env, "}", sep=""))
   out <- structure(out, class="Latex")
   if (!is.null(file)){

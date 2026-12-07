@@ -13,6 +13,7 @@
   textwidth = 345,
   placement = "htbp",
   file = NULL,
+  means = NULL,
   ...
 )
 }
@@ -36,6 +37,11 @@ the printed table. Written as given, so it may contain LaTeX}
 
 \item{file}{Character string or NULL. A file to write the table to; NULL (default) to write none}
 
+\item{means}{Logical or NULL. If TRUE, the table of the means (the estimates of the curves, or
+their marginal means with \code{average}) above the comparisons, with the letters of the compact
+letter display (\code{cld=TRUE} in \code{\link{partest}}) in the column Group; NULL (default) for
+TRUE with cld, FALSE otherwise}
+
 \item{...}{Not used.}
 }
 \value{
@@ -46,7 +52,8 @@ sidewaystable.
 \description{
 Writes the table of \code{\link{partest}} as a LaTeX table, with the rules of the booktabs package,
 the comparisons of each level or quantity under its own heading, and the footnotes of the printed
-table below it.
+table below it. With the compact letter display (\code{cld=TRUE}), the means with their letters are
+a tabular above the comparisons, in the same table.
 }
 \details{
 A table wider than the text is set as a \code{sidewaystable} of the rotating package, turned by 90

@@ -22,6 +22,7 @@ partest(x, ...)
   nsim = 1e+05,
   by = NULL,
   average = NULL,
+  cld = FALSE,
   ...
 )
 
@@ -37,6 +38,7 @@ partest(x, ...)
   ratio = FALSE,
   by = NULL,
   average = NULL,
+  cld = FALSE,
   ...
 )
 
@@ -52,6 +54,7 @@ partest(x, ...)
   ratio = FALSE,
   by = NULL,
   average = NULL,
+  cld = FALSE,
   ...
 )
 
@@ -67,6 +70,7 @@ partest(x, ...)
   ratio = FALSE,
   by = NULL,
   average = NULL,
+  cld = FALSE,
   ...
 )
 
@@ -122,6 +126,11 @@ curves are compared by their marginal means, e.g. \code{average=c("Soil", "Treat
 compare the genotypes on average over the soils and treatments, see Details. NULL (default) for no
 averaging.}
 
+\item{cld}{Logical. If TRUE, a compact letter display of the curves: their estimates (or marginal
+means) with letters, such that curves sharing a letter do not differ significantly at the level
+\code{1 - level}, in the attribute \code{"means"} and printed before the comparisons, see Details.
+It needs all the pairs, \code{contrasts="tukey"}, the default with cld. FALSE (default) for none.}
+
 \item{ratio}{Logical. For timetoTMB, maxrateTMB and aucTMB objects: if TRUE, the differences of the logs of
 the estimates, with the ratios and their confidence limits; the estimates must be positive.
 FALSE (default) for the differences on the scale of the estimates.}
@@ -139,7 +148,12 @@ for the table in the console.}
 A data frame of class partestTMB with a row for each comparison, named "a - b" (preceded
 by the level, quantity or interval for timetoTMB, maxrateTMB and aucTMB objects, e.g. "rate: a - b"): the
 estimated difference a - b, its standard error, the test statistic, the p-value and the
-confidence limits, with the ratio and its limits for the log link or \code{ratio=TRUE}.
+confidence limits, with the ratio and its limits for the log link or \code{ratio=TRUE}. With
+\code{average} or \code{cld=TRUE}, the attribute \code{"means"} is a data frame of the estimates of the
+curves (marginal means with average): their family (the group of \code{by}, the parameter, level,
+quantity or interval), curve, mean, SE and unadjusted confidence limits, with \code{exp.mean},
+\code{exp.lower} and \code{exp.upper} on the original scale for the log scale, and with cld the
+letters in \code{group}.
 }
 \description{
 Compares a parameter of the population curves (random effects at zero) between the rows of
@@ -232,6 +246,25 @@ a gcTMB object; for timetoTMB, maxrateTMB and aucTMB objects they must be covari
 \code{average} and \code{by} can be combined, e.g. the genotypes on each soil, averaged over the
 treatments.
 
+With \code{cld=TRUE}, the result has a compact letter display of the curves (Piepho, 2004): the
+estimates of the curves (or their marginal means, with \code{average}) with their standard errors and
+unadjusted confidence limits, in the attribute \code{"means"}, with a column \code{group} of letters,
+such that two curves share a letter when their difference is not significant at the level
+\code{1 - level} (0.05 by default), by the p-values of the table. The letters need all the pairs, so
+\code{contrasts} is \code{"tukey"} by default with \code{cld=TRUE}, and other contrasts are an error. With
+the single-step adjustment, two curves share a letter exactly when the simultaneous confidence
+interval of their difference covers 0; with \code{adjust="none"} the letters come from unadjusted
+p-values, which a note says. The letters are made within each family of the adjustment: each
+group of \code{by}, each parameter, and each level, quantity or interval for timetoTMB, maxrateTMB
+and aucTMB objects. "a" goes to the largest estimate, and the next letters follow the estimates down;
+for the log link or \code{ratio=TRUE}, the means are on the log scale, and given on the original
+scale as well. The letters are found by the insert-and-absorb algorithm of Piepho (2004), with its
+sweep of redundant letters, and printed aligned in columns, as in emmeans. They should be read with
+care: "not significantly different" does not mean "equal" (a curve with a large standard error may
+share a letter with curves that differ much), and they need not be transitive: a curve with "ab" does
+not differ significantly from the curves with "a" nor from those with "b", although these differ from
+each other. The comparisons and their confidence intervals say more.
+
 The printed table can be written as a LaTeX table by \code{toLatex}, with the rules of the booktabs
 package. A table wider than the text, estimated from the number of characters of its columns, is
 set as a \code{sidewaystable} of the rotating package, turned by 90 degrees on its page.
@@ -247,6 +280,8 @@ nd <- data.frame(trt=levels(FabaHeights25$trt))
 partest(fit, newdata=nd, parm="b1", contrasts="tukey")
 # the last treatment against the mean of the others
 partest(fit, newdata=nd, parm="b1", contrasts="rest", ref=nlevels(FabaHeights25$trt))
+# a compact letter display: treatments sharing a letter do not differ significantly
+partest(fit, newdata=nd, parm="b1", cld=TRUE)
 
 # the times to 50\% and 90\% of the asymptote, and the maximum growth rates, as ratios
 fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
@@ -262,6 +297,9 @@ with a control. Journal of the American Statistical Association 50, 1096-1121.
 
 Hothorn, T., Bretz, F. and Westfall, P. (2008). Simultaneous inference in general parametric
 models. Biometrical Journal 50, 346-363.
+
+Piepho, H.-P. (2004). An algorithm for a letter-based representation of all-pairwise comparisons.
+Journal of Computational and Graphical Statistics 13, 456-466.
 }
 \seealso{
 \code{\link{toLatex.partestTMB}} for a LaTeX table of the comparisons

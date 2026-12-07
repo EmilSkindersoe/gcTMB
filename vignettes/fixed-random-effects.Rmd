@@ -102,6 +102,16 @@ future::plan(future::sequential)
 
 The tests of a model chosen by repeated `drop1()` steps on the same data are optimistic, as the dropped terms were selected for their small effects.
 
+### Comparing the levels of a factor
+
+`partest()` compares a parameter between the levels of the covariates of `fform`: all the pairs with `contrasts = "tukey"`, with Tukey's single-step adjustment for the number of pairs, within each group of `by` (each a family of its own for the adjustment), and with the curves first averaged over the covariates of `average` with equal weights, as the marginal means of emmeans. `cld = TRUE` adds a compact letter display (Piepho, 2004): the estimates of the curves, here the asymptotes of the genotypes on each soil averaged over the irrigations, with letters such that two genotypes share a letter when their difference is not significant at the level `1 - level`, by the same p-values, and with "a" for the largest asymptote. It needs all the pairs, so `contrasts = "tukey"` is its default:
+
+```{r}
+partest(fitf, parm = "b1", by = "Soil", average = "Treatment", cld = TRUE)
+```
+
+The letters are made within each family of the adjustment: each group of `by`, each parameter of `parm`, and each level, quantity or interval of `timeto()`, `maxrate()` and `auc()`. With the single-step adjustment two curves share a letter exactly when the simultaneous confidence interval of their difference covers 0; with `adjust = "none"` they come from unadjusted p-values, and a note says so. Letters invite reading "not significantly different" as "equal": a genotype with a large standard error can share letters with genotypes that differ much, and the letters need not be transitive, as a genotype with "ab" does not differ significantly from those with "a" nor from those with "b", although these differ from each other. The differences and their intervals below the letters say how large the differences may be. The means with their letters are in `attr(p, "means")` of the result `p`, whose table is still the comparisons, and `toLatex()` writes both in one LaTeX table.
+
 ### Sandwich standard errors
 
 The standard errors of `summary()` come from the inverse Hessian of the likelihood, and are correct when the model is: its random effects, variance function and correlation structure. `setvcov()` returns the fit with the sandwich (cluster-robust) covariance instead, from the scores of independent clusters, by default the groups of the random effects, here the plots. It remains approximately valid when the variance or the correlation within the plots is misspecified, as long as the mean curve is right, but it is more variable and too small with few clusters. All Wald standard errors, tests and intervals of the returned fit use it, from `summary()` and `confint()` to `partest()`, `timeto()` and `maxrate()`, while the likelihood ratio tests and profile intervals are unchanged:
@@ -297,5 +307,7 @@ Dunn, P.K. and Smyth, G.K. (1996). Randomized quantile residuals. *Journal of Co
 Hartig, F. (2026). *DHARMa: Residual Diagnostics for Hierarchical (Multi-Level / Mixed) Regression Models*. R package version 0.5.1, doi:10.32614/CRAN.package.DHARMa.
 
 Kuželka, K. and Marušák, R. (2015). KORFit: An efficient growth function fitting tool. *Computers and Electronics in Agriculture* 116, 187--190. doi:10.1016/j.compag.2015.07.001.
+
+Piepho, H.-P. (2004). An algorithm for a letter-based representation of all-pairwise comparisons. *Journal of Computational and Graphical Statistics* 13, 456--466. doi:10.1198/1061860043515.
 
 Richards, F.J. (1959). A flexible growth function for empirical use. *Journal of Experimental Botany* 10, 290--300.

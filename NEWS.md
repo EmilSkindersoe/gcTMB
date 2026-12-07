@@ -1,3 +1,30 @@
+# gcTMB 0.2.1 (2026-12-07)
+
+* `partest()` has a compact letter display, `cld = TRUE`: the estimates of the
+  curves (or their marginal means, with `average`) with their standard errors,
+  unadjusted confidence limits and letters, such that curves sharing a letter
+  do not differ significantly at the level `1 - level` (0.05 by default), from
+  the p-values of the table; with the single-step adjustment, two curves share
+  a letter exactly when the simultaneous interval of their difference covers 0.
+  The letters are made within each family of the adjustment (each group of
+  `by`, each parameter, and each level, quantity or interval of `timeto()`,
+  `maxrate()` and `auc()`), by the insert-and-absorb algorithm of Piepho (2004),
+  with "a" for the largest estimate, and printed aligned in columns before the
+  comparisons, with a note on what they mean. They need all the pairs, so
+  `contrasts = "tukey"` is the default with `cld = TRUE`, and `"dunnett"` or
+  `"rest"` are an error. The result is still the table of the comparisons; the
+  means with the letters (column `group`) are its attribute `"means"`, e.g.
+  `partest(fit, parm = "b1", average = c("Treatment", "Soil"), cld = TRUE)`.
+* `toLatex()` of a `partest()` result (and `print(latex = TRUE)`) has the new
+  argument `means`: the table of the means, with the letters of `cld = TRUE`,
+  above the comparisons. It is the default with `cld = TRUE`.
+* The column of the attribute `"means"` of `partest()` that names the level,
+  quantity or parameter of a mean is now called `family` (it was `group`, the
+  name of the letters now). With `ratio = TRUE` for the times, rates and areas
+  of `timeto()`, `maxrate()` and `auc()`, the marginal means of `average` are
+  now on the log scale, as the comparisons, with `exp.mean`, `exp.lower` and
+  `exp.upper` on the original scale, as for a parameter with the log link.
+
 # gcTMB 0.2.0 (2026-12-07)
 
 * The first version numbered for its publication on R-universe

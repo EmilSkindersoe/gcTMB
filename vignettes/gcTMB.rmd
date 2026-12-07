@@ -192,6 +192,12 @@ fitpr <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID,
 partest(fitpr, newdata = genotypes, contrasts = "tukey")
 ```
 
+With `cld = TRUE`, `partest()` adds a compact letter display: the estimates of the curves with letters, such that genotypes sharing a letter do not differ significantly at the 0.05 level by the same Tukey tests, with "a" for the largest maximum growth rate. Letters invite reading "not significantly different" as "equal", so they are best read with the comparisons below them (see `?partest`):
+
+```{r}
+partest(fitpr, newdata = genotypes, cld = TRUE)
+```
+
 ## Correlation structures
 
 The residuals of the gaussian and lognormal families can be correlated within individuals. Over time, `corAR1()` for integer times and `corCAR1()` for continuous times have the correlation $\rho^{|t - s|}$ of residuals at times $s$ and $t$. `refit()` fits a model again with a component changed and its other arguments reused, here `fitre` with a correlation structure (`update()`, in contrast, sets parameters without fitting again, see the vignette *Simulation*):
