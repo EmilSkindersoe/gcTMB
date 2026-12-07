@@ -129,6 +129,13 @@ fitrer <- refit(fitre, control = gcTMBcontrol(restart = TRUE), startfrom = "fit"
 drop1(fitrer)
 ```
 
+`createmodel()` repeats such steps until nothing more can be dropped (backward elimination, `method = "drop"`): each round drops the term with the largest p-value above `p.drop` (0.05 by default) or, with `criterion = "AIC"`, `"BIC"` or `"BICc"`, the term whose removal lowers the criterion the most, and the terms of `mechanistic` are never dropped. It returns the final model (`$fit`) and the path, the term dropped in each round with its test and the criteria (see the vignette *Fixed and random effects*); the tests of the final model are optimistic, as its terms were selected on the same data.
+
+```{r, eval = FALSE}
+cm <- createmodel(fitrer, criterion = "BICc", mechanistic = b1 ~ Genotype)
+cm
+```
+
 `plot(type = "curves")` draws the curves of the plants and, next to them, the population curves of each soil type and genotype and their growth rates, with their 95% confidence intervals:
 
 ```{r, fig.width = 10, fig.height = 4.5}

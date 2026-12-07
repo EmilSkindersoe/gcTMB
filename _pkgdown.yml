@@ -59,6 +59,7 @@ reference:
   contents:
   - anova.gcTMB
   - drop1.gcTMB
+  - createmodel
   - confint.gcTMB
   - profile.gcTMB
   - bootstrap

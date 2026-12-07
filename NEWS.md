@@ -1,3 +1,20 @@
+# gcTMB 0.2.2 (2026-12-07)
+
+* New function `createmodel()`, which builds a model from a fitted one by a
+  selection algorithm. This first version has `method = "drop"`, backward
+  elimination by `drop1()`: each round drops the term with the largest
+  likelihood ratio p-value above `p.drop` (0.05 by default), or, with
+  `criterion = "AIC"`, `"BIC"` or `"BICc"`, the term whose removal lowers the
+  criterion the most, until none can go. Marginality holds at every round, each
+  parameter is handled separately, and the terms of `mechanistic` (e.g.
+  `mechanistic = list(b1 ~ Genotype)`) are never offered for removal. The
+  refits of each round run in parallel under the `future` plan; refits that
+  fail or do not pass `converged()` are not dropped in their round, with a note.
+  The result holds the final model (`$fit`), the path (the dropped term of each
+  round with its test and the criteria of the model after it, printed as a
+  table) and the `drop1()` table of each round. The methods `"scm"`, `"scm+"`,
+  `"samba"` and `"cossac"` are planned and stop with an error for now.
+
 # gcTMB 0.2.1 (2026-12-07)
 
 * `partest()` has a compact letter display, `cld = TRUE`: the estimates of the
