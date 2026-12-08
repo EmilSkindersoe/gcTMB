@@ -70,6 +70,12 @@ test_that("summary of partest with Tukey's contrasts, by, other adjustments, rat
   expect_equal(s2$families$family, c("b1", "b2"))
   expect_equal(nrow(s2$curves), 10L)
   expect_equal(unique(s2$curves$family), c("b1", "b2"))
+  # a full line between the families, as between the parameters of summary.gcTMB
+  o2 <- capture.output(print(s2))
+  ln <- grep("^-+$", o2)
+  expect_equal(length(ln), 1L)
+  expect_true(ln > grep("^b1", o2)[1] && ln < grep("^b2", o2)[1])
+  expect_equal(nchar(o2[ln]), max(nchar(o2[grep("^b1", o2)[1]:length(o2)])))
   # rest
   s3 <- summary(partest(fit, parm="b1", contrasts="rest", ref=3))
   expect_equal(s3$families$reference, "trt=0.5")

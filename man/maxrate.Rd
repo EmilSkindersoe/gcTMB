@@ -4,12 +4,10 @@
 \alias{maxrate}
 \title{Maximum growth rate and its timing}
 \usage{
-maxrate(x, curves = NULL, newdata = NULL, random = FALSE)
+maxrate(x, newdata = NULL, random = FALSE, curves = NULL)
 }
 \arguments{
 \item{x}{A gcTMB object, the result of \code{\link{gcTMB}}.}
-
-\item{curves}{Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curves, with 5 rows (b1-b5) and one column for each model coefficient, see \code{\link{timeto}}. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.}
 
 \item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their medians in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).}
 
@@ -20,6 +18,8 @@ grouping variable in the fitted data (e.g. a plant ID of the data) have the curv
 with its predicted random effects; the other rows (a new or missing level, or no grouping
 variable) are new curves: the population curve, with a standard error approximated from the
 variance of the random effects (first order), see Details.}
+
+\item{curves}{Numeric matrix, list of matrices, or NULL. Advanced: custom curves as linear combinations of the model coefficients, instead of newdata, for curves that no row of newdata gives, e.g. a curve averaged over the levels of a factor (weight 1/2 on each of two soils) or a weighted mix of genotypes. Each matrix has 5 rows (b1-b5) and one column for each model coefficient, those of all five parameters, fixed ones included, in their order; the matrices of the curves of newdata are in the element \code{curves} of the result, see the examples of \code{\link{timeto}}. A list gives several curves; a named list names them. An averaged curve is the curve of the averaged parameters: as the models are nonlinear, its maximum growth rate is not the average of the maximum growth rates of the separate curves. NULL (default) for the curves of newdata, or, if newdata is also NULL, the default curves described there.}
 }
 \value{
 A maxrateTMB object: a list with the estimates (\code{coef}), their covariance matrix

@@ -182,7 +182,7 @@ test_that("the intercept b4 of chapmanrichards and korf, fixed and estimated", {
   ta <- timeto(fw, level=10, type="absolute")
   expect_equal(gcTMB:::gcmeanR(mko, coef(ta)[[1]], cw[[1]], cw[[2]], cw[[3]], 1.3), 10, tolerance=1e-8)
   p <- plot(fw, which=2, draw=FALSE)
-  expect_equal(p$time$labels$title, "Residuals vs DBH")
+  expect_equal(p$time_plot$labels$title, "Residuals vs DBH")
 })
 
 test_that("b4 defaults to the breast height for chapmanrichards and korf, to 0 for the other curves, and is estimated for preecebaines", {

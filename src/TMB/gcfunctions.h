@@ -379,12 +379,14 @@ Type gcrate1start(int mod, Type f2, Type f3, Type f4){
 // for t > f4 and 0 for t <= f4, z4 = z(f4), S = 1 - G; computed by the survival function for
 // thresholds far beyond f2. The time t is data, so the models on positive times can branch on t <= 0.
 // The linear model is f1 t + f2. The chapmanrichards and korf curves add the intercept f4.
+// tpos: whether the time is positive, decided by the caller from the data (gcmean), as it cannot be
+// read from a variable of a nested tape (the derivatives in time of gcmeanfun)
 template<class Type>
-Type gcmean(int mod, int trunc, Type t, Type f1, Type f2, Type f3, Type f4, Type f5){
+Type gcmeanpos(int mod, int trunc, Type t, Type f1, Type f2, Type f3, Type f4, Type f5, bool tpos){
   if (mod == 7) return f1 * t + f2;
   if (mod == 11) return gcpbmean(t, f1, f2, f3, f4, f5);
   if (gcstart(mod)) return gcintercept(mod, f4) + f1 * CppAD::CondExpGt(t, gcstartat(mod, f4), gcGstart(mod, t, f2, f3, f4), Type(0));
-  if (gclogtime(mod) && asDouble(t) <= 0) return Type(0) * f1;
+  if (gclogtime(mod) && !tpos) return Type(0) * f1;
   Type z = gcz(mod, t, f2, f3);
   if (trunc == 1){
     // both branches are evaluated: below the threshold, the ratio of the survival functions is finite
@@ -393,6 +395,24 @@ Type gcmean(int mod, int trunc, Type t, Type f1, Type f2, Type f3, Type f4, Type
   }
   return f1 * exp(gclogG(mod, z, f3, f5));
 }
+
+template<class Type>
+Type gcmean(int mod, int trunc, Type t, Type f1, Type f2, Type f3, Type f4, Type f5){
+  return gcmeanpos(mod, trunc, t, f1, f2, f3, f4, f5, bool(asDouble(t) > 0));
+}
+
+// gcmean as a function of the vector (t, f1, f2, f3, f4, f5), for its derivatives in t by
+// autodiff::gradient and autodiff::hessian (predict with deriv)
+template<class Type>
+struct gcmeanfun {
+  int mod, trunc;
+  bool tpos;
+  gcmeanfun(int mod_, int trunc_, bool tpos_) : mod(mod_), trunc(trunc_), tpos(tpos_) {}
+  template<class T>
+  T operator()(vector<T> a){
+    return gcmeanpos(mod, trunc, a(0), a(1), a(2), a(3), a(4), a(5), tpos);
+  }
+};
 
 // maximum growth rate of the curve with asymptote f1 = 1, for b1 as the maximum growth rate
 // (b1rate = 1): the asymptote is then b1 / gcrate1. Closed forms at the inflection point tm of the

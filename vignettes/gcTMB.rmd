@@ -143,7 +143,7 @@ cm
 
 ```{r, fig.width = 10, fig.height = 4.5}
 p <- plot(fitre, type = "curves", xgrid = seq(0, 125, by = 0.5), draw = FALSE)
-p$curves + labs(x = "Days after sowing", colour = "Genotype", linetype = "Soil",
+p$curves_plot + labs(x = "Days after sowing", colour = "Genotype", linetype = "Soil",
                 title = "Curve of each plant (thin) and of each soil and genotype (thick)")
 ```
 
@@ -184,6 +184,18 @@ cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random 
 ```{r}
 timeto(fitre, level = 90, newdata = trts, random = FALSE)
 maxrate(fitre, newdata = trts)
+```
+
+`predict()` with `deriv = 1` gives the growth rate of the curves at any time, the derivative of the curve by automatic differentiation, with confidence intervals by the delta method, e.g. of Lynx on loamy soil at day 50:
+
+```{r}
+predict(fitre, newdata = data.frame(trts[1, ], DAS = 50), random = FALSE, deriv = 1, interval = "confidence")
+```
+
+Whether a significant effect also matters in practice can be judged with `viewfit()`, an app that sets each parameter to the values the model estimates for it, or anywhere in between by a slider, and compares the curves and growth rates that result (see `?viewfit`):
+
+```{r, eval = FALSE}
+viewfit(fitre)
 ```
 
 `auc()` gives the area under the curves between two times (by default the range of the data), with standard errors by the delta method; `partest()` compares the areas of the curves, as it compares times and rates:

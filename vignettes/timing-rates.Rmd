@@ -129,16 +129,18 @@ asex
 partest(asex, ratio = TRUE, adjust = "none")
 ```
 
-The height and the growth rate of the population curves of the sexes, the growth rate by the differences of the predicted heights:
+The height and the growth rate of the population curves of the sexes, with their 95% pointwise confidence intervals. `predict()` with `deriv = 1` gives the growth rate, the derivative of the curve in time, exactly by automatic differentiation, with its standard error by the delta method (`deriv = 2` gives the derivative of the growth rate):
 
 ```{r, fig.width = 7, fig.height = 4}
 nd <- merge(sexes, ages)
-nd$Height <- predict(fitre, newdata = nd, random = FALSE)
-nd$rate <- ave(nd$Height, nd$Sex, FUN = function(h) c(NA, diff(h)) / 0.05)
-curves <- rbind(data.frame(nd[, c("Sex", "Age")], value = nd$Height, panel = "Height (cm)"),
-                data.frame(nd[, c("Sex", "Age")], value = nd$rate, panel = "Growth rate (cm/year)"))
-ggplot(curves, aes(x = Age, y = value, colour = Sex)) +
-  geom_line(na.rm = TRUE) +
+h <- predict(fitre, newdata = nd, random = FALSE, interval = "confidence")
+r <- predict(fitre, newdata = nd, random = FALSE, deriv = 1, interval = "confidence")
+curves <- rbind(data.frame(nd[, c("Sex", "Age")], h[c("fit", "lwr", "upr")], panel = "Height (cm)"),
+                data.frame(nd[, c("Sex", "Age")], r[c("fit", "lwr", "upr")], panel = "Growth rate (cm/year)"))
+ggplot(curves, aes(x = Age, y = fit, colour = Sex, fill = Sex)) +
+  geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.2, colour = NA) +
+  geom_line() +
+  scale_fill_gcTMB() +
   facet_wrap(~ panel, scales = "free_y") +
   scale_colour_gcTMB() +
   labs(x = "Age (years)", y = NULL, colour = "Sex") +

@@ -31,7 +31,8 @@
 \value{
 A summary.estimatesTMB object: a list with \code{coefficients}, the table of estimates,
 standard errors and tests; \code{coeftype}, the kind of each row ("intercept", "contrast",
-"interaction", or "curve" for the estimates of curves as they are); \code{quantity}, the quantity
+"interaction", or "curve" for the estimates of curves as they are); \code{order}, the number of
+covariates of each row's term (0 for intercepts and curves, 2 for two-way interactions); \code{quantity}, the quantity
 of each row; \code{contrasts}, TRUE for the coefficients of the default curves; \code{reference},
 the reference levels; \code{held}, the values of the covariates that do not vary; and the title.
 }
@@ -48,7 +49,9 @@ contrast, the difference to the reference with the other covariates at their ref
 and the interactions, differences of these differences, e.g. for two factors A and B the
 difference of the contrast of a level of A between a level of B and the reference of B. With Wald
 tests that they are zero, as in \code{\link{summary.gcTMB}}: the z value, or the t value with
-small-sample inference.
+small-sample inference, without significance stars. The printed table gives the intercepts,
+contrasts and two-way interactions; interactions of three or more covariates are left out of it
+(a line says how many) and are in \code{summary(x)$coefficients}.
 }
 \details{
 The coefficients are an exact reparametrisation of the estimates of the curves, for each
@@ -57,7 +60,7 @@ matrix of the full factorial with treatment contrasts (one row and one column fo
 the coefficients are X^-1 q, with covariance X^-1 V X^-T from the covariance V of q
 (\code{vcov}). Because the quantities are nonlinear functions of the parameters b1-b5, they have
 interactions also when fform has none, e.g. \code{b1 + b2 ~ trt + side}: the summary always gives
-all the interactions of the categorical covariates, which reproduce the estimate of every curve,
+all the interactions of the categorical covariates, which reproduce the estimate of every curve (the print shows those of two covariates),
 and small interactions of a model without them show the nonlinearity. Numeric covariates are at
 their medians in the fitted data, as in the default curves, and are not in the table.
 

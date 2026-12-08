@@ -9,9 +9,9 @@
 #' @param from,to Numeric vectors. The start and end of the time intervals, recycled to the same length:
 #'   each pair is an interval. By default the range of the times in the fitted data. \code{from} must be
 #'   below \code{to}.
-#' @param curves Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices, as in \code{\link{timeto}}. Each matrix is paired with an interval. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.
 #' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their medians in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects and \code{random=TRUE}, the curves of fitted groups. The areas are computed for each interval for each row, named by the covariate and group values (or by the row names of newdata, if set).
 #' @param random Logical. FALSE (default): the areas under the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the areas under individual curves: the rows of newdata with a fitted group have the curve of that group, with its predicted random effects; the other rows are new curves, with a standard error approximated from the variance of the random effects (first order), as in \code{\link{timeto}}.
+#' @param curves Numeric matrix, list of matrices, or NULL. Advanced: custom curves as linear combinations of the model coefficients, instead of newdata, for curves that no row of newdata gives, e.g. a curve averaged over the levels of a factor (weight 1/2 on each of two soils) or a weighted mix of genotypes. Each matrix has 5 rows (b1-b5) and one column for each model coefficient, those of all five parameters, fixed ones included, in their order; the matrices of the curves of newdata are in the element \code{curves} of the result, see the examples of \code{\link{timeto}}. A list gives several curves (each matrix paired with an interval); a named list names them. An averaged curve is the curve of the averaged parameters: as the models are nonlinear, its area is not the average of the areas of the separate curves. NULL (default) for the curves of newdata, or, if newdata is also NULL, the default curves described there.
 #'
 #' @details The area is the integral of the curve f(t) of \code{\link{predict.gcTMB}} from \code{from} to
 #' \code{to}, in units of the response times units of time: for a truncated curve (the default of
@@ -54,7 +54,7 @@
 #' a2
 #' partest(a2, ratio=TRUE)
 #' @export
-auc <- function(x, from=NULL, to=NULL, curves=NULL, newdata=NULL, random=FALSE){
+auc <- function(x, from=NULL, to=NULL, newdata=NULL, random=FALSE, curves=NULL){
   if (!inherits(x, "gcTMB")) stop("x must be a gcTMB object.")
   if (!(is.logical(random) && length(random) == 1 && !is.na(random))) stop("random must be TRUE or FALSE.")
   # the range of the fitted times by default

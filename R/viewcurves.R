@@ -317,6 +317,9 @@ viewcurves <- function(data, x, y, id=NULL, covariates=NULL, colour=NULL, linety
 
     output$obs <- shiny::renderTable({
       p1 <- ind()
+      # no observations (e.g. at the start, before the filters exist): no table, as xtable fails on a
+      # matrix without columns
+      shiny::req(nrow(p1) > 0)
       m <- rbind(fmtdec(p1$x, dx), fmtdec(p1$y, dy))
       rownames(m) <- c(x, y)
       m

@@ -24,7 +24,10 @@ comparison (Estimate, Std. Error, the statistic, the unadjusted p-value \code{p.
 adjusted one \code{p.adjusted}, and the confidence limits \code{lower} and \code{upper}, with the
 ratio and its limits for ratios); \code{family}, the family of each row; \code{curves}, a data
 frame of the estimates of the curves compared in each family, with their standard errors,
-unadjusted confidence limits and whether each is the reference; \code{families}, a data frame
+unadjusted confidence limits and whether each is the reference, on the scale of the link, and
+\code{response}, \code{response.lower} and \code{response.upper}, the estimate and limits on the
+scale of the response (the same with the identity link); the print shows these, without the
+standard error when a link other than the identity is used; \code{families}, a data frame
 with the heading, reference, number of comparisons and critical value of each family; and the
 call of the fit and the settings of the comparisons.
 }

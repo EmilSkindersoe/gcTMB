@@ -49,6 +49,7 @@
   seed = NULL,
   type = c("response", "parameters"),
   scale = c("original", "link"),
+  deriv = 0,
   ...
 )
 
@@ -96,6 +97,18 @@ For simulate, the times, covariates and grouping variables of the observations t
 \item{seed}{Integer or NULL. Seed for the random number generator; NULL (default) sets no seed: the draws continue from the current state of the random number generator}
 
 \item{scale}{Character string. For type="parameters", the scale of the parameters: "original" (default) or "link", the scale of the coefficients, see the argument link of \code{\link{gcTMB}}.}
+
+\item{deriv}{Integer, 0 (default), 1 or 2. For predict with type="response": 0 for the curves, 1 for
+their growth rates, the derivative of the mean in time (e.g. cm per day), or 2 for the derivative
+of the growth rate (the acceleration of the growth). The derivatives are computed exactly by
+automatic differentiation of the curve in the TMB template, at the times of newdata, for the
+population curves (random=FALSE) or the curves of the fitted groups (random=TRUE, with the
+uncertainty of their predicted random effects in the standard errors). se.fit and
+interval="confidence" give their standard errors and Wald confidence intervals by the delta method
+on the scale of the rate, without the transformation of the intervals of the curves, as a rate can
+be negative; with boot, the standard deviations and percentile intervals at the bootstrap fits.
+interval="prediction" gives an error, as new observations have no growth rate. A truncated curve
+has a kink at its start b4, where the growth rate jumps from zero.}
 
 \item{re}{Character string. The random effects of simulate: "new" (default) draws new random effects for each simulation, i.e. new individuals; "fitted" keeps the fitted (predicted) random effects, i.e. new observations of the same individuals, as \code{fitted(random=TRUE)}; "none" simulates around the population curve without random effects, as \code{fitted(random=FALSE)}. With newdata, "fitted" keeps the fitted random effects of the levels in the fit and draws new ones for the other levels.}
 }

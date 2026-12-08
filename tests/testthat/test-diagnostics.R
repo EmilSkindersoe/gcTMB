@@ -40,16 +40,16 @@ test_that("random takes the names of grouping factors: the random effect terms o
 test_that("the curves plot draws the curves of the groups that random names, or none", {
   fn <- nestedfit()
   ncurves <- function(p){
-    b <- ggplot2::ggplot_build(p$curves)
+    b <- ggplot2::ggplot_build(p$curves_plot)
     # the layers of the curves of the individuals: one group per curve
     max(vapply(b$data, function(l) if ("group" %in% names(l)) length(unique(l$group)) else 0L, integer(1)))
   }
   pall <- plot(fn, type="curves", draw=FALSE)
   pblock <- plot(fn, type="curves", random="Block", draw=FALSE)
-  expect_s3_class(pblock$curves, "ggplot")
+  expect_s3_class(pblock$curves_plot, "ggplot")
   expect_lt(ncurves(pblock), ncurves(pall))
-  expect_s3_class(plot(fn, type="curves", random=FALSE, draw=FALSE)$curves, "ggplot")
-  expect_s3_class(plot(fn, random="Block", draw=FALSE)$curves, "ggplot")
+  expect_s3_class(plot(fn, type="curves", random=FALSE, draw=FALSE)$curves_plot, "ggplot")
+  expect_s3_class(plot(fn, random="Block", draw=FALSE)$curves_plot, "ggplot")
 })
 
 test_that("converged notes large coefficients, a far asymptote and covariate scales, not large Wald statistics", {

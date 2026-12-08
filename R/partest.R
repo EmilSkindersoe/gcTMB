@@ -143,7 +143,10 @@
 #'   curves, e.g. \code{ref=c(2, 1, 1)}, \code{ref=c(Genotype="Stella", Treatment="Irrigated",
 #'   Soil="Loamy")}, or \code{ref=list(Genotype="Stella", Soil=2)} to mix levels and positions; the
 #'   covariates of \code{by} can be left out (and are not used if named), as they are the same within each group. The printed
-#'   table names the reference above the comparisons. Not used for \code{contrasts="tukey"}
+#'   table names the reference above the comparisons; with Dunnett's contrasts, with the estimate of
+#'   the reference curve and its unadjusted confidence limits, on the scale of the response (through
+#'   the inverse link), so that the differences can be read against it. That estimate is not tested
+#'   and is not one of the comparisons of the adjustment. Not used for \code{contrasts="tukey"}
 #' @param adjust Character string. Adjustment for the number of comparisons: "single-step" (default)
 #'   for the single-step adjustment of the p-values and simultaneous confidence intervals (Tukey's or
 #'   Dunnett's method, by \code{contrasts}), a method of
@@ -275,6 +278,8 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
                        by=if (is.null(by)) NULL else res$key, byheader=res$header, byname=if (!is.null(by)) "group", repeated=res$repeated,
                        bynames=by, compared=ch$compared)
   attr(out, "curves") <- res$curves
+  # the link of the parameter, to give the estimate of the reference on the scale of the response
+  if (!is.null(res$curves)) attr(out, "curves")$link <- if (is.null(lnk)) "identity" else lnk
   # the means (marginal means with average) of the curves; with cld, in the groups of by, with their letters
   if (!is.null(average) || cld)
     out <- addmeans(out, e, V, if (cld) ch$cnames else cn, if (cld) ch$header else rep("", nc), average, x, level,
@@ -829,7 +834,7 @@ parmmeaning <- function(x, k){
 
 # the cells of the table of a partestTMB object, formatted with digits significant digits: a list of
 # character data frames, one for each level or quantity (one for a gcTMB object), with the columns
-# contrast, estimate, SE, the statistic, p.value and the confidence limits; with ratios, the ratio
+# contrast, estimate, SE, the statistic, the confidence limits and p.value; with ratios, the ratio
 # and its confidence limits instead of the limits of the difference
 partestcells <- function(x, digits=3, rows=seq_len(nrow(x))){
   d <- as.data.frame(x)
@@ -854,6 +859,8 @@ partestcells <- function(x, digits=3, rows=seq_len(nrow(x))){
     tab$lower.CL <- fmt(d$lower)
     tab$upper.CL <- fmt(d$upper)
   }
+  # the p-value in the right-most column
+  tab <- tab[c(setdiff(names(tab), "p.value"), "p.value")]
   g0 <- if (is.null(by)) rep("", nrow(tab)) else by
   # the labels of each block, compact with several covariates, and its reference curve
   idx <- split(seq_len(nrow(tab)), factor(g0, levels=unique(g0)))
@@ -868,9 +875,32 @@ partestcells <- function(x, digits=3, rows=seq_len(nrow(x))){
   for (k in seq_along(out)){
     attr(out[[k]], "reference") <- disp[[shown[k]]]$reference
     attr(out[[k]], "colname") <- disp[[shown[k]]]$colname
+    # with Dunnett's contrasts, the estimate of the reference curve, to read the differences against
+    if (identical(attr(x, "contrasts"), "dunnett") && !is.null(disp[[shown[k]]]$reference))
+      attr(out[[k]], "refestimate") <- referenceestimate(x, unique(g0)[shown[k]], digits)
   }
   names(out) <- h[!duplicated(g)]
   out
+}
+
+# the estimate of the reference curve of family fam (its key) of a partestTMB object, with its unadjusted
+# confidence limits, on the scale of the response (through the inverse link of the parameter), as text:
+# "estimate 124.4, 95% CI 114.5 to 134.4"; NULL if the curves were not recorded. Not a test: it is not
+# among the comparisons, nor counted in their adjustment
+referenceestimate <- function(x, fam, digits=3){
+  cv <- attr(x, "curves")
+  if (is.null(cv)) return(NULL)
+  i <- which(cv$ref & cv$key == fam)
+  if (length(i) != 1) return(NULL)
+  rdf <- attr(x, "rdf")
+  lev <- attr(x, "level")
+  z <- if (is.null(rdf)) stats::qnorm((1 + lev)/2) else stats::qt((1 + lev)/2, rdf)
+  v <- cv$estimate[i] + c(0, -z, z)*cv$se[i]
+  lnk <- if (is.null(cv$link)) "identity" else cv$link[i]
+  if (!is.na(lnk) && lnk != "identity") v <- linkfun(linkindex(lnk), v, inverse=TRUE)
+  v <- c(v[1], sort(v[2:3]))
+  f <- vapply(signif(v, digits + 1), format, character(1))
+  paste("estimate ", f[1], ", ", format(100*lev), "% CI ", f[2], " to ", f[3], sep="")
 }
 
 # the labels of the contrasts of a block of partest as printed, and its reference curve: with curves
@@ -1034,8 +1064,7 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
     if (b != "") cat(b, ":\n", sep="")
     t <- blocks[[i]]
     ref <- attr(t, "reference")
-    if (!is.null(ref)) cat("Reference: ", ref, "
-", sep="")
+    if (!is.null(ref)) cat("Reference: ", ref, if (!is.null(attr(t, "refestimate"))) paste(" (", attr(t, "refestimate"), ")", sep=""), "\n", sep="")
     cname <- if (is.null(attr(t, "colname"))) "contrast" else attr(t, "colname")
     t$contrast <- format(t$contrast, width=nchar(cname), justify="left")
     names(t)[1] <- format(cname, width=max(nchar(t$contrast)))
@@ -1117,11 +1146,16 @@ toLatex.partestTMB <- function(object, digits=3, caption=NULL, label=NULL, sidew
   # the comparisons
   blocks <- partestcells(object, digits)
   # the reference curves, in the notes below the table
-  refs <- unique(unlist(lapply(blocks, attr, "reference")))
+  refs <- unique(unlist(lapply(seq_along(blocks), function(i){
+    r <- attr(blocks[[i]], "reference")
+    re <- attr(blocks[[i]], "refestimate")
+    if (is.null(r)) return(NULL)
+    if (is.null(re)) r else paste(if (length(blocks) > 1 && names(blocks)[i] != "") paste(names(blocks)[i], ": ", sep=""), r, " (", re, ")", sep="")
+  })))
   cnames <- unique(vapply(blocks, function(b) if (is.null(attr(b, "colname"))) "contrast" else attr(b, "colname"), character(1)))
   all <- do.call(rbind, unname(blocks))
-  heads <- c(if (length(cnames) == 1 && cnames != "contrast") cnames else "Contrast", "Estimate", "SE", if (is.null(attr(object, "rdf"))) "$z$" else "$t$", "$p$",
-             if ("ratio" %in% names(all)) "Ratio", "Lower", "Upper")
+  heads <- c(if (length(cnames) == 1 && cnames != "contrast") cnames else "Contrast", "Estimate", "SE", if (is.null(attr(object, "rdf"))) "$z$" else "$t$",
+             if ("ratio" %in% names(all)) "Ratio", "Lower", "Upper", "$p$")
   nc <- ncol(all)
   cell <- function(t){
     t$contrast <- gsub(" - ", " $-$ ", esc(t$contrast), fixed=TRUE)

@@ -13,7 +13,9 @@
 #' and the interactions, differences of these differences, e.g. for two factors A and B the
 #' difference of the contrast of a level of A between a level of B and the reference of B. With Wald
 #' tests that they are zero, as in \code{\link{summary.gcTMB}}: the z value, or the t value with
-#' small-sample inference.
+#' small-sample inference, without significance stars. The printed table gives the intercepts,
+#' contrasts and two-way interactions; interactions of three or more covariates are left out of it
+#' (a line says how many) and are in \code{summary(x)$coefficients}.
 #'
 #' @details The coefficients are an exact reparametrisation of the estimates of the curves, for each
 #' quantity: with q the estimates of the curves of all combinations of the levels and X the design
@@ -21,7 +23,7 @@
 #' the coefficients are X^-1 q, with covariance X^-1 V X^-T from the covariance V of q
 #' (\code{vcov}). Because the quantities are nonlinear functions of the parameters b1-b5, they have
 #' interactions also when fform has none, e.g. \code{b1 + b2 ~ trt + side}: the summary always gives
-#' all the interactions of the categorical covariates, which reproduce the estimate of every curve,
+#' all the interactions of the categorical covariates, which reproduce the estimate of every curve (the print shows those of two covariates),
 #' and small interactions of a model without them show the nonlinearity. Numeric covariates are at
 #' their medians in the fitted data, as in the default curves, and are not in the table.
 #'
@@ -37,7 +39,8 @@
 #' @param ... Not used.
 #' @return A summary.estimatesTMB object: a list with \code{coefficients}, the table of estimates,
 #'   standard errors and tests; \code{coeftype}, the kind of each row ("intercept", "contrast",
-#'   "interaction", or "curve" for the estimates of curves as they are); \code{quantity}, the quantity
+#'   "interaction", or "curve" for the estimates of curves as they are); \code{order}, the number of
+#'   covariates of each row's term (0 for intercepts and curves, 2 for two-way interactions); \code{quantity}, the quantity
 #'   of each row; \code{contrasts}, TRUE for the coefficients of the default curves; \code{reference},
 #'   the reference levels; \code{held}, the values of the covariates that do not vary; and the title.
 #' @seealso \code{\link{partest}} for adjusted comparisons of the curves.
@@ -106,8 +109,9 @@ summaryestimates <- function(x, cnames, title){
       vb <- M %*% V[id, id, drop=FALSE] %*% t(M)
       a <- attr(X, "assign")
       cn <- gsub("`", "", colnames(X), fixed=TRUE)
+      o <- c(0L, ord)[a + 1L]
       rows[[q]] <- list(b=b, se=suppressWarnings(sqrt(diag(vb))), name=paste(q, cn, sep=":"), q=rep(q, length(b)),
-                        type=ifelse(a == 0, "intercept", ifelse(c(0L, ord)[a + 1L] == 1L, "contrast", "interaction")))
+                        type=ifelse(a == 0, "intercept", ifelse(o == 1L, "contrast", "interaction")), order=o)
     }
     reference <- vapply(vary, function(v) as.character(unique(cd[[v]])[1]), character(1))
     b <- unlist(lapply(rows, `[[`, "b"), use.names=FALSE)
@@ -115,6 +119,7 @@ summaryestimates <- function(x, cnames, title){
     nm <- unlist(lapply(rows, `[[`, "name"), use.names=FALSE)
     quantity <- unlist(lapply(rows, `[[`, "q"), use.names=FALSE)
     type <- unlist(lapply(rows, `[[`, "type"), use.names=FALSE)
+    order <- unlist(lapply(rows, `[[`, "order"), use.names=FALSE)
   } else {
     # the estimates grouped by quantity, the curves in their order within each
     o <- order(match(qlab, unique(qlab)))
@@ -123,6 +128,7 @@ summaryestimates <- function(x, cnames, title){
     nm <- names(est)[o]
     quantity <- qlab[o]
     type <- rep("curve", length(b))
+    order <- rep(0L, length(b))
   }
   stat <- b/se
   stat[!is.finite(se) | se <= 0] <- NA
@@ -133,7 +139,7 @@ summaryestimates <- function(x, cnames, title){
   note <- if (!is.null(nv) && any(nv)) "Standard errors of new curves (random=TRUE) include the variance of the random effects, a first-order approximation."
           else if (any(vapply(x$conditional, isTRUE, logical(1)))) "Curves of fitted groups, with their predicted random effects."
           else if (length(x$fit$reterms) > 0) "Population curves of the covariates: the standard errors are the precision of the estimates."
-  res <- list(title=title, coefficients=coefs, coeftype=type, quantity=quantity, contrasts=grid, reference=reference,
+  res <- list(title=title, coefficients=coefs, coeftype=type, order=order, quantity=quantity, contrasts=grid, reference=reference,
               held=held, note=note, vcovinfo=x$fit$vcovinfo[c("type", "adjust", "cluster", "nclusters")])
   class(res) <- "summary.estimatesTMB"
   res
@@ -153,11 +159,19 @@ print.summary.estimatesTMB <- function(x, digits=max(3L, getOption("digits") - 3
     cat("Covariates held at: ", paste(names(x$held), hv, sep=" = ", collapse=", "), " (numeric ones at their medians).\n", sep="")
   }
   cat("\nCoefficients:\n")
-  k <- printrows(n, nrow(x$coefficients))
+  # the intercepts, contrasts and two-way interactions; higher ones are left out of the print
+  ord <- if (is.null(x$order)) rep(0L, nrow(x$coefficients)) else x$order
+  shown <- which(ord <= 2L)
+  nhigh <- nrow(x$coefficients) - length(shown)
+  k <- printrows(n, length(shown))
+  rows <- shown[seq_len(k)]
   # lines between the quantities when they have several rows each
-  grp <- if (any(duplicated(x$quantity))) x$quantity[seq_len(k)]
-  printcoeftable(x$coefficients[seq_len(k), , drop=FALSE], x$coeftype[seq_len(k)], digits, group=grp)
-  printomitted(k, nrow(x$coefficients), "coefficients", get="summary(x)$coefficients returns the whole table")
+  grp <- if (any(duplicated(x$quantity))) x$quantity[rows]
+  printcoeftable(x$coefficients[rows, , drop=FALSE], x$coeftype[rows], digits, group=grp, stars=FALSE)
+  printomitted(k, length(shown), "coefficients", get="summary(x)$coefficients returns the whole table")
+  if (nhigh > 0) cat(nhigh, if (nhigh == 1) " interaction" else " interactions", " of three or more covariates not shown; ",
+                     "summary(x)$coefficients has them.
+", sep="")
   if (!is.null(x$vcovinfo$type)) cat(vcovtext(x$vcovinfo), "\n", sep="")
   cat(if (isTRUE(x$contrasts)) "Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none."
       else "Unadjusted Wald tests that the estimates are zero.",

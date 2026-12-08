@@ -257,6 +257,12 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   control <- do.call(gcTMBcontrol, control)
   dd <- gcTMBdata(form, fform=fform, rform=rform, data=data, weights=weights, family=family, model=model, truncated=truncated, link=link, b1type=b1type,
                   correlation=correlation, variance=variance)
+  # fix says which coefficients are fixed, not at which values (a list or numbers gave a fit whose
+  # predictions did not use the fixed values)
+  if (!is.null(fix) && (!is.atomic(fix) || !is.logical(fix) || anyNA(fix))){
+    stop("fix must be a logical vector, e.g. fix=c(b5=TRUE), with the values of the fixed parameters in start, ",
+         "e.g. start=c(b5=1.5); not ", deparse1(substitute(fix), width.cutoff=60L), ".", call.=FALSE)
+  }
   fixnamed <- !is.null(names(fix))
   fix0 <- fix
   # a start list: the coefficients (fixef), and the variances of the random effects and sigma

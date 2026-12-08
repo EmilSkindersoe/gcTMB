@@ -65,7 +65,7 @@ former name \code{times} still works, with a warning. Also the x values of the v
 the correlation structure of the fit, or without one the x of the model within the finest grouping factor
 of the random effects. With another form than that of the structure, its semivariogram is not drawn}
 
-\item{ncol}{Integer or NULL. Number of columns of the page; NULL (default) for about as many columns as rows, the square root of the number of graphs rounded up}
+\item{ncol}{Integer or NULL. Number of columns of the page of the validation plots; NULL (default) for about as many columns as rows, the square root of the number of graphs rounded up}
 
 \item{seed}{Integer or NULL. Seed for the randomised quantile residuals, which for the discrete
 families are random; it has no effect for the continuous families. NULL (default) sets no seed: the draws continue from the current state of the random number generator}
@@ -75,9 +75,9 @@ families are random; it has no effect for the continuous families. NULL (default
 \item{...}{Not used; arguments given here give a warning.}
 }
 \value{
-a list of ggplot objects, invisibly, for changing or drawing single graphs: fitted, time,
-and qq for "validation1", ranef for "validation2", variance and correlation, and curves for the curves plot (with
-\code{type="curves"}, one graph with the panels as facets)
+a list of ggplot objects, invisibly, for changing or drawing single graphs: fitted_plot,
+time_plot and qq_plot for "validation1", ranef_plot for "validation2", variance_plot, correlation_plot,
+and curves_plot for the curves plot (with \code{type="curves"}, one graph with the panels as facets)
 }
 \description{
 Validation plots of the residuals (\code{type="validation1"}, the default): residuals against the
@@ -87,8 +87,10 @@ effects (\code{type="validation2"}, models with random effects only): normal QQ 
 predicted random effects. Fitted curves (\code{type="curves"}): for models with random effects,
 three panels with one legend, the data with the curves of the individuals, the population curves of
 the fixed effects alone, and the growth rates of the population curves; for models without random
-effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. \code{type=c("validation1", "validation2")};
-with "validation1", "curves" adds nothing, as the curves already end the page. The residual standard
+effects, two panels, the data with the fitted curves and their growth rates. Several types, e.g. \code{type=c("validation1", "validation2")}, are drawn each on a page of its own: in a
+new window on a screen device, as a new page of the plot pane in RStudio and Positron (step through them
+with its arrows), and on a new page of a file device such as \code{pdf()}. With "validation1", "curves"
+adds nothing, as the curves already end its page. The residual standard
 deviation (\code{type="variance"}) and the semivariogram of the residuals (\code{type="correlation"})
 show the variance function and the correlation structure of the fit next to what the residuals show,
 and, for a fit without one, whether it needs one. The graphs are ggplot2 graphs.
@@ -133,9 +135,9 @@ of the covariates of the fixed effects (\code{fform}). With \code{type="curves"}
 curves are in a panel of their own, with their 95\\% pointwise confidence intervals (by the delta
 method, see \code{\link{predict.gcTMB}}), next to the data and the curves of the individuals, and both
 panels share the colours and the legend. The last panel shows the growth rates of the population
-curves (the derivative of the mean in time, by a central difference) with their 95\\% pointwise Wald
-confidence intervals by the delta method, as the rate of \code{\link{maxrate}} at the time of the
-maximum. Both bands need the covariance matrix of the estimates: for a model fitted with
+curves, the derivative of the mean in time, with their 95\\% pointwise Wald confidence intervals by the
+delta method, from \code{predict(deriv=1, interval="confidence")} (see \code{\link{predict.gcTMB}}),
+as the rate of \code{\link{maxrate}} at the time of the maximum. Both bands need the covariance matrix of the estimates: for a model fitted with
 \code{control=gcTMBcontrol(sdreport=FALSE)}, the plot computes it once, with a warning, as it takes
 about as long as in the fit. Points and curves are coloured by these
 covariates. With two or more covariates, as in \code{\link{viewcurves}}, the one with the fewest
@@ -192,7 +194,7 @@ plot(fit, type="validation2")
 plot(fit, type="curves", xgrid=seq(0, 61, by=0.1))
 # a single graph, changed
 p <- plot(fit, which=2, draw=FALSE)
-p$time + ggplot2::labs(x="Days after sowing")
+p$time_plot + ggplot2::labs(x="Days after sowing")
 \donttest{
 # by treatment, with the confidence intervals of the population curves and their growth rates
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)

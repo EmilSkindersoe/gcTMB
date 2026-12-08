@@ -7,10 +7,10 @@
 timeto(
   x,
   level = 50,
-  curves = NULL,
   newdata = NULL,
   random = FALSE,
-  type = c("relative", "absolute")
+  type = c("relative", "absolute"),
+  curves = NULL
 )
 }
 \arguments{
@@ -18,13 +18,13 @@ timeto(
 
 \item{level}{Numeric vector. Levels in percent of the asymptote b1, between 0 and 100 (default 50): the time at which the curve reaches p percent of b1, e.g. b2 + b3 log(p/(100 - p)) for the logistic curve, b2 - b3 log(-log(p/100)) for gompertz, and b2 (p/(100 - p))^(1/b3) for hill. For the logistic, normal and hill curves without truncation, the time of 50 percent is b2. For a curve truncated at the threshold b4 (the default of \code{\link{gcTMB}}), the levels are of the truncated curve, the time at which the curve f without truncation reaches f(b4) + p/100 (b1 - f(b4)). For the chapmanrichards and korf curves, the levels are of the growth above the intercept b4, and for preecebaines of the adult height b1. For \code{type="absolute"}, values of the response; the linear model, which has no asymptote, has only these.}
 
-\item{curves}{Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices. Each matrix is paired with an entry of level. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.}
-
 \item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. \code{factor(x)}), with the numeric covariates at their medians in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).}
 
 \item{random}{Logical. FALSE (default): the times of the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the times of individual curves: the rows of newdata with a fitted group (e.g. a plant ID of the data) have the curve of that group, with its predicted random effects; the other rows (a new or missing level, or no grouping variable in newdata) are new curves: the population curve, with a standard error approximated from the variance of the random effects (first order), see Details.}
 
 \item{type}{Character string. "relative" (default) for levels relative to the asymptote, or "absolute" for the times at which the curves reach the responses in level, on the scale of the response (proportions for binomial, beta-binomial and beta). Responses outside the range of a curve, between zero and the asymptote, give NA, with a warning.}
+
+\item{curves}{Numeric matrix, list of matrices, or NULL. Advanced: custom curves as linear combinations of the model coefficients, instead of newdata, for curves that no row of newdata gives, e.g. a curve averaged over the levels of a factor (weight 1/2 on each of two soils) or a weighted mix of genotypes. Each matrix has 5 rows (b1-b5) and one column for each model coefficient, those of all five parameters, fixed ones included, in their order; the matrices of the curves of newdata are in the element \code{curves} of the result, see the examples of \code{\link{timeto}}. A list gives several curves (each matrix paired with an entry of level); a named list names them. An averaged curve is the curve of the averaged parameters: as the models are nonlinear, its time is not the average of the times of the separate curves. NULL (default) for the curves of newdata, or, if newdata is also NULL, the default curves described there.}
 }
 \value{
 A timetoTMB object: a list with the estimated times (\code{coef}), their covariance
@@ -91,6 +91,14 @@ fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
 timeto(fit2, level=90)
 # the same, with the curves given in newdata
 timeto(fit2, level=90, newdata=data.frame(trt=levels(FabaHeights25$trt)))
+
+# advanced: the day at which the curve averaged over the treatments reaches a height of 110, from
+# the matrices of the curves of the treatments. It is the curve of the averaged parameters, so
+# its time is not the average of the times of the treatments
+tr <- timeto(fit2, level=110, type="absolute", newdata=data.frame(trt=levels(FabaHeights25$trt)))
+avg <- Reduce(`+`, tr$curves)/length(tr$curves)
+timeto(fit2, level=110, type="absolute", curves=list(average=avg))
+mean(coef(tr))
 }
 \seealso{
 \code{\link{summary.timetoTMB}} for the times as intercepts, contrasts and interactions, \code{\link{confint.timetoTMB}} for confidence intervals, \code{\link{profile.timetoTMB}}

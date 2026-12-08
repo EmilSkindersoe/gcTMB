@@ -113,3 +113,23 @@ test_that("partest of maxrate with parm names only the quantities compared", {
   out3 <- capture.output(print(partest(mr, contrasts="dunnett")))
   expect_match(out3[1], "the time \\(tmax\\), value \\(rate\\) and fraction of the asymptote \\(fraction\\)")
 })
+
+test_that("the printed summary of maxrate has no stars and only interactions of two covariates", {
+  d <- estdata()
+  d$pot <- factor(ifelse(d$Tube_ID %% 3 == 0, "a", "b"))
+  fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt + side + pot, data=d)
+  s <- summary(maxrate(fit))
+  # all the interactions in the object, which rebuild every curve: 5 x 2 x 2 = 20 per quantity
+  expect_equal(nrow(s$coefficients), 3L*20L)
+  expect_equal(sum(s$order == 3L), 3L*4L)
+  old <- options(gcTMB.colour=FALSE)
+  on.exit(options(old))
+  out <- capture.output(print(s))
+  expect_false(any(grepl("Signif. codes", out, fixed=TRUE)))
+  expect_false(any(grepl("[*.] *$", out[grepl("^(tmax|rate|fraction):", out)])))
+  # two-way interactions printed, three-way ones not, with a line that says so
+  expect_true(any(grepl("^rate:trt0.3:sideright ", out)))
+  expect_false(any(grepl("^rate:trt0.3:sideright:potb ", out)))
+  expect_equal(sum(grepl("^(tmax|rate|fraction):", out)), 3L*16L)
+  expect_true("12 interactions of three or more covariates not shown; summary(x)$coefficients has them." %in% out)
+})

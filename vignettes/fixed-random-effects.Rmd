@@ -185,7 +185,7 @@ Both fits converge, but to different maxima: the refit from the estimates of `fi
 
 ```{r, fig.width = 10, fig.height = 4}
 p <- plot(fitre, type = "curves", xgrid = seq(0, 52, by = 0.2), draw = FALSE)
-p$curves + labs(x = "Diameter at breast height (cm)", colour = "Mean diameter\nof the plot (cm)",
+p$curves_plot + labs(x = "Diameter at breast height (cm)", colour = "Mean diameter\nof the plot (cm)",
                 title = "Curve of each plot (thin) and population curves (thick)",
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
 ```

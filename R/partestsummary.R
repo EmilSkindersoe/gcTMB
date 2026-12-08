@@ -31,7 +31,10 @@
 #'   adjusted one \code{p.adjusted}, and the confidence limits \code{lower} and \code{upper}, with the
 #'   ratio and its limits for ratios); \code{family}, the family of each row; \code{curves}, a data
 #'   frame of the estimates of the curves compared in each family, with their standard errors,
-#'   unadjusted confidence limits and whether each is the reference; \code{families}, a data frame
+#'   unadjusted confidence limits and whether each is the reference, on the scale of the link, and
+#'   \code{response}, \code{response.lower} and \code{response.upper}, the estimate and limits on the
+#'   scale of the response (the same with the identity link); the print shows these, without the
+#'   standard error when a link other than the identity is used; \code{families}, a data frame
 #'   with the heading, reference, number of comparisons and critical value of each family; and the
 #'   call of the fit and the settings of the comparisons.
 #' @seealso \code{\link{partest}}
@@ -78,6 +81,15 @@ summary.partestTMB <- function(object, ...){
     z <- if (is.null(rdf)) stats::qnorm((1 + attr(object, "level"))/2) else stats::qt((1 + attr(object, "level"))/2, rdf)
     cv$lower <- cv$estimate - z*cv$se
     cv$upper <- cv$estimate + z*cv$se
+    # on the scale of the response, through the link of each parameter (as the reference of print)
+    lnk <- if (is.null(cv$link)) rep("identity", nrow(cv)) else cv$link
+    back <- function(v) vapply(seq_along(v), function(j)
+      if (is.na(lnk[j]) || lnk[j] == "identity") v[j] else linkfun(linkindex(lnk[j]), v[j], inverse=TRUE), numeric(1))
+    cv$response <- back(cv$estimate)
+    rl <- back(cv$lower)
+    ru <- back(cv$upper)
+    cv$response.lower <- pmin(rl, ru)
+    cv$response.upper <- pmax(rl, ru)
     names(cv)[names(cv) == "key"] <- "family"
   }
   res <- list(coefficients=cf, family=fam, labels=labels, families=families, curves=cv, call=attr(object, "fitcall"),
@@ -103,10 +115,28 @@ print.summary.partestTMB <- function(x, digits=max(3L, getOption("digits") - 3L)
       else if (!is.null(x$link) && !x$link %in% c("identity", "mixed")) paste("; estimates on the", x$link, "scale"), ".\n", sep="")
   stat <- colnames(x$coefficients)[3]
   pn <- if (is.null(x$rdf)) "Pr(>|z|)" else "Pr(>|t|)"
-  for (k in seq_len(nrow(x$families))){
+  # each family printed on its own, with a full line between the families (the parameters, quantities
+  # or groups of by), as between the parameters of summary.gcTMB
+  # (captured, with the colours of the console decided before)
+  old <- options(gcTMB.colour=usecolour("output"))
+  on.exit(options(old))
+  fams <- lapply(seq_len(nrow(x$families)), function(k) utils::capture.output(printpartestfamily(x, k, digits, stat, pn)))
+  w <- max(nchar(gsub("\033\\[[0-9;]*m", "", unlist(fams)), type="width"))
+  for (k in seq_along(fams)){
+    cat("\n")
+    if (k > 1) cat(strrep("-", w), "\n\n", sep="")
+    cat(fams[[k]], sep="\n")
+  }
+  invisible(x)
+}
+
+# the report of family k of a summary.partestTMB object: the curves compared, the comparisons and the
+# confidence limits
+printpartestfamily <- function(x, k, digits, stat, pn){
+  ss <- identical(x$adjust, "single-step")
+  {
     f <- x$families[k, ]
     i <- which(x$family == f$family)
-    cat("\n")
     if (!is.na(f$header) && f$header != "") cat(f$header, ":\n", sep="")
     if (!is.na(f$reference)) cat("Reference: ", f$reference, "\n", sep="")
     # the curves compared
@@ -114,9 +144,16 @@ print.summary.partestTMB <- function(x, digits=max(3L, getOption("digits") - 3L)
     if (!is.null(cv)){
       cv <- cv[cv$family == f$family, , drop=FALSE]
       if (nrow(cv) > 0){
-        cat("Curves compared (unadjusted ", format(100*x$level), "% confidence limits):\n", sep="")
-        cm <- as.matrix(cv[c("estimate", "se", "lower", "upper")])
-        dimnames(cm) <- list(paste(cv$curve, ifelse(cv$ref, " (reference)", ""), sep=""), c("Estimate", "Std. Error", "lower", "upper"))
+        # on the scale of the response; with a link other than the identity without the standard error,
+        # which is on the link scale, and with the limits transformed from there
+        lk <- if (is.null(cv$link)) "identity" else unique(cv$link[!is.na(cv$link)])
+        linked <- length(lk) > 0 && any(lk != "identity")
+        cat("Curves compared (unadjusted ", format(100*x$level), "% confidence limits",
+            if (linked) paste(", on the scale of the response from the", paste(setdiff(lk, "identity"), collapse="/"), "scale"), "):\n", sep="")
+        cm <- if (linked) as.matrix(cv[c("response", "response.lower", "response.upper")])
+              else as.matrix(cv[c("estimate", "se", "lower", "upper")])
+        dimnames(cm) <- list(paste(cv$curve, ifelse(cv$ref, " (reference)", ""), sep=""),
+                             if (linked) c("Estimate", "lower", "upper") else c("Estimate", "Std. Error", "lower", "upper"))
         out <- utils::capture.output(print(format(as.data.frame(cm), digits=digits), quote=FALSE))
         if (usecolour("output") && any(cv$ref)){
           col <- progcolours(TRUE)
@@ -148,5 +185,5 @@ print.summary.partestTMB <- function(x, digits=max(3L, getOption("digits") - 3L)
     rownames(ci) <- x$labels[i]
     print(format(as.data.frame(ci), digits=digits), quote=FALSE)
   }
-  invisible(x)
+  invisible(NULL)
 }

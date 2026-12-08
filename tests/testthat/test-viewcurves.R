@@ -46,6 +46,11 @@ test_that("viewcurves gives a shiny app whose filters and buttons step through t
     # a range filter of a numeric covariate keeps the observations within it
     session$setInputs(filter3=c(40, 60))
     expect_true(all(kept()$x >= 40 & kept()$x <= 60))
+    # a selected individual without observations left (a moment after a filter change, before the
+    # selection follows) gives no table of observations instead of the error of xtable
+    other <- setdiff(ids, shown())[1]
+    session$setInputs(ind=other)
+    expect_error(output$obs, class="shiny.silent.error")
   })
   # the fixed axis of the growth rate graph: the range of the growth rates of all plants, from the
   # drop of 46_5 (132 cm at DAS 83 to 77 cm at DAS 90) to the rise of 39_4 (6.375 cm/day)

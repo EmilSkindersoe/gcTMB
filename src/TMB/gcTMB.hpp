@@ -368,7 +368,13 @@ Type gcTMB(objective_function<Type>* obj) {
     REPORT(fsim);
   }
 
-  // mean at the times xp, for standard errors of the predictions by the delta method
+  // mean at the times xp, for standard errors of the predictions by the delta method; with the
+  // optional data pderiv = 1 or 2 its first or second derivative in time (predict with deriv)
+  int pderiv = 0;
+  {
+    SEXP pdv = getListElement(TMB_OBJECTIVE_PTR -> data, "pderiv");
+    if (!Rf_isNull(pdv)) pderiv = Rf_asInteger(pdv);
+  }
   int npred = xp.size();
   if (npred > 0){
     matrix<Type> Zup(npred, 5);
@@ -397,8 +403,19 @@ Type gcTMB(objective_function<Type>* obj) {
       Type f4 = linkinv(lnk(3), Type(Xpb4(i) + Zup(i, 3)));
       Type f5 = linkinv(lnk(4), Type(Xpb5(i) + Zup(i, 4)));
       Type f1 = gcasym(b1rate, mod, trunc, linkinv(lnk(0), Type(Xpb1(i) + Zup(i, 0))), f2, f3, f4, f5);
-      mu(i) = gcmean(mod, trunc, xp(i), f1, f2, f3, f4, f5);
+      if (pderiv == 0){
+        mu(i) = gcmean(mod, trunc, xp(i), f1, f2, f3, f4, f5);
+      } else {
+        // the derivative of the curve in time by automatic differentiation of gcmean, on a tape of
+        // its own: the time and the parameters as its variables, so that the derivative is a
+        // function of the parameters for the delta method
+        vector<Type> a(6);
+        a << xp(i), f1, f2, f3, f4, f5;
+        gcmeanfun<Type> F(mod, trunc, bool(asDouble(xp(i)) > 0));
+        mu(i) = (pderiv == 1) ? Type(autodiff::gradient(F, a)(0)) : Type(autodiff::hessian(F, a)(0, 0));
+      }
     }
+    REPORT(mu);
     ADREPORT(mu);
   }
   return nll;

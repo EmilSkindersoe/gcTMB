@@ -114,7 +114,10 @@ the names of the curves or named by them, as a level or its position among the l
 curves, e.g. \code{ref=c(2, 1, 1)}, \code{ref=c(Genotype="Stella", Treatment="Irrigated",
 Soil="Loamy")}, or \code{ref=list(Genotype="Stella", Soil=2)} to mix levels and positions; the
 covariates of \code{by} can be left out (and are not used if named), as they are the same within each group. The printed
-table names the reference above the comparisons. Not used for \code{contrasts="tukey"}}
+table names the reference above the comparisons; with Dunnett's contrasts, with the estimate of
+the reference curve and its unadjusted confidence limits, on the scale of the response (through
+the inverse link), so that the differences can be read against it. That estimate is not tested
+and is not one of the comparisons of the adjustment. Not used for \code{contrasts="tukey"}}
 
 \item{adjust}{Character string. Adjustment for the number of comparisons: "single-step" (default)
 for the single-step adjustment of the p-values and simultaneous confidence intervals (Tukey's or

@@ -28,6 +28,17 @@
 #' @param nsim Integer. Number of response vectors to simulate; for predict, the number of parameter draws for simulated prediction intervals
 #' @param seed Integer or NULL. Seed for the random number generator; NULL (default) sets no seed: the draws continue from the current state of the random number generator
 #' @param boot A bootstrap.gcTMB object or NULL. A bootstrap sample of the model from \code{\link{bootstrap}}. With NULL (default), the standard errors and confidence intervals use the delta method. With a bootstrap sample, predict gives the standard deviation of the bootstrap predictions as se.fit, percentile confidence intervals, and prediction intervals simulated at the bootstrap fits, including their variance parameters. The bootstrap responses have new random effects, so for random=TRUE the random effects of the fitted groups are drawn, for each bootstrap fit, from the Laplace approximation of their conditional distribution given the original data at the parameters of that fit.
+#' @param deriv Integer, 0 (default), 1 or 2. For predict with type="response": 0 for the curves, 1 for
+#'   their growth rates, the derivative of the mean in time (e.g. cm per day), or 2 for the derivative
+#'   of the growth rate (the acceleration of the growth). The derivatives are computed exactly by
+#'   automatic differentiation of the curve in the TMB template, at the times of newdata, for the
+#'   population curves (random=FALSE) or the curves of the fitted groups (random=TRUE, with the
+#'   uncertainty of their predicted random effects in the standard errors). se.fit and
+#'   interval="confidence" give their standard errors and Wald confidence intervals by the delta method
+#'   on the scale of the rate, without the transformation of the intervals of the curves, as a rate can
+#'   be negative; with boot, the standard deviations and percentile intervals at the bootstrap fits.
+#'   interval="prediction" gives an error, as new observations have no growth rate. A truncated curve
+#'   has a kink at its start b4, where the growth rate jumps from zero.
 #' @param scale Character string. For type="parameters", the scale of the parameters: "original" (default) or "link", the scale of the coefficients, see the argument link of \code{\link{gcTMB}}.
 #' @param ... Not used; the methods other than print (and nobs) warn about arguments given here, e.g. an argument of gcTMB() by a misplaced parenthesis.
 #'
@@ -367,9 +378,10 @@ coeftypes <- function(object){
 # of the progress of verbose: yellow intercepts, cyan contrasts and magenta interactions. If
 # printCoefmat wraps the table into blocks (a very narrow console), it is printed as it is. group: the
 # group of each row, with a line between groups; by default the parameter, the name before the first
-# colon; NULL for no lines. Rows of another type (e.g. "curve") are not coloured.
-printcoeftable <- function(cf, type, digits, group=sub(":.*", "", rownames(cf))){
-  out <- utils::capture.output(printCoefmat(cf, digits=digits))
+# colon; NULL for no lines. Rows of another type (e.g. "curve") are not coloured. stars: FALSE for no
+# significance stars.
+printcoeftable <- function(cf, type, digits, group=sub(":.*", "", rownames(cf)), stars=getOption("show.signif.stars")){
+  out <- utils::capture.output(printCoefmat(cf, digits=digits, signif.stars=stars))
   nr <- nrow(cf)
   rn <- rownames(cf)
   rows <- 1L + seq_len(nr)
@@ -511,12 +523,19 @@ residuals.gcTMB <- function(object, type=c("pearson", "response", "quantile", "n
 #' @rdname gcTMB-methods
 #' @export
 predict.gcTMB <- function(object, newdata=NULL, random=TRUE, se.fit=FALSE, interval=c("none", "confidence", "prediction"), level=0.95, boot=NULL, nsim=1000, seed=NULL,
-                           type=c("response", "parameters"), scale=c("original", "link"), ...){
+                           type=c("response", "parameters"), scale=c("original", "link"), deriv=0, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "predict")
   interval <- match.arg(interval)
   type <- match.arg(type)
   scale <- match.arg(scale)
   if (is.null(newdata)) newdata <- object$data
+  if (!is.numeric(deriv) || length(deriv) != 1 || !(deriv %in% 0:2)) stop("deriv must be 0 (the curve), 1 (its growth rate) or 2 (the derivative of the growth rate).", call.=FALSE)
+  if (deriv > 0){
+    if (type == "parameters") stop("deriv is for the curves, type=\"response\"; the parameters do not depend on the time.", call.=FALSE)
+    if (interval == "prediction") stop("prediction intervals are for new observations, which have no growth rate; ",
+                                       "use interval=\"confidence\" for the growth rate of the curve.", call.=FALSE)
+    return(predictderiv(object, newdata, random, deriv, se.fit, interval, level, boot, nsim, seed))
+  }
   if (type == "parameters") return(predictpars(object, newdata, random, se.fit, interval, level, boot, nsim, seed, scale))
   pd <- preddata(object, newdata, random, covs=interval == "prediction")
   fit <- predmean(pd, pd$eta)
@@ -715,21 +734,79 @@ predmean <- function(pd, eta){
 # standard errors of the predicted means by the delta method of TMB: the mean at the new times is
 # reported by the template, at the estimates; with random effects, sdreport includes the uncertainty
 # of the predicted random effects
-predictse <- function(object, pd){
+predictse <- function(object, pd, deriv=0, value=FALSE){
+  obj <- predobj(object, pd, deriv)
+  # the likelihood is unchanged: the Hessian of the fit is reused
+  H <- if (isTRUE(object$sdrl$pdHess)) solve(fixedcov(object))
+  sdr <- sdreport(obj, par.fixed=object$opt$par, hessian.fixed=H, getReportCovariance=FALSE)
+  s <- summary(sdr, "report")
+  s <- s[rownames(s) == "mu", , drop=FALSE]
+  if (value) list(fit=unname(s[, 1]), se=unname(s[, 2])) else unname(s[, 2])
+}
+
+# the TMB object of the fit with the times and designs of the predictions pd (from preddata): it
+# reports mu, the means of the curves at the new times, or with deriv = 1 or 2 their first or second
+# derivative in time, by automatic differentiation in the template
+predobj <- function(object, pd, deriv=0){
   env <- object$obj$env
   dat <- env$data
   dat$xp <- as.numeric(pd$x)
   for (i in 1:5) dat[[paste("Xp", i, sep="")]] <- pd$Xs[[i]]
   # TMB reads sparse matrices in triplet form
   dat$Zp <- as(as(pd$Zp, "TsparseMatrix"), "generalMatrix")
+  dat$pderiv <- as.integer(deriv)
   rnd <- !is.null(env$random)
-  obj <- MakeADFun(dat, env$parList(object$opt$par), map=env$map, random=if (rnd) "u",
-                   DLL="gcTMB_TMBExports", silent=TRUE)
-  # the likelihood is unchanged: the Hessian of the fit is reused
-  H <- if (isTRUE(object$sdrl$pdHess)) solve(fixedcov(object))
-  sdr <- sdreport(obj, par.fixed=object$opt$par, hessian.fixed=H, getReportCovariance=FALSE)
-  s <- summary(sdr, "report")
-  unname(s[rownames(s) == "mu", 2])
+  MakeADFun(dat, env$parList(object$opt$par), map=env$map, random=if (rnd) "u",
+            DLL="gcTMB_TMBExports", silent=TRUE)
+}
+
+# predict with deriv = 1 or 2: the growth rate of the curves (the derivative of the mean in time) or
+# its derivative, by automatic differentiation of the curve in the TMB template; standard errors by
+# the delta method (with the uncertainty of the predicted random effects for random = TRUE), or the
+# standard deviation at the bootstrap fits; confidence intervals of Wald on the scale of the rate (a
+# rate can be negative, so no transformation), or bootstrap percentiles
+predictderiv <- function(object, newdata, random, deriv, se.fit, interval, level, boot, nsim, seed){
+  pd <- preddata(object, newdata, random)
+  ok <- !is.na(pd$x) & stats::complete.cases(pd$eta)
+  fit <- rep(NA_real_, length(pd$x))
+  sub <- function(pd, i){
+    pd$x <- pd$x[i]
+    pd$Xs <- lapply(pd$Xs, function(X) X[i, , drop=FALSE])
+    pd$Zp <- pd$Zp[i, , drop=FALSE]
+    pd$eta <- pd$eta[i, , drop=FALSE]
+    pd
+  }
+  pdo <- sub(pd, ok)
+  if (!se.fit && interval == "none"){
+    fit[ok] <- as.vector(predobj(object, pdo, deriv)$report(object$obj$env$last.par.best)$mu)
+    return(fit)
+  }
+  if (!is.null(seed)) set.seed(seed)
+  se <- rep(NA_real_, length(fit))
+  if (is.null(boot)){
+    v <- predictse(object, pdo, deriv, value=TRUE)
+    fit[ok] <- v$fit
+    se[ok] <- v$se
+  } else {
+    obj <- predobj(object, pdo, deriv)
+    fit[ok] <- as.vector(obj$report(object$obj$env$last.par.best)$mu)
+    draws <- bootdraws(object, getboot(object, boot, nsim, seed), random)
+    bc <- matrix(apply(draws, 2, function(par) as.vector(obj$report(par)$mu)), nrow=sum(ok))
+    se[ok] <- apply(bc, 1, stats::sd, na.rm=TRUE)
+  }
+  res <- data.frame(fit=fit, se.fit=se)
+  if (interval == "confidence"){
+    if (is.null(boot)){
+      z <- zquant(object, level)
+      res$lwr <- fit - z*se
+      res$upr <- fit + z*se
+    } else {
+      probs <- c((1 - level)/2, (1 + level)/2)
+      res$lwr <- res$upr <- NA_real_
+      res[ok, c("lwr", "upr")] <- t(apply(bc, 1, stats::quantile, probs=probs, na.rm=TRUE, names=FALSE))
+    }
+  }
+  res
 }
 
 # parameters b1-b5 of the curves in the rows of newdata (predict with type="parameters"), on their

@@ -236,12 +236,12 @@ test_that("print of partest is a table for each level, with the footnotes", {
   out <- capture.output(print(partest(timeto(f, level=c(50, 90)))))
   expect_true("level = 50%:" %in% out)
   expect_true("level = 90%:" %in% out)
-  expect_true(any(grepl("^ contrast +estimate +SE +t.ratio +p.value +lower.CL +upper.CL$", out)))
+  expect_true(any(grepl("^ contrast +estimate +SE +t.ratio +lower.CL +upper.CL +p.value$", out)))
   expect_true(any(grepl("^ trt=0.3 - trt=0.1 ", out)))
   expect_true(any(grepl("single-step \\(Dunnett\\) method for 4 tests per level", out)))
   # ratios: the ratio and its limits
   out <- capture.output(print(partest(maxrate(f), parm="rate", ratio=TRUE)))
-  expect_true(any(grepl("p.value +ratio +lower.CL +upper.CL$", out)))
+  expect_true(any(grepl("t.ratio +ratio +lower.CL +upper.CL +p.value$", out)))
   expect_true(any(grepl("log ratios", out)))
 })
 
@@ -257,6 +257,8 @@ test_that("toLatex writes the table of partest, sideways when it is wider than t
   expect_true("\\multicolumn{7}{l}{\\textit{level = 50\\%}} \\\\" %in% tl)
   expect_true(any(grepl("^trt=0.3 \\$-\\$ trt=0.1 & ", tl)))
   expect_equal(sum(tl == "\\midrule"), 2)
+  # the p-value in the last column, as printed
+  expect_true(any(grepl("& Lower & Upper & $p$ \\\\", tl, fixed=TRUE)))
   # the ratios make it wider than the 345 pt of the article class
   pr <- partest(maxrate(f), parm="rate", ratio=TRUE)
   expect_true("\\begin{sidewaystable}" %in% toLatex(pr))

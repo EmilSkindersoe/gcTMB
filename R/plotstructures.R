@@ -71,7 +71,13 @@ varianceplot <- function(x, xgrid=NULL, ngrid=200){
     if (length(vars) == 0) return(rep("all", nrow(d)))
     do.call(paste, c(lapply(vars, function(v) as.character(d[[v]])), sep=", "))
   }
-  pg$cov <- label(pg, catvars)
+  # the colour by the categorical variable with the most values, the shapes of the points of the
+  # empirical standard deviations by the others, as in the curves plot (see aesvars)
+  av <- aesvars(obs, catvars)
+  colvars <- av$colour
+  shvars <- av$shape
+  pg$cov <- label(pg, colvars)
+  pg$sh <- if (length(shvars) > 0) aeslabel(pg, shvars, obs) else NA
   pg$lt <- if (length(numvars) > 0) label(pg, numvars) else NA
 
   # the empirical standard deviations, by the categorical variables, in bins of x: each observed value of
@@ -79,31 +85,34 @@ varianceplot <- function(x, xgrid=NULL, ngrid=200){
   dat <- x$obj$env$data
   use <- as.vector(dat$w) > 0
   e <- stats::residuals(x, type="pearson", random=TRUE)*sigma(x)*fitvarmult(x, random=TRUE)
-  ed <- data.frame(xv=xobs, e=e, cov=label(obs, catvars))[use & is.finite(e) & !is.na(xobs), , drop=FALSE]
+  ed <- data.frame(xv=xobs, e=e, cov=label(obs, colvars), sh=label(obs, shvars))[use & is.finite(e) & !is.na(xobs), , drop=FALSE]
   ux <- sort(unique(ed$xv))
   ed$bin <- if (length(ux) <= 30) match(ed$xv, ux) else {
     br <- unique(stats::quantile(ed$xv, seq(0, 1, length.out=11), names=FALSE))
     findInterval(ed$xv, br, rightmost.closed=TRUE)
   }
-  emp <- do.call(rbind, lapply(split(ed, list(ed$cov, ed$bin), drop=TRUE), function(b)
-    data.frame(xv=mean(b$xv), sd=sqrt(mean(b$e^2)), n=nrow(b), cov=b$cov[1])))
+  emp <- do.call(rbind, lapply(split(ed, list(ed$cov, ed$sh, ed$bin), drop=TRUE), function(b)
+    data.frame(xv=mean(b$xv), sd=sqrt(mean(b$e^2)), n=nrow(b), cov=b$cov[1], sh=b$sh[1])))
+  shp <- length(shvars) > 0
+  if (shp) emp$sh <- factor(emp$sh, levels=levels(pg$sh))
 
   multi <- length(unique(pg$cov)) > 1
   numl <- length(numvars) > 0
   lineaes <- if (numl) ggplot2::aes(x=xv, y=sd, group=curve, linetype=lt) else ggplot2::aes(x=xv, y=sd, group=curve)
+  pointaes <- if (shp) ggplot2::aes(x=xv, y=sd, size=n, shape=sh) else ggplot2::aes(x=xv, y=sd, size=n)
   if (multi){
     # the levels in the order of the data: of the factor for a single variable, sorted otherwise
-    lev <- if (length(catvars) == 1 && is.factor(obs[[catvars]])) intersect(levels(obs[[catvars]]), pg$cov) else
+    lev <- if (length(colvars) == 1 && is.factor(obs[[colvars]])) intersect(levels(obs[[colvars]]), pg$cov) else
       sort(unique(pg$cov))
     pg$cov <- factor(pg$cov, levels=lev)
     emp$cov <- factor(emp$cov, levels=lev)
     p <- ggplot2::ggplot(pg, ggplot2::aes(colour=cov)) +
-      ggplot2::geom_point(data=emp, ggplot2::aes(x=xv, y=sd, size=n), alpha=0.6) +
+      ggplot2::geom_point(data=emp, pointaes, alpha=0.6) +
       ggplot2::geom_line(lineaes, linewidth=1.1) +
-      scale_colour_gcTMB() + ggplot2::labs(colour=paste(catvars, collapse=", "))
+      scale_colour_gcTMB() + ggplot2::labs(colour=paste(colvars, collapse=", "))
   } else {
     p <- ggplot2::ggplot(pg) +
-      ggplot2::geom_point(data=emp, ggplot2::aes(x=xv, y=sd, size=n), colour="grey40", alpha=0.6) +
+      ggplot2::geom_point(data=emp, pointaes, colour="grey40", alpha=0.6) +
       ggplot2::geom_line(lineaes, colour=singlecolour(), linewidth=1.1)
   }
   if (stratax) p <- p + ggplot2::geom_point(ggplot2::aes(x=xv, y=sd, group=curve), colour=if (!multi) singlecolour(), size=1.6)
@@ -113,7 +122,8 @@ varianceplot <- function(x, xgrid=NULL, ngrid=200){
   p + sizescale(emp$n, "Observations") +
     ggplot2::expand_limits(y=0) +
     ggplot2::labs(x=xvar, y=paste("Residual standard deviation of", yname), title="Residual standard deviation",
-                  subtitle=sub, linetype=if (numl) paste(numvars, collapse=", ")) +
+                  subtitle=sub, linetype=if (numl) paste(numvars, collapse=", "),
+                  shape=if (shp) paste(shvars, collapse=", ")) +
     theme_gcTMB()
 }
 

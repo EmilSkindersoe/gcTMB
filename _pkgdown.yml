@@ -55,6 +55,7 @@ reference:
 - title: Exploring data
   contents:
   - viewcurves
+  - viewfit
 - title: Inference
   contents:
   - anova.gcTMB

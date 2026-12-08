@@ -84,24 +84,24 @@ test_that("plot draws the semivariogram with the curve of the structure and a pa
   d <- simre()
   f <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d, correlation=corCAR1(form=~ day | id))
   p <- plot(f, type="correlation", draw=FALSE)
-  expect_named(p, "correlation")
-  expect_s3_class(p$correlation, "ggplot")
-  expect_setequal(levels(p$correlation$data$panel), c("Pearson residuals", "Normalized residuals"))
+  expect_named(p, "correlation_plot")
+  expect_s3_class(p$correlation_plot, "ggplot")
+  expect_setequal(levels(p$correlation_plot$data$panel), c("Pearson residuals", "Normalized residuals"))
   # the fitted curve is a layer of its own
-  expect_true(any(vapply(p$correlation$layers, function(l) inherits(l$geom, "GeomLine"), logical(1))))
+  expect_true(any(vapply(p$correlation_plot$layers, function(l) inherits(l$geom, "GeomLine"), logical(1))))
   # without a structure: one panel and no curve
   f0 <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d)
-  p0 <- plot(f0, type="correlation", draw=FALSE)$correlation
+  p0 <- plot(f0, type="correlation", draw=FALSE)$correlation_plot
   expect_identical(levels(p0$data$panel), "Pearson residuals")
   expect_false(any(vapply(p0$layers, function(l) inherits(l$geom, "GeomLine"), logical(1))))
   # with the validation plots, the curves stay last
-  expect_named(plot(f, type=c("validation1", "correlation"), draw=FALSE), c("fitted", "time", "qq", "correlation", "curves"))
+  expect_named(plot(f, type=c("validation1", "correlation"), draw=FALSE), c("fitted_plot", "time_plot", "qq_plot", "correlation_plot", "curves_plot"))
 })
 
 test_that("the variance plot draws sigma g of the population curves at xgrid", {
   d <- simre()
   f <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d, variance=varPower())
-  p <- plot(f, type="variance", xgrid=seq(1, 24, by=0.5), draw=FALSE)$variance
+  p <- plot(f, type="variance", xgrid=seq(1, 24, by=0.5), draw=FALSE)$variance_plot
   pd <- p$data
   expect_equal(pd$day, seq(1, 24, by=0.5))
   mu <- predict(f, newdata=data.frame(day=pd$day), random=FALSE)
@@ -113,21 +113,21 @@ test_that("the variance plot draws sigma g of the population curves at xgrid", {
   expect_equal(emp$xv, sort(unique(d$day)))
   # without a variance function: sigma
   f0 <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d)
-  expect_equal(plot(f0, type="variance", draw=FALSE)$variance$data$sd, rep(sigma(f0), 200))
+  expect_equal(plot(f0, type="variance", draw=FALSE)$variance_plot$data$sd, rep(sigma(f0), 200))
 })
 
 test_that("the variance plot draws a line for each stratum and group, and varIdent of x at the observed x", {
   d <- simre()
   d$trt <- factor(ifelse(as.integer(d$id) <= 6, "a", "b"))
   f <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d, variance=varIdent(form=~ 1 | trt))
-  pd <- plot(f, type="variance", draw=FALSE)$variance$data
+  pd <- plot(f, type="variance", draw=FALSE)$variance_plot$data
   expect_setequal(as.character(pd$cov), c("a", "b"))
   ratio <- varpars(f)
   expect_equal(pd$sd[pd$cov == "b"], rep(sigma(f)*ratio[["b"]], 200))
   # a variance for each time: at the observed times only, those of xgrid among them
   fd <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=d, variance=varIdent(form=~ 1 | day))
-  expect_equal(plot(fd, type="variance", draw=FALSE)$variance$data$day, sort(unique(d$day)))
-  expect_equal(plot(fd, type="variance", xgrid=c(3, 4, 6), draw=FALSE)$variance$data$day, c(4, 6))
+  expect_equal(plot(fd, type="variance", draw=FALSE)$variance_plot$data$day, sort(unique(d$day)))
+  expect_equal(plot(fd, type="variance", xgrid=c(3, 4, 6), draw=FALSE)$variance_plot$data$day, c(4, 6))
   expect_error(plot(fd, type="variance", xgrid=c(3, 5), draw=FALSE), "none of the observed values")
 })
 
@@ -135,5 +135,36 @@ test_that("the variance plot is for the gaussian and lognormal families", {
   f <- gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson", fix=c(b4=FALSE))
   expect_error(plot(f, type="variance", draw=FALSE), "gaussian and lognormal")
   # with other types, it is left out
-  expect_named(plot(f, type=c("validation1", "variance"), draw=FALSE), c("fitted", "time", "qq", "curves"))
+  expect_named(plot(f, type=c("validation1", "variance"), draw=FALSE), c("fitted_plot", "time_plot", "qq_plot", "curves_plot"))
+})
+
+test_that("the colour goes to the covariate with the most levels, the shapes to the others", {
+  d <- data.frame(g=rep(letters[1:5], 8), t=rep(c("x", "y"), each=20), s=rep(c("u", "v"), 20))
+  a <- gcTMB:::aesvars(d, c("t", "g", "s"))
+  expect_equal(a$colour, "g")
+  expect_equal(a$shape, c("t", "s"))
+  # more than 6 combinations of the others: the next covariate joins the colour
+  d$k <- rep(c("p", "q", "r", "w"), 10)
+  a2 <- gcTMB:::aesvars(d, c("t", "g", "s", "k"))
+  expect_equal(a2$colour, c("g", "k"))
+  expect_equal(a2$shape, c("t", "s"))
+  # the variance plot: colours by the genotypes, shapes of the points by treatment and soil
+  f <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype + Treatment + Soil, data=FabaHeights26,
+             variance=varIdent(form=~ 1 | Treatment))
+  p <- plot(f, type="variance", draw=FALSE)$variance_plot
+  expect_equal(p$labels$colour, "Genotype")
+  expect_equal(p$labels$shape, "Treatment, Soil")
+  b <- ggplot2::ggplot_build(p)
+  expect_equal(length(unique(b$data[[1]]$colour)), 4L)
+})
+
+test_that("several types are drawn each on a page of its own", {
+  f <- gcTMB(Height ~ DAS, fform=b1 ~ Treatment, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
+  fn <- tempfile(fileext=".pdf")
+  pdf(fn)
+  pl <- plot(f, type=c("validation1", "validation2", "variance"))
+  dev.off()
+  expect_named(pl, c("fitted_plot", "time_plot", "qq_plot", "ranef_plot", "variance_plot", "curves_plot"))
+  pages <- grepRaw("/Type /Page ", readBin(fn, "raw", file.size(fn)), fixed=TRUE, all=TRUE)
+  expect_length(pages, 3L)
 })
