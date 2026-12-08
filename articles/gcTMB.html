@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -506,7 +506,7 @@ and, next to them, the population curves of each soil type and genotype
 and their growth rates, with their 95% confidence intervals:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitre</span>, type <span class="op">=</span> <span class="st">"curves"</span>, xgrid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">125</span>, by <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>, draw <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">p</span><span class="op">$</span><span class="va">curves</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Days after sowing"</span>, colour <span class="op">=</span> <span class="st">"Genotype"</span>, linetype <span class="op">=</span> <span class="st">"Soil"</span>,</span>
+<span><span class="va">p</span><span class="op">$</span><span class="va">curves_plot</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Days after sowing"</span>, colour <span class="op">=</span> <span class="st">"Genotype"</span>, linetype <span class="op">=</span> <span class="st">"Soil"</span>,</span>
 <span>                title <span class="op">=</span> <span class="st">"Curve of each plant (thin) and of each soil and genotype (thick)"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gcTMB_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p><code><a href="../reference/setvcov.html">setvcov()</a></code> gives the fit with the sandwich
@@ -614,11 +614,26 @@ and confidence intervals by <code><a href="https://rdrr.io/r/stats/confint.html"
 <span><span class="co">#&gt;  Sandy Stella   55.3 0.512 1.88 0.0629    0.500 3.85e-05</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Population curves of the covariates: the standard errors are the precision of the estimates.</span></span></code></pre></div>
+<p><code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> with <code>deriv = 1</code> gives the growth
+rate of the curves at any time, the derivative of the curve by automatic
+differentiation, with confidence intervals by the delta method, e.g. of
+Lynx on loamy soil at day 50:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitre</span>, newdata <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">trts</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span>, DAS <span class="op">=</span> <span class="fl">50</span><span class="op">)</span>, random <span class="op">=</span> <span class="cn">FALSE</span>, deriv <span class="op">=</span> <span class="fl">1</span>, interval <span class="op">=</span> <span class="st">"confidence"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;        fit   se.fit      lwr      upr</span></span>
+<span><span class="co">#&gt; 1 1.510557 0.038561 1.434979 1.586135</span></span></code></pre></div>
+<p>Whether a significant effect also matters in practice can be judged
+with <code><a href="../reference/viewfit.html">viewfit()</a></code>, an app that sets each parameter to the
+values the model estimates for it, or anywhere in between by a slider,
+and compares the curves and growth rates that result (see
+<code><a href="../reference/viewfit.html">?viewfit</a></code>):</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/viewfit.html">viewfit</a></span><span class="op">(</span><span class="va">fitre</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/auc.html">auc()</a></code> gives the area under the curves between two times
 (by default the range of the data), with standard errors by the delta
 method; <code><a href="../reference/partest.html">partest()</a></code> compares the areas of the curves, as it
 compares times and rates:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/auc.html">auc</a></span><span class="op">(</span><span class="va">fitre</span>, newdata <span class="op">=</span> <span class="va">trts</span><span class="op">)</span></span>
 <span><span class="va">a</span></span>
 <span><span class="co">#&gt; Areas under the curves between the times [from,to]:</span></span>
@@ -638,15 +653,15 @@ compares times and rates:</p>
 <span><span class="co">#&gt; Differences to the reference of the areas under the curves between the times [from,to]:</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; interval = [28,122]:</span></span>
-<span><span class="co">#&gt; Reference: Soil=Loamy, Genotype=Lynx</span></span>
-<span><span class="co">#&gt;  Soil,Genotype estimate     SE z.ratio p.value ratio lower.CL upper.CL</span></span>
-<span><span class="co">#&gt;  Sandy,Lynx     -0.1879 0.0365   -5.15  &lt;.0001 0.829    0.753    0.912</span></span>
-<span><span class="co">#&gt;  Loamy,Melodie   0.1334 0.0294    4.54  &lt;.0001 1.143    1.058    1.235</span></span>
-<span><span class="co">#&gt;  Sandy,Melodie  -0.1040 0.0356   -2.93  0.0213 0.901    0.821    0.989</span></span>
-<span><span class="co">#&gt;  Loamy,Navarra   0.1154 0.0290    3.99  0.0005 1.122    1.040    1.211</span></span>
-<span><span class="co">#&gt;  Sandy,Navarra  -0.0793 0.0335   -2.37  0.0975 0.924    0.846    1.009</span></span>
-<span><span class="co">#&gt;  Loamy,Stella    0.1107 0.0300    3.69  0.0016 1.117    1.032    1.209</span></span>
-<span><span class="co">#&gt;  Sandy,Stella   -0.1203 0.0358   -3.36  0.0052 0.887    0.807    0.974</span></span>
+<span><span class="co">#&gt; Reference: Soil=Loamy, Genotype=Lynx (estimate 4472, 95% CI 4280 to 4664)</span></span>
+<span><span class="co">#&gt;  Soil,Genotype estimate     SE z.ratio ratio lower.CL upper.CL p.value</span></span>
+<span><span class="co">#&gt;  Sandy,Lynx     -0.1879 0.0365   -5.15 0.829    0.753    0.912  &lt;.0001</span></span>
+<span><span class="co">#&gt;  Loamy,Melodie   0.1334 0.0294    4.54 1.143    1.058    1.235  &lt;.0001</span></span>
+<span><span class="co">#&gt;  Sandy,Melodie  -0.1040 0.0356   -2.93 0.901    0.821    0.989  0.0213</span></span>
+<span><span class="co">#&gt;  Loamy,Navarra   0.1154 0.0290    3.99 1.122    1.040    1.211  0.0005</span></span>
+<span><span class="co">#&gt;  Sandy,Navarra  -0.0793 0.0335   -2.37 0.924    0.846    1.009  0.0975</span></span>
+<span><span class="co">#&gt;  Loamy,Stella    0.1107 0.0300    3.69 1.117    1.032    1.209  0.0016</span></span>
+<span><span class="co">#&gt;  Sandy,Stella   -0.1203 0.0358   -3.36 0.887    0.807    0.974  0.0052</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span></span>
 <span><span class="co">#&gt; Wald z tests.</span></span>
@@ -661,44 +676,44 @@ are effects on the maximum growth rate: <code><a href="https://rdrr.io/r/stats/a
 whether they differ, and <code><a href="../reference/partest.html">partest()</a></code> with
 <code>contrasts = "tukey"</code> compares all pairs of genotypes, by
 Tukey’s method with simultaneous confidence intervals.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitpr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Pods</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Tube_ID</span>, data <span class="op">=</span> <span class="va">FabaCounts23</span>,</span>
 <span>               family <span class="op">=</span> <span class="st">"poisson"</span>, fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, b1type <span class="op">=</span> <span class="st">"rate"</span>, link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1 <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/partest.html">partest</a></span><span class="op">(</span><span class="va">fitpr</span>, newdata <span class="op">=</span> <span class="va">genotypes</span>, contrasts <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Pairwise differences of b1 (maximum growth rate) on the scale of its log link:</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  contrast                           estimate    SE z.ratio p.value ratio</span></span>
-<span><span class="co">#&gt;  Genotype=Capri - Genotype=Aurora    -0.3002 0.232  -1.296  0.7876 0.741</span></span>
-<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Aurora   -0.4572 0.231  -1.976  0.3559 0.633</span></span>
-<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Aurora      0.2752 0.231   1.192  0.8418 1.317</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191  0.2403 1.711</span></span>
-<span><span class="co">#&gt;  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762  0.9746 1.193</span></span>
-<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722  0.9801 0.855</span></span>
-<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Capri       0.5754 0.217   2.649  0.0846 1.778</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610  0.0043 2.309</span></span>
-<span><span class="co">#&gt;  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186  0.2429 1.611</span></span>
-<span><span class="co">#&gt;  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376  0.0091 2.080</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=ILB938   0.9940 0.232   4.288  0.0003 2.702</span></span>
-<span><span class="co">#&gt;  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907  0.0417 1.885</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130  0.8704 1.299</span></span>
-<span><span class="co">#&gt;  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453  0.9975 0.906</span></span>
-<span><span class="co">#&gt;  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549  0.6328 0.698</span></span>
-<span><span class="co">#&gt;  lower.CL upper.CL</span></span>
-<span><span class="co">#&gt;     0.383     1.43</span></span>
-<span><span class="co">#&gt;     0.327     1.22</span></span>
-<span><span class="co">#&gt;     0.682     2.54</span></span>
-<span><span class="co">#&gt;     0.851     3.44</span></span>
-<span><span class="co">#&gt;     0.616     2.31</span></span>
-<span><span class="co">#&gt;     0.460     1.59</span></span>
-<span><span class="co">#&gt;     0.958     3.30</span></span>
-<span><span class="co">#&gt;     1.193     4.47</span></span>
-<span><span class="co">#&gt;     0.865     3.00</span></span>
-<span><span class="co">#&gt;     1.121     3.86</span></span>
-<span><span class="co">#&gt;     1.396     5.23</span></span>
-<span><span class="co">#&gt;     1.013     3.51</span></span>
-<span><span class="co">#&gt;     0.672     2.51</span></span>
-<span><span class="co">#&gt;     0.488     1.68</span></span>
-<span><span class="co">#&gt;     0.360     1.35</span></span>
+<span><span class="co">#&gt;  contrast                           estimate    SE z.ratio ratio lower.CL</span></span>
+<span><span class="co">#&gt;  Genotype=Capri - Genotype=Aurora    -0.3002 0.232  -1.296 0.741    0.383</span></span>
+<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Aurora   -0.4572 0.231  -1.976 0.633    0.327</span></span>
+<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Aurora      0.2752 0.231   1.192 1.317    0.682</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191 1.711    0.851</span></span>
+<span><span class="co">#&gt;  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762 1.193    0.616</span></span>
+<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722 0.855    0.460</span></span>
+<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Capri       0.5754 0.217   2.649 1.778    0.958</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610 2.309    1.193</span></span>
+<span><span class="co">#&gt;  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186 1.611    0.865</span></span>
+<span><span class="co">#&gt;  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376 2.080    1.121</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=ILB938   0.9940 0.232   4.288 2.702    1.396</span></span>
+<span><span class="co">#&gt;  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907 1.885    1.013</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130 1.299    0.672</span></span>
+<span><span class="co">#&gt;  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453 0.906    0.488</span></span>
+<span><span class="co">#&gt;  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549 0.698    0.360</span></span>
+<span><span class="co">#&gt;  upper.CL p.value</span></span>
+<span><span class="co">#&gt;      1.43  0.7876</span></span>
+<span><span class="co">#&gt;      1.22  0.3559</span></span>
+<span><span class="co">#&gt;      2.54  0.8418</span></span>
+<span><span class="co">#&gt;      3.44  0.2403</span></span>
+<span><span class="co">#&gt;      2.31  0.9746</span></span>
+<span><span class="co">#&gt;      1.59  0.9801</span></span>
+<span><span class="co">#&gt;      3.30  0.0846</span></span>
+<span><span class="co">#&gt;      4.47  0.0043</span></span>
+<span><span class="co">#&gt;      3.00  0.2429</span></span>
+<span><span class="co">#&gt;      3.86  0.0091</span></span>
+<span><span class="co">#&gt;      5.23  0.0003</span></span>
+<span><span class="co">#&gt;      3.51  0.0417</span></span>
+<span><span class="co">#&gt;      2.51  0.8704</span></span>
+<span><span class="co">#&gt;      1.68  0.9975</span></span>
+<span><span class="co">#&gt;      1.35  0.6328</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span></span>
 <span><span class="co">#&gt; Wald z tests.</span></span>
@@ -712,7 +727,7 @@ by the same Tukey tests, with “a” for the largest maximum growth rate.
 Letters invite reading “not significantly different” as “equal”, so they
 are best read with the comparisons below them (see
 <code><a href="../reference/partest.html">?partest</a></code>):</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/partest.html">partest</a></span><span class="op">(</span><span class="va">fitpr</span>, newdata <span class="op">=</span> <span class="va">genotypes</span>, cld <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Estimates of b1 (maximum growth rate), with a compact letter display:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -737,38 +752,38 @@ are best read with the comparisons below them (see
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Pairwise differences of b1 (maximum growth rate) on the scale of its log link:</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  contrast                           estimate    SE z.ratio p.value ratio</span></span>
-<span><span class="co">#&gt;  Genotype=Capri - Genotype=Aurora    -0.3002 0.232  -1.296  0.7876 0.741</span></span>
-<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Aurora   -0.4572 0.231  -1.976  0.3559 0.633</span></span>
-<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Aurora      0.2752 0.231   1.192  0.8418 1.317</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191  0.2403 1.711</span></span>
-<span><span class="co">#&gt;  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762  0.9746 1.193</span></span>
-<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722  0.9801 0.855</span></span>
-<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Capri       0.5754 0.217   2.649  0.0846 1.778</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610  0.0043 2.309</span></span>
-<span><span class="co">#&gt;  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186  0.2429 1.611</span></span>
-<span><span class="co">#&gt;  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376  0.0091 2.080</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=ILB938   0.9940 0.232   4.288  0.0003 2.702</span></span>
-<span><span class="co">#&gt;  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907  0.0417 1.885</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130  0.8704 1.299</span></span>
-<span><span class="co">#&gt;  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453  0.9975 0.906</span></span>
-<span><span class="co">#&gt;  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549  0.6328 0.698</span></span>
-<span><span class="co">#&gt;  lower.CL upper.CL</span></span>
-<span><span class="co">#&gt;     0.383     1.43</span></span>
-<span><span class="co">#&gt;     0.327     1.22</span></span>
-<span><span class="co">#&gt;     0.682     2.54</span></span>
-<span><span class="co">#&gt;     0.851     3.44</span></span>
-<span><span class="co">#&gt;     0.616     2.31</span></span>
-<span><span class="co">#&gt;     0.460     1.59</span></span>
-<span><span class="co">#&gt;     0.958     3.30</span></span>
-<span><span class="co">#&gt;     1.193     4.47</span></span>
-<span><span class="co">#&gt;     0.865     3.00</span></span>
-<span><span class="co">#&gt;     1.121     3.86</span></span>
-<span><span class="co">#&gt;     1.396     5.23</span></span>
-<span><span class="co">#&gt;     1.013     3.51</span></span>
-<span><span class="co">#&gt;     0.672     2.51</span></span>
-<span><span class="co">#&gt;     0.488     1.68</span></span>
-<span><span class="co">#&gt;     0.360     1.35</span></span>
+<span><span class="co">#&gt;  contrast                           estimate    SE z.ratio ratio lower.CL</span></span>
+<span><span class="co">#&gt;  Genotype=Capri - Genotype=Aurora    -0.3002 0.232  -1.296 0.741    0.383</span></span>
+<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Aurora   -0.4572 0.231  -1.976 0.633    0.327</span></span>
+<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Aurora      0.2752 0.231   1.192 1.317    0.682</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191 1.711    0.851</span></span>
+<span><span class="co">#&gt;  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762 1.193    0.616</span></span>
+<span><span class="co">#&gt;  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722 0.855    0.460</span></span>
+<span><span class="co">#&gt;  Genotype=Lynx - Genotype=Capri       0.5754 0.217   2.649 1.778    0.958</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610 2.309    1.193</span></span>
+<span><span class="co">#&gt;  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186 1.611    0.865</span></span>
+<span><span class="co">#&gt;  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376 2.080    1.121</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=ILB938   0.9940 0.232   4.288 2.702    1.396</span></span>
+<span><span class="co">#&gt;  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907 1.885    1.013</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130 1.299    0.672</span></span>
+<span><span class="co">#&gt;  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453 0.906    0.488</span></span>
+<span><span class="co">#&gt;  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549 0.698    0.360</span></span>
+<span><span class="co">#&gt;  upper.CL p.value</span></span>
+<span><span class="co">#&gt;      1.43  0.7876</span></span>
+<span><span class="co">#&gt;      1.22  0.3559</span></span>
+<span><span class="co">#&gt;      2.54  0.8418</span></span>
+<span><span class="co">#&gt;      3.44  0.2403</span></span>
+<span><span class="co">#&gt;      2.31  0.9746</span></span>
+<span><span class="co">#&gt;      1.59  0.9801</span></span>
+<span><span class="co">#&gt;      3.30  0.0846</span></span>
+<span><span class="co">#&gt;      4.47  0.0043</span></span>
+<span><span class="co">#&gt;      3.00  0.2429</span></span>
+<span><span class="co">#&gt;      3.86  0.0091</span></span>
+<span><span class="co">#&gt;      5.23  0.0003</span></span>
+<span><span class="co">#&gt;      3.51  0.0417</span></span>
+<span><span class="co">#&gt;      2.51  0.8704</span></span>
+<span><span class="co">#&gt;      1.68  0.9975</span></span>
+<span><span class="co">#&gt;      1.35  0.6328</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span></span>
 <span><span class="co">#&gt; Wald z tests.</span></span>
@@ -792,7 +807,7 @@ and
 other arguments reused, here <code>fitre</code> with a correlation
 structure (<code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, in contrast, sets parameters without
 fitting again, see the vignette <em>Simulation</em>):</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitrec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitre</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">0.9</span>, form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/gcTMB-extract.html">corpars</a></span><span class="op">(</span><span class="va">fitrec</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       rho </span></span>
@@ -809,9 +824,9 @@ fitting again, see the vignette <em>Simulation</em>):</p>
 the residuals, half the mean squared difference of two residuals of a
 plant by the time between them, with that of the fitted structure; the
 vignette <em>Correlation structures</em> explains how to read it:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitrec</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gcTMB_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p><img src="gcTMB_files/figure-html/unnamed-chunk-20-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p>In space, <code><a href="../reference/corStruct.html">corExp()</a></code> and <code><a href="../reference/corStruct.html">corGaus()</a></code> have the
 correlation
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mi>d</mi><mi>/</mi><mi>r</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1 - n) \exp(-d/r)</annotation></semantics></math>
@@ -852,7 +867,7 @@ a constant plus a power of the fitted curve,
 besides the random effects of the plants; <code>restart = TRUE</code>
 optimises once more from the estimates, as the first optimisation stops
 just short of convergence:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitrev</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitre</span>, variance <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varConstPower</a></span><span class="op">(</span><span class="op">)</span>, control <span class="op">=</span> <span class="fu"><a href="../reference/gcTMBcontrol.html">gcTMBcontrol</a></span><span class="op">(</span>restart <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/gcTMB-extract.html">varpars</a></span><span class="op">(</span><span class="va">fitrev</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     const     power </span></span>
@@ -869,12 +884,12 @@ just short of convergence:</p>
 deviation of the population curves at the x values of
 <code>xgrid</code>, with the standard deviation of the residuals of each
 day as points:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitrev</span>, type <span class="op">=</span> <span class="st">"variance"</span>, xgrid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">125</span>, by <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gcTMB_files/figure-html/unnamed-chunk-20-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p><img src="gcTMB_files/figure-html/unnamed-chunk-22-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p><code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> gives confidence intervals of the population
 curves by the delta method, here of the soil types and genotypes:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">trts</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>DAS <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">125</span>, by <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ci</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">nd</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitrev</span>, newdata <span class="op">=</span> <span class="va">nd</span>, random <span class="op">=</span> <span class="cn">FALSE</span>, interval <span class="op">=</span> <span class="st">"confidence"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ci</span><span class="op">$</span><span class="va">trt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">ci</span><span class="op">$</span><span class="va">Soil</span>, <span class="va">ci</span><span class="op">$</span><span class="va">Genotype</span>, sep <span class="op">=</span> <span class="st">", "</span><span class="op">)</span></span>
@@ -885,7 +900,7 @@ curves by the delta method, here of the soil types and genotypes:</p>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">scale_fill_gcTMB</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Days after sowing"</span>, y <span class="op">=</span> <span class="st">"Height (cm)"</span>, colour <span class="op">=</span> <span class="st">"Soil, genotype"</span>, fill <span class="op">=</span> <span class="st">"Soil, genotype"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gcTMB_files/figure-html/unnamed-chunk-21-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p><img src="gcTMB_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p>The vignette <em>Variance functions</em> shows how variance functions
 change the confidence intervals of a curve, and how they trade off
 against random effects and autocorrelation.</p>
@@ -900,7 +915,7 @@ the observed times or for new times and individuals in
 autocorrelated residuals; <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> sets the parameters of a
 true model. Refitting the model to simulated data recovers its
 parameters, e.g. the autocorrelation:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DAS <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">28</span>, <span class="fl">122</span>, by <span class="op">=</span> <span class="fl">7</span><span class="op">)</span>, Plant_ID <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"p"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">30</span><span class="op">)</span>, Soil <span class="op">=</span> <span class="st">"Loamy"</span>,</span>
 <span>                      Genotype <span class="op">=</span> <span class="st">"Lynx"</span><span class="op">)</span></span>
 <span><span class="va">design</span><span class="op">$</span><span class="va">Height</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fitrec</span>, nsim <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">1</span>, newdata <span class="op">=</span> <span class="va">design</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>

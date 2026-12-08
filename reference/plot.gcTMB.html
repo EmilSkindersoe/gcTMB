@@ -6,8 +6,10 @@ effects (type=&quot;validation2&quot;, models with random effects only): normal 
 predicted random effects. Fitted curves (type=&quot;curves&quot;): for models with random effects,
 three panels with one legend, the data with the curves of the individuals, the population curves of
 the fixed effects alone, and the growth rates of the population curves; for models without random
-effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. type=c(&quot;validation1&quot;, &quot;validation2&quot;);
-with &quot;validation1&quot;, &quot;curves&quot; adds nothing, as the curves already end the page. The residual standard
+effects, two panels, the data with the fitted curves and their growth rates. Several types, e.g. type=c(&quot;validation1&quot;, &quot;validation2&quot;), are drawn each on a page of its own: in a
+new window on a screen device, as a new page of the plot pane in RStudio and Positron (step through them
+with its arrows), and on a new page of a file device such as pdf(). With &quot;validation1&quot;, &quot;curves&quot;
+adds nothing, as the curves already end its page. The residual standard
 deviation (type=&quot;variance&quot;) and the semivariogram of the residuals (type=&quot;correlation&quot;)
 show the variance function and the correlation structure of the fit next to what the residuals show,
 and, for a fit without one, whether it needs one. The graphs are ggplot2 graphs."><meta property="og:description" content="Validation plots of the residuals (type=&quot;validation1&quot;, the default): residuals against the
@@ -17,8 +19,10 @@ effects (type=&quot;validation2&quot;, models with random effects only): normal 
 predicted random effects. Fitted curves (type=&quot;curves&quot;): for models with random effects,
 three panels with one legend, the data with the curves of the individuals, the population curves of
 the fixed effects alone, and the growth rates of the population curves; for models without random
-effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. type=c(&quot;validation1&quot;, &quot;validation2&quot;);
-with &quot;validation1&quot;, &quot;curves&quot; adds nothing, as the curves already end the page. The residual standard
+effects, two panels, the data with the fitted curves and their growth rates. Several types, e.g. type=c(&quot;validation1&quot;, &quot;validation2&quot;), are drawn each on a page of its own: in a
+new window on a screen device, as a new page of the plot pane in RStudio and Positron (step through them
+with its arrows), and on a new page of a file device such as pdf(). With &quot;validation1&quot;, &quot;curves&quot;
+adds nothing, as the curves already end its page. The residual standard
 deviation (type=&quot;variance&quot;) and the semivariogram of the residuals (type=&quot;correlation&quot;)
 show the variance function and the correlation structure of the fit next to what the residuals show,
 and, for a fit without one, whether it needs one. The graphs are ggplot2 graphs."><meta property="og:image" content="https://emilskindersoe.github.io/gcTMB/logo.png"></head><body>
@@ -29,7 +33,7 @@ and, for a fit without one, whether it needs one. The graphs are ggplot2 graphs.
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,8 +77,10 @@ effects (<code>type="validation2"</code>, models with random effects only): norm
 predicted random effects. Fitted curves (<code>type="curves"</code>): for models with random effects,
 three panels with one legend, the data with the curves of the individuals, the population curves of
 the fixed effects alone, and the growth rates of the population curves; for models without random
-effects, two panels, the data with the fitted curves and their growth rates. Several types are drawn on one page, e.g. <code>type=c("validation1", "validation2")</code>;
-with "validation1", "curves" adds nothing, as the curves already end the page. The residual standard
+effects, two panels, the data with the fitted curves and their growth rates. Several types, e.g. <code>type=c("validation1", "validation2")</code>, are drawn each on a page of its own: in a
+new window on a screen device, as a new page of the plot pane in RStudio and Positron (step through them
+with its arrows), and on a new page of a file device such as <code><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf()</a></code>. With "validation1", "curves"
+adds nothing, as the curves already end its page. The residual standard
 deviation (<code>type="variance"</code>) and the semivariogram of the residuals (<code>type="correlation"</code>)
 show the variance function and the correlation structure of the fit next to what the residuals show,
 and, for a fit without one, whether it needs one. The graphs are ggplot2 graphs.</p>
@@ -165,7 +171,7 @@ of the random effects. With another form than that of the structure, its semivar
 
 
 <dt id="arg-ncol">ncol<a class="anchor" aria-label="anchor" href="#arg-ncol"></a></dt>
-<dd><p>Integer or NULL. Number of columns of the page; NULL (default) for about as many columns as rows, the square root of the number of graphs rounded up</p></dd>
+<dd><p>Integer or NULL. Number of columns of the page of the validation plots; NULL (default) for about as many columns as rows, the square root of the number of graphs rounded up</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -183,9 +189,9 @@ families are random; it has no effect for the continuous families. NULL (default
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>a list of ggplot objects, invisibly, for changing or drawing single graphs: fitted, time,
-and qq for "validation1", ranef for "validation2", variance and correlation, and curves for the curves plot (with
-<code>type="curves"</code>, one graph with the panels as facets)</p>
+    <p>a list of ggplot objects, invisibly, for changing or drawing single graphs: fitted_plot,
+time_plot and qq_plot for "validation1", ranef_plot for "validation2", variance_plot, correlation_plot,
+and curves_plot for the curves plot (with <code>type="curves"</code>, one graph with the panels as facets)</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -223,9 +229,9 @@ of the covariates of the fixed effects (<code>fform</code>). With <code>type="cu
 curves are in a panel of their own, with their 95\<!-- % pointwise confidence intervals (by the delta -->
 method, see <code><a href="gcTMB-methods.html">predict.gcTMB</a></code>), next to the data and the curves of the individuals, and both
 panels share the colours and the legend. The last panel shows the growth rates of the population
-curves (the derivative of the mean in time, by a central difference) with their 95\<!-- % pointwise Wald -->
-confidence intervals by the delta method, as the rate of <code><a href="maxrate.html">maxrate</a></code> at the time of the
-maximum. Both bands need the covariance matrix of the estimates: for a model fitted with
+curves, the derivative of the mean in time, with their 95\<!-- % pointwise Wald confidence intervals by the -->
+delta method, from <code>predict(deriv=1, interval="confidence")</code> (see <code><a href="gcTMB-methods.html">predict.gcTMB</a></code>),
+as the rate of <code><a href="maxrate.html">maxrate</a></code> at the time of the maximum. Both bands need the covariance matrix of the estimates: for a model fitted with
 <code>control=gcTMBcontrol(sdreport=FALSE)</code>, the plot computes it once, with a warning, as it takes
 about as long as in the fit. Points and curves are coloured by these
 covariates. With two or more covariates, as in <code><a href="viewcurves.html">viewcurves</a></code>, the one with the fewest
@@ -283,7 +289,7 @@ structure describes the correlation of the residuals.</p>
 <span class="r-plt img"><img src="plot.gcTMB-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># a single graph, changed</span></span></span>
 <span class="r-in"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, which<span class="op">=</span><span class="fl">2</span>, draw<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">p</span><span class="op">$</span><span class="va">time</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x<span class="op">=</span><span class="st">"Days after sowing"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">p</span><span class="op">$</span><span class="va">time_plot</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x<span class="op">=</span><span class="st">"Days after sowing"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot.gcTMB-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># by treatment, with the confidence intervals of the population curves and their growth rates</span></span></span>

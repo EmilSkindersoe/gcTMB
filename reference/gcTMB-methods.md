@@ -60,6 +60,7 @@ predict(
   seed = NULL,
   type = c("response", "parameters"),
   scale = c("original", "link"),
+  deriv = 0,
   ...
 )
 
@@ -238,6 +239,24 @@ simulate(
   "original" (default) or "link", the scale of the coefficients, see the
   argument link of
   [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md).
+
+- deriv:
+
+  Integer, 0 (default), 1 or 2. For predict with type="response": 0 for
+  the curves, 1 for their growth rates, the derivative of the mean in
+  time (e.g. cm per day), or 2 for the derivative of the growth rate
+  (the acceleration of the growth). The derivatives are computed exactly
+  by automatic differentiation of the curve in the TMB template, at the
+  times of newdata, for the population curves (random=FALSE) or the
+  curves of the fitted groups (random=TRUE, with the uncertainty of
+  their predicted random effects in the standard errors). se.fit and
+  interval="confidence" give their standard errors and Wald confidence
+  intervals by the delta method on the scale of the rate, without the
+  transformation of the intervals of the curves, as a rate can be
+  negative; with boot, the standard deviations and percentile intervals
+  at the bootstrap fits. interval="prediction" gives an error, as new
+  observations have no growth rate. A truncated curve has a kink at its
+  start b4, where the growth rate jumps from zero.
 
 - re:
 

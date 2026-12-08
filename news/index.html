@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,30 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.5" id="gctmb-025">gcTMB 0.2.5<a class="anchor" aria-label="anchor" href="#gctmb-025"></a></h2>
+<ul><li>New function <code><a href="../reference/viewfit.html">viewfit()</a></code>: an app to change the parameters b1-b5 of a fit by hand and see the curve and its growth rate, to judge whether an effect matters in practice on top of being significant. Each parameter has a slider and the values the model estimates for it (one for each combination of its covariates), which set the slider; parameters fixed in the model are marked. “Keep as comparison” keeps the current curve, dashed, with a table of the two curves and their difference.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> has the argument <code>deriv</code>: 1 for the growth rates of the curves (the derivative of the mean in time) and 2 for the derivative of the growth rate, exact by automatic differentiation in the TMB template, with standard errors and Wald confidence intervals by the delta method (<code>se.fit</code>, <code>interval = "confidence"</code>), for the population curves or the curves of the fitted groups (<code>random</code>), or from a bootstrap sample (<code>boot</code>). <code>interval = "prediction"</code> gives an error, as new observations have no growth rate.</li>
+<li>
+<code>plot(type = "curves")</code> draws the growth rates and their confidence band with <code>predict(deriv = 1)</code>, instead of by numerical differences.</li>
+<li>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> with several types draws each type on a page of its own: a new window on a screen device, a new page of the plot pane in RStudio and Positron, and a new page of a file device such as <code><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf()</a></code>.</li>
+<li>The graphs in the list returned by <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> are named <code>fitted_plot</code>, <code>time_plot</code>, <code>qq_plot</code>, <code>ranef_plot</code>, <code>variance_plot</code>, <code>correlation_plot</code> and <code>curves_plot</code> (before <code>fitted</code>, <code>time</code>, … <code>curves</code>).</li>
+<li>In the curves and variance plots with several covariates, the colour is set by the covariate with the most values and the point shapes (and the line types of the curves) by the others, so that fewer colours are needed: e.g. four colours for the genotypes instead of sixteen for each combination of genotype, treatment and soil. The lines of the variance function are drawn as before.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of <code><a href="../reference/partest.html">partest()</a></code> gives the curves compared on the scale of the response, as the printed table gives the reference, also with a log link (without the standard error then, which is on the link scale); <code>summary(x)$curves</code> has them as <code>response</code>, <code>response.lower</code> and <code>response.upper</code>.</li>
+<li>
+<code><a href="../reference/viewcurves.html">viewcurves()</a></code>: no longer warns “invalid subscript type ‘list’” from the table of observations when the selected individual has no observations left, a moment after a filter changes.</li>
+<li>
+<code><a href="../reference/gcTMB.html">gcTMB()</a></code> stops with an error when <code>fix</code> is not a logical vector, e.g. <code>fix = list(b5 = 1.5)</code>, which gave a fit whose predictions did not use the fixed value; the values of fixed parameters go in <code>start</code>.</li>
+<li>The argument <code>curves</code> of <code><a href="../reference/maxrate.html">maxrate()</a></code>, <code><a href="../reference/timeto.html">timeto()</a></code> and <code><a href="../reference/auc.html">auc()</a></code> is moved to the end of their arguments, as an advanced argument: code that gave it by position must now name it, e.g. <code>maxrate(fit, curves = L)</code>. Its help describes what it is for (curves that no row of <code>newdata</code> gives, such as a curve averaged over the levels of a factor) and that an averaged curve is the curve of the averaged parameters, whose time, rate or area is not the average of those of the separate curves; <code><a href="../reference/timeto.html">?timeto</a></code> has an example.</li>
+<li>The printed table of <code><a href="../reference/partest.html">partest()</a></code> (and its <code><a href="https://rdrr.io/r/utils/toLatex.html" class="external-link">toLatex()</a></code> table) gives the p-value in the right-most column, after the confidence limits.</li>
+<li>With Dunnett’s contrasts, the line naming the reference in the printed table of <code><a href="../reference/partest.html">partest()</a></code> (and the note of its <code><a href="https://rdrr.io/r/utils/toLatex.html" class="external-link">toLatex()</a></code> table) gives the estimate of the reference curve with its unadjusted confidence limits, on the scale of the response, e.g. <code>Reference: trt=0.1 (estimate 115.5, 95% CI 106.4 to 124.6)</code>, so that the differences can be read against it. It is not a test and is not counted among the comparisons of the adjustment.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of <code><a href="../reference/partest.html">partest()</a></code> separates the families of comparisons (the parameters, quantities or groups of <code>by</code>) by a full line, as the summary of a fit separates its parameters.</li>
+<li>The printed <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of <code><a href="../reference/maxrate.html">maxrate()</a></code>, <code><a href="../reference/timeto.html">timeto()</a></code> and <code><a href="../reference/auc.html">auc()</a></code> has no significance stars, and gives the intercepts, contrasts and two-way interactions only: interactions of three or more covariates are left out of the table, with a line saying how many, and stay in <code>summary(x)$coefficients</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.4" id="gctmb-024">gcTMB 0.2.4<a class="anchor" aria-label="anchor" href="#gctmb-024"></a></h2>
 <ul><li>The printed output keeps its colours on the pkgdown website: the coefficient table of <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and the other coloured summaries show their colours in the examples of the reference pages and in the articles, where pkgdown turns them into HTML. The PDF vignettes, other knitr documents and <code><a href="https://rdrr.io/r/utils/capture.output.html" class="external-link">capture.output()</a></code> stay without colours.</li>

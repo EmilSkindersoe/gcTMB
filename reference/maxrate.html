@@ -13,7 +13,7 @@ bootstrap intervals."><meta property="og:image" content="https://emilskindersoe.
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,7 @@ bootstrap intervals.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">maxrate</span><span class="op">(</span><span class="va">x</span>, curves <span class="op">=</span> <span class="cn">NULL</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, random <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">maxrate</span><span class="op">(</span><span class="va">x</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, random <span class="op">=</span> <span class="cn">FALSE</span>, curves <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -67,10 +67,6 @@ bootstrap intervals.</p>
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A gcTMB object, the result of <code><a href="gcTMB.html">gcTMB</a></code>.</p></dd>
-
-
-<dt id="arg-curves">curves<a class="anchor" aria-label="anchor" href="#arg-curves"></a></dt>
-<dd><p>Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curves, with 5 rows (b1-b5) and one column for each model coefficient, see <code><a href="timeto.html">timeto</a></code>. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.</p></dd>
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
@@ -85,6 +81,10 @@ grouping variable in the fitted data (e.g. a plant ID of the data) have the curv
 with its predicted random effects; the other rows (a new or missing level, or no grouping
 variable) are new curves: the population curve, with a standard error approximated from the
 variance of the random effects (first order), see Details.</p></dd>
+
+
+<dt id="arg-curves">curves<a class="anchor" aria-label="anchor" href="#arg-curves"></a></dt>
+<dd><p>Numeric matrix, list of matrices, or NULL. Advanced: custom curves as linear combinations of the model coefficients, instead of newdata, for curves that no row of newdata gives, e.g. a curve averaged over the levels of a factor (weight 1/2 on each of two soils) or a weighted mix of genotypes. Each matrix has 5 rows (b1-b5) and one column for each model coefficient, those of all five parameters, fixed ones included, in their order; the matrices of the curves of newdata are in the element <code>curves</code> of the result, see the examples of <code><a href="timeto.html">timeto</a></code>. A list gives several curves; a named list names them. An averaged curve is the curve of the averaged parameters: as the models are nonlinear, its maximum growth rate is not the average of the maximum growth rates of the separate curves. NULL (default) for the curves of newdata, or, if newdata is also NULL, the default curves described there.</p></dd>
 
 </dl></div>
     <div class="section level2">

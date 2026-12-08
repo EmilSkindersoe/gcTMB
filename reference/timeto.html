@@ -9,7 +9,7 @@ response, with standard errors by the delta method and automatic differentiation
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,10 +55,10 @@ response, with standard errors by the delta method and automatic differentiation
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">timeto</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">50</span>,</span>
-<span>  curves <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  random <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"relative"</span>, <span class="st">"absolute"</span><span class="op">)</span></span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"relative"</span>, <span class="st">"absolute"</span><span class="op">)</span>,</span>
+<span>  curves <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -74,10 +74,6 @@ response, with standard errors by the delta method and automatic differentiation
 <dd><p>Numeric vector. Levels in percent of the asymptote b1, between 0 and 100 (default 50): the time at which the curve reaches p percent of b1, e.g. b2 + b3 log(p/(100 - p)) for the logistic curve, b2 - b3 log(-log(p/100)) for gompertz, and b2 (p/(100 - p))^(1/b3) for hill. For the logistic, normal and hill curves without truncation, the time of 50 percent is b2. For a curve truncated at the threshold b4 (the default of <code><a href="gcTMB.html">gcTMB</a></code>), the levels are of the truncated curve, the time at which the curve f without truncation reaches f(b4) + p/100 (b1 - f(b4)). For the chapmanrichards and korf curves, the levels are of the growth above the intercept b4, and for preecebaines of the adult height b1. For <code>type="absolute"</code>, values of the response; the linear model, which has no asymptote, has only these.</p></dd>
 
 
-<dt id="arg-curves">curves<a class="anchor" aria-label="anchor" href="#arg-curves"></a></dt>
-<dd><p>Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices. Each matrix is paired with an entry of level. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.</p></dd>
-
-
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
 <dd><p>Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. <code>factor(x)</code>), with the numeric covariates at their medians in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).</p></dd>
 
@@ -88,6 +84,10 @@ response, with standard errors by the delta method and automatic differentiation
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>Character string. "relative" (default) for levels relative to the asymptote, or "absolute" for the times at which the curves reach the responses in level, on the scale of the response (proportions for binomial, beta-binomial and beta). Responses outside the range of a curve, between zero and the asymptote, give NA, with a warning.</p></dd>
+
+
+<dt id="arg-curves">curves<a class="anchor" aria-label="anchor" href="#arg-curves"></a></dt>
+<dd><p>Numeric matrix, list of matrices, or NULL. Advanced: custom curves as linear combinations of the model coefficients, instead of newdata, for curves that no row of newdata gives, e.g. a curve averaged over the levels of a factor (weight 1/2 on each of two soils) or a weighted mix of genotypes. Each matrix has 5 rows (b1-b5) and one column for each model coefficient, those of all five parameters, fixed ones included, in their order; the matrices of the curves of newdata are in the element <code>curves</code> of the result, see the examples of <code>timeto</code>. A list gives several curves (each matrix paired with an entry of level); a named list names them. An averaged curve is the curve of the averaged parameters: as the models are nonlinear, its time is not the average of the times of the separate curves. NULL (default) for the curves of newdata, or, if newdata is also NULL, the default curves described there.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -184,6 +184,19 @@ for the times of fitted groups, see <code><a href="confint.gcTMB.html">confint.t
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.5 60.7 2.92</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.6 61.2 2.96</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.8 61.4 2.98</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># advanced: the day at which the curve averaged over the treatments reaches a height of 110, from</span></span></span>
+<span class="r-in"><span><span class="co"># the matrices of the curves of the treatments. It is the curve of the averaged parameters, so</span></span></span>
+<span class="r-in"><span><span class="co"># its time is not the average of the times of the treatments</span></span></span>
+<span class="r-in"><span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="fu">timeto</span><span class="op">(</span><span class="va">fit2</span>, level<span class="op">=</span><span class="fl">110</span>, type<span class="op">=</span><span class="st">"absolute"</span>, newdata<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>trt<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">avg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Reduce</a></span><span class="op">(</span><span class="va">`+`</span>, <span class="va">tr</span><span class="op">$</span><span class="va">curves</span><span class="op">)</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">tr</span><span class="op">$</span><span class="va">curves</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">timeto</span><span class="op">(</span><span class="va">fit2</span>, level<span class="op">=</span><span class="fl">110</span>, type<span class="op">=</span><span class="st">"absolute"</span>, curves<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>average<span class="op">=</span><span class="va">avg</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Times to reach the responses:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  curve   y=110   SE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  average  61.7 1.74</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">tr</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 63.82707</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

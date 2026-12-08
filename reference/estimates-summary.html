@@ -10,7 +10,9 @@ contrast, the difference to the reference with the other covariates at their ref
 and the interactions, differences of these differences, e.g. for two factors A and B the
 difference of the contrast of a level of A between a level of B and the reference of B. With Wald
 tests that they are zero, as in summary.gcTMB: the z value, or the t value with
-small-sample inference."><meta property="og:description" content="Colours: options(gcTMB.colour = FALSE) turns off the colours of the printed
+small-sample inference, without significance stars. The printed table gives the intercepts,
+contrasts and two-way interactions; interactions of three or more covariates are left out of it
+(a line says how many) and are in summary(x)$coefficients."><meta property="og:description" content="Colours: options(gcTMB.colour = FALSE) turns off the colours of the printed
 summary (TRUE turns them on), as does the environment variable NO_COLOR; they are
 those of summary.gcTMB: intercepts yellow, contrasts cyan and interactions magenta.
 summary of the results of maxrate, timeto and auc for
@@ -21,7 +23,9 @@ contrast, the difference to the reference with the other covariates at their ref
 and the interactions, differences of these differences, e.g. for two factors A and B the
 difference of the contrast of a level of A between a level of B and the reference of B. With Wald
 tests that they are zero, as in summary.gcTMB: the z value, or the t value with
-small-sample inference."><meta property="og:image" content="https://emilskindersoe.github.io/gcTMB/logo.png"></head><body>
+small-sample inference, without significance stars. The printed table gives the intercepts,
+contrasts and two-way interactions; interactions of three or more covariates are left out of it
+(a line says how many) and are in summary(x)$coefficients."><meta property="og:image" content="https://emilskindersoe.github.io/gcTMB/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -29,7 +33,7 @@ small-sample inference."><meta property="og:image" content="https://emilskinders
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,7 +81,9 @@ contrast, the difference to the reference with the other covariates at their ref
 and the interactions, differences of these differences, e.g. for two factors A and B the
 difference of the contrast of a level of A between a level of B and the reference of B. With Wald
 tests that they are zero, as in <code><a href="gcTMB-methods.html">summary.gcTMB</a></code>: the z value, or the t value with
-small-sample inference.</p>
+small-sample inference, without significance stars. The printed table gives the intercepts,
+contrasts and two-way interactions; interactions of three or more covariates are left out of it
+(a line says how many) and are in <code>summary(x)$coefficients</code>.</p>
     </div>
 
     <div class="section level2">
@@ -124,7 +130,8 @@ small-sample inference.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A summary.estimatesTMB object: a list with <code>coefficients</code>, the table of estimates,
 standard errors and tests; <code>coeftype</code>, the kind of each row ("intercept", "contrast",
-"interaction", or "curve" for the estimates of curves as they are); <code>quantity</code>, the quantity
+"interaction", or "curve" for the estimates of curves as they are); <code>order</code>, the number of
+covariates of each row's term (0 for intercepts and curves, 2 for two-way interactions); <code>quantity</code>, the quantity
 of each row; <code>contrasts</code>, TRUE for the coefficients of the default curves; <code>reference</code>,
 the reference levels; <code>held</code>, the values of the covariates that do not vary; and the title.</p>
     </div>
@@ -136,7 +143,7 @@ matrix of the full factorial with treatment contrasts (one row and one column fo
 the coefficients are X^-1 q, with covariance X^-1 V X^-T from the covariance V of q
 (<code>vcov</code>). Because the quantities are nonlinear functions of the parameters b1-b5, they have
 interactions also when fform has none, e.g. <code>b1 + b2 ~ trt + side</code>: the summary always gives
-all the interactions of the categorical covariates, which reproduce the estimate of every curve,
+all the interactions of the categorical covariates, which reproduce the estimate of every curve (the print shows those of two covariates),
 and small interactions of a model without them show the nonlinearity. Numeric covariates are at
 their medians in the fitted data, as in the default curves, and are not in the table.</p>
 <p>For curves given by newdata or curves, or with <code>random=TRUE</code>, the summary is the table of the
@@ -157,63 +164,57 @@ them, adjusted for their number, are given by <code><a href="partest.html">parte
 <span class="r-out co"><span class="r-pr">#&gt;</span> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it; interactions: differences of these differences.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                       Estimate Std. Error t value Pr(&gt;|t|)    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">tmax:(Intercept)     30.432401   1.448170  21.014  &lt; 2e-16 ***</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">tmax:trt0.3          -1.352474   2.027389  -0.667  0.50552    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">tmax:trt0.5           0.571257   1.970351   0.290  0.77219    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">tmax:trt0.6           1.074494   1.976920   0.544  0.58741    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">tmax:trt0.8           1.299376   1.995014   0.651  0.51564    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> --------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">rate:(Intercept)      2.441381   0.101635  24.021  &lt; 2e-16 ***</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">rate:trt0.3          -0.014937   0.077560  -0.193  0.84749    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">rate:trt0.5           0.205323   0.082195   2.498  0.01334 *  </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">rate:trt0.6           0.218042   0.083499   2.611  0.00974 ** </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">rate:trt0.8           0.162416   0.083869   1.937  0.05429 .  </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> --------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">fraction:(Intercept)  0.452281   0.009223  49.036  &lt; 2e-16 ***</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.3      -0.005252   0.007927  -0.663  0.50846    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.5       0.002059   0.007121   0.289  0.77284    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.6       0.003798   0.007042   0.539  0.59024    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.8       0.004554   0.007057   0.645  0.51945    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                       Estimate Std. Error t value Pr(&gt;|t|)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">tmax:(Intercept)     30.432401   1.448170  21.014  &lt; 2e-16</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">tmax:trt0.3          -1.352474   2.027389  -0.667  0.50552</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">tmax:trt0.5           0.571257   1.970351   0.290  0.77219</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">tmax:trt0.6           1.074494   1.976920   0.544  0.58741</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">tmax:trt0.8           1.299376   1.995014   0.651  0.51564</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">rate:(Intercept)      2.441381   0.101635  24.021  &lt; 2e-16</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">rate:trt0.3          -0.014937   0.077560  -0.193  0.84749</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">rate:trt0.5           0.205323   0.082195   2.498  0.01334</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">rate:trt0.6           0.218042   0.083499   2.611  0.00974</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">rate:trt0.8           0.162416   0.083869   1.937  0.05429</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">fraction:(Intercept)  0.452281   0.009223  49.036  &lt; 2e-16</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.3      -0.005252   0.007927  -0.663  0.50846</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.5       0.002059   0.007121   0.289  0.77284</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.6       0.003798   0.007042   0.539  0.59024</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.8       0.004554   0.007057   0.645  0.51945</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none. Adjusted comparisons of the curves: partest().</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="timeto.html">timeto</a></span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">90</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Times to reach the levels of the asymptote:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it; interactions: differences of these differences.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                 Estimate Std. Error t value Pr(&gt;|t|)    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">50%:(Intercept)  32.6953     1.3905  23.513   &lt;2e-16 ***</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">50%:trt0.3       -1.1260     1.6863  -0.668    0.505    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">50%:trt0.5        0.4814     1.6596   0.290    0.772    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">50%:trt0.6        0.9082     1.6690   0.544    0.587    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">50%:trt0.8        1.0997     1.6862   0.652    0.515    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> --------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">90%:(Intercept)  60.2008     2.9024  20.741   &lt;2e-16 ***</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.3       -1.2165     1.8225  -0.668    0.505    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.5        0.5176     1.7847   0.290    0.772    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.6        0.9753     1.7930   0.544    0.587    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.8        1.1803     1.8107   0.652    0.515    </span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 Estimate Std. Error t value Pr(&gt;|t|)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">50%:(Intercept)  32.6953     1.3905  23.513   &lt;2e-16</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">50%:trt0.3       -1.1260     1.6863  -0.668    0.505</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">50%:trt0.5        0.4814     1.6596   0.290    0.772</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">50%:trt0.6        0.9082     1.6690   0.544    0.587</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">50%:trt0.8        1.0997     1.6862   0.652    0.515</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">90%:(Intercept)  60.2008     2.9024  20.741   &lt;2e-16</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.3       -1.2165     1.8225  -0.668    0.505</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.5        0.5176     1.7847   0.290    0.772</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.6        0.9753     1.7930   0.544    0.587</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.8        1.1803     1.8107   0.652    0.515</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none. Adjusted comparisons of the curves: partest().</span>
 <span class="r-in"><span><span class="co"># the estimates of given curves, as they are</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="maxrate.html">maxrate</a></span><span class="op">(</span><span class="va">fit</span>, newdata<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>trt<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0.1"</span>, <span class="st">"0.8"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   Estimate Std. Error t value Pr(&gt;|t|)    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> tmax:trt=0.1     30.432401   1.448170   21.01   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> tmax:trt=0.8     31.731777   1.419792   22.35   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> rate:trt=0.1      2.441381   0.101635   24.02   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> rate:trt=0.8      2.603797   0.106880   24.36   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> fraction:trt=0.1  0.452281   0.009223   49.04   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> fraction:trt=0.8  0.456835   0.008128   56.20   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   Estimate Std. Error t value Pr(&gt;|t|)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> tmax:trt=0.1     30.432401   1.448170   21.01   &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> tmax:trt=0.8     31.731777   1.419792   22.35   &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ------------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> rate:trt=0.1      2.441381   0.101635   24.02   &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> rate:trt=0.8      2.603797   0.106880   24.36   &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ------------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fraction:trt=0.1  0.452281   0.009223   49.04   &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fraction:trt=0.8  0.456835   0.008128   56.20   &lt;2e-16</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Unadjusted Wald tests that the estimates are zero. Adjusted comparisons of the curves: partest().</span>
 </code></pre></div>
     </div>

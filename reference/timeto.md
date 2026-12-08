@@ -10,10 +10,10 @@ and automatic differentiation.
 timeto(
   x,
   level = 50,
-  curves = NULL,
   newdata = NULL,
   random = FALSE,
-  type = c("relative", "absolute")
+  type = c("relative", "absolute"),
+  curves = NULL
 )
 ```
 
@@ -40,15 +40,6 @@ timeto(
   the intercept b4, and for preecebaines of the adult height b1. For
   `type="absolute"`, values of the response; the linear model, which has
   no asymptote, has only these.
-
-- curves:
-
-  Numeric matrix, list of matrices, or NULL. Linear functions to
-  identify the parameters of the growth curve, with 5 rows (b1-b5) and
-  one column for each model coefficient, or a list of such matrices.
-  Each matrix is paired with an entry of level. If curves and newdata
-  are both NULL (default), the curves of the default newdata below, or
-  the identity matrix for models without covariates.
 
 - newdata:
 
@@ -83,6 +74,23 @@ timeto(
   responses in level, on the scale of the response (proportions for
   binomial, beta-binomial and beta). Responses outside the range of a
   curve, between zero and the asymptote, give NA, with a warning.
+
+- curves:
+
+  Numeric matrix, list of matrices, or NULL. Advanced: custom curves as
+  linear combinations of the model coefficients, instead of newdata, for
+  curves that no row of newdata gives, e.g. a curve averaged over the
+  levels of a factor (weight 1/2 on each of two soils) or a weighted mix
+  of genotypes. Each matrix has 5 rows (b1-b5) and one column for each
+  model coefficient, those of all five parameters, fixed ones included,
+  in their order; the matrices of the curves of newdata are in the
+  element `curves` of the result, see the examples of `timeto`. A list
+  gives several curves (each matrix paired with an entry of level); a
+  named list names them. An averaged curve is the curve of the averaged
+  parameters: as the models are nonlinear, its time is not the average
+  of the times of the separate curves. NULL (default) for the curves of
+  newdata, or, if newdata is also NULL, the default curves described
+  there.
 
 ## Value
 
@@ -203,4 +211,17 @@ timeto(fit2, level=90, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 #>  0.5 60.7 2.92
 #>  0.6 61.2 2.96
 #>  0.8 61.4 2.98
+
+# advanced: the day at which the curve averaged over the treatments reaches a height of 110, from
+# the matrices of the curves of the treatments. It is the curve of the averaged parameters, so
+# its time is not the average of the times of the treatments
+tr <- timeto(fit2, level=110, type="absolute", newdata=data.frame(trt=levels(FabaHeights25$trt)))
+avg <- Reduce(`+`, tr$curves)/length(tr$curves)
+timeto(fit2, level=110, type="absolute", curves=list(average=avg))
+#> Times to reach the responses:
+#> 
+#>  curve   y=110   SE
+#>  average  61.7 1.74
+mean(coef(tr))
+#> [1] 63.82707
 ```

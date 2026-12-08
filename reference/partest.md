@@ -158,7 +158,12 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   `ref=list(Genotype="Stella", Soil=2)` to mix levels and positions; the
   covariates of `by` can be left out (and are not used if named), as
   they are the same within each group. The printed table names the
-  reference above the comparisons. Not used for `contrasts="tukey"`
+  reference above the comparisons; with Dunnett's contrasts, with the
+  estimate of the reference curve and its unadjusted confidence limits,
+  on the scale of the response (through the inverse link), so that the
+  differences can be read against it. That estimate is not tested and is
+  not one of the comparisons of the adjustment. Not used for
+  `contrasts="tukey"`
 
 - adjust:
 
@@ -415,12 +420,12 @@ fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25, b1type="rate
 partest(fit, parm="b1")
 #> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:
 #> 
-#> Reference: trt=0.1
-#>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL
-#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9990 0.994    0.919     1.08
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0456 1.084    1.001     1.17
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0337 1.089    1.005     1.18
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.1640 1.067    0.983     1.16
+#> Reference: trt=0.1 (estimate 2.441, 95% CI 2.249 to 2.65)
+#>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
+#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.919     1.08  0.9990
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    1.001     1.17  0.0456
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0337
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1640
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
@@ -432,17 +437,17 @@ nd <- data.frame(trt=levels(FabaHeights25$trt))
 partest(fit, newdata=nd, parm="b1", contrasts="tukey")
 #> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:
 #> 
-#>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL
-#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9997 0.994    0.910     1.09
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0944 1.084    0.992     1.18
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0721 1.089    0.995     1.19
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.3006 1.067    0.973     1.17
-#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787  0.0457 1.091    1.001     1.19
-#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900  0.0339 1.096    1.005     1.20
-#>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194  0.1867 1.073    0.982     1.17
-#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150  0.9998 1.005    0.920     1.10
-#>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502  0.9871 0.984    0.899     1.08
-#>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642  0.9681 0.979    0.894     1.07
+#>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
+#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.910     1.09  0.9997
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.18  0.0944
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0721
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3006
+#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0457
+#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.005     1.20  0.0339
+#>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194 1.073    0.982     1.17  0.1867
+#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9998
+#>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871
+#>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
@@ -454,8 +459,8 @@ partest(fit, newdata=nd, parm="b1", contrasts="rest", ref=nlevels(FabaHeights25$
 #> Differences of the reference from the mean of the other curves of b1 (maximum growth rate) on the scale of its log link:
 #> 
 #> Reference: trt=0.8
-#>  contrast       estimate     SE t.ratio p.value ratio lower.CL upper.CL
-#>  trt=0.8 - rest   0.0244 0.0262    0.93  0.3557  1.02    0.973     1.08
+#>  contrast       estimate     SE t.ratio ratio lower.CL upper.CL p.value
+#>  trt=0.8 - rest   0.0244 0.0262    0.93  1.02    0.973     1.08  0.3557
 #> 
 #> rest: the mean of the other curves, with equal weights; the ratio is to their geometric mean.
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
@@ -480,17 +485,17 @@ partest(fit, newdata=nd, parm="b1", cld=TRUE)
 #> 
 #> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:
 #> 
-#>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL
-#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9997 0.994    0.910     1.09
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0944 1.084    0.992     1.18
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0721 1.089    0.995     1.19
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.3006 1.067    0.973     1.17
-#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787  0.0457 1.091    1.001     1.19
-#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900  0.0339 1.096    1.005     1.20
-#>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194  0.1867 1.073    0.982     1.17
-#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150  0.9998 1.005    0.920     1.10
-#>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502  0.9871 0.984    0.899     1.08
-#>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642  0.9681 0.979    0.894     1.07
+#>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
+#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.910     1.09  0.9997
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.18  0.0944
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0721
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3006
+#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0457
+#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.005     1.20  0.0339
+#>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194 1.073    0.982     1.17  0.1867
+#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9998
+#>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871
+#>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
@@ -504,20 +509,20 @@ partest(timeto(fit2, level=c(50, 90)))
 #> Differences to the reference of the times to reach the levels of the asymptote:
 #> 
 #> level = 50%:
-#> Reference: trt=0.1
-#>  contrast          estimate   SE t.ratio p.value lower.CL upper.CL
-#>  trt=0.3 - trt=0.1   -1.126 1.69  -0.668  0.9047    -5.28     3.03
-#>  trt=0.5 - trt=0.1    0.481 1.66   0.290  0.9950    -3.61     4.57
-#>  trt=0.6 - trt=0.1    0.908 1.67   0.544  0.9518    -3.20     5.02
-#>  trt=0.8 - trt=0.1    1.100 1.69   0.652  0.9118    -3.05     5.25
+#> Reference: trt=0.1 (estimate 32.7, 95% CI 29.95 to 35.44)
+#>  contrast          estimate   SE t.ratio lower.CL upper.CL p.value
+#>  trt=0.3 - trt=0.1   -1.126 1.69  -0.668    -5.28     3.03  0.9047
+#>  trt=0.5 - trt=0.1    0.481 1.66   0.290    -3.61     4.57  0.9950
+#>  trt=0.6 - trt=0.1    0.908 1.67   0.544    -3.20     5.02  0.9518
+#>  trt=0.8 - trt=0.1    1.100 1.69   0.652    -3.05     5.25  0.9118
 #> 
 #> level = 90%:
-#> Reference: trt=0.1
-#>  contrast          estimate   SE t.ratio p.value lower.CL upper.CL
-#>  trt=0.3 - trt=0.1   -1.217 1.82  -0.668  0.9053    -5.70     3.27
-#>  trt=0.5 - trt=0.1    0.518 1.78   0.290  0.9950    -3.88     4.91
-#>  trt=0.6 - trt=0.1    0.975 1.79   0.544  0.9521    -3.44     5.39
-#>  trt=0.8 - trt=0.1    1.180 1.81   0.652  0.9119    -3.28     5.64
+#> Reference: trt=0.1 (estimate 60.2, 95% CI 54.48 to 65.93)
+#>  contrast          estimate   SE t.ratio lower.CL upper.CL p.value
+#>  trt=0.3 - trt=0.1   -1.217 1.82  -0.668    -5.70     3.27  0.9053
+#>  trt=0.5 - trt=0.1    0.518 1.78   0.290    -3.88     4.91  0.9950
+#>  trt=0.6 - trt=0.1    0.975 1.79   0.544    -3.44     5.39  0.9521
+#>  trt=0.8 - trt=0.1    1.180 1.81   0.652    -3.28     5.64  0.9119
 #> 
 #> Wald t tests on 189 degrees of freedom.
 #> Confidence level used: 0.95.
@@ -528,12 +533,12 @@ pr
 #> Differences to the reference of the maximum growth rate (rate):
 #> 
 #> quantity = rate:
-#> Reference: trt=0.1
-#>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL
-#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9990 0.994    0.919     1.08
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0456 1.084    1.001     1.17
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0337 1.089    1.005     1.18
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.1640 1.067    0.983     1.16
+#> Reference: trt=0.1 (estimate 2.441, 95% CI 2.241 to 2.642)
+#>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
+#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.919     1.08  0.9990
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    1.001     1.17  0.0456
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0337
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1640
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
@@ -548,16 +553,16 @@ print(pr, latex=TRUE, caption="Maximum growth rates of the treatments.")
 #> \caption{Maximum growth rates of the treatments.}
 #> \begin{tabular}{lrrrrrrr}
 #> \toprule
-#> Contrast & Estimate & SE & $t$ & $p$ & Ratio & Lower & Upper \\
+#> Contrast & Estimate & SE & $t$ & Ratio & Lower & Upper & $p$ \\
 #> \midrule
 #> \multicolumn{8}{l}{\textit{quantity = rate}} \\
-#> trt=0.3 $-$ trt=0.1 & $-$0.00614 & 0.0319 & $-$0.193 & 0.9990 & 0.994 & 0.919 & 1.08 \\
-#> trt=0.5 $-$ trt=0.1 & 0.08075 & 0.0323 & 2.502 & 0.0456 & 1.084 & 1.001 & 1.17 \\
-#> trt=0.6 $-$ trt=0.1 & 0.08555 & 0.0327 & 2.617 & 0.0337 & 1.089 & 1.005 & 1.18 \\
-#> trt=0.8 $-$ trt=0.1 & 0.06441 & 0.0332 & 1.940 & 0.1640 & 1.067 & 0.983 & 1.16 \\
+#> trt=0.3 $-$ trt=0.1 & $-$0.00614 & 0.0319 & $-$0.193 & 0.994 & 0.919 & 1.08 & 0.9990 \\
+#> trt=0.5 $-$ trt=0.1 & 0.08075 & 0.0323 & 2.502 & 1.084 & 1.001 & 1.17 & 0.0456 \\
+#> trt=0.6 $-$ trt=0.1 & 0.08555 & 0.0327 & 2.617 & 1.089 & 1.005 & 1.18 & 0.0337 \\
+#> trt=0.8 $-$ trt=0.1 & 0.06441 & 0.0332 & 1.940 & 1.067 & 0.983 & 1.16 & 0.1640 \\
 #> \bottomrule
 #> \end{tabular}
 #> 
-#> \par\smallskip{\footnotesize Reference: trt=0.1. Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios. Wald t tests on 189 degrees of freedom. Confidence level used: 0.95. Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per quantity. P value adjustment: single-step (Dunnett) method for 4 tests per quantity.}
+#> \par\smallskip{\footnotesize Reference: trt=0.1 (estimate 2.441, 95\% CI 2.241 to 2.642). Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios. Wald t tests on 189 degrees of freedom. Confidence level used: 0.95. Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per quantity. P value adjustment: single-step (Dunnett) method for 4 tests per quantity.}
 #> \end{sidewaystable}
 ```

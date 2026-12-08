@@ -13,7 +13,7 @@ pathology, the tumour burden over a period, or the cumulative biomass."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,7 @@ pathology, the tumour burden over a period, or the cumulative biomass.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">auc</span><span class="op">(</span><span class="va">x</span>, from <span class="op">=</span> <span class="cn">NULL</span>, to <span class="op">=</span> <span class="cn">NULL</span>, curves <span class="op">=</span> <span class="cn">NULL</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, random <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">auc</span><span class="op">(</span><span class="va">x</span>, from <span class="op">=</span> <span class="cn">NULL</span>, to <span class="op">=</span> <span class="cn">NULL</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, random <span class="op">=</span> <span class="cn">FALSE</span>, curves <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -75,16 +75,16 @@ each pair is an interval. By default the range of the times in the fitted data. 
 below <code>to</code>.</p></dd>
 
 
-<dt id="arg-curves">curves<a class="anchor" aria-label="anchor" href="#arg-curves"></a></dt>
-<dd><p>Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices, as in <code><a href="timeto.html">timeto</a></code>. Each matrix is paired with an interval. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.</p></dd>
-
-
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
 <dd><p>Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their medians in the fitted data, as in <code><a href="timeto.html">timeto</a></code>. With grouping variables of the random effects and <code>random=TRUE</code>, the curves of fitted groups. The areas are computed for each interval for each row, named by the covariate and group values (or by the row names of newdata, if set).</p></dd>
 
 
 <dt id="arg-random">random<a class="anchor" aria-label="anchor" href="#arg-random"></a></dt>
 <dd><p>Logical. FALSE (default): the areas under the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the areas under individual curves: the rows of newdata with a fitted group have the curve of that group, with its predicted random effects; the other rows are new curves, with a standard error approximated from the variance of the random effects (first order), as in <code><a href="timeto.html">timeto</a></code>.</p></dd>
+
+
+<dt id="arg-curves">curves<a class="anchor" aria-label="anchor" href="#arg-curves"></a></dt>
+<dd><p>Numeric matrix, list of matrices, or NULL. Advanced: custom curves as linear combinations of the model coefficients, instead of newdata, for curves that no row of newdata gives, e.g. a curve averaged over the levels of a factor (weight 1/2 on each of two soils) or a weighted mix of genotypes. Each matrix has 5 rows (b1-b5) and one column for each model coefficient, those of all five parameters, fixed ones included, in their order; the matrices of the curves of newdata are in the element <code>curves</code> of the result, see the examples of <code><a href="timeto.html">timeto</a></code>. A list gives several curves (each matrix paired with an interval); a named list names them. An averaged curve is the curve of the averaged parameters: as the models are nonlinear, its area is not the average of the areas of the separate curves. NULL (default) for the curves of newdata, or, if newdata is also NULL, the default curves described there.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -152,12 +152,12 @@ are as in <code><a href="timeto.html">timeto</a></code>. <code><a href="partest.
 <span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of the areas under the curves between the times [from,to]:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> interval = [0,84]:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1  0.00442 0.0247   0.179  0.9993  1.00    0.945     1.07</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.07579 0.0240   3.157  0.0070  1.08    1.017     1.14</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.07598 0.0240   3.159  0.0069  1.08    1.017     1.14</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.05270 0.0243   2.166  0.1005  1.05    0.993     1.12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1 (estimate 5727, 95% CI 5511 to 5943)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1  0.00442 0.0247   0.179  1.00    0.945     1.07  0.9993</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.07579 0.0240   3.157  1.08    1.017     1.14  0.0070</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.07598 0.0240   3.159  1.08    1.017     1.14  0.0069</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.05270 0.0243   2.166  1.05    0.993     1.12  0.1005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>

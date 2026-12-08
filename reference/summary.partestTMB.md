@@ -56,10 +56,14 @@ unadjusted p-value `p.unadjusted`, the adjusted one `p.adjusted`, and
 the confidence limits `lower` and `upper`, with the ratio and its limits
 for ratios); `family`, the family of each row; `curves`, a data frame of
 the estimates of the curves compared in each family, with their standard
-errors, unadjusted confidence limits and whether each is the reference;
-`families`, a data frame with the heading, reference, number of
-comparisons and critical value of each family; and the call of the fit
-and the settings of the comparisons.
+errors, unadjusted confidence limits and whether each is the reference,
+on the scale of the link, and `response`, `response.lower` and
+`response.upper`, the estimate and limits on the scale of the response
+(the same with the identity link); the print shows these, without the
+standard error when a link other than the identity is used; `families`,
+a data frame with the heading, reference, number of comparisons and
+critical value of each family; and the call of the fit and the settings
+of the comparisons.
 
 ## Details
 

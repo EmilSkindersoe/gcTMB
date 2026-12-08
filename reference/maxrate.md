@@ -9,7 +9,7 @@ profile likelihood or parametric bootstrap intervals.
 ## Usage
 
 ``` r
-maxrate(x, curves = NULL, newdata = NULL, random = FALSE)
+maxrate(x, newdata = NULL, random = FALSE, curves = NULL)
 ```
 
 ## Arguments
@@ -18,16 +18,6 @@ maxrate(x, curves = NULL, newdata = NULL, random = FALSE)
 
   A gcTMB object, the result of
   [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md).
-
-- curves:
-
-  Numeric matrix, list of matrices, or NULL. Linear functions to
-  identify the parameters of the growth curves, with 5 rows (b1-b5) and
-  one column for each model coefficient, see
-  [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
-  If curves and newdata are both NULL (default), the curves of the
-  default newdata below, or the identity matrix for models without
-  covariates.
 
 - newdata:
 
@@ -52,6 +42,24 @@ maxrate(x, curves = NULL, newdata = NULL, random = FALSE)
   other rows (a new or missing level, or no grouping variable) are new
   curves: the population curve, with a standard error approximated from
   the variance of the random effects (first order), see Details.
+
+- curves:
+
+  Numeric matrix, list of matrices, or NULL. Advanced: custom curves as
+  linear combinations of the model coefficients, instead of newdata, for
+  curves that no row of newdata gives, e.g. a curve averaged over the
+  levels of a factor (weight 1/2 on each of two soils) or a weighted mix
+  of genotypes. Each matrix has 5 rows (b1-b5) and one column for each
+  model coefficient, those of all five parameters, fixed ones included,
+  in their order; the matrices of the curves of newdata are in the
+  element `curves` of the result, see the examples of
+  [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
+  A list gives several curves; a named list names them. An averaged
+  curve is the curve of the averaged parameters: as the models are
+  nonlinear, its maximum growth rate is not the average of the maximum
+  growth rates of the separate curves. NULL (default) for the curves of
+  newdata, or, if newdata is also NULL, the default curves described
+  there.
 
 ## Value
 

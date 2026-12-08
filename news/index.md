@@ -1,5 +1,99 @@
 # Changelog
 
+## gcTMB 0.2.5
+
+- New function
+  [`viewfit()`](https://emilskindersoe.github.io/gcTMB/reference/viewfit.md):
+  an app to change the parameters b1-b5 of a fit by hand and see the
+  curve and its growth rate, to judge whether an effect matters in
+  practice on top of being significant. Each parameter has a slider and
+  the values the model estimates for it (one for each combination of its
+  covariates), which set the slider; parameters fixed in the model are
+  marked. “Keep as comparison” keeps the current curve, dashed, with a
+  table of the two curves and their difference.
+- [`predict()`](https://rdrr.io/r/stats/predict.html) has the argument
+  `deriv`: 1 for the growth rates of the curves (the derivative of the
+  mean in time) and 2 for the derivative of the growth rate, exact by
+  automatic differentiation in the TMB template, with standard errors
+  and Wald confidence intervals by the delta method (`se.fit`,
+  `interval = "confidence"`), for the population curves or the curves of
+  the fitted groups (`random`), or from a bootstrap sample (`boot`).
+  `interval = "prediction"` gives an error, as new observations have no
+  growth rate.
+- `plot(type = "curves")` draws the growth rates and their confidence
+  band with `predict(deriv = 1)`, instead of by numerical differences.
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) with several
+  types draws each type on a page of its own: a new window on a screen
+  device, a new page of the plot pane in RStudio and Positron, and a new
+  page of a file device such as
+  [`pdf()`](https://rdrr.io/r/grDevices/pdf.html).
+- The graphs in the list returned by
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) are named
+  `fitted_plot`, `time_plot`, `qq_plot`, `ranef_plot`, `variance_plot`,
+  `correlation_plot` and `curves_plot` (before `fitted`, `time`, …
+  `curves`).
+- In the curves and variance plots with several covariates, the colour
+  is set by the covariate with the most values and the point shapes (and
+  the line types of the curves) by the others, so that fewer colours are
+  needed: e.g. four colours for the genotypes instead of sixteen for
+  each combination of genotype, treatment and soil. The lines of the
+  variance function are drawn as before.
+- [`summary()`](https://rdrr.io/r/base/summary.html) of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  gives the curves compared on the scale of the response, as the printed
+  table gives the reference, also with a log link (without the standard
+  error then, which is on the link scale); `summary(x)$curves` has them
+  as `response`, `response.lower` and `response.upper`.
+- [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md):
+  no longer warns “invalid subscript type ‘list’” from the table of
+  observations when the selected individual has no observations left, a
+  moment after a filter changes.
+- [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)
+  stops with an error when `fix` is not a logical vector, e.g.
+  `fix = list(b5 = 1.5)`, which gave a fit whose predictions did not use
+  the fixed value; the values of fixed parameters go in `start`.
+- The argument `curves` of
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md)
+  is moved to the end of their arguments, as an advanced argument: code
+  that gave it by position must now name it,
+  e.g. `maxrate(fit, curves = L)`. Its help describes what it is for
+  (curves that no row of `newdata` gives, such as a curve averaged over
+  the levels of a factor) and that an averaged curve is the curve of the
+  averaged parameters, whose time, rate or area is not the average of
+  those of the separate curves;
+  [`?timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  has an example.
+- The printed table of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  (and its [`toLatex()`](https://rdrr.io/r/utils/toLatex.html) table)
+  gives the p-value in the right-most column, after the confidence
+  limits.
+- With Dunnett’s contrasts, the line naming the reference in the printed
+  table of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  (and the note of its
+  [`toLatex()`](https://rdrr.io/r/utils/toLatex.html) table) gives the
+  estimate of the reference curve with its unadjusted confidence limits,
+  on the scale of the response,
+  e.g. `Reference: trt=0.1 (estimate 115.5, 95% CI 106.4 to 124.6)`, so
+  that the differences can be read against it. It is not a test and is
+  not counted among the comparisons of the adjustment.
+- [`summary()`](https://rdrr.io/r/base/summary.html) of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  separates the families of comparisons (the parameters, quantities or
+  groups of `by`) by a full line, as the summary of a fit separates its
+  parameters.
+- The printed [`summary()`](https://rdrr.io/r/base/summary.html) of
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md)
+  has no significance stars, and gives the intercepts, contrasts and
+  two-way interactions only: interactions of three or more covariates
+  are left out of the table, with a line saying how many, and stay in
+  `summary(x)$coefficients`.
+
 ## gcTMB 0.2.4
 
 - The printed output keeps its colours on the pkgdown website: the

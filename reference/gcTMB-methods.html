@@ -23,7 +23,7 @@ predict and simulate."><meta property="og:image" content="https://emilskindersoe
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,6 +115,7 @@ predict and simulate.</p>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"response"</span>, <span class="st">"parameters"</span><span class="op">)</span>,</span>
 <span>  scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"original"</span>, <span class="st">"link"</span><span class="op">)</span>,</span>
+<span>  deriv <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -196,6 +197,20 @@ For simulate, the times, covariates and grouping variables of the observations t
 
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
 <dd><p>Character string. For type="parameters", the scale of the parameters: "original" (default) or "link", the scale of the coefficients, see the argument link of <code><a href="gcTMB.html">gcTMB</a></code>.</p></dd>
+
+
+<dt id="arg-deriv">deriv<a class="anchor" aria-label="anchor" href="#arg-deriv"></a></dt>
+<dd><p>Integer, 0 (default), 1 or 2. For predict with type="response": 0 for the curves, 1 for
+their growth rates, the derivative of the mean in time (e.g. cm per day), or 2 for the derivative
+of the growth rate (the acceleration of the growth). The derivatives are computed exactly by
+automatic differentiation of the curve in the TMB template, at the times of newdata, for the
+population curves (random=FALSE) or the curves of the fitted groups (random=TRUE, with the
+uncertainty of their predicted random effects in the standard errors). se.fit and
+interval="confidence" give their standard errors and Wald confidence intervals by the delta method
+on the scale of the rate, without the transformation of the intervals of the curves, as a rate can
+be negative; with boot, the standard deviations and percentile intervals at the bootstrap fits.
+interval="prediction" gives an error, as new observations have no growth rate. A truncated curve
+has a kink at its start b4, where the growth rate jumps from zero.</p></dd>
 
 
 <dt id="arg-re">re<a class="anchor" aria-label="anchor" href="#arg-re"></a></dt>

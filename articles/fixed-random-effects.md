@@ -356,36 +356,36 @@ partest(fitf, parm = "b1", by = "Soil", average = "Treatment", cld = TRUE)
 #> Pairwise differences of b1 (asymptote):
 #> 
 #> Soil = Loamy:
-#>  contrast                            estimate   SE z.ratio p.value lower.CL
-#>  Genotype=Melodie - Genotype=Lynx       7.643 2.16   3.536  0.0023    2.082
-#>  Genotype=Navarra - Genotype=Lynx       9.380 2.16   4.338  0.0001    3.819
-#>  Genotype=Stella - Genotype=Lynx        4.767 2.16   2.205  0.1219   -0.793
-#>  Genotype=Navarra - Genotype=Melodie    1.737 2.16   0.804  0.8532   -3.823
-#>  Genotype=Stella - Genotype=Melodie    -2.876 2.16  -1.331  0.5428   -8.435
-#>  Genotype=Stella - Genotype=Navarra    -4.613 2.16  -2.134  0.1431  -10.173
-#>  upper.CL
-#>   13.2030
-#>   14.9419
-#>   10.3265
-#>    7.2980
-#>    2.6827
-#>    0.9466
+#>  contrast                            estimate   SE z.ratio lower.CL upper.CL
+#>  Genotype=Melodie - Genotype=Lynx       7.643 2.16   3.536    2.082  13.2030
+#>  Genotype=Navarra - Genotype=Lynx       9.380 2.16   4.338    3.819  14.9419
+#>  Genotype=Stella - Genotype=Lynx        4.767 2.16   2.205   -0.793  10.3265
+#>  Genotype=Navarra - Genotype=Melodie    1.737 2.16   0.804   -3.823   7.2980
+#>  Genotype=Stella - Genotype=Melodie    -2.876 2.16  -1.331   -8.435   2.6827
+#>  Genotype=Stella - Genotype=Navarra    -4.613 2.16  -2.134  -10.173   0.9466
+#>  p.value
+#>   0.0023
+#>   0.0001
+#>   0.1219
+#>   0.8532
+#>   0.5428
+#>   0.1431
 #> 
 #> Soil = Sandy:
-#>  contrast                            estimate   SE z.ratio p.value lower.CL
-#>  Genotype=Melodie - Genotype=Lynx       2.496 2.16   1.157  0.6529   -3.061
-#>  Genotype=Navarra - Genotype=Lynx       7.393 2.16   3.425  0.0036    1.833
-#>  Genotype=Stella - Genotype=Lynx        1.925 2.16   0.892  0.8098   -3.632
-#>  Genotype=Navarra - Genotype=Melodie    4.897 2.16   2.269  0.1049   -0.662
-#>  Genotype=Stella - Genotype=Melodie    -0.571 2.16  -0.265  0.9935   -6.127
-#>  Genotype=Stella - Genotype=Navarra    -5.468 2.16  -2.534  0.0559  -11.027
-#>  upper.CL
-#>    8.0540
-#>   12.9534
-#>    7.4825
-#>   10.4555
-#>    4.9846
-#>    0.0902
+#>  contrast                            estimate   SE z.ratio lower.CL upper.CL
+#>  Genotype=Melodie - Genotype=Lynx       2.496 2.16   1.157   -3.061   8.0540
+#>  Genotype=Navarra - Genotype=Lynx       7.393 2.16   3.425    1.833  12.9534
+#>  Genotype=Stella - Genotype=Lynx        1.925 2.16   0.892   -3.632   7.4825
+#>  Genotype=Navarra - Genotype=Melodie    4.897 2.16   2.269   -0.662  10.4555
+#>  Genotype=Stella - Genotype=Melodie    -0.571 2.16  -0.265   -6.127   4.9846
+#>  Genotype=Stella - Genotype=Navarra    -5.468 2.16  -2.534  -11.027   0.0902
+#>  p.value
+#>   0.6529
+#>   0.0036
+#>   0.8098
+#>   0.1049
+#>   0.9935
+#>   0.0559
 #> 
 #> Wald z tests.
 #> Confidence level used: 0.95.
@@ -590,7 +590,7 @@ large trees:
 ``` r
 
 p <- plot(fitre, type = "curves", xgrid = seq(0, 52, by = 0.2), draw = FALSE)
-p$curves + labs(x = "Diameter at breast height (cm)", colour = "Mean diameter\nof the plot (cm)",
+p$curves_plot + labs(x = "Diameter at breast height (cm)", colour = "Mean diameter\nof the plot (cm)",
                 title = "Curve of each plot (thin) and population curves (thick)",
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
 ```

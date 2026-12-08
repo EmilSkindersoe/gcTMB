@@ -698,12 +698,12 @@ anova(fitr0, fitr)
 partest(fitr, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 #> Differences to the reference of b1 (maximum growth rate):
 #> 
-#> Reference: trt=0.1
-#>  contrast          estimate     SE t.ratio p.value lower.CL upper.CL
-#>  trt=0.3 - trt=0.1  -0.0149 0.0776  -0.193  0.9991 -0.20635    0.176
-#>  trt=0.5 - trt=0.1   0.2053 0.0822   2.498  0.0462  0.00247    0.408
-#>  trt=0.6 - trt=0.1   0.2180 0.0835   2.611  0.0344  0.01197    0.424
-#>  trt=0.8 - trt=0.1   0.1624 0.0839   1.937  0.1705 -0.04457    0.369
+#> Reference: trt=0.1 (estimate 2.441, 95% CI 2.241 to 2.642)
+#>  contrast          estimate     SE t.ratio lower.CL upper.CL p.value
+#>  trt=0.3 - trt=0.1  -0.0149 0.0776  -0.193 -0.20635    0.176  0.9991
+#>  trt=0.5 - trt=0.1   0.2053 0.0822   2.498  0.00247    0.408  0.0462
+#>  trt=0.6 - trt=0.1   0.2180 0.0835   2.611  0.01197    0.424  0.0344
+#>  trt=0.8 - trt=0.1   0.1624 0.0839   1.937 -0.04457    0.369  0.1705
 #> 
 #> Wald t tests on 189 degrees of freedom.
 #> Confidence level used: 0.95.
@@ -733,7 +733,7 @@ fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, ve
 #>   25 iterations, -logLik 513.67481, 0.3 s: relative convergence (4)
 #> gcTMB: covariance of the estimates (sdreport) ... 
 #> 0.1 s
-#> gcTMB: fitted in 0.6 s
+#> gcTMB: fitted in 0.5 s
 
 # pod counts with a poisson distribution
 gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")

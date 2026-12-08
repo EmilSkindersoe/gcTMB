@@ -317,9 +317,9 @@ the middle of puberty $`b_2`$:
 partest(fitre, newdata = sexes, parm = "b2", adjust = "none")
 #> Differences to the reference of b2 (location in time):
 #> 
-#> Reference: Sex=male
-#>  contrast              estimate    SE z.ratio p.value lower.CL upper.CL
-#>  Sex=female - Sex=male    -2.27 0.296   -7.67  <.0001    -2.85    -1.69
+#> Reference: Sex=male (estimate 14.8, 95% CI 14.38 to 15.21)
+#>  contrast              estimate    SE z.ratio lower.CL upper.CL p.value
+#>  Sex=female - Sex=male    -2.27 0.296   -7.67    -2.85    -1.69  <.0001
 #> 
 #> Wald z tests.
 #> Confidence level used: 0.95.
@@ -345,14 +345,14 @@ partest(asex, ratio = TRUE, adjust = "none")
 #> Differences to the reference of the areas under the curves between the times [from,to]:
 #> 
 #> interval = [2,18]:
-#> Reference: Sex=male
-#>  contrast              estimate      SE z.ratio p.value ratio lower.CL upper.CL
-#>  Sex=female - Sex=male -0.01790 0.00698  -2.565  0.0103 0.982    0.969    0.996
+#> Reference: Sex=male (estimate 2228, 95% CI 2206 to 2249)
+#>  contrast              estimate      SE z.ratio ratio lower.CL upper.CL p.value
+#>  Sex=female - Sex=male -0.01790 0.00698  -2.565 0.982    0.969    0.996  0.0103
 #> 
 #> interval = [8,15]:
-#> Reference: Sex=male
-#>  contrast              estimate      SE z.ratio p.value ratio lower.CL upper.CL
-#>  Sex=female - Sex=male -0.00358 0.00805  -0.445  0.6563 0.996    0.981    1.012
+#> Reference: Sex=male (estimate 1042, 95% CI 1031 to 1053)
+#>  contrast              estimate      SE z.ratio ratio lower.CL upper.CL p.value
+#>  Sex=female - Sex=male -0.00358 0.00805  -0.445 0.996    0.981    1.012  0.6563
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald z tests.
@@ -361,17 +361,23 @@ partest(asex, ratio = TRUE, adjust = "none")
 ```
 
 The height and the growth rate of the population curves of the sexes,
-the growth rate by the differences of the predicted heights:
+with their 95% pointwise confidence intervals.
+[`predict()`](https://rdrr.io/r/stats/predict.html) with `deriv = 1`
+gives the growth rate, the derivative of the curve in time, exactly by
+automatic differentiation, with its standard error by the delta method
+(`deriv = 2` gives the derivative of the growth rate):
 
 ``` r
 
 nd <- merge(sexes, ages)
-nd$Height <- predict(fitre, newdata = nd, random = FALSE)
-nd$rate <- ave(nd$Height, nd$Sex, FUN = function(h) c(NA, diff(h)) / 0.05)
-curves <- rbind(data.frame(nd[, c("Sex", "Age")], value = nd$Height, panel = "Height (cm)"),
-                data.frame(nd[, c("Sex", "Age")], value = nd$rate, panel = "Growth rate (cm/year)"))
-ggplot(curves, aes(x = Age, y = value, colour = Sex)) +
-  geom_line(na.rm = TRUE) +
+h <- predict(fitre, newdata = nd, random = FALSE, interval = "confidence")
+r <- predict(fitre, newdata = nd, random = FALSE, deriv = 1, interval = "confidence")
+curves <- rbind(data.frame(nd[, c("Sex", "Age")], h[c("fit", "lwr", "upr")], panel = "Height (cm)"),
+                data.frame(nd[, c("Sex", "Age")], r[c("fit", "lwr", "upr")], panel = "Growth rate (cm/year)"))
+ggplot(curves, aes(x = Age, y = fit, colour = Sex, fill = Sex)) +
+  geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.2, colour = NA) +
+  geom_line() +
+  scale_fill_gcTMB() +
   facet_wrap(~ panel, scales = "free_y") +
   scale_colour_gcTMB() +
   labs(x = "Age (years)", y = NULL, colour = "Sex") +
@@ -501,9 +507,9 @@ the rates, and the ratios are given as well.
 partest(fitrr, newdata = sexes, adjust = "none")
 #> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:
 #> 
-#> Reference: Sex=male
-#>  contrast              estimate   SE z.ratio p.value ratio lower.CL upper.CL
-#>  Sex=female - Sex=male -0.00293 0.02  -0.146  0.8838 0.997    0.959     1.04
+#> Reference: Sex=male (estimate 7.442, 95% CI 7.237 to 7.654)
+#>  contrast              estimate   SE z.ratio ratio lower.CL upper.CL p.value
+#>  Sex=female - Sex=male -0.00293 0.02  -0.146 0.997    0.959     1.04  0.8838
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald z tests.

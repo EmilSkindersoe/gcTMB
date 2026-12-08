@@ -10,7 +10,7 @@ biomass.
 ## Usage
 
 ``` r
-auc(x, from = NULL, to = NULL, curves = NULL, newdata = NULL, random = FALSE)
+auc(x, from = NULL, to = NULL, newdata = NULL, random = FALSE, curves = NULL)
 ```
 
 ## Arguments
@@ -25,17 +25,6 @@ auc(x, from = NULL, to = NULL, curves = NULL, newdata = NULL, random = FALSE)
   Numeric vectors. The start and end of the time intervals, recycled to
   the same length: each pair is an interval. By default the range of the
   times in the fitted data. `from` must be below `to`.
-
-- curves:
-
-  Numeric matrix, list of matrices, or NULL. Linear functions to
-  identify the parameters of the growth curve, with 5 rows (b1-b5) and
-  one column for each model coefficient, or a list of such matrices, as
-  in
-  [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
-  Each matrix is paired with an interval. If curves and newdata are both
-  NULL (default), the curves of the default newdata below, or the
-  identity matrix for models without covariates.
 
 - newdata:
 
@@ -61,6 +50,24 @@ auc(x, from = NULL, to = NULL, curves = NULL, newdata = NULL, random = FALSE)
   standard error approximated from the variance of the random effects
   (first order), as in
   [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
+
+- curves:
+
+  Numeric matrix, list of matrices, or NULL. Advanced: custom curves as
+  linear combinations of the model coefficients, instead of newdata, for
+  curves that no row of newdata gives, e.g. a curve averaged over the
+  levels of a factor (weight 1/2 on each of two soils) or a weighted mix
+  of genotypes. Each matrix has 5 rows (b1-b5) and one column for each
+  model coefficient, those of all five parameters, fixed ones included,
+  in their order; the matrices of the curves of newdata are in the
+  element `curves` of the result, see the examples of
+  [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
+  A list gives several curves (each matrix paired with an interval); a
+  named list names them. An averaged curve is the curve of the averaged
+  parameters: as the models are nonlinear, its area is not the average
+  of the areas of the separate curves. NULL (default) for the curves of
+  newdata, or, if newdata is also NULL, the default curves described
+  there.
 
 ## Value
 
@@ -147,12 +154,12 @@ partest(a2, ratio=TRUE)
 #> Differences to the reference of the areas under the curves between the times [from,to]:
 #> 
 #> interval = [0,84]:
-#> Reference: trt=0.1
-#>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL
-#>  trt=0.3 - trt=0.1  0.00442 0.0247   0.179  0.9993  1.00    0.945     1.07
-#>  trt=0.5 - trt=0.1  0.07579 0.0240   3.157  0.0070  1.08    1.017     1.14
-#>  trt=0.6 - trt=0.1  0.07598 0.0240   3.159  0.0069  1.08    1.017     1.14
-#>  trt=0.8 - trt=0.1  0.05270 0.0243   2.166  0.1005  1.05    0.993     1.12
+#> Reference: trt=0.1 (estimate 5727, 95% CI 5511 to 5943)
+#>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
+#>  trt=0.3 - trt=0.1  0.00442 0.0247   0.179  1.00    0.945     1.07  0.9993
+#>  trt=0.5 - trt=0.1  0.07579 0.0240   3.157  1.08    1.017     1.14  0.0070
+#>  trt=0.6 - trt=0.1  0.07598 0.0240   3.159  1.08    1.017     1.14  0.0069
+#>  trt=0.8 - trt=0.1  0.05270 0.0243   2.166  1.05    0.993     1.12  0.1005
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.

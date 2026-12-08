@@ -71,6 +71,8 @@
 
 - [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md)
   : Viewer of observed growth curves
+- [`viewfit()`](https://emilskindersoe.github.io/gcTMB/reference/viewfit.md)
+  : Explore the parameters of a fitted growth curve
 
 ## Inference
 

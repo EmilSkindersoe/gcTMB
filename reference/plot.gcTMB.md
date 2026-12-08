@@ -10,14 +10,18 @@ normal QQ plots of the predicted random effects. Fitted curves
 legend, the data with the curves of the individuals, the population
 curves of the fixed effects alone, and the growth rates of the
 population curves; for models without random effects, two panels, the
-data with the fitted curves and their growth rates. Several types are
-drawn on one page, e.g. `type=c("validation1", "validation2")`; with
-"validation1", "curves" adds nothing, as the curves already end the
-page. The residual standard deviation (`type="variance"`) and the
-semivariogram of the residuals (`type="correlation"`) show the variance
-function and the correlation structure of the fit next to what the
-residuals show, and, for a fit without one, whether it needs one. The
-graphs are ggplot2 graphs.
+data with the fitted curves and their growth rates. Several types, e.g.
+`type=c("validation1", "validation2")`, are drawn each on a page of its
+own: in a new window on a screen device, as a new page of the plot pane
+in RStudio and Positron (step through them with its arrows), and on a
+new page of a file device such as
+[`pdf()`](https://rdrr.io/r/grDevices/pdf.html). With "validation1",
+"curves" adds nothing, as the curves already end its page. The residual
+standard deviation (`type="variance"`) and the semivariogram of the
+residuals (`type="correlation"`) show the variance function and the
+correlation structure of the fit next to what the residuals show, and,
+for a fit without one, whether it needs one. The graphs are ggplot2
+graphs.
 
 ## Usage
 
@@ -125,9 +129,9 @@ plot(
 
 - ncol:
 
-  Integer or NULL. Number of columns of the page; NULL (default) for
-  about as many columns as rows, the square root of the number of graphs
-  rounded up
+  Integer or NULL. Number of columns of the page of the validation
+  plots; NULL (default) for about as many columns as rows, the square
+  root of the number of graphs rounded up
 
 - seed:
 
@@ -147,9 +151,10 @@ plot(
 ## Value
 
 a list of ggplot objects, invisibly, for changing or drawing single
-graphs: fitted, time, and qq for "validation1", ranef for "validation2",
-variance and correlation, and curves for the curves plot (with
-`type="curves"`, one graph with the panels as facets)
+graphs: fitted_plot, time_plot and qq_plot for "validation1", ranef_plot
+for "validation2", variance_plot, correlation_plot, and curves_plot for
+the curves plot (with `type="curves"`, one graph with the panels as
+facets)
 
 ## Details
 
@@ -207,9 +212,10 @@ their own, with their 95\\ method, see
 [`predict.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md)),
 next to the data and the curves of the individuals, and both panels
 share the colours and the legend. The last panel shows the growth rates
-of the population curves (the derivative of the mean in time, by a
-central difference) with their 95\\ confidence intervals by the delta
-method, as the rate of
+of the population curves, the derivative of the mean in time, with their
+95\\ delta method, from `predict(deriv=1, interval="confidence")` (see
+[`predict.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md)),
+as the rate of
 [`maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
 at the time of the maximum. Both bands need the covariance matrix of the
 estimates: for a model fitted with
@@ -290,7 +296,7 @@ plot(fit, type="curves", xgrid=seq(0, 61, by=0.1))
 
 # a single graph, changed
 p <- plot(fit, which=2, draw=FALSE)
-p$time + ggplot2::labs(x="Days after sowing")
+p$time_plot + ggplot2::labs(x="Days after sowing")
 
 # \donttest{
 # by treatment, with the confidence intervals of the population curves and their growth rates
