@@ -10,7 +10,15 @@ biomass.
 ## Usage
 
 ``` r
-auc(x, from = NULL, to = NULL, newdata = NULL, random = FALSE, curves = NULL)
+auc(
+  x,
+  from = NULL,
+  to = NULL,
+  newdata = NULL,
+  random = FALSE,
+  interaction = FALSE,
+  curves = NULL
+)
 ```
 
 ## Arguments
@@ -50,6 +58,21 @@ auc(x, from = NULL, to = NULL, newdata = NULL, random = FALSE, curves = NULL)
   standard error approximated from the variance of the random effects
   (first order), as in
   [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
+
+- interaction:
+
+  Logical. Whether [`summary`](https://rdrr.io/r/base/summary.html) and
+  [`partest`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  show and test the interactions of the covariates of the default curves
+  (no curves and no newdata). FALSE (default): the summary gives the
+  intercepts and contrasts, and partest compares the levels of each
+  covariate averaged over the others, with equal weights (its main
+  effects). TRUE: the summary gives the two-way interactions too (and
+  all of them in its `coefficients`), and partest compares all the
+  curves and tests the two-way interactions. The areas are estimated for
+  every combination of the levels either way, also when the model has no
+  interactions, as they depend on the parameters nonlinearly:
+  interaction only sets what is shown and tested.
 
 - curves:
 

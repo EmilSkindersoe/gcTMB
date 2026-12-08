@@ -1,5 +1,49 @@
 # Changelog
 
+## gcTMB 0.2.6
+
+- [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md)
+  gain `interaction = FALSE`. For the default curves of two or more
+  categorical covariates, the interactions of the times, rates and areas
+  are still estimated, but
+  [`summary()`](https://rdrr.io/r/base/summary.html) no longer shows or
+  tests them, and
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  compares the main effects: the levels of each covariate averaged over
+  the others, each covariate a family of its own. `interaction = TRUE`
+  shows the two-way interactions in
+  [`summary()`](https://rdrr.io/r/base/summary.html) and makes
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  compare all the curves and test the two-way interactions.
+- The help page of
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  explains why the interactions of `tmax` are exactly zero, with NA
+  tests, in a model without interactions on b2.
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html):
+  `outliers = TRUE` labels the observations that a Bonferroni outlier
+  test flags (t distribution for the gaussian and lognormal families,
+  normal otherwise), `outliers = FALSE` none. Models without random
+  effects now label their outliers too, by row name.
+- `plot(type = "validation2")` labels the levels with the largest random
+  effects in each QQ plot, as many as `outliers` (one for `TRUE`).
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html): the
+  covariate with the fewest levels now sets the line types and point
+  shapes (the first alphabetically on a tie), and the others the
+  colours.
+- [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  formats the numbers of each block of its table separately.
+- [`predict()`](https://rdrr.io/r/stats/predict.html) computes the
+  standard errors and confidence intervals of the curves and growth
+  rates (`deriv`) in one evaluation of the template instead of one pass
+  over the whole likelihood per prediction, with the same results:
+  `plot(type = "curves")` of a FabaHeights26 fit with random effects
+  takes about 3 s instead of 140 s.
+- [`viewfit()`](https://emilskindersoe.github.io/gcTMB/reference/viewfit.md):
+  the lists of the estimates of each parameter fold away under its
+  slider, and the graphs stay in view while the parameters are scrolled.
+
 ## gcTMB 0.2.5
 
 - New function

@@ -25,7 +25,7 @@ the maximum growth rates."><meta property="og:image" content="https://emilskinde
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -322,6 +322,15 @@ and covariates of its own, and profile intervals.</p>
 <p>Without <code>newdata</code>, the curves are those of every combination of the levels of the categorical
 covariates of <code>parm</code>, with its numeric covariates at their medians, as the default of
 <code><a href="timeto.html">timeto</a></code>; the other covariates of fform do not change the parameter.</p>
+<p>For a timetoTMB, maxrateTMB or aucTMB object of the default curves (no curves and no newdata) of two or
+more categorical covariates, and without <code>by</code> and <code>average</code>, the comparisons depend on its
+argument <code>interaction</code>. FALSE (default): the main effects, the levels of each covariate
+averaged over the levels of the others with equal weights (as <code>average</code>), each covariate a
+family of its own for the adjustment within each level, quantity or interval. TRUE: the curves of
+all the combinations of the levels, and in a family of their own the two-way interactions with
+treatment contrasts, the difference of the contrast of a level of one covariate between a level of
+another and its reference, as in <code><a href="estimates-summary.html">summary.maxrateTMB</a></code>. A <code>ref</code> with an entry for each
+covariate sets the reference level of each main effect.</p>
 <p>With <code>by</code>, the curves are grouped by the values of these covariates, and the curves are
 compared within each group only, by the covariates that differ between them, as the <code>by</code>
 groups of emmeans: e.g. with <code>by="Soil"</code>, the genotypes on each soil. Each group is a family of
@@ -395,10 +404,10 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1 (estimate 2.441, 95% CI 2.249 to 2.65)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.919     1.08  0.9990</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    1.001     1.17  0.0456</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0337</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1640</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.919     1.07  0.9990</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    1.001     1.17  0.0451</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0335</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1662</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
@@ -412,13 +421,13 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.910     1.09  0.9997</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.18  0.0944</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0721</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3006</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0457</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.005     1.20  0.0339</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.19  0.0946</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0719</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0460</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.004     1.20  0.0334</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194 1.073    0.982     1.17  0.1867</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9998</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9999</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -460,13 +469,13 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.910     1.09  0.9997</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.18  0.0944</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0721</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3006</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0457</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.005     1.20  0.0339</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.19  0.0946</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0719</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0460</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.004     1.20  0.0334</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194 1.073    0.982     1.17  0.1867</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9998</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9999</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

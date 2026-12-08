@@ -38,14 +38,16 @@ values the model estimates for it: one for each combination of the
 covariates of that parameter in `fform` (e.g. "Treatment=NotIrrigated"
 for b5), with the random effects at zero (the population curves).
 Choosing one sets the slider to its value; the slider then moves the
-parameter freely, also to values outside those estimated. The parameters
-are set independently, so the app can make curves that no row of the
-data has, e.g. the asymptote b1 of one genotype with the timing b2 of
-another. Numeric covariates of `fform` are at their 10\\ single
-estimate, and a parameter fixed in the fit (e.g. the start of growth b4
-= 0, or b5 = 1 for the symmetric curve) is marked as fixed in the model;
-its slider still moves it, to show what freeing it could change. The
-parameters are on their original scale, as
+parameter freely, also to values outside those estimated. The list of
+the estimates folds away under the slider (it starts open for three
+values or fewer), and the graphs and the table stay in view while the
+parameters are scrolled. The parameters are set independently, so the
+app can make curves that no row of the data has, e.g. the asymptote b1
+of one genotype with the timing b2 of another. Numeric covariates of
+`fform` are at their 10\\ single estimate, and a parameter fixed in the
+fit (e.g. the start of growth b4 = 0, or b5 = 1 for the symmetric curve)
+is marked as fixed in the model; its slider still moves it, to show what
+freeing it could change. The parameters are on their original scale, as
 `predict(type = "parameters")` gives them; b1 is the maximum growth rate
 for a fit with `b1type = "rate"`.
 

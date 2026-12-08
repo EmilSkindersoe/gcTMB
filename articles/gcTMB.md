@@ -146,8 +146,8 @@ fits
 #>  chapmanrichards  4 -16799.2 33606.4   119.50 33631.9 0.9092 0.9092  2.336
 #>  korf             4 -16850.3 33708.6   221.73 33734.1 0.9079 0.9079  2.972
 #>  beta             4 -17134.0 34276.0   789.04 34301.4 0.8832 0.8832  5.396
+#>  linear           3 -17873.6 35753.1  2266.23 35772.3 0.8361 0.8361   9.82
 #>  preecebaines     6 -16739.5 33491.1          33529.3 0.9092 0.9092  1.269
-#>  linear           3 -17873.6 35753.1          35772.3 0.8361 0.8361   9.82
 #>  RMSE.c       ME.m       ME.c converged
 #>   11.71    0.08866    0.08866       yes
 #>   11.71   0.004894   0.004894       yes
@@ -160,8 +160,8 @@ fits
 #>   11.87     0.5227     0.5227       yes
 #>   12.01     0.7346     0.7346       yes
 #>   12.83    -0.8241    -0.8241       yes
+#>   15.23  1.019e-13  1.024e-13       yes
 #>   11.71 -1.435e-07 -1.435e-07        no
-#>   15.23  3.905e-07  3.905e-07        no
 #> 
 #> Models:
 #>   logistic         logistic
@@ -182,7 +182,6 @@ fits
 #> 
 #> Not converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):
 #>   preecebaines: the largest absolute gradient is 0.009
-#>   linear: the largest absolute gradient is 0.0011
 #> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
 plot(fits, models = c("logistic", "richards", "gompertz", "beta_capped", "linear"))
 ```
@@ -197,7 +196,9 @@ parametric bootstrap intervals of the parameters, and
 [`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md)
 a bootstrap sample to reuse.
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws
-validation plots of the residuals and the fitted curves.
+validation plots of the residuals and the fitted curves; it labels the
+observation with the largest residual, or with `outliers = TRUE` those
+that a Bonferroni outlier test flags.
 
 ``` r
 
@@ -429,15 +430,6 @@ estimated.
 
 fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, data = FabaCounts23,
               family = "poisson", fix = c(b4 = FALSE))
-#> Warning: the optimiser did not converge: false convergence (8): the optimiser
-#> could not make further progress although the gradient is not close to zero,
-#> often from a likelihood that is very flat in some direction or not smooth; the
-#> fit may still be at the maximum; see the section "Messages of the optimiser" of
-#> ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the
-#> maximum all the same; otherwise try other starting values (start, or a grid
-#> search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large
-#> scale, covariates on similar scales, or a simpler model (see the weakest
-#> direction in summary(fit)).
 genotypes <- data.frame(Genotype = sort(unique(FabaCounts23$Genotype)))
 cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random = FALSE))
 #>   Genotype        b1       b2       b3 b4
@@ -494,6 +486,44 @@ maxrate(fitre, newdata = trts)
 #>  Sandy Stella   55.3 0.512 1.88 0.0629    0.500 3.85e-05
 #> 
 #> Population curves of the covariates: the standard errors are the precision of the estimates.
+```
+
+Without `newdata`, the curves are those of all the combinations of the
+levels of the covariates.
+[`summary()`](https://rdrr.io/r/base/summary.html) gives their estimates
+as intercepts and contrasts, and
+[`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+compares the levels of each covariate averaged over the others, its main
+effects. The times and rates have interactions even when the model has
+none, as they depend on the parameters nonlinearly; they are estimated,
+but shown and tested only with `interaction = TRUE` (see
+[`?maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)):
+
+``` r
+
+partest(maxrate(fitre), parm = "rate")
+#> Differences to the reference of the maximum growth rate (rate):
+#> 
+#> quantity = rate, Soil, averaged over Genotype:
+#> Reference: Soil=Loamy (estimate 2.468, 95% CI 2.4 to 2.535)
+#>  contrast                estimate     SE z.ratio lower.CL upper.CL p.value
+#>  Soil=Sandy - Soil=Loamy   -0.561 0.0439   -12.8   -0.647   -0.474  <.0001
+#> 
+#> quantity = rate, Genotype, averaged over Soil:
+#> Reference: Genotype=Lynx (estimate 2.055, 95% CI 1.966 to 2.144)
+#>  contrast                         estimate     SE z.ratio lower.CL upper.CL
+#>  Genotype=Melodie - Genotype=Lynx    0.160 0.0618    2.59   0.0143    0.306
+#>  Genotype=Navarra - Genotype=Lynx    0.263 0.0619    4.26   0.1178    0.409
+#>  Genotype=Stella - Genotype=Lynx     0.106 0.0618    1.71  -0.0400    0.251
+#>  p.value
+#>   0.0266
+#>   0.0001
+#>   0.2120
+#> 
+#> Wald z tests.
+#> Confidence level used: 0.95.
+#> Conf-level adjustment: single-step (Dunnett) method for 1 or 3 comparisons per family.
+#> P value adjustment: single-step (Dunnett) method for 1 or 3 tests per family.
 ```
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) with `deriv = 1`
@@ -586,31 +616,31 @@ partest(fitpr, newdata = genotypes, contrasts = "tukey")
 #>  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191 1.711    0.851
 #>  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762 1.193    0.616
 #>  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722 0.855    0.460
-#>  Genotype=Lynx - Genotype=Capri       0.5754 0.217   2.649 1.778    0.958
+#>  Genotype=Lynx - Genotype=Capri       0.5755 0.217   2.649 1.778    0.958
 #>  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610 2.309    1.193
 #>  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186 1.611    0.865
 #>  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376 2.080    1.121
 #>  Genotype=Melodie - Genotype=ILB938   0.9940 0.232   4.288 2.702    1.396
 #>  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907 1.885    1.013
 #>  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130 1.299    0.672
-#>  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453 0.906    0.488
+#>  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453 0.906    0.487
 #>  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549 0.698    0.360
 #>  upper.CL p.value
-#>      1.43  0.7876
-#>      1.22  0.3559
-#>      2.54  0.8418
-#>      3.44  0.2403
-#>      2.31  0.9746
-#>      1.59  0.9801
-#>      3.30  0.0846
-#>      4.47  0.0043
-#>      3.00  0.2429
-#>      3.86  0.0091
+#>      1.43  0.7877
+#>      1.22  0.3558
+#>      2.54  0.8420
+#>      3.44  0.2414
+#>      2.31  0.9748
+#>      1.59  0.9802
+#>      3.30  0.0851
+#>      4.47  0.0044
+#>      3.00  0.2438
+#>      3.86  0.0097
 #>      5.23  0.0003
-#>      3.51  0.0417
-#>      2.51  0.8704
-#>      1.68  0.9975
-#>      1.35  0.6328
+#>      3.51  0.0419
+#>      2.51  0.8700
+#>      1.68  0.9976
+#>      1.35  0.6319
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald z tests.
@@ -661,31 +691,31 @@ partest(fitpr, newdata = genotypes, cld = TRUE)
 #>  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191 1.711    0.851
 #>  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762 1.193    0.616
 #>  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722 0.855    0.460
-#>  Genotype=Lynx - Genotype=Capri       0.5754 0.217   2.649 1.778    0.958
+#>  Genotype=Lynx - Genotype=Capri       0.5755 0.217   2.649 1.778    0.958
 #>  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610 2.309    1.193
 #>  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186 1.611    0.865
 #>  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376 2.080    1.121
 #>  Genotype=Melodie - Genotype=ILB938   0.9940 0.232   4.288 2.702    1.396
 #>  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907 1.885    1.013
 #>  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130 1.299    0.672
-#>  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453 0.906    0.488
+#>  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453 0.906    0.487
 #>  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549 0.698    0.360
 #>  upper.CL p.value
-#>      1.43  0.7876
-#>      1.22  0.3559
-#>      2.54  0.8418
-#>      3.44  0.2403
-#>      2.31  0.9746
-#>      1.59  0.9801
-#>      3.30  0.0846
-#>      4.47  0.0043
-#>      3.00  0.2429
-#>      3.86  0.0091
+#>      1.43  0.7877
+#>      1.22  0.3558
+#>      2.54  0.8420
+#>      3.44  0.2414
+#>      2.31  0.9748
+#>      1.59  0.9802
+#>      3.30  0.0851
+#>      4.47  0.0044
+#>      3.00  0.2438
+#>      3.86  0.0097
 #>      5.23  0.0003
-#>      3.51  0.0417
-#>      2.51  0.8704
-#>      1.68  0.9975
-#>      1.35  0.6328
+#>      3.51  0.0419
+#>      2.51  0.8700
+#>      1.68  0.9976
+#>      1.35  0.6319
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald z tests.
@@ -735,7 +765,7 @@ between them, with that of the fitted structure; the vignette
 plot(fitrec, type = "correlation")
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-20-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-21-1.png)
 
 In space,
 [`corExp()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
@@ -802,7 +832,7 @@ deviation of the residuals of each day as points:
 plot(fitrev, type = "variance", xgrid = seq(0, 125, by = 0.5))
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-22-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-23-1.png)
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) gives confidence
 intervals of the population curves by the delta method, here of the soil
@@ -822,7 +852,7 @@ ggplot(ci, aes(x = DAS, y = fit, colour = trt, fill = trt)) +
   theme_gcTMB()
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-23-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-24-1.png)
 
 The vignette *Variance functions* shows how variance functions change
 the confidence intervals of a curve, and how they trade off against

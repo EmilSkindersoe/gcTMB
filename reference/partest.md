@@ -323,6 +323,21 @@ covariates at their medians, as the default of
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md);
 the other covariates of fform do not change the parameter.
 
+For a timetoTMB, maxrateTMB or aucTMB object of the default curves (no
+curves and no newdata) of two or more categorical covariates, and
+without `by` and `average`, the comparisons depend on its argument
+`interaction`. FALSE (default): the main effects, the levels of each
+covariate averaged over the levels of the others with equal weights (as
+`average`), each covariate a family of its own for the adjustment within
+each level, quantity or interval. TRUE: the curves of all the
+combinations of the levels, and in a family of their own the two-way
+interactions with treatment contrasts, the difference of the contrast of
+a level of one covariate between a level of another and its reference,
+as in
+[`summary.maxrateTMB`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md).
+A `ref` with an entry for each covariate sets the reference level of
+each main effect.
+
 With `by`, the curves are grouped by the values of these covariates, and
 the curves are compared within each group only, by the covariates that
 differ between them, as the `by` groups of emmeans: e.g. with
@@ -422,10 +437,10 @@ partest(fit, parm="b1")
 #> 
 #> Reference: trt=0.1 (estimate 2.441, 95% CI 2.249 to 2.65)
 #>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
-#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.919     1.08  0.9990
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    1.001     1.17  0.0456
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0337
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1640
+#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.919     1.07  0.9990
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    1.001     1.17  0.0451
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0335
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1662
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
@@ -439,13 +454,13 @@ partest(fit, newdata=nd, parm="b1", contrasts="tukey")
 #> 
 #>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
 #>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.910     1.09  0.9997
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.18  0.0944
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0721
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3006
-#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0457
-#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.005     1.20  0.0339
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.19  0.0946
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0719
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3000
+#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0460
+#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.004     1.20  0.0334
 #>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194 1.073    0.982     1.17  0.1867
-#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9998
+#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9999
 #>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871
 #>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681
 #> 
@@ -487,13 +502,13 @@ partest(fit, newdata=nd, parm="b1", cld=TRUE)
 #> 
 #>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
 #>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.910     1.09  0.9997
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.18  0.0944
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0721
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3006
-#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0457
-#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.005     1.20  0.0339
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.19  0.0946
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0719
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3000
+#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0460
+#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.004     1.20  0.0334
 #>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194 1.073    0.982     1.17  0.1867
-#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9998
+#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9999
 #>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871
 #>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681
 #> 

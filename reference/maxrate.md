@@ -9,7 +9,7 @@ profile likelihood or parametric bootstrap intervals.
 ## Usage
 
 ``` r
-maxrate(x, newdata = NULL, random = FALSE, curves = NULL)
+maxrate(x, newdata = NULL, random = FALSE, interaction = FALSE, curves = NULL)
 ```
 
 ## Arguments
@@ -42,6 +42,21 @@ maxrate(x, newdata = NULL, random = FALSE, curves = NULL)
   other rows (a new or missing level, or no grouping variable) are new
   curves: the population curve, with a standard error approximated from
   the variance of the random effects (first order), see Details.
+
+- interaction:
+
+  Logical. Whether [`summary`](https://rdrr.io/r/base/summary.html) and
+  [`partest`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  show and test the interactions of the covariates of the default curves
+  (no curves and no newdata). FALSE (default): the summary gives the
+  intercepts and contrasts, and partest compares the levels of each
+  covariate averaged over the others, with equal weights (its main
+  effects). TRUE: the summary gives the two-way interactions too (and
+  all of them in its `coefficients`), and partest compares all the
+  curves and tests the two-way interactions. The maximum growth rates
+  are estimated for every combination of the levels either way, also
+  when the model has no interactions, as they depend on the parameters
+  nonlinearly: interaction only sets what is shown and tested.
 
 - curves:
 
@@ -80,6 +95,20 @@ effects in newdata are not used then, with a warning. Without curves and
 newdata, the curves are those of every combination of the levels of the
 categorical covariates, with each numeric covariate at its median, as in
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
+
+**The timing is often a parameter itself.** For many curves the time of
+the maximum growth rate is the timing parameter b2 itself, as b2 is
+defined as that timing, or b2 plus a term in b3 and b5 for asymmetric
+curves. When b3 and b5 do not differ between the curves and b2 has the
+identity link, tmax is then linear in the coefficients of b2, and in a
+model without interactions on b2 (e.g. `b2 ~ Genotype + Treatment`) its
+interactions in
+[`summary.maxrateTMB`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
+(with `interaction=TRUE`) are exactly 0, with a standard error of 0 or
+NaN up to rounding, and so an NA (or meaningless) test; its contrasts
+are the coefficients of b2. This is expected: unlike the rate and the
+fraction, which depend on the parameters nonlinearly, tmax has no
+interactions the model does not have.
 
 With `random=TRUE`, the curves are individual curves. A curve of a new
 group (a level not in the data, a missing level, or no grouping variable

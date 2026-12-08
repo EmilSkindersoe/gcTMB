@@ -10,9 +10,13 @@ contrast, the difference to the reference with the other covariates at their ref
 and the interactions, differences of these differences, e.g. for two factors A and B the
 difference of the contrast of a level of A between a level of B and the reference of B. With Wald
 tests that they are zero, as in summary.gcTMB: the z value, or the t value with
-small-sample inference, without significance stars. The printed table gives the intercepts,
-contrasts and two-way interactions; interactions of three or more covariates are left out of it
-(a line says how many) and are in summary(x)$coefficients."><meta property="og:description" content="Colours: options(gcTMB.colour = FALSE) turns off the colours of the printed
+small-sample inference, without significance stars. By default (interaction=FALSE in
+maxrate, timeto and auc) the table gives the intercepts and
+contrasts only: the interactions are estimated, and the contrasts are those of the full factorial,
+but they are neither shown nor tested, and a line says how many there are. With
+interaction=TRUE, the printed table gives the two-way interactions too; interactions of
+three or more covariates are left out of it (a line says how many) and are in
+summary(x)$coefficients."><meta property="og:description" content="Colours: options(gcTMB.colour = FALSE) turns off the colours of the printed
 summary (TRUE turns them on), as does the environment variable NO_COLOR; they are
 those of summary.gcTMB: intercepts yellow, contrasts cyan and interactions magenta.
 summary of the results of maxrate, timeto and auc for
@@ -23,9 +27,13 @@ contrast, the difference to the reference with the other covariates at their ref
 and the interactions, differences of these differences, e.g. for two factors A and B the
 difference of the contrast of a level of A between a level of B and the reference of B. With Wald
 tests that they are zero, as in summary.gcTMB: the z value, or the t value with
-small-sample inference, without significance stars. The printed table gives the intercepts,
-contrasts and two-way interactions; interactions of three or more covariates are left out of it
-(a line says how many) and are in summary(x)$coefficients."><meta property="og:image" content="https://emilskindersoe.github.io/gcTMB/logo.png"></head><body>
+small-sample inference, without significance stars. By default (interaction=FALSE in
+maxrate, timeto and auc) the table gives the intercepts and
+contrasts only: the interactions are estimated, and the contrasts are those of the full factorial,
+but they are neither shown nor tested, and a line says how many there are. With
+interaction=TRUE, the printed table gives the two-way interactions too; interactions of
+three or more covariates are left out of it (a line says how many) and are in
+summary(x)$coefficients."><meta property="og:image" content="https://emilskindersoe.github.io/gcTMB/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -33,7 +41,7 @@ contrasts and two-way interactions; interactions of three or more covariates are
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,9 +89,13 @@ contrast, the difference to the reference with the other covariates at their ref
 and the interactions, differences of these differences, e.g. for two factors A and B the
 difference of the contrast of a level of A between a level of B and the reference of B. With Wald
 tests that they are zero, as in <code><a href="gcTMB-methods.html">summary.gcTMB</a></code>: the z value, or the t value with
-small-sample inference, without significance stars. The printed table gives the intercepts,
-contrasts and two-way interactions; interactions of three or more covariates are left out of it
-(a line says how many) and are in <code>summary(x)$coefficients</code>.</p>
+small-sample inference, without significance stars. By default (<code>interaction=FALSE</code> in
+<code><a href="maxrate.html">maxrate</a></code>, <code><a href="timeto.html">timeto</a></code> and <code><a href="auc.html">auc</a></code>) the table gives the intercepts and
+contrasts only: the interactions are estimated, and the contrasts are those of the full factorial,
+but they are neither shown nor tested, and a line says how many there are. With
+<code>interaction=TRUE</code>, the printed table gives the two-way interactions too; interactions of
+three or more covariates are left out of it (a line says how many) and are in
+<code>summary(x)$coefficients</code>.</p>
     </div>
 
     <div class="section level2">
@@ -133,7 +145,8 @@ standard errors and tests; <code>coeftype</code>, the kind of each row ("interce
 "interaction", or "curve" for the estimates of curves as they are); <code>order</code>, the number of
 covariates of each row's term (0 for intercepts and curves, 2 for two-way interactions); <code>quantity</code>, the quantity
 of each row; <code>contrasts</code>, TRUE for the coefficients of the default curves; <code>reference</code>,
-the reference levels; <code>held</code>, the values of the covariates that do not vary; and the title.</p>
+the reference levels; <code>interaction</code>, whether the interactions are shown, and <code>ninteraction</code>,
+the number of them; <code>held</code>, the values of the covariates that do not vary; and the title.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -142,9 +155,13 @@ quantity: with q the estimates of the curves of all combinations of the levels a
 matrix of the full factorial with treatment contrasts (one row and one column for each curve),
 the coefficients are X^-1 q, with covariance X^-1 V X^-T from the covariance V of q
 (<code>vcov</code>). Because the quantities are nonlinear functions of the parameters b1-b5, they have
-interactions also when fform has none, e.g. <code>b1 + b2 ~ trt + side</code>: the summary always gives
-all the interactions of the categorical covariates, which reproduce the estimate of every curve (the print shows those of two covariates),
-and small interactions of a model without them show the nonlinearity. Numeric covariates are at
+interactions also when fform has none, e.g. <code>b1 + b2 ~ trt + side</code>: with <code>interaction=TRUE</code>
+the summary gives all the interactions of the categorical covariates, which reproduce the estimate
+of every curve (the print shows those of two covariates), and small interactions of a model without
+them show the nonlinearity. They are often significant and still too small to matter, which is why
+they are not shown by default. The time of the maximum growth rate (tmax) is often the timing
+parameter b2 itself, so its interactions are exactly 0, with NaN standard errors and NA tests, when
+the model has none on b2, see <code><a href="maxrate.html">maxrate</a></code>. Numeric covariates are at
 their medians in the fitted data, as in the default curves, and are not in the table.</p>
 <p>For curves given by newdata or curves, or with <code>random=TRUE</code>, the summary is the table of the
 estimates of the curves as they are, one row for each, with the same tests; contrasts between
@@ -161,7 +178,7 @@ them, adjusted for their number, are given by <code><a href="partest.html">parte
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data<span class="op">=</span><span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="maxrate.html">maxrate</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it; interactions: differences of these differences.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       Estimate Std. Error t value Pr(&gt;|t|)</span>
@@ -182,10 +199,10 @@ them, adjusted for their number, are given by <code><a href="partest.html">parte
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.5       0.002059   0.007121   0.289  0.77284</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.6       0.003798   0.007042   0.539  0.59024</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">fraction:trt0.8       0.004554   0.007057   0.645  0.51945</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none. Adjusted comparisons of the curves: partest().</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Unadjusted Wald tests. Adjusted comparisons of the curves: partest().</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="timeto.html">timeto</a></span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">90</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Times to reach the levels of the asymptote:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it; interactions: differences of these differences.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 Estimate Std. Error t value Pr(&gt;|t|)</span>
@@ -200,7 +217,7 @@ them, adjusted for their number, are given by <code><a href="partest.html">parte
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.5        0.5176     1.7847   0.290    0.772</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.6        0.9753     1.7930   0.544    0.587</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">90%:trt0.8        1.1803     1.8107   0.652    0.515</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none. Adjusted comparisons of the curves: partest().</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Unadjusted Wald tests. Adjusted comparisons of the curves: partest().</span>
 <span class="r-in"><span><span class="co"># the estimates of given curves, as they are</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="maxrate.html">maxrate</a></span><span class="op">(</span><span class="va">fit</span>, newdata<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>trt<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0.1"</span>, <span class="st">"0.8"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span>

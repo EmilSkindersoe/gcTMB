@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,24 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.6" id="gctmb-026">gcTMB 0.2.6<a class="anchor" aria-label="anchor" href="#gctmb-026"></a></h2>
+<ul><li>
+<code><a href="../reference/maxrate.html">maxrate()</a></code>, <code><a href="../reference/timeto.html">timeto()</a></code> and <code><a href="../reference/auc.html">auc()</a></code> gain <code>interaction = FALSE</code>. For the default curves of two or more categorical covariates, the interactions of the times, rates and areas are still estimated, but <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> no longer shows or tests them, and <code><a href="../reference/partest.html">partest()</a></code> compares the main effects: the levels of each covariate averaged over the others, each covariate a family of its own. <code>interaction = TRUE</code> shows the two-way interactions in <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and makes <code><a href="../reference/partest.html">partest()</a></code> compare all the curves and test the two-way interactions.</li>
+<li>The help page of <code><a href="../reference/maxrate.html">maxrate()</a></code> explains why the interactions of <code>tmax</code> are exactly zero, with NA tests, in a model without interactions on b2.</li>
+<li>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>: <code>outliers = TRUE</code> labels the observations that a Bonferroni outlier test flags (t distribution for the gaussian and lognormal families, normal otherwise), <code>outliers = FALSE</code> none. Models without random effects now label their outliers too, by row name.</li>
+<li>
+<code>plot(type = "validation2")</code> labels the levels with the largest random effects in each QQ plot, as many as <code>outliers</code> (one for <code>TRUE</code>).</li>
+<li>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>: the covariate with the fewest levels now sets the line types and point shapes (the first alphabetically on a tie), and the others the colours.</li>
+<li>
+<code><a href="../reference/partest.html">partest()</a></code> formats the numbers of each block of its table separately.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> computes the standard errors and confidence intervals of the curves and growth rates (<code>deriv</code>) in one evaluation of the template instead of one pass over the whole likelihood per prediction, with the same results: <code>plot(type = "curves")</code> of a FabaHeights26 fit with random effects takes about 3 s instead of 140 s.</li>
+<li>
+<code><a href="../reference/viewfit.html">viewfit()</a></code>: the lists of the estimates of each parameter fold away under its slider, and the graphs stay in view while the parameters are scrolled.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.5" id="gctmb-025">gcTMB 0.2.5<a class="anchor" aria-label="anchor" href="#gctmb-025"></a></h2>
 <ul><li>New function <code><a href="../reference/viewfit.html">viewfit()</a></code>: an app to change the parameters b1-b5 of a fit by hand and see the curve and its growth rate, to judge whether an effect matters in practice on top of being significant. Each parameter has a slider and the values the model estimates for it (one for each combination of its covariates), which set the slider; parameters fixed in the model are marked. “Keep as comparison” keeps the current curve, dashed, with a table of the two curves and their difference.</li>

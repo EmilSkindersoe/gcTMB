@@ -13,7 +13,7 @@ bootstrap intervals."><meta property="og:image" content="https://emilskindersoe.
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,7 @@ bootstrap intervals.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">maxrate</span><span class="op">(</span><span class="va">x</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, random <span class="op">=</span> <span class="cn">FALSE</span>, curves <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">maxrate</span><span class="op">(</span><span class="va">x</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, random <span class="op">=</span> <span class="cn">FALSE</span>, interaction <span class="op">=</span> <span class="cn">FALSE</span>, curves <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,6 +83,10 @@ variable) are new curves: the population curve, with a standard error approximat
 variance of the random effects (first order), see Details.</p></dd>
 
 
+<dt id="arg-interaction">interaction<a class="anchor" aria-label="anchor" href="#arg-interaction"></a></dt>
+<dd><p>Logical. Whether <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></code> and <code><a href="partest.html">partest</a></code> show and test the interactions of the covariates of the default curves (no curves and no newdata). FALSE (default): the summary gives the intercepts and contrasts, and partest compares the levels of each covariate averaged over the others, with equal weights (its main effects). TRUE: the summary gives the two-way interactions too (and all of them in its <code>coefficients</code>), and partest compares all the curves and tests the two-way interactions. The maximum growth rates are estimated for every combination of the levels either way, also when the model has no interactions, as they depend on the parameters nonlinearly: interaction only sets what is shown and tested.</p></dd>
+
+
 <dt id="arg-curves">curves<a class="anchor" aria-label="anchor" href="#arg-curves"></a></dt>
 <dd><p>Numeric matrix, list of matrices, or NULL. Advanced: custom curves as linear combinations of the model coefficients, instead of newdata, for curves that no row of newdata gives, e.g. a curve averaged over the levels of a factor (weight 1/2 on each of two soils) or a weighted mix of genotypes. Each matrix has 5 rows (b1-b5) and one column for each model coefficient, those of all five parameters, fixed ones included, in their order; the matrices of the curves of newdata are in the element <code>curves</code> of the result, see the examples of <code><a href="timeto.html">timeto</a></code>. A list gives several curves; a named list names them. An averaged curve is the curve of the averaged parameters: as the models are nonlinear, its maximum growth rate is not the average of the maximum growth rates of the separate curves. NULL (default) for the curves of newdata, or, if newdata is also NULL, the default curves described there.</p></dd>
 
@@ -104,6 +108,14 @@ rate of a genotype, which shrinks with more data. Grouping variables of the rand
 newdata are not used then, with a warning. Without curves and newdata, the curves are those of
 every combination of the levels of the categorical covariates, with each numeric covariate at its
 median, as in <code><a href="timeto.html">timeto</a></code>.</p>
+<p><strong>The timing is often a parameter itself.</strong> For many curves the time of the maximum growth rate
+is the timing parameter b2 itself, as b2 is defined as that timing, or b2 plus a term in b3 and b5 for
+asymmetric curves. When b3 and b5 do not differ between the curves and b2 has the identity link,
+tmax is then linear in the coefficients of b2, and in a model without interactions on b2 (e.g. <code>b2 ~ Genotype + Treatment</code>) its interactions in <code><a href="estimates-summary.html">summary.maxrateTMB</a></code>
+(with <code>interaction=TRUE</code>) are exactly 0, with a standard error of 0 or NaN up to rounding, and so
+an NA (or meaningless) test; its contrasts are the coefficients of b2. This is expected: unlike the rate and
+the fraction, which depend on the parameters nonlinearly, tmax has no interactions the model does not
+have.</p>
 <p>With <code>random=TRUE</code>, the curves are individual curves. A curve of a new group (a level not in
 the data, a missing level, or no grouping variable in newdata) has the estimates of the population
 curve, and its standard errors also include the variation between groups, e.g. between the plants of

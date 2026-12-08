@@ -33,7 +33,7 @@ and, for a fit without one, whether it needs one. The graphs are ggplot2 graphs.
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -129,10 +129,13 @@ plot of the residuals</p></dd>
 
 
 <dt id="arg-outliers">outliers<a class="anchor" aria-label="anchor" href="#arg-outliers"></a></dt>
-<dd><p>Non-negative integer. The number of observations with the largest absolute
-residuals labelled by their individual in the graphs of <code>type="validation1"</code> (models with
-random effects only); 0 for none. Default 1. The same argument of <code><a href="viewcurves.html">viewcurves</a></code> counts
-the individuals with the steepest increase and decrease between successive observations.</p></dd>
+<dd><p>Non-negative integer, TRUE or FALSE. A number: the number of observations with the
+largest absolute residuals labelled in the graphs of <code>type="validation1"</code>, and the number of
+levels with the largest absolute random effects labelled in each QQ plot of
+<code>type="validation2"</code>; 0 for none. TRUE: the observations that a Bonferroni outlier test
+flags, see Details, and the largest random effect of each QQ plot (as 1). FALSE: none, as 0.
+Default 1. The same argument of <code><a href="viewcurves.html">viewcurves</a></code> counts the individuals with the steepest
+increase and decrease between successive observations.</p></dd>
 
 
 <dt id="arg-residuals">residuals<a class="anchor" aria-label="anchor" href="#arg-residuals"></a></dt>
@@ -195,11 +198,22 @@ and curves_plot for the curves plot (with <code>type="curves"</code>, one graph 
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>In models with random effects, the <code>outliers</code> observations with the largest absolute
-residuals, the ones closest to being outliers, are drawn as black points with a crimson ring and labelled in the graphs of
-<code>type="validation1"</code> by their individual: their level of the finest grouping factor of the
-random effects (the one with the most levels, e.g. the plant of plants nested in plots). Models
-without random effects have no labels.</p>
+    <p>The <code>outliers</code> observations with the largest absolute residuals, the ones closest to being
+outliers, are drawn as black points with a crimson ring and labelled in the graphs of
+<code>type="validation1"</code>: in models with random effects by their individual, their level of the
+finest grouping factor of the random effects (the one with the most levels, e.g. the plant of plants
+nested in plots), and otherwise by their row name in the data. With <code>outliers=TRUE</code>, the
+observations labelled are those of a Bonferroni outlier test at the level 0.05, as
+<code>outlierTest</code> of the car package: those whose absolute residual exceeds the 1 - 0.05/(2n)
+quantile, for n observations, of the t distribution on n - p degrees of freedom (p the estimated
+fixed parameters) for the gaussian and lognormal families, whose residual scale is estimated, and of
+the standard normal distribution for the other families, whose quantile residuals are standard
+normal under the model; none if no observation is flagged. The test uses the residuals drawn, or
+the default ones for <code>residuals="response"</code>. Unlike outlierTest, it uses the residuals of the fit
+to all the observations, not those of fits without each observation, so an outlier that pulls the
+fit towards itself is flagged a little less readily. In the QQ plots of the random effects
+(<code>type="validation2"</code>), the levels with the largest absolute random effects of each plot are
+labelled by their level.</p>
 <p>The points are more transparent the more of them a graph has (an opacity of about 8/sqrt(n) for n
 points, between 0.05 and 0.8), so that where many points overlap, e.g. on the line of a QQ plot,
 the graph is darker, and a few points off the line stand out from many on it.</p>
@@ -234,8 +248,8 @@ delta method, from <code>predict(deriv=1, interval="confidence")</code> (see <co
 as the rate of <code><a href="maxrate.html">maxrate</a></code> at the time of the maximum. Both bands need the covariance matrix of the estimates: for a model fitted with
 <code>control=gcTMBcontrol(sdreport=FALSE)</code>, the plot computes it once, with a warning, as it takes
 about as long as in the fit. Points and curves are coloured by these
-covariates. With two or more covariates, as in <code><a href="viewcurves.html">viewcurves</a></code>, the one with the fewest
-values (at most 6) sets the line type of the curves and the shape of the points, in one legend, and
+covariates. With two or more covariates, the one with the fewest values (at most 6; the first in
+alphabetical order on a tie) sets the line type of the curves and the shape of the points, in one legend, and
 the others the colour. A single numeric
 covariate of the colour is shown on a continuous colour scale.</p>
 <p><strong>Population curves of a numeric covariate.</strong> A numeric covariate has no levels to draw a

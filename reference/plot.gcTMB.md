@@ -71,10 +71,14 @@ plot(
 
 - outliers:
 
-  Non-negative integer. The number of observations with the largest
-  absolute residuals labelled by their individual in the graphs of
-  `type="validation1"` (models with random effects only); 0 for none.
-  Default 1. The same argument of
+  Non-negative integer, TRUE or FALSE. A number: the number of
+  observations with the largest absolute residuals labelled in the
+  graphs of `type="validation1"`, and the number of levels with the
+  largest absolute random effects labelled in each QQ plot of
+  `type="validation2"`; 0 for none. TRUE: the observations that a
+  Bonferroni outlier test flags, see Details, and the largest random
+  effect of each QQ plot (as 1). FALSE: none, as 0. Default 1. The same
+  argument of
   [`viewcurves`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md)
   counts the individuals with the steepest increase and decrease between
   successive observations.
@@ -158,13 +162,27 @@ facets)
 
 ## Details
 
-In models with random effects, the `outliers` observations with the
-largest absolute residuals, the ones closest to being outliers, are
-drawn as black points with a crimson ring and labelled in the graphs of
-`type="validation1"` by their individual: their level of the finest
-grouping factor of the random effects (the one with the most levels,
-e.g. the plant of plants nested in plots). Models without random effects
-have no labels.
+The `outliers` observations with the largest absolute residuals, the
+ones closest to being outliers, are drawn as black points with a crimson
+ring and labelled in the graphs of `type="validation1"`: in models with
+random effects by their individual, their level of the finest grouping
+factor of the random effects (the one with the most levels, e.g. the
+plant of plants nested in plots), and otherwise by their row name in the
+data. With `outliers=TRUE`, the observations labelled are those of a
+Bonferroni outlier test at the level 0.05, as `outlierTest` of the car
+package: those whose absolute residual exceeds the 1 - 0.05/(2n)
+quantile, for n observations, of the t distribution on n - p degrees of
+freedom (p the estimated fixed parameters) for the gaussian and
+lognormal families, whose residual scale is estimated, and of the
+standard normal distribution for the other families, whose quantile
+residuals are standard normal under the model; none if no observation is
+flagged. The test uses the residuals drawn, or the default ones for
+`residuals="response"`. Unlike outlierTest, it uses the residuals of the
+fit to all the observations, not those of fits without each observation,
+so an outlier that pulls the fit towards itself is flagged a little less
+readily. In the QQ plots of the random effects (`type="validation2"`),
+the levels with the largest absolute random effects of each plot are
+labelled by their level.
 
 The points are more transparent the more of them a graph has (an opacity
 of about 8/sqrt(n) for n points, between 0.05 and 0.8), so that where
@@ -221,12 +239,11 @@ at the time of the maximum. Both bands need the covariance matrix of the
 estimates: for a model fitted with
 `control=gcTMBcontrol(sdreport=FALSE)`, the plot computes it once, with
 a warning, as it takes about as long as in the fit. Points and curves
-are coloured by these covariates. With two or more covariates, as in
-[`viewcurves`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md),
-the one with the fewest values (at most 6) sets the line type of the
-curves and the shape of the points, in one legend, and the others the
-colour. A single numeric covariate of the colour is shown on a
-continuous colour scale.
+are coloured by these covariates. With two or more covariates, the one
+with the fewest values (at most 6; the first in alphabetical order on a
+tie) sets the line type of the curves and the shape of the points, in
+one legend, and the others the colour. A single numeric covariate of the
+colour is shown on a continuous colour scale.
 
 **Population curves of a numeric covariate.** A numeric covariate has no
 levels to draw a population curve for, so the plot draws three: at the

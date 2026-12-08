@@ -22,10 +22,16 @@ of a level of A between a level of B and the reference of B. With Wald
 tests that they are zero, as in
 [`summary.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md):
 the z value, or the t value with small-sample inference, without
-significance stars. The printed table gives the intercepts, contrasts
-and two-way interactions; interactions of three or more covariates are
-left out of it (a line says how many) and are in
-`summary(x)$coefficients`.
+significance stars. By default (`interaction=FALSE` in
+[`maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
+[`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+and [`auc`](https://emilskindersoe.github.io/gcTMB/reference/auc.md))
+the table gives the intercepts and contrasts only: the interactions are
+estimated, and the contrasts are those of the full factorial, but they
+are neither shown nor tested, and a line says how many there are. With
+`interaction=TRUE`, the printed table gives the two-way interactions
+too; interactions of three or more covariates are left out of it (a line
+says how many) and are in `summary(x)$coefficients`.
 
 ## Usage
 
@@ -75,7 +81,9 @@ curves as they are); `order`, the number of covariates of each row's
 term (0 for intercepts and curves, 2 for two-way interactions);
 `quantity`, the quantity of each row; `contrasts`, TRUE for the
 coefficients of the default curves; `reference`, the reference levels;
-`held`, the values of the covariates that do not vary; and the title.
+`interaction`, whether the interactions are shown, and `ninteraction`,
+the number of them; `held`, the values of the covariates that do not
+vary; and the title.
 
 ## Details
 
@@ -86,12 +94,18 @@ with treatment contrasts (one row and one column for each curve), the
 coefficients are X^-1 q, with covariance X^-1 V X^-T from the covariance
 V of q (`vcov`). Because the quantities are nonlinear functions of the
 parameters b1-b5, they have interactions also when fform has none, e.g.
-`b1 + b2 ~ trt + side`: the summary always gives all the interactions of
-the categorical covariates, which reproduce the estimate of every curve
-(the print shows those of two covariates), and small interactions of a
-model without them show the nonlinearity. Numeric covariates are at
-their medians in the fitted data, as in the default curves, and are not
-in the table.
+`b1 + b2 ~ trt + side`: with `interaction=TRUE` the summary gives all
+the interactions of the categorical covariates, which reproduce the
+estimate of every curve (the print shows those of two covariates), and
+small interactions of a model without them show the nonlinearity. They
+are often significant and still too small to matter, which is why they
+are not shown by default. The time of the maximum growth rate (tmax) is
+often the timing parameter b2 itself, so its interactions are exactly 0,
+with NaN standard errors and NA tests, when the model has none on b2,
+see
+[`maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md).
+Numeric covariates are at their medians in the fitted data, as in the
+default curves, and are not in the table.
 
 For curves given by newdata or curves, or with `random=TRUE`, the
 summary is the table of the estimates of the curves as they are, one row
@@ -111,7 +125,7 @@ FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
 summary(maxrate(fit))
 #> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
-#> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it; interactions: differences of these differences.
+#> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it.
 #> 
 #> Coefficients:
 #>                       Estimate Std. Error t value Pr(>|t|)
@@ -132,10 +146,10 @@ summary(maxrate(fit))
 #> fraction:trt0.5       0.002059   0.007121   0.289  0.77284
 #> fraction:trt0.6       0.003798   0.007042   0.539  0.59024
 #> fraction:trt0.8       0.004554   0.007057   0.645  0.51945
-#> Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none. Adjusted comparisons of the curves: partest().
+#> Unadjusted Wald tests. Adjusted comparisons of the curves: partest().
 summary(timeto(fit, c(50, 90)))
 #> Times to reach the levels of the asymptote:
-#> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it; interactions: differences of these differences.
+#> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it.
 #> 
 #> Coefficients:
 #>                 Estimate Std. Error t value Pr(>|t|)
@@ -150,7 +164,7 @@ summary(timeto(fit, c(50, 90)))
 #> 90%:trt0.5        0.5176     1.7847   0.290    0.772
 #> 90%:trt0.6        0.9753     1.7930   0.544    0.587
 #> 90%:trt0.8        1.1803     1.8107   0.652    0.515
-#> Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none. Adjusted comparisons of the curves: partest().
+#> Unadjusted Wald tests. Adjusted comparisons of the curves: partest().
 # the estimates of given curves, as they are
 summary(maxrate(fit, newdata=data.frame(trt=c("0.1", "0.8"))))
 #> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
