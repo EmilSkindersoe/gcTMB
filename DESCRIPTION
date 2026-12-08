@@ -34,7 +34,6 @@ Suggests:
     rmarkdown,
     multcomp,
     multcompView,
-    fansi,
     testthat (>= 3.0.0),
     numDeriv,
     nlme,

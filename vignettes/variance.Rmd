@@ -19,12 +19,9 @@ knitr::opts_chunk$set(
   fig.align = "center",
   out.width = "100%"
 )
-# on the pkgdown website the printed output keeps the colours of gcTMB, which fansi turns into HTML;
-# the PDF vignettes and the vignettes built by R CMD build are printed without colours
-if (identical(Sys.getenv("IN_PKGDOWN"), "true") && requireNamespace("fansi", quietly = TRUE)) {
-  options(gcTMB.colour = TRUE)
-  fansi::set_knit_hooks(knitr::knit_hooks, which = c("output", "message"))
-}
+# on the pkgdown website the printed output keeps the colours of gcTMB, which pkgdown turns into
+# HTML; the PDF vignettes and the vignettes built by R CMD build are printed without colours
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) options(gcTMB.colour = TRUE)
 ```
 
 This vignette covers variance functions: residuals whose variance changes over the course of growth. It shows what they do to the confidence intervals of a single curve, and how they trade off against random effects and autocorrelation. The vignette *Simulation* checks that a variance function is recovered by simulation.

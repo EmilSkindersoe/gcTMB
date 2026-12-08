@@ -28,12 +28,9 @@ knitr::opts_chunk$set(
   out.width = "100%",
   dev = if (!knitr::is_latex_output()) "png" else if (cairo) "cairo_pdf" else "pdf"
 )
-# on the pkgdown website the printed output keeps the colours of gcTMB, which fansi turns into HTML;
-# the PDF vignettes and the vignettes built by R CMD build are printed without colours
-if (identical(Sys.getenv("IN_PKGDOWN"), "true") && requireNamespace("fansi", quietly = TRUE)) {
-  options(gcTMB.colour = TRUE)
-  fansi::set_knit_hooks(knitr::knit_hooks, which = c("output", "message"))
-}
+# on the pkgdown website the printed output keeps the colours of gcTMB, which pkgdown turns into
+# HTML; the PDF vignettes and the vignettes built by R CMD build are printed without colours
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) options(gcTMB.colour = TRUE)
 ```
 
 This vignette covers simulation studies: simulating data from a fitted model, refitting it, and comparing the estimates with the true parameters, including the autocorrelation parameter and the variance function of the residuals. The correlation structures themselves, temporal and spatial, are described in the vignette *Correlation structures*.

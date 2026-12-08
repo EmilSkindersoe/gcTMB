@@ -575,7 +575,7 @@ fitprogress <- function(verbose, clock=function() proc.time()[["elapsed"]]){
 # the reference pages of pkgdown, which sets cli.num_colors and turns the colours into HTML; not with
 # the stream diverted by sink (capture.output); in the console of RStudio or Positron, and in a
 # terminal that supports colours. The vignettes turn on the colours on the pkgdown website by
-# gcTMB.colour and the knitr hooks of fansi
+# gcTMB.colour, and pkgdown turns them into HTML
 usecolour <- function(stream=c("message", "output")){
   stream <- match.arg(stream)
   o <- getOption("gcTMB.colour")
