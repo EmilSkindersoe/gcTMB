@@ -66,6 +66,7 @@ reference:
   - gcTMB-parallel
   - partest
   - toLatex.partestTMB
+  - summary.partestTMB
   - setvcov
 - title: Timing, maximum growth rates and areas under the curves
   contents:
@@ -80,6 +81,7 @@ reference:
   - aucTMB-methods
   - confint.aucTMB
   - profile.aucTMB
+  - estimates-summary
 - title: Data
   contents:
   - FabaHeights25

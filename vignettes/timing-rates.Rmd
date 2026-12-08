@@ -19,6 +19,12 @@ knitr::opts_chunk$set(
   fig.align = "center",
   out.width = "100%"
 )
+# on the pkgdown website the printed output keeps the colours of gcTMB, which fansi turns into HTML;
+# the PDF vignettes and the vignettes built by R CMD build are printed without colours
+if (identical(Sys.getenv("IN_PKGDOWN"), "true") && requireNamespace("fansi", quietly = TRUE)) {
+  options(gcTMB.colour = TRUE)
+  fansi::set_knit_hooks(knitr::knit_hooks, which = c("output", "message"))
+}
 ```
 
 This vignette covers the times at which growth curves reach a level of their asymptote, `timeto()`, the maximum growth rates and their timing, `maxrate()`, and the area under the curves between two times, `auc()`, for the heights of children of the Berkeley Child Guidance Study. The table of the inflection points and maximum growth rates of the growth models is in the vignette *Growth models and their parameters*.

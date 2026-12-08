@@ -19,6 +19,12 @@ knitr::opts_chunk$set(
   fig.align = "center",
   out.width = "100%"
 )
+# on the pkgdown website the printed output keeps the colours of gcTMB, which fansi turns into HTML;
+# the PDF vignettes and the vignettes built by R CMD build are printed without colours
+if (identical(Sys.getenv("IN_PKGDOWN"), "true") && requireNamespace("fansi", quietly = TRUE)) {
+  options(gcTMB.colour = TRUE)
+  fansi::set_knit_hooks(knitr::knit_hooks, which = c("output", "message"))
+}
 ```
 
 This vignette covers correlation structures of the residuals, temporal and spatial. Temporal correlation is the autocorrelation of the residuals of an individual over time, here the heights of a plant measured over a season; spatial correlation is the correlation of the residuals of observations close to each other in space, here the heights of neighbouring trees. The vignette *Simulation* shows how to check by simulation that the autocorrelation is recovered when it is there.

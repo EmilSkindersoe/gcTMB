@@ -56,3 +56,28 @@ test_that("the printed table separates parameters by lines and colours rows only
   on2 <- capture.output(print(s, n=6))
   expect_equal(sum(grepl("^-{20,}$", on2)), 1L)
 })
+
+test_that("colours follow cli.num_colors in pkgdown, and stay off in knitr", {
+  old <- options(gcTMB.colour=NULL, cli.num_colors=256, knitr.in.progress=NULL)
+  oldenv <- Sys.getenv(c("IN_PKGDOWN", "NO_COLOR"), unset=NA)
+  on.exit({
+    options(old)
+    for (v in names(oldenv)) if (is.na(oldenv[[v]])) Sys.unsetenv(v) else do.call(Sys.setenv, as.list(oldenv[v]))
+  })
+  Sys.setenv(IN_PKGDOWN="true")
+  Sys.unsetenv("NO_COLOR")
+  # the examples of the reference pages: output captured, as pkgdown does, but coloured
+  expect_true(capture.output(print(gcTMB:::usecolour("output"))) == "[1] TRUE")
+  expect_true(gcTMB:::usecolour("message"))
+  options(cli.num_colors=1)
+  expect_false(gcTMB:::usecolour("output"))
+  # the vignettes, also on the website, only by gcTMB.colour (set there with the hooks of fansi)
+  options(cli.num_colors=256, knitr.in.progress=TRUE)
+  expect_false(gcTMB:::usecolour("output"))
+  options(gcTMB.colour=TRUE)
+  expect_true(gcTMB:::usecolour("output"))
+  # outside pkgdown, cli.num_colors does not colour captured output
+  options(gcTMB.colour=NULL, knitr.in.progress=NULL)
+  Sys.unsetenv("IN_PKGDOWN")
+  expect_true(capture.output(print(gcTMB:::usecolour("output"))) == "[1] FALSE")
+})

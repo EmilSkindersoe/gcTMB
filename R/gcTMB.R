@@ -571,15 +571,19 @@ fitprogress <- function(verbose, clock=function() proc.time()[["elapsed"]]){
 
 # whether the progress messages of verbose (stream "message") or printed output such as the
 # coefficient table of the summary (stream "output") are coloured: option gcTMB.colour (TRUE or
-# FALSE) if set; otherwise not with the environment variable NO_COLOR, in knitr or with the stream
-# diverted by sink (capture.output); in the console of RStudio or Positron, and in a terminal that
-# supports colours
+# FALSE) if set; otherwise not with the environment variable NO_COLOR or in knitr; in the examples of
+# the reference pages of pkgdown, which sets cli.num_colors and turns the colours into HTML; not with
+# the stream diverted by sink (capture.output); in the console of RStudio or Positron, and in a
+# terminal that supports colours. The vignettes turn on the colours on the pkgdown website by
+# gcTMB.colour and the knitr hooks of fansi
 usecolour <- function(stream=c("message", "output")){
   stream <- match.arg(stream)
   o <- getOption("gcTMB.colour")
   if (!is.null(o)) return(isTRUE(o))
+  if (nzchar(Sys.getenv("NO_COLOR")) || isTRUE(getOption("knitr.in.progress"))) return(FALSE)
+  if (identical(Sys.getenv("IN_PKGDOWN"), "true")) return(isTRUE(getOption("cli.num_colors", 1) > 1))
   diverted <- if (stream == "message") sink.number(type="message") != 2L else sink.number() != 0L
-  if (nzchar(Sys.getenv("NO_COLOR")) || isTRUE(getOption("knitr.in.progress")) || diverted) return(FALSE)
+  if (diverted) return(FALSE)
   if (nzchar(Sys.getenv("RSTUDIO_CONSOLE_COLOR")) || nzchar(Sys.getenv("POSITRON"))) return(interactive())
   term <- Sys.getenv("TERM")
   isatty(if (stream == "message") stderr() else stdout()) && term != "dumb" && (nzchar(term) || nzchar(Sys.getenv("WT_SESSION")))

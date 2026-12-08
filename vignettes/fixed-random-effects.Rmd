@@ -19,6 +19,12 @@ knitr::opts_chunk$set(
   fig.align = "center",
   out.width = "100%"
 )
+# on the pkgdown website the printed output keeps the colours of gcTMB, which fansi turns into HTML;
+# the PDF vignettes and the vignettes built by R CMD build are printed without colours
+if (identical(Sys.getenv("IN_PKGDOWN"), "true") && requireNamespace("fansi", quietly = TRUE)) {
+  options(gcTMB.colour = TRUE)
+  fansi::set_knit_hooks(knitr::knit_hooks, which = c("output", "message"))
+}
 ```
 
 This vignette covers covariates (fixed effects) and random effects of the parameters of the growth curves, and likelihood ratio tests of their inclusion, for a height-diameter model of Scots pine trees, for the heights of faba bean plants under a numeric treatment and in a factorial field trial, and for counts of pods of faba bean plants. The growth models and their parameters are introduced in the vignette *Growth models and their parameters*.

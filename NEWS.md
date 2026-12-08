@@ -1,3 +1,12 @@
+# gcTMB 0.2.4
+
+* The printed output keeps its colours on the pkgdown website: the coefficient
+  table of `summary()` and the other coloured summaries show their colours in
+  the examples of the reference pages, where pkgdown turns them into HTML, and
+  in the articles, by the knitr hooks of fansi (a new suggested package). The
+  PDF vignettes, other knitr documents and `capture.output()` stay without
+  colours.
+
 # gcTMB 0.2.3 (2026-12-08)
 
 * `refit()`, `fixef()`, `ranef()` and `VarCorr()` called on an object that is

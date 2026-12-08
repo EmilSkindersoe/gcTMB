@@ -142,7 +142,8 @@ by \code{coeftype} in the colours of the progress of \code{verbose} (\code{\link
 shades the theme of the console sets: yellow for intercepts, cyan for contrasts and magenta for
 interactions. The colours are left out in knitr documents, \code{capture.output()} and with the
 environment variable \code{NO_COLOR}; \code{options(gcTMB.colour = FALSE)} turns them off, as for
-\code{verbose}, and \code{TRUE} on.
+\code{verbose}, and \code{TRUE} on. The examples on the pkgdown website show them, as pkgdown turns
+the colours into HTML.
 The parameters are
 named as in \code{\link{profile.gcTMB}}: on the link scale, \code{log_sd:} and \code{corr_par:} for
 the random effects. Whether the family suits the data, e.g. overdispersion of
