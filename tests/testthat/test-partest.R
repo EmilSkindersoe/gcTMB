@@ -176,10 +176,11 @@ test_that("partest compares the times of timeto within each level", {
   pt <- partest(tt, contrasts="tukey", adjust="none")
   expect_equal(nrow(pt), 2*choose(5, 2))
   expect_equal(unique(attr(pt, "by")), c("50%", "90%"))
-  expect_equal(rownames(pt)[1], "50%: trt=0.1 - trt=0.3")
+  expect_equal(rownames(pt)[1], "50%: trt=0.3 - trt=0.1")
   cf <- coef(tt)
   V <- vcov(tt)
-  expect_equal(pt$Estimate[1], unname(cf[1] - cf[2]))
+  # later minus earlier
+  expect_equal(pt$Estimate[1], unname(cf[2] - cf[1]))
   expect_equal(pt$Std.Error[1], sqrt(V[1, 1] + V[2, 2] - 2*V[1, 2]))
   expect_equal(pt$p.value[1], 2*pt(-abs(pt$Estimate[1]/pt$Std.Error[1]), f$rdf))
   # one level, by number or name, with the single-step adjustment per level

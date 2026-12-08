@@ -20,7 +20,7 @@ timeto(
 
 \item{curves}{Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices. Each matrix is paired with an entry of level. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.}
 
-\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. \code{factor(x)}), with the numeric covariates at their means in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).}
+\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. \code{factor(x)}), with the numeric covariates at their medians in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).}
 
 \item{random}{Logical. FALSE (default): the times of the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the times of individual curves: the rows of newdata with a fitted group (e.g. a plant ID of the data) have the curve of that group, with its predicted random effects; the other rows (a new or missing level, or no grouping variable in newdata) are new curves: the population curve, with a standard error approximated from the variance of the random effects (first order), see Details.}
 
@@ -39,8 +39,8 @@ response, with standard errors by the delta method and automatic differentiation
 }
 \details{
 Without curves and newdata, the curves are those of every combination of the levels of the
-categorical covariates of fform and of the random slopes, with each numeric covariate at its mean in
-the fitted data, named by these values (the means rounded to 4 significant digits). Combinations that
+categorical covariates of fform and of the random slopes, with each numeric covariate at its median in
+the fitted data, named by these values (the medians rounded to 4 significant digits). Combinations that
 are not in the data are included. These are population curves: the default has no grouping
 variables of the random effects.
 
@@ -93,5 +93,5 @@ timeto(fit2, level=90)
 timeto(fit2, level=90, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 }
 \seealso{
-\code{\link{confint.timetoTMB}} for confidence intervals, \code{\link{profile.timetoTMB}}
+\code{\link{summary.timetoTMB}} for the times as intercepts, contrasts and interactions, \code{\link{confint.timetoTMB}} for confidence intervals, \code{\link{profile.timetoTMB}}
 }

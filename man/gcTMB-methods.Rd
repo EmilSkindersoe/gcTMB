@@ -115,7 +115,10 @@ for an estimated autocorrelation the parameter cor_par:AR1 or cor_par:CAR1, or c
 nlme (\code{coef} of an nlme corStruct), see \code{\link{corStruct}}.
 summary returns a summary.gcTMB object with the coefficient table (Estimate, Std. Error, and the
 Wald test of a coefficient of zero: the z value and its p-value, or the t value with small-sample
-inference, see \code{\link{gcTMB}}), the variance components, log-likelihood, AIC and BIC, sample
+inference, see \code{\link{gcTMB}}), \code{coeftype}, the kind of each coefficient
+("intercept", "contrast" for main effects, i.e. contrasts of factors and slopes of covariates, or
+"interaction"; the levels of the first factor of a formula without an intercept, e.g.
+\code{b1 ~ 0 + Genotype}, are intercepts), the variance components, log-likelihood, AIC and BIC, sample
 sizes and convergence information. \code{smallsample} notes asymptotic tests with few data (printed
 below the coefficients when there are covariates): random effects with fewer than 10 groups, or,
 without random effects and without t tests, fewer than 10 observations per parameter, for which the
@@ -133,6 +136,13 @@ holds its weakest direction (smallest eigenvalue), the likeliest cause of the me
 \code{boundcor} names the correlations of the random effects close to -1 or 1 (beyond 0.99 in
 absolute value), which the data cannot estimate. Each warning of the printed summary comes with a
 suggested fix, as do the warnings of the fit and the red lines of its progress (\code{verbose}).
+The printed coefficient table has a line between the coefficients of different parameters (b1,
+b2, ...), and, in a console that shows colours (a terminal, RStudio or Positron), colours the rows
+by \code{coeftype} in the colours of the progress of \code{verbose} (\code{\link{gcTMB}}), whose
+shades the theme of the console sets: yellow for intercepts, cyan for contrasts and magenta for
+interactions. The colours are left out in knitr documents, \code{capture.output()} and with the
+environment variable \code{NO_COLOR}; \code{options(gcTMB.colour = FALSE)} turns them off, as for
+\code{verbose}, and \code{TRUE} on.
 The parameters are
 named as in \code{\link{profile.gcTMB}}: on the link scale, \code{log_sd:} and \code{corr_par:} for
 the random effects. Whether the family suits the data, e.g. overdispersion of
@@ -158,7 +168,16 @@ responses, a data frame like the simulations: the curve f(t) of each observation
 effects (the median for lognormal; for binomial and beta-binomial responses the proportion).
 }
 \description{
-gcTMB Methods
+\strong{Colours of the printed summary:} \code{options(gcTMB.colour = FALSE)} turns them off
+(\code{TRUE} turns them on), as does the environment variable \code{NO_COLOR}. In a console that
+shows colours (a terminal, RStudio or Positron), the coefficient table of \code{summary()} prints
+intercepts in yellow, contrasts in cyan and interactions in magenta, the colours of the progress
+of \code{verbose} (\code{\link{gcTMB}}), which the same option turns off; the shades are those of
+the theme of the console. Lines separate the coefficients of the parameters b1, b2, ..., with or
+without colours.
+
+Methods for gcTMB fits: print, summary, coef, vcov, logLik, nobs, df.residual, fitted, residuals,
+predict and simulate.
 }
 \examples{
 fit <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25)

@@ -10,7 +10,7 @@
 #'   each pair is an interval. By default the range of the times in the fitted data. \code{from} must be
 #'   below \code{to}.
 #' @param curves Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices, as in \code{\link{timeto}}. Each matrix is paired with an interval. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.
-#' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their means in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects and \code{random=TRUE}, the curves of fitted groups. The areas are computed for each interval for each row, named by the covariate and group values (or by the row names of newdata, if set).
+#' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their medians in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects and \code{random=TRUE}, the curves of fitted groups. The areas are computed for each interval for each row, named by the covariate and group values (or by the row names of newdata, if set).
 #' @param random Logical. FALSE (default): the areas under the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the areas under individual curves: the rows of newdata with a fitted group have the curve of that group, with its predicted random effects; the other rows are new curves, with a standard error approximated from the variance of the random effects (first order), as in \code{\link{timeto}}.
 #'
 #' @details The area is the integral of the curve f(t) of \code{\link{predict.gcTMB}} from \code{from} to
@@ -38,7 +38,7 @@
 #'   (\code{vcov}), and what \code{confint}, \code{profile} and \code{partest} need. The areas are named by
 #'   the interval, e.g. \code{[0,60]}, followed by the name of the curve for curves from \code{newdata} or
 #'   named \code{curves}, e.g. \code{[0,60]:trt=0.1}; several unnamed \code{curves} are numbered.
-#' @seealso \code{\link{confint.aucTMB}} for confidence intervals, \code{\link{timeto}},
+#' @seealso \code{\link{summary.aucTMB}} for the areas as intercepts, contrasts and interactions, \code{\link{confint.aucTMB}} for confidence intervals, \code{\link{timeto}},
 #'   \code{\link{maxrate}}, \code{\link{partest}}
 #' @examples
 #' fit <- gcTMB(Height ~ DAS, data=FabaHeights25, model="logistic")
@@ -75,6 +75,8 @@ auc <- function(x, from=NULL, to=NULL, curves=NULL, newdata=NULL, random=FALSE){
   to0 <- to
   ilab <- paste("[", format(from, trim=TRUE), ",", format(to, trim=TRUE), "]", sep="")
 
+  # the default curves, for the contrasts of summary
+  grid <- is.null(curves) && is.null(newdata)
   if (is.null(curves) && is.null(newdata)) newdata <- newdatagrid(x)
   rows <- NULL
   if (!is.null(newdata)){
@@ -155,6 +157,7 @@ auc <- function(x, from=NULL, to=NULL, curves=NULL, newdata=NULL, random=FALSE){
               interval=setNames(ilab[iv], nm), lower=setNames(from[iv], nm), upper=setNames(to[iv], nm),
               fit=x, curves=curves, random=random, uweights=W, conditional=setNames(cond, nm),
               newvar=setNames(apply(newterm, 1, any) & length(terms) > 0, nm))
+  res$grid <- grid && !is.null(newdata)
   class(res) <- "aucTMB"
   res
 }

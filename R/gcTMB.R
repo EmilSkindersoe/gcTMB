@@ -63,7 +63,7 @@
 #'   elapsed time of a progress line by the time since the previous line (e.g. the last 10
 #'   iterations), so that a colour other than green shows at a glance that the optimiser or the grid
 #'   search slows down. \code{options(gcTMB.colour = FALSE)} turns the
-#'   colours off (as does the environment variable NO_COLOR), \code{TRUE} on. The messages can be suppressed by
+#'   colours off, here and in the coefficient table of the printed summary (as does the environment variable NO_COLOR), \code{TRUE} on. The messages can be suppressed by
 #'   \code{\link{suppressMessages}}, and \code{\link{refit}} reuses the argument as any other.
 #'
 #' @details The logistic, gompertz, hill, weibull, normal and gamma curves are sigmoid growth curves,
@@ -569,16 +569,20 @@ fitprogress <- function(verbose, clock=function() proc.time()[["elapsed"]]){
   )
 }
 
-# whether the progress messages of verbose are coloured: option gcTMB.colour (TRUE or FALSE) if set;
-# otherwise not with the environment variable NO_COLOR, in knitr or with the messages diverted by sink;
-# in the console of RStudio or Positron, and in a terminal that supports colours
-usecolour <- function(){
+# whether the progress messages of verbose (stream "message") or printed output such as the
+# coefficient table of the summary (stream "output") are coloured: option gcTMB.colour (TRUE or
+# FALSE) if set; otherwise not with the environment variable NO_COLOR, in knitr or with the stream
+# diverted by sink (capture.output); in the console of RStudio or Positron, and in a terminal that
+# supports colours
+usecolour <- function(stream=c("message", "output")){
+  stream <- match.arg(stream)
   o <- getOption("gcTMB.colour")
   if (!is.null(o)) return(isTRUE(o))
-  if (nzchar(Sys.getenv("NO_COLOR")) || isTRUE(getOption("knitr.in.progress")) || sink.number(type="message") != 2L) return(FALSE)
+  diverted <- if (stream == "message") sink.number(type="message") != 2L else sink.number() != 0L
+  if (nzchar(Sys.getenv("NO_COLOR")) || isTRUE(getOption("knitr.in.progress")) || diverted) return(FALSE)
   if (nzchar(Sys.getenv("RSTUDIO_CONSOLE_COLOR")) || nzchar(Sys.getenv("POSITRON"))) return(interactive())
   term <- Sys.getenv("TERM")
-  isatty(stderr()) && term != "dumb" && (nzchar(term) || nzchar(Sys.getenv("WT_SESSION")))
+  isatty(if (stream == "message") stderr() else stdout()) && term != "dumb" && (nzchar(term) || nzchar(Sys.getenv("WT_SESSION")))
 }
 
 # functions that wrap text in ANSI colours, or leave it as it is without colour

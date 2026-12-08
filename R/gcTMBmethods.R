@@ -1,5 +1,17 @@
 #' gcTMB Methods
 #'
+#' @description
+#' \strong{Colours of the printed summary:} \code{options(gcTMB.colour = FALSE)} turns them off
+#' (\code{TRUE} turns them on), as does the environment variable \code{NO_COLOR}. In a console that
+#' shows colours (a terminal, RStudio or Positron), the coefficient table of \code{summary()} prints
+#' intercepts in yellow, contrasts in cyan and interactions in magenta, the colours of the progress
+#' of \code{verbose} (\code{\link{gcTMB}}), which the same option turns off; the shades are those of
+#' the theme of the console. Lines separate the coefficients of the parameters b1, b2, ..., with or
+#' without colours.
+#'
+#' Methods for gcTMB fits: print, summary, coef, vcov, logLik, nobs, df.residual, fitted, residuals,
+#' predict and simulate.
+#'
 #' @param x,object A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param newdata Data frame or NULL. The data for the predictions, with the time and the covariates of the model. If NULL, the original data is used.
 #'   For simulate, the times, covariates and grouping variables of the observations to simulate, e.g. new times or new individuals; each level of a grouping variable is one curve, with random effects shared by its rows. With re = "new" all levels get new random effects; with re = "fitted" the levels in the fitted data keep their fitted random effects and the other levels get new ones; with re = "none" there are no random effects. For binomial responses the number of trials is taken from the response in newdata (one for a binary response).
@@ -34,7 +46,10 @@
 #' nlme (\code{coef} of an nlme corStruct), see \code{\link{corStruct}}.
 #' summary returns a summary.gcTMB object with the coefficient table (Estimate, Std. Error, and the
 #' Wald test of a coefficient of zero: the z value and its p-value, or the t value with small-sample
-#' inference, see \code{\link{gcTMB}}), the variance components, log-likelihood, AIC and BIC, sample
+#' inference, see \code{\link{gcTMB}}), \code{coeftype}, the kind of each coefficient
+#' ("intercept", "contrast" for main effects, i.e. contrasts of factors and slopes of covariates, or
+#' "interaction"; the levels of the first factor of a formula without an intercept, e.g.
+#' \code{b1 ~ 0 + Genotype}, are intercepts), the variance components, log-likelihood, AIC and BIC, sample
 #' sizes and convergence information. \code{smallsample} notes asymptotic tests with few data (printed
 #' below the coefficients when there are covariates): random effects with fewer than 10 groups, or,
 #' without random effects and without t tests, fewer than 10 observations per parameter, for which the
@@ -52,6 +67,13 @@
 #' \code{boundcor} names the correlations of the random effects close to -1 or 1 (beyond 0.99 in
 #' absolute value), which the data cannot estimate. Each warning of the printed summary comes with a
 #' suggested fix, as do the warnings of the fit and the red lines of its progress (\code{verbose}).
+#' The printed coefficient table has a line between the coefficients of different parameters (b1,
+#' b2, ...), and, in a console that shows colours (a terminal, RStudio or Positron), colours the rows
+#' by \code{coeftype} in the colours of the progress of \code{verbose} (\code{\link{gcTMB}}), whose
+#' shades the theme of the console sets: yellow for intercepts, cyan for contrasts and magenta for
+#' interactions. The colours are left out in knitr documents, \code{capture.output()} and with the
+#' environment variable \code{NO_COLOR}; \code{options(gcTMB.colour = FALSE)} turns them off, as for
+#' \code{verbose}, and \code{TRUE} on.
 #' The parameters are
 #' named as in \code{\link{profile.gcTMB}}: on the link scale, \code{log_sd:} and \code{corr_par:} for
 #' the random effects. Whether the family suits the data, e.g. overdispersion of
@@ -187,7 +209,7 @@ summary.gcTMB <- function(object, ...){
   res <- list(call=object$call, model=object$model, truncated=fittrunc(object), trunctext=trunctext(object), family=object$family, link=object$link, b3inverse=object$link[["b3"]] == "inverse",
               nobs=nobs(object), ntrials=if (object$family %in% c("binomial", "betabinomial")) sum(dat$bn), ngroups=ngroups,
               logLik=ll, AIC=AIC(object), BIC=BIC(object),
-              coefficients=coefs, fixed=userfixed(object), varcor=vcs, residpar=residpar(object), rdf=object$rdf,
+              coefficients=coefs, coeftype=coeftypes(object)[!object$fix], fixed=userfixed(object), varcor=vcs, residpar=residpar(object), rdf=object$rdf,
               singular=singular, atbound=atbound(object),
               convergence=object$opt$convergence, message=object$opt$message,
               maxgrad=max(abs(gr)), fiterror=object$fiterror, pdHess=object$sdrl$pdHess, modified=isTRUE(object$modified),
@@ -241,7 +263,7 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
 
   cat("\nCoefficients:\n")
   k <- printrows(n, nrow(x$coefficients))
-  printCoefmat(x$coefficients[seq_len(k), , drop=FALSE], digits=digits)
+  printcoeftable(x$coefficients[seq_len(k), , drop=FALSE], x$coeftype[seq_len(k)], digits)
   printomitted(k, nrow(x$coefficients), "coefficients", get="summary(fit)$coefficients returns the whole table")
   if (!is.null(x$vcovinfo$type)) cat(vcovtext(x$vcovinfo), "\n", sep="")
   # covariates in fform: the adjusted tests of the differences between the curves are in partest
@@ -306,6 +328,67 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
     cat(paste("  ", flattext(x$weakdir), "\n", sep=""), sep="")
   }
   invisible(x)
+}
+
+# the kind of each coefficient of a fit (all, fixed ones included), from the terms of its column of
+# the design of fform: "intercept" for (Intercept) and for the levels of the first factor of a formula
+# without an intercept (b1 ~ 0 + Genotype), which are the intercepts of the curves; "contrast" for
+# the other terms of order 1, the main effects (contrasts of factors, slopes of covariates); and
+# "interaction" for terms of order 2 or more. Without the assign attribute of a design, by the
+# names: (Intercept), or interaction for a colon in the name of the column.
+coeftypes <- function(object){
+  unlist(lapply(1:5, function(i){
+    X <- object$Xs[[i]]
+    cn <- colnames(X)
+    if (length(cn) == 0) return(character(0))
+    asg <- attr(X, "assign")
+    tm <- object$fterms[[i]]$terms
+    ord <- if (!is.null(tm)) attr(tm, "order")
+    if (is.null(asg) || length(asg) != length(cn) || any(asg > length(ord))){
+      return(ifelse(cn == "(Intercept)", "intercept", ifelse(grepl(":", cn, fixed=TRUE), "interaction", "contrast")))
+    }
+    o <- c(0L, ord)[asg + 1L]
+    type <- ifelse(o == 0L, "intercept", ifelse(o == 1L, "contrast", "interaction"))
+    # without an intercept, the first factor is coded by indicators of all its levels: intercepts
+    if (!any(asg == 0L) && attr(tm, "intercept") == 0L && length(ord) > 0){
+      fac <- attr(tm, "dataClasses")
+      first <- asg == 1L & o == 1L
+      lab <- attr(tm, "term.labels")[1]
+      if (any(first) && !is.null(fac) && lab %in% names(fac) && fac[[lab]] %in% c("factor", "character", "ordered", "logical"))
+        type[first] <- "intercept"
+    }
+    type
+  }), use.names=FALSE)
+}
+
+# the coefficient table of print.summary.gcTMB: printCoefmat, with a line between the coefficients of
+# different parameters (b1, b2, ...) and, with colour (usecolour("output")), the rows in the colours
+# of the progress of verbose: yellow intercepts, cyan contrasts and magenta interactions. If
+# printCoefmat wraps the table into blocks (a very narrow console), it is printed as it is. group: the
+# group of each row, with a line between groups; by default the parameter, the name before the first
+# colon; NULL for no lines. Rows of another type (e.g. "curve") are not coloured.
+printcoeftable <- function(cf, type, digits, group=sub(":.*", "", rownames(cf))){
+  out <- utils::capture.output(printCoefmat(cf, digits=digits))
+  nr <- nrow(cf)
+  rn <- rownames(cf)
+  rows <- 1L + seq_len(nr)
+  if (nr == 0 || length(out) < nr + 1 || !all(startsWith(out[rows], rn)) || length(type) != nr){
+    cat(out, sep="\n")
+    return(invisible(NULL))
+  }
+  w <- max(nchar(out[c(1L, rows)], type="width"))
+  body <- out[rows]
+  if (usecolour("output")){
+    # the basic ANSI colours of verbose, whose shades the colour theme of the console sets
+    col <- progcolours(TRUE)
+    fun <- list(intercept=col$yellow, contrast=col$cyan, interaction=col$magenta)
+    body <- vapply(seq_len(nr), function(i) if (type[i] %in% names(fun)) fun[[type[i]]](body[i]) else body[i], character(1))
+  }
+  sep <- if (length(group) == nr) c(FALSE, group[-1] != group[-nr]) else rep(FALSE, nr)
+  line <- strrep("-", w)
+  tab <- unlist(lapply(seq_len(nr), function(i) c(if (sep[i]) line, body[i])))
+  cat(c(out[1], tab, out[-c(1L, rows)]), sep="\n")
+  invisible(NULL)
 }
 
 #' @rdname gcTMB-methods

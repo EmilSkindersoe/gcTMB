@@ -90,12 +90,13 @@ test_that("without curves and newdata, every combination of the categorical cova
   d$x <- rep(c(1, 2, 4), each=2, length.out=nrow(d))
   f <- gcTMB(y ~ day, truncated=FALSE, fform=list(b1 ~ g + x, b2 ~ h), data=d)
   nd <- gcTMB:::newdatagrid(f)
-  # 2 x 3 rows, in the order of the factor levels, x at its mean
+  # 2 x 3 rows, in the order of the factor levels, x at its median (2; the mean is 2.33)
   expect_equal(nrow(nd), 6)
   expect_equal(as.character(nd$g), rep(c("b", "a"), 3))
   expect_equal(nd$h, rep(c("u", "v", "w"), each=2))
-  expect_equal(nd$x, rep(mean(d$x), 6))
-  expect_equal(rownames(nd)[1], paste0("g=b,x=", format(signif(mean(d$x), 4)), ",h=u"))
+  expect_equal(nd$x, rep(median(d$x), 6))
+  expect_false(isTRUE(all.equal(median(d$x), mean(d$x))))
+  expect_equal(rownames(nd)[1], paste0("g=b,x=", format(signif(median(d$x), 4)), ",h=u"))
   mr <- maxrate(f)
   expect_equal(coef(mr), coef(maxrate(f, newdata=nd)))
   expect_equal(names(coef(mr))[1], paste0("tmax:", rownames(nd)[1]))
@@ -168,13 +169,13 @@ test_that("maxrate of new curves adds the variance of the random effects, as tim
   # new curves: Wald intervals only, with a message
   expect_message(ci <- confint(mn, parm="rate", method="profile"), "only available for population curves")
   expect_equal(ci, confint(mn, parm="rate"))
-  # random slopes need their covariates: from newdata, or at their mean in the default grid; curves
+  # random slopes need their covariates: from newdata, or at their median in the default grid; curves
   # without covariates give an error
   d <- FabaHeights25
   d$x <- as.numeric(as.character(d$Treatment))
   fs <- suppressWarnings(gcTMB(Height ~ DAS, rform=b2 ~ 1 + x | Plant_ID, truncated=FALSE, data=d))
   expect_error(maxrate(fs, curves=diag(5), random=TRUE), "covariates of the random slopes")
-  expect_equal(vcov(maxrate(fs, random=TRUE)), vcov(maxrate(fs, newdata=data.frame(x=mean(d$x)), random=TRUE)), ignore_attr=TRUE)
+  expect_equal(vcov(maxrate(fs, random=TRUE)), vcov(maxrate(fs, newdata=data.frame(x=median(d$x)), random=TRUE)), ignore_attr=TRUE)
 })
 
 test_that("maxrate of a fitted group of a truncated logistic curve is rescaled by the truncation", {

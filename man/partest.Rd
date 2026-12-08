@@ -98,14 +98,23 @@ the parameters with covariates in fform, are compared in a part of the table eac
 its own adjustment for the number of comparisons.}
 
 \item{contrasts}{Character string. The comparisons: "dunnett" (default) for each curve against the
-reference curve \code{ref}, "tukey" for all the pairs of curves, or "rest" for the reference curve
+reference curve \code{ref} (each curve minus the reference), "tukey" for all the pairs of curves
+(each later curve minus each earlier one, the change from the earlier, as \code{Tukey} of
+multcomp and the coefficients of \code{\link{summary.gcTMB}}; the reverse of \code{pairs()} of
+emmeans), or "rest" for the reference curve
 against the mean of all the other curves (with equal weights; within each group of \code{by}), a
 single comparison, e.g. whether the genotype with the largest asymptote exceeds the others on
 average, see Details}
 
-\item{ref}{Integer or character string. The reference curve for \code{contrasts="dunnett"} and
-\code{contrasts="rest"}: its position (within each group of \code{by}), or its name as in the row
-names of the result; the first curve by default. Not used for \code{contrasts="tukey"}}
+\item{ref}{Integer, character string, or a vector or list with an entry for each covariate. The
+reference curve for \code{contrasts="dunnett"} and \code{contrasts="rest"}: its position (within
+each group of \code{by}), or its name as in the row names of the result; the first curve by
+default. With several covariates, the reference level of each, in the order of the covariates in
+the names of the curves or named by them, as a level or its position among the levels of the
+curves, e.g. \code{ref=c(2, 1, 1)}, \code{ref=c(Genotype="Stella", Treatment="Irrigated",
+Soil="Loamy")}, or \code{ref=list(Genotype="Stella", Soil=2)} to mix levels and positions; the
+covariates of \code{by} can be left out (and are not used if named), as they are the same within each group. The printed
+table names the reference above the comparisons. Not used for \code{contrasts="tukey"}}
 
 \item{adjust}{Character string. Adjustment for the number of comparisons: "single-step" (default)
 for the single-step adjustment of the p-values and simultaneous confidence intervals (Tukey's or
@@ -215,7 +224,7 @@ is a parameter of the model, with likelihood ratio tests in \code{\link{anova.gc
 and covariates of its own, and profile intervals.
 
 Without \code{newdata}, the curves are those of every combination of the levels of the categorical
-covariates of \code{parm}, with its numeric covariates at their means, as the default of
+covariates of \code{parm}, with its numeric covariates at their medians, as the default of
 \code{\link{timeto}}; the other covariates of fform do not change the parameter.
 
 With \code{by}, the curves are grouped by the values of these covariates, and the curves are

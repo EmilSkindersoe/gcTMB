@@ -300,3 +300,13 @@ test_that("simulate: re = new, fitted or none", {
   expect_error(simulate(fit, random=FALSE), "replaced by re")
   expect_error(simulate(fit, re="old"), "should be one of")
 })
+
+test_that("refit of an object that is not a fit stops with an error instead of recursing", {
+  # a formula went to lme4's refit, whose generic found refit.default again: C stack overflow
+  expect_error(refit(Height ~ DAS, data=FabaHeights25), "use gcTMB()", fixed=TRUE)
+  expect_error(refit(1:3), "object of class integer")
+  skip_if_not_installed("lme4")
+  fm <- lme4::lmer(Reaction ~ Days + (1 | Subject), data=lme4::sleepstudy)
+  fm2 <- refit(fm, newresp=lme4::sleepstudy$Reaction * 2)
+  expect_equal(unname(lme4::fixef(fm2)), 2 * unname(lme4::fixef(fm)), tolerance=1e-4)
+})

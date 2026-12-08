@@ -15,7 +15,7 @@ below \code{to}.}
 
 \item{curves}{Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices, as in \code{\link{timeto}}. Each matrix is paired with an interval. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.}
 
-\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their means in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects and \code{random=TRUE}, the curves of fitted groups. The areas are computed for each interval for each row, named by the covariate and group values (or by the row names of newdata, if set).}
+\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their medians in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects and \code{random=TRUE}, the curves of fitted groups. The areas are computed for each interval for each row, named by the covariate and group values (or by the row names of newdata, if set).}
 
 \item{random}{Logical. FALSE (default): the areas under the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the areas under individual curves: the rows of newdata with a fitted group have the curve of that group, with its predicted random effects; the other rows are new curves, with a standard error approximated from the variance of the random effects (first order), as in \code{\link{timeto}}.}
 }
@@ -68,6 +68,6 @@ a2
 partest(a2, ratio=TRUE)
 }
 \seealso{
-\code{\link{confint.aucTMB}} for confidence intervals, \code{\link{timeto}},
+\code{\link{summary.aucTMB}} for the areas as intercepts, contrasts and interactions, \code{\link{confint.aucTMB}} for confidence intervals, \code{\link{timeto}},
 \code{\link{maxrate}}, \code{\link{partest}}
 }

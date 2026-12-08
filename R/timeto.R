@@ -6,13 +6,13 @@
 #' @param x A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param level Numeric vector. Levels in percent of the asymptote b1, between 0 and 100 (default 50): the time at which the curve reaches p percent of b1, e.g. b2 + b3 log(p/(100 - p)) for the logistic curve, b2 - b3 log(-log(p/100)) for gompertz, and b2 (p/(100 - p))^(1/b3) for hill. For the logistic, normal and hill curves without truncation, the time of 50 percent is b2. For a curve truncated at the threshold b4 (the default of \code{\link{gcTMB}}), the levels are of the truncated curve, the time at which the curve f without truncation reaches f(b4) + p/100 (b1 - f(b4)). For the chapmanrichards and korf curves, the levels are of the growth above the intercept b4, and for preecebaines of the adult height b1. For \code{type="absolute"}, values of the response; the linear model, which has no asymptote, has only these.
 #' @param curves Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curve, with 5 rows (b1-b5) and one column for each model coefficient, or a list of such matrices. Each matrix is paired with an entry of level. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.
-#' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. \code{factor(x)}), with the numeric covariates at their means in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).
+#' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. \code{factor(x)}), with the numeric covariates at their medians in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).
 #' @param random Logical. FALSE (default): the times of the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the times of individual curves: the rows of newdata with a fitted group (e.g. a plant ID of the data) have the curve of that group, with its predicted random effects; the other rows (a new or missing level, or no grouping variable in newdata) are new curves: the population curve, with a standard error approximated from the variance of the random effects (first order), see Details.
 #' @param type Character string. "relative" (default) for levels relative to the asymptote, or "absolute" for the times at which the curves reach the responses in level, on the scale of the response (proportions for binomial, beta-binomial and beta). Responses outside the range of a curve, between zero and the asymptote, give NA, with a warning.
 #'
 #' @details Without curves and newdata, the curves are those of every combination of the levels of the
-#' categorical covariates of fform and of the random slopes, with each numeric covariate at its mean in
-#' the fitted data, named by these values (the means rounded to 4 significant digits). Combinations that
+#' categorical covariates of fform and of the random slopes, with each numeric covariate at its median in
+#' the fitted data, named by these values (the medians rounded to 4 significant digits). Combinations that
 #' are not in the data are included. These are population curves: the default has no grouping
 #' variables of the random effects.
 #'
@@ -53,7 +53,7 @@
 #'   the level, e.g. \code{10\%} (relative) or \code{y=10} (absolute), followed by the name of the
 #'   curve for curves from \code{newdata} or named \code{curves}, e.g. \code{10\%:trt=0.1}; several
 #'   unnamed \code{curves} are numbered.
-#' @seealso \code{\link{confint.timetoTMB}} for confidence intervals, \code{\link{profile.timetoTMB}}
+#' @seealso \code{\link{summary.timetoTMB}} for the times as intercepts, contrasts and interactions, \code{\link{confint.timetoTMB}} for confidence intervals, \code{\link{profile.timetoTMB}}
 #' @examples
 #' fit <- gcTMB(Height ~ DAS, data=FabaHeights25, model="logistic")
 #' # days after sowing at which the plants reach 10%, 50% and 90% of their final height
@@ -77,7 +77,9 @@ timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=FALSE, type=c(
   if (!(is.logical(random) && length(random) == 1 && !is.na(random))) stop("random must be TRUE or FALSE.")
   # the levels as given, kept for partest with other curves
   levels0 <- level
-  # without curves or newdata: every combination of the categorical covariates, numeric ones at their means
+  # without curves or newdata: every combination of the categorical covariates, numeric ones at their medians
+  # the default curves, for the contrasts of summary
+  grid <- is.null(curves) && is.null(newdata)
   if (is.null(curves) && is.null(newdata)) newdata <- newdatagrid(x)
   if (!is.null(newdata)){
     if (!is.null(curves)) stop("give either curves or newdata, not both.")
@@ -208,6 +210,7 @@ timeto <- function(x, level=50, curves=NULL, newdata=NULL, random=FALSE, type=c(
   res <- list(estimates=tl, variance=tvar, cmpvariance=cvar, curvedata=cdat, levels=levels0, fit=x, curves=curves, q=ql, type=type, random=random,
               uweights=W, conditional=setNames(cond, names(tl)),
               newvar=setNames(apply(newterm, 1, any) & length(terms) > 0, names(tl)))
+  res$grid <- grid && !is.null(newdata)
   class(res) <- "timetoTMB"
   return(res)
 }
@@ -260,11 +263,11 @@ popcurvewarning <- function(x, newdata, random, given=FALSE){
 }
 
 # default newdata of timeto, maxrate and partest: every combination of the levels of the categorical
-# covariates of fform (and of the random slopes), with the numeric covariates at their means in the
+# covariates of fform (and of the random slopes), with the numeric covariates at their medians in the
 # fitted data; NULL without covariates. A numeric covariate made a factor in the formula, e.g.
 # factor(trt), counts as categorical, with its values in the data. With parm (1-5), only the covariates
-# of that parameter vary, the others are at their first level or mean, and the rows are named by the
-# covariates of parm only (NULL if it has none). The rows are named by the values, the means rounded
+# of that parameter vary, the others are at their first level or median, and the rows are named by the
+# covariates of parm only (NULL if it has none). The rows are named by the values, the medians rounded
 newdatagrid <- function(x, parm=NULL, by=NULL){
   tl <- c(lapply(x$fterms, function(ft) ft), if (is.null(parm)) lapply(x$reterms, function(tm) tm$xterms))
   tl <- Filter(function(ft) !is.null(ft$terms), tl)
@@ -286,7 +289,7 @@ newdatagrid <- function(x, parm=NULL, by=NULL){
     if (is.null(d)) stop("the covariate ", v, " is not in the fitted data; give the curves in newdata.", call.=FALSE)
     out <- if (!is.null(xlev[[v]])) factor(xlev[[v]], levels=xlev[[v]]) else
       if (is.factor(d)) factor(levels(droplevels(d)), levels=levels(d)) else
-      if (is.character(d) || is.logical(d) || v %in% infactor) sort(unique(d[!is.na(d)])) else mean(d, na.rm=TRUE)
+      if (is.character(d) || is.logical(d) || v %in% infactor) sort(unique(d[!is.na(d)])) else stats::median(d, na.rm=TRUE)
     if (v %in% vary) out else out[1]
   })
   names(vals) <- vars

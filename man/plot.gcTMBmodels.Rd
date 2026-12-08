@@ -22,7 +22,7 @@ A ggplot object.
 \description{
 The population curves (random effects at zero) of the fits of \code{\link{fitmodels}} over the
 data, one colour for each model. With categorical covariates in fform, a panel for each combination
-of their levels; numeric covariates at their means.
+of their levels; numeric covariates at their medians.
 }
 \examples{
 fits <- fitmodels(Height ~ DAS, data=FabaHeights25, models=c("logistic", "gompertz", "hill"))

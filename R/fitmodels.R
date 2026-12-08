@@ -295,7 +295,7 @@ selectedmodels <- function(x){
 #'
 #' The population curves (random effects at zero) of the fits of \code{\link{fitmodels}} over the
 #' data, one colour for each model. With categorical covariates in fform, a panel for each combination
-#' of their levels; numeric covariates at their means.
+#' of their levels; numeric covariates at their medians.
 #'
 #' @param x A gcTMBmodels object, the result of \code{\link{fitmodels}}.
 #' @param models Character vector or NULL. The labels of the models to plot; NULL (default) for all
@@ -328,7 +328,7 @@ plot.gcTMBmodels <- function(x, models=NULL, npoints=200, ...){
   catv <- vars[vapply(vars, function(v) !is.numeric(dat[[v]]) || any(vapply(grids, function(g) !is.null(g[[v]]) && length(unique(g[[v]])) > 1, logical(1))), logical(1))]
   vals <- lapply(vars, function(v){
     gv <- unlist(lapply(grids, function(g) if (!is.null(g[[v]])) as.character(g[[v]])))
-    if (v %in% catv) unique(gv) else mean(dat[[v]], na.rm=TRUE)
+    if (v %in% catv) unique(gv) else stats::median(dat[[v]], na.rm=TRUE)
   })
   names(vals) <- vars
   cells <- if (length(vars) > 0) expand.grid(vals, KEEP.OUT.ATTRS=FALSE, stringsAsFactors=FALSE) else data.frame(row.names=1)

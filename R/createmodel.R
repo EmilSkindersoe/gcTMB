@@ -28,6 +28,15 @@
 #' If the starting model does not pass \code{converged()}, a warning says so, as its log-likelihood may
 #' not be the maximum and the tests against it are then not reliable.
 #'
+#' The selection needs only the log-likelihoods of the refits, not their standard errors. To speed it up,
+#' fit the starting model with \code{control = list(sdreport = FALSE)} (see \code{\link{gcTMBcontrol}}):
+#' all refits of all rounds inherit it and skip the covariance matrix of the estimates, which saves about
+#' a quarter of the time of each fit with random effects. The cost is a weaker check of the intermediate
+#' models: \code{\link{converged}} cannot check that the Hessian is positive definite, so a refit at a flat
+#' or non-identifiable optimum may be accepted in its round. The final model then has no standard errors
+#' either; refit it with them, e.g. \code{refit(res$fit, control = modifyList(res$fit$control,
+#' list(sdreport = TRUE)), startfrom = "fit")}, and check it with \code{converged()}.
+#'
 #' The tests and confidence intervals of the final model are optimistic: the terms were selected on the
 #' same data, the dropped ones for their small effects, so the p-values of the remaining terms are too
 #' small and their intervals too narrow.

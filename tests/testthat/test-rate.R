@@ -60,18 +60,19 @@ test_that("partest compares a parameter between curves", {
   pw <- partest(fr, nd, contrasts="tukey", adjust="none")
   expect_s3_class(pw, "partestTMB")
   expect_equal(nrow(pw), choose(5, 2))
-  expect_equal(rownames(pw)[1], "trt=0.1 - trt=0.3")
+  expect_equal(rownames(pw)[1], "trt=0.3 - trt=0.1")
   # against the reference level: the coefficients of the treatments, with their standard errors
   cf <- coef(fr)
   se <- sqrt(diag(vcov(fr)))
-  expect_equal(pw$Estimate[1:4], -unname(cf[paste("b1:trt", levels(d$trt)[-1], sep="")]))
+  # later minus earlier: the coefficients themselves
+  expect_equal(pw$Estimate[1:4], unname(cf[paste("b1:trt", levels(d$trt)[-1], sep="")]))
   expect_equal(pw$Std.Error[1:4], unname(se[paste("b1:trt", levels(d$trt)[-1], sep="")]), tolerance=1e-6)
   expect_equal(pw$p.value[1], 2*pt(-abs(pw$Estimate[1]/pw$Std.Error[1]), fr$rdf))
   expect_equal(pw$ratio, exp(pw$Estimate))
   # adjusted p-values
   expect_equal(partest(fr, nd, contrasts="tukey", adjust="holm")$p.value, p.adjust(pw$p.value, "holm"))
   expect_output(print(pw), "maximum growth rate")
-  expect_output(print(pw), "trt=0.1 - trt=0.3")
+  expect_output(print(pw), "trt=0.3 - trt=0.1")
   expect_error(partest(fr, nd[1, , drop=FALSE]), "at least two rows")
   expect_error(partest(fr, nd, parm="b3"), "the same for all rows")
 })

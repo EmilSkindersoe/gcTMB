@@ -11,7 +11,7 @@ maxrate(x, curves = NULL, newdata = NULL, random = FALSE)
 
 \item{curves}{Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curves, with 5 rows (b1-b5) and one column for each model coefficient, see \code{\link{timeto}}. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.}
 
-\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their means in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).}
+\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their medians in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).}
 
 \item{random}{Logical. FALSE (default): the population curves of the covariates (the mean curves,
 with all random effects at zero), with the precision of their estimates; grouping variables in
@@ -41,7 +41,7 @@ uncertainty of the fixed effects only: the precision of the estimates, e.g. of t
 rate of a genotype, which shrinks with more data. Grouping variables of the random effects in
 newdata are not used then, with a warning. Without curves and newdata, the curves are those of
 every combination of the levels of the categorical covariates, with each numeric covariate at its
-mean, as in \code{\link{timeto}}.
+median, as in \code{\link{timeto}}.
 
 With \code{random=TRUE}, the curves are individual curves. A curve of a new group (a level not in
 the data, a missing level, or no grouping variable in newdata) has the estimates of the population
@@ -131,5 +131,5 @@ mrp
 confint(mrp)
 }
 \seealso{
-\code{\link{confint.maxrateTMB}} for confidence intervals, \code{\link{timeto}}
+\code{\link{summary.maxrateTMB}} for the estimates as intercepts, contrasts and interactions, \code{\link{confint.maxrateTMB}} for confidence intervals, \code{\link{timeto}}
 }

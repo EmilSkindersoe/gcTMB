@@ -99,13 +99,29 @@ ranef.default <- function(object, ...) othergeneric("ranef", object, ...)
 
 #' @rdname gcTMB-extract
 #' @export
-VarCorr.default <- function(x, sigma=1, ...) othergeneric("VarCorr", x, sigma=sigma, ...)
+VarCorr.default <- function(x, sigma=1, ...){
+  # sigma only when given: the methods of lme4 default to the residual standard deviation of the fit
+  if (missing(sigma)) othergeneric("VarCorr", x, ...) else othergeneric("VarCorr", x, sigma=sigma, ...)
+}
 
 # objects of other classes, e.g. fits of nlme or lme4 when gcTMB masks their generics: the generic
-# of nlme, where nlme and lme4 register their methods
+# of nlme, where nlme and lme4 register their methods. Only objects with such a method are passed on:
+# for any other object (e.g. a formula or a data frame) the generic of nlme would find the default
+# method of gcTMB again and recurse until the C stack overflows, so they get an error instead.
 othergeneric <- function(name, object, ...){
-  if (!requireNamespace("nlme", quietly=TRUE)) stop("no ", name, " method for an object of class ", class(object)[1], ".", call.=FALSE)
-  getExportedValue("nlme", name)(object, ...)
+  if (hasothermethod(name, object, "nlme")) return(getExportedValue("nlme", name)(object, ...))
+  stop(name, "() extracts from a fitted model, e.g. ", name, "(fit) for a fit of gcTMB(), nlme or lme4, ",
+       "but got an object of class ", class(object)[1], ".", call.=FALSE)
+}
+
+# whether the generic name of package pkg (installed) has a method for a class of object, including
+# the methods other packages register on it (e.g. lme4's fixef.merMod on nlme's fixef), and the
+# classes an S4 object extends (an lmerMod is a merMod)
+hasothermethod <- function(name, object, pkg){
+  if (!requireNamespace(pkg, quietly=TRUE)) return(FALSE)
+  ns <- asNamespace(pkg)
+  cls <- unique(c(class(object), if (isS4(object)) methods::is(object)))
+  any(vapply(cls, function(cl) !is.null(utils::getS3method(name, cl, optional=TRUE, envir=ns)), logical(1)))
 }
 
 #' @rdname gcTMB-extract

@@ -108,7 +108,7 @@ below 10 s, yellow below a minute and magenta above: the time of a stage by its 
 elapsed time of a progress line by the time since the previous line (e.g. the last 10
 iterations), so that a colour other than green shows at a glance that the optimiser or the grid
 search slows down. \code{options(gcTMB.colour = FALSE)} turns the
-colours off (as does the environment variable NO_COLOR), \code{TRUE} on. The messages can be suppressed by
+colours off, here and in the coefficient table of the printed summary (as does the environment variable NO_COLOR), \code{TRUE} on. The messages can be suppressed by
 \code{\link{suppressMessages}}, and \code{\link{refit}} reuses the argument as any other.}
 }
 \value{

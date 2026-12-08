@@ -59,7 +59,8 @@ The data are found again by their name in the call, so a data frame changed sinc
 gives a fit to the changed data.
 
 The package lme4 has a \code{refit} function of its own, for a fit to a new response. For objects
-that are not gcTMB fits, \code{refit} calls that of lme4; if lme4 is attached after gcTMB, its
+that are not gcTMB fits but have a refit method in lme4 (e.g. fits of \code{lme4::lmer}),
+\code{refit} calls that of lme4, and for any other object it stops with an error; if lme4 is attached after gcTMB, its
 \code{refit} masks this one, and \code{gcTMB::refit} refits a gcTMB model.
 }
 \examples{

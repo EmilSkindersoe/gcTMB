@@ -30,7 +30,8 @@
 #' gives a fit to the changed data.
 #'
 #' The package lme4 has a \code{refit} function of its own, for a fit to a new response. For objects
-#' that are not gcTMB fits, \code{refit} calls that of lme4; if lme4 is attached after gcTMB, its
+#' that are not gcTMB fits but have a refit method in lme4 (e.g. fits of \code{lme4::lmer}),
+#' \code{refit} calls that of lme4, and for any other object it stops with an error; if lme4 is attached after gcTMB, its
 #' \code{refit} masks this one, and \code{gcTMB::refit} refits a gcTMB model.
 #'
 #' @param object A gcTMB object, the result of \code{\link{gcTMB}}.
@@ -63,8 +64,12 @@ refit <- function(object, ...) UseMethod("refit")
 #' @rdname refit
 #' @export
 refit.default <- function(object, ...){
-  if (!requireNamespace("lme4", quietly=TRUE)) stop("no refit method for an object of class ", class(object)[1], ".", call.=FALSE)
-  getExportedValue("lme4", "refit")(object, ...)
+  # only objects with a refit method in lme4 (e.g. merMod fits) are passed on: lme4's generic would
+  # otherwise find this default method again and recurse until the C stack overflows
+  if (hasothermethod("refit", object, "lme4")) return(getExportedValue("lme4", "refit")(object, ...))
+  hint <- if (inherits(object, "formula")) " To fit a new model, use gcTMB(), e.g. gcTMB(Height ~ DAS, data=FabaHeights25)." else ""
+  stop("refit() fits an existing gcTMB fit again with some arguments changed, e.g. refit(fit, model=\"gompertz\"), ",
+       "but got an object of class ", class(object)[1], ".", hint, call.=FALSE)
 }
 
 #' @rdname refit

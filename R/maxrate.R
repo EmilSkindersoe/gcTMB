@@ -7,7 +7,7 @@
 #'
 #' @param x A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param curves Numeric matrix, list of matrices, or NULL. Linear functions to identify the parameters of the growth curves, with 5 rows (b1-b5) and one column for each model coefficient, see \code{\link{timeto}}. If curves and newdata are both NULL (default), the curves of the default newdata below, or the identity matrix for models without covariates.
-#' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their means in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).
+#' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their medians in the fitted data, as in \code{\link{timeto}}. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).
 #' @param random Logical. FALSE (default): the population curves of the covariates (the mean curves,
 #'   with all random effects at zero), with the precision of their estimates; grouping variables in
 #'   newdata are not used, with a warning. TRUE: individual curves: the rows of newdata with a level of a
@@ -22,7 +22,7 @@
 #' rate of a genotype, which shrinks with more data. Grouping variables of the random effects in
 #' newdata are not used then, with a warning. Without curves and newdata, the curves are those of
 #' every combination of the levels of the categorical covariates, with each numeric covariate at its
-#' mean, as in \code{\link{timeto}}.
+#' median, as in \code{\link{timeto}}.
 #'
 #' With \code{random=TRUE}, the curves are individual curves. A curve of a new group (a level not in
 #' the data, a missing level, or no grouping variable in newdata) has the estimates of the population
@@ -95,7 +95,7 @@
 #'   \code{tmax}, \code{rate} and \code{fraction}, followed by the name of the curve for curves from
 #'   \code{newdata} or named \code{curves}, e.g. \code{rate:trt=0.1}; several unnamed \code{curves}
 #'   are numbered.
-#' @seealso \code{\link{confint.maxrateTMB}} for confidence intervals, \code{\link{timeto}}
+#' @seealso \code{\link{summary.maxrateTMB}} for the estimates as intercepts, contrasts and interactions, \code{\link{confint.maxrateTMB}} for confidence intervals, \code{\link{timeto}}
 #' @examples
 #' fit <- gcTMB(Height ~ DAS, data=FabaHeights25, model="logistic")
 #' mr <- maxrate(fit)
@@ -126,7 +126,9 @@ maxrate <- function(x, curves=NULL, newdata=NULL, random=FALSE){
   # weights of the fitted random effects on b1-b5 of each curve: zero for population curves
   W <- NULL
   rl <- NULL
-  # without curves or newdata: every combination of the categorical covariates, numeric ones at their means
+  # without curves or newdata: every combination of the categorical covariates, numeric ones at their medians
+  # the default curves, for the contrasts of summary
+  grid <- is.null(curves) && is.null(newdata)
   if (is.null(curves) && is.null(newdata)) newdata <- newdatagrid(x)
   if (!is.null(newdata)){
     if (!is.null(curves)) stop("give either curves or newdata, not both.")
@@ -208,6 +210,7 @@ maxrate <- function(x, curves=NULL, newdata=NULL, random=FALSE){
               quantity=setNames(rep(qn, nc), nm), curve=setNames(rep(seq_len(nc), each=nq), nm),
               conditional=setNames(rep(cond, each=nq), nm),
               newvar=setNames(rep(apply(newterm, 1, any) & length(terms) > 0, each=nq), nm))
+  res$grid <- grid && !is.null(newdata)
   class(res) <- "maxrateTMB"
   res
 }

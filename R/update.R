@@ -298,17 +298,19 @@ covtheta <- function(S, np, name){
 #'   larger gradient is reported, as the optimiser then stalled twice at a point that is not a maximum.
 #' @param coeftol Numeric. Coefficients on the scale of a log or logit link (the effects of covariates,
 #'   and the intercepts of logit links) larger than coeftol in absolute value are noted, as a sign of a
-#'   parameter running off to the edge of its range, e.g. a complete separation.
-#' @param ztol Numeric. Wald statistics of the effects of covariates larger than ztol in absolute value
-#'   are noted: their standard errors may not be reliable, e.g. near a boundary. The intercepts are not
-#'   checked, as those of growth curves are usually determined very precisely.
+#'   parameter running off to the edge of its range, e.g. a complete separation. The intercepts of log
+#'   links are not checked, as they depend on the units of the data; in a formula without an intercept,
+#'   e.g. \code{b1 ~ 0 + Genotype}, the coefficients of the first factor are the intercepts of its levels
+#'   and are not checked either.
 #' @param scaletol Numeric. Columns of the design matrices of the fixed effects whose standard deviations
 #'   differ by a factor larger than scaletol are noted, a cause of false convergence.
 #'
 #' @details The notes (attribute \code{notes}, only when there are any) are the further diagnostics of
 #'   \code{diagnose()} of glmmTMB: large coefficients on a log or logit scale, an asymptote b1 of the
-#'   population curves beyond 100 times the largest observation, large Wald statistics, and covariates on
-#'   very different scales. They do not decide the convergence: a fit with notes can have converged,
+#'   population curves beyond 100 times the largest observation, and covariates on very different
+#'   scales. Large Wald statistics are not noted: in growth curves they mostly mean large, precisely
+#'   estimated effects, and standard errors that are too small because of a nearly singular Hessian are
+#'   found by the check of the Hessian itself. They do not decide the convergence: a fit with notes can have converged,
 #'   but its estimates or standard errors deserve a closer look.
 #'
 #' @return TRUE or FALSE, with the attribute \code{reasons}, a character vector of the failed checks
@@ -320,7 +322,7 @@ covtheta <- function(S, np, name){
 #' converged(fit)
 #'
 #' @export
-converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e-6, restartgradtol=1, coeftol=10, ztol=100, scaletol=1e4){
+converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e-6, restartgradtol=1, coeftol=10, scaletol=1e4){
   if (isTRUE(object$modified)) return(structure(NA, reasons="parameters set by update()"))
   s <- summary(object)
   sds <- unlist(lapply(s$varcor, function(vc) setNames(vc$sd, paste(vc$group, vc$labels))))
@@ -343,7 +345,7 @@ converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e
     if (!stable && is.finite(s$maxgrad) && s$maxgrad > gradtol) paste("the largest absolute gradient is", format(s$maxgrad, digits=2)),
     if (!is.finite(s$maxgrad)) "the gradient is not finite",
     if (singular && length(union(s$singular, small)) > 0) paste("singular fit:", paste(union(s$singular, small), collapse=", ")))
-  notes <- convergednotes(object, s, coeftol, ztol, scaletol)
+  notes <- convergednotes(object, s, coeftol, scaletol)
   out <- structure(length(reasons) == 0, reasons=reasons)
   # only when a check found something, so that the printed result is otherwise unchanged
   if (length(notes) > 0) attr(out, "notes") <- notes
@@ -352,24 +354,36 @@ converged <- function(object, gradtol=1e-3, singular=FALSE, sdtol=1e-8, lltol=1e
 
 # the diagnostics of converged() that do not decide the convergence (attribute notes), as diagnose() of
 # glmmTMB: coefficients that are large on the scale of a log or logit link (not the intercepts of log
-# links, which depend on the units of the data), an asymptote far beyond the data, large Wald statistics
-# of the effects of covariates (the intercepts of growth curves have large ones anyway), and columns of
-# the design matrices on very different scales
-convergednotes <- function(object, s, coeftol, ztol, scaletol){
+# links, which depend on the units of the data, including the intercepts of the levels in a formula
+# without an intercept), an asymptote far beyond the data, and columns of the design matrices on very
+# different scales. Large Wald statistics are not noted (removed in 0.2.3): growth curves have large,
+# precisely estimated effects, and a nearly singular Hessian is checked by converged() itself.
+interceptcols <- function(X){
+  # the columns of a design matrix that are intercepts: "(Intercept)", or, in a formula without one
+  # (e.g. b1 ~ 0 + Genotype), the columns of its first term when they are indicators that add up to one
+  # in every row, the intercepts of the levels of a factor coded with all its levels
+  out <- colnames(X) == "(Intercept)"
+  if (any(out) || ncol(X) == 0) return(out)
+  a <- attr(X, "assign")
+  if (is.null(a) || length(a) != ncol(X) || !any(a > 0)) return(out)
+  first <- a == min(a[a > 0])
+  Xf <- X[, first, drop=FALSE]
+  if (all(Xf %in% c(0, 1)) && all(abs(rowSums(Xf) - 1) < 1e-12)) out[first] <- TRUE
+  out
+}
+
+convergednotes <- function(object, s, coeftol, scaletol){
   cf <- s$coefficients
   if (is.null(cf) || nrow(cf) == 0) return(character(0))
   npi <- rep(1:5, vapply(object$Xs, ncol, integer(1)))[!object$fix]
   lnk <- vapply(npi, function(p) object$link[[paste("b", p, sep="")]], character(1))
-  icpt <- grepl("(Intercept)", rownames(cf), fixed=TRUE)
+  icpt <- unlist(lapply(object$Xs, interceptcols))[!object$fix]
   big <- lnk %in% c("log", "logit", "logm1") & (!icpt | lnk == "logit") & is.finite(cf[, 1]) & abs(cf[, 1]) > coeftol
-  zbig <- !icpt & is.finite(cf[, 3]) & abs(cf[, 3]) > ztol
   fmt <- function(v) format(v, digits=3)
   out <- c(
     if (any(big)) paste("large coefficients on the scale of their link (|b| > ", coeftol, "): ",
                         paste(rownames(cf)[big], "=", fmt(cf[big, 1]), collapse=", "),
-                        "; a parameter may be running off to the edge of its range", sep=""),
-    if (any(zbig)) paste("large Wald statistics of effects of covariates (|", colnames(cf)[3], "| > ", ztol, "): ",
-                         paste(rownames(cf)[zbig], collapse=", "), "; their standard errors may not be reliable", sep=""))
+                        "; a parameter may be running off to the edge of its range", sep=""))
   # the asymptote of the population curves against the largest observation
   ast <- asymptotenote(object)
   if (!is.null(ast)) out <- c(out, ast)

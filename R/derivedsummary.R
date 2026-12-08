@@ -1,0 +1,167 @@
+#' Summaries of the maximum growth rate, times to reach levels and areas under the curves
+#'
+#' @description
+#' \strong{Colours:} \code{options(gcTMB.colour = FALSE)} turns off the colours of the printed
+#' summary (\code{TRUE} turns them on), as does the environment variable \code{NO_COLOR}; they are
+#' those of \code{\link{summary.gcTMB}}: intercepts yellow, contrasts cyan and interactions magenta.
+#'
+#' summary of the results of \code{\link{maxrate}}, \code{\link{timeto}} and \code{\link{auc}} for
+#' the default curves (no curves and no newdata given) expresses the estimates of each quantity as
+#' the coefficients of \code{\link{summary.gcTMB}}: an intercept, the estimate of the curve of the
+#' reference levels (the first level of each categorical covariate); for each other level, its
+#' contrast, the difference to the reference with the other covariates at their reference levels;
+#' and the interactions, differences of these differences, e.g. for two factors A and B the
+#' difference of the contrast of a level of A between a level of B and the reference of B. With Wald
+#' tests that they are zero, as in \code{\link{summary.gcTMB}}: the z value, or the t value with
+#' small-sample inference.
+#'
+#' @details The coefficients are an exact reparametrisation of the estimates of the curves, for each
+#' quantity: with q the estimates of the curves of all combinations of the levels and X the design
+#' matrix of the full factorial with treatment contrasts (one row and one column for each curve),
+#' the coefficients are X^-1 q, with covariance X^-1 V X^-T from the covariance V of q
+#' (\code{vcov}). Because the quantities are nonlinear functions of the parameters b1-b5, they have
+#' interactions also when fform has none, e.g. \code{b1 + b2 ~ trt + side}: the summary always gives
+#' all the interactions of the categorical covariates, which reproduce the estimate of every curve,
+#' and small interactions of a model without them show the nonlinearity. Numeric covariates are at
+#' their medians in the fitted data, as in the default curves, and are not in the table.
+#'
+#' For curves given by newdata or curves, or with \code{random=TRUE}, the summary is the table of the
+#' estimates of the curves as they are, one row for each, with the same tests; contrasts between
+#' them, adjusted for their number, are given by \code{\link{partest}}.
+#'
+#' @param object A maxrateTMB, timetoTMB or aucTMB object.
+#' @param x A summary of one of them.
+#' @param digits Integer. Number of significant digits in the printed output.
+#' @param n Integer or NULL. The maximum number of coefficients printed, as for
+#'   \code{\link{print.summary.gcTMB}}.
+#' @param ... Not used.
+#' @return A summary.estimatesTMB object: a list with \code{coefficients}, the table of estimates,
+#'   standard errors and tests; \code{coeftype}, the kind of each row ("intercept", "contrast",
+#'   "interaction", or "curve" for the estimates of curves as they are); \code{quantity}, the quantity
+#'   of each row; \code{contrasts}, TRUE for the coefficients of the default curves; \code{reference},
+#'   the reference levels; \code{held}, the values of the covariates that do not vary; and the title.
+#' @seealso \code{\link{partest}} for adjusted comparisons of the curves.
+#' @examples
+#' FabaHeights25$trt <- factor(FabaHeights25$Treatment)
+#' fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
+#' summary(maxrate(fit))
+#' summary(timeto(fit, c(50, 90)))
+#' # the estimates of given curves, as they are
+#' summary(maxrate(fit, newdata=data.frame(trt=c("0.1", "0.8"))))
+#' @name estimates-summary
+#' @aliases summary.maxrateTMB summary.timetoTMB summary.aucTMB print.summary.estimatesTMB
+NULL
+
+#' @rdname estimates-summary
+#' @export
+summary.maxrateTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "summary")
+  summaryestimates(object, names(object$curves)[object$curve],
+                   "Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction)")
+}
+
+#' @rdname estimates-summary
+#' @export
+summary.timetoTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "summary")
+  summaryestimates(object, names(object$curves),
+                   if (identical(object$type, "absolute")) "Times to reach the responses" else "Times to reach the levels of the asymptote")
+}
+
+#' @rdname estimates-summary
+#' @export
+summary.aucTMB <- function(object, ...){
+  warnunused(match.call(expand.dots=FALSE)$..., "summary")
+  summaryestimates(object, names(object$curves), "Areas under the curves between the times [from,to]")
+}
+
+# the summary of the estimates of a maxrateTMB, timetoTMB or aucTMB object, with cnames the name of the
+# curve of each estimate: for the default curves (a grid of the levels of the categorical covariates,
+# population curves) the coefficients of the full factorial with treatment contrasts within each
+# quantity, otherwise the estimates as they are
+summaryestimates <- function(x, cnames, title){
+  est <- x$estimates
+  V <- x$variance
+  if (is.null(cnames)) cnames <- rep("", length(est))
+  # the quantity of each estimate: its name without the name of the curve
+  qlab <- ifelse(cnames == "", names(est), substr(names(est), 1, nchar(names(est)) - nchar(cnames) - 1))
+  cd <- x$curvedata
+  vary <- if (!is.null(cd)) names(cd)[vapply(cd, function(v) length(unique(v)) > 1, logical(1))] else character(0)
+  grid <- isTRUE(x$grid) && !isTRUE(x$random) && length(vary) > 0
+  wdf <- waldrdf(x$fit)
+  held <- NULL
+  reference <- NULL
+  if (grid){
+    held <- cd[1, setdiff(names(cd), vary), drop=FALSE]
+    form <- stats::as.formula(paste("~", paste("`", vary, "`", sep="", collapse="*")))
+    ord <- attr(stats::terms(form), "order")
+    rows <- list()
+    for (q in unique(qlab)){
+      id <- which(qlab == q)
+      cells <- cd[id, vary, drop=FALSE]
+      for (v in vary) cells[[v]] <- factor(cells[[v]], levels=unique(cd[[v]]))
+      X <- stats::model.matrix(form, cells)
+      M <- solve(X)
+      b <- as.vector(M %*% est[id])
+      vb <- M %*% V[id, id, drop=FALSE] %*% t(M)
+      a <- attr(X, "assign")
+      cn <- gsub("`", "", colnames(X), fixed=TRUE)
+      rows[[q]] <- list(b=b, se=suppressWarnings(sqrt(diag(vb))), name=paste(q, cn, sep=":"), q=rep(q, length(b)),
+                        type=ifelse(a == 0, "intercept", ifelse(c(0L, ord)[a + 1L] == 1L, "contrast", "interaction")))
+    }
+    reference <- vapply(vary, function(v) as.character(unique(cd[[v]])[1]), character(1))
+    b <- unlist(lapply(rows, `[[`, "b"), use.names=FALSE)
+    se <- unlist(lapply(rows, `[[`, "se"), use.names=FALSE)
+    nm <- unlist(lapply(rows, `[[`, "name"), use.names=FALSE)
+    quantity <- unlist(lapply(rows, `[[`, "q"), use.names=FALSE)
+    type <- unlist(lapply(rows, `[[`, "type"), use.names=FALSE)
+  } else {
+    # the estimates grouped by quantity, the curves in their order within each
+    o <- order(match(qlab, unique(qlab)))
+    b <- unname(est)[o]
+    se <- suppressWarnings(sqrt(diag(V)))[o]
+    nm <- names(est)[o]
+    quantity <- qlab[o]
+    type <- rep("curve", length(b))
+  }
+  stat <- b/se
+  stat[!is.finite(se) | se <= 0] <- NA
+  pval <- if (is.null(wdf)) 2*stats::pnorm(-abs(stat)) else 2*stats::pt(-abs(stat), wdf)
+  coefs <- cbind(b, se, stat, pval)
+  dimnames(coefs) <- list(nm, c("Estimate", "Std. Error", if (is.null(wdf)) c("z value", "Pr(>|z|)") else c("t value", "Pr(>|t|)")))
+  nv <- x$newvar
+  note <- if (!is.null(nv) && any(nv)) "Standard errors of new curves (random=TRUE) include the variance of the random effects, a first-order approximation."
+          else if (any(vapply(x$conditional, isTRUE, logical(1)))) "Curves of fitted groups, with their predicted random effects."
+          else if (length(x$fit$reterms) > 0) "Population curves of the covariates: the standard errors are the precision of the estimates."
+  res <- list(title=title, coefficients=coefs, coeftype=type, quantity=quantity, contrasts=grid, reference=reference,
+              held=held, note=note, vcovinfo=x$fit$vcovinfo[c("type", "adjust", "cluster", "nclusters")])
+  class(res) <- "summary.estimatesTMB"
+  res
+}
+
+#' @rdname estimates-summary
+#' @method print summary.estimatesTMB
+#' @export
+print.summary.estimatesTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=NULL, ...){
+  cat(x$title, ":\n", sep="")
+  if (isTRUE(x$contrasts)){
+    cat("Intercepts: the curve of the reference levels (", paste(names(x$reference), x$reference, sep=" = ", collapse=", "),
+        "); contrasts: differences to it; interactions: differences of these differences.\n", sep="")
+  }
+  if (length(x$held) > 0){
+    hv <- vapply(x$held, function(v) if (is.numeric(v)) format(signif(v, 4)) else as.character(v), character(1))
+    cat("Covariates held at: ", paste(names(x$held), hv, sep=" = ", collapse=", "), " (numeric ones at their medians).\n", sep="")
+  }
+  cat("\nCoefficients:\n")
+  k <- printrows(n, nrow(x$coefficients))
+  # lines between the quantities when they have several rows each
+  grp <- if (any(duplicated(x$quantity))) x$quantity[seq_len(k)]
+  printcoeftable(x$coefficients[seq_len(k), , drop=FALSE], x$coeftype[seq_len(k)], digits, group=grp)
+  printomitted(k, nrow(x$coefficients), "coefficients", get="summary(x)$coefficients returns the whole table")
+  if (!is.null(x$vcovinfo$type)) cat(vcovtext(x$vcovinfo), "\n", sep="")
+  cat(if (isTRUE(x$contrasts)) "Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none."
+      else "Unadjusted Wald tests that the estimates are zero.",
+      " Adjusted comparisons of the curves: partest().\n", sep="")
+  if (!is.null(x$note)) cat(x$note, "\n", sep="")
+  invisible(x)
+}

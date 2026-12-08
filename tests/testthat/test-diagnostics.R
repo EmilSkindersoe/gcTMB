@@ -52,7 +52,7 @@ test_that("the curves plot draws the curves of the groups that random names, or 
   expect_s3_class(plot(fn, random="Block", draw=FALSE)$curves, "ggplot")
 })
 
-test_that("converged notes large coefficients, large Wald statistics, a far asymptote and covariate scales", {
+test_that("converged notes large coefficients, a far asymptote and covariate scales, not large Wald statistics", {
   d <- FabaHeights25
   d$trt <- factor(d$Treatment)
   f <- gcTMB(Height ~ DAS, fform=b1 ~ trt, link=c(b1="log"), data=d)
@@ -60,13 +60,23 @@ test_that("converged notes large coefficients, large Wald statistics, a far asym
   # a fit without findings: no attribute notes, so the printed result is unchanged
   expect_null(attr(cv, "notes"))
   # the notes do not change the result
-  low <- converged(f, coeftol=0, ztol=0)
+  low <- converged(f, coeftol=0)
   expect_identical(as.vector(low), as.vector(cv))
   expect_identical(attr(low, "reasons"), attr(cv, "reasons"))
   expect_true(any(grepl("^large coefficients on the scale of their link", attr(low, "notes"))))
-  expect_true(any(grepl("^large Wald statistics of effects of covariates", attr(low, "notes"))))
+  # large Wald statistics are no longer noted, and ztol is no longer an argument
+  expect_false(any(grepl("Wald", attr(low, "notes"))))
+  expect_false("ztol" %in% names(formals(converged)))
   # the intercepts of a log link are not checked
   expect_false(any(grepl("b1:\\(Intercept\\)", attr(low, "notes"))))
+  # nor, in a formula without an intercept, the intercepts of the levels of its first factor
+  f0 <- gcTMB(Height ~ DAS, fform=b1 ~ 0 + trt, link=c(b1="log"), data=d)
+  expect_true(all(interceptcols(f0$Xs[[1]])))
+  expect_null(attr(converged(f0, coeftol=0), "notes"))
+  # but a second factor of such a formula is an effect, and is checked
+  d$g <- factor(rep(c("a", "b"), length.out=nrow(d)))
+  X <- model.matrix(~ 0 + trt + g, d)
+  expect_identical(interceptcols(X), c(rep(TRUE, nlevels(d$trt)), FALSE))
   # covariates on very different scales
   d$x <- seq(0, 1, length.out=nrow(d))
   d$big <- d$x*1e6 + rep(c(0, 3e5), length.out=nrow(d))

@@ -1,3 +1,80 @@
+# gcTMB 0.2.3 (2026-12-08)
+
+* `refit()`, `fixef()`, `ranef()` and `VarCorr()` called on an object that is
+  not a fit, e.g. `refit()` on a formula by mistake for `gcTMB()`, stop with an
+  error that says so, instead of recursing until R reports "C stack usage is
+  too close to the limit". Objects with a method in lme4 or nlme (e.g. `lmer()`
+  and `lme()` fits) are still passed on.
+* `VarCorr()` of an lme4 fit, with gcTMB loaded, gives the variances of lme4
+  again: it passed `sigma = 1` on to lme4, whose default is the residual
+  standard deviation of the fit, so that the variances were on the wrong scale.
+* `converged()` no longer notes large Wald statistics, and its argument `ztol`
+  is removed: in growth curves a large z mostly means a large, precisely
+  estimated effect, and it flagged every level of a formula without an
+  intercept, e.g. `b1 ~ 0 + Genotype`. Standard errors that are too small
+  because of a nearly singular Hessian are still found by the check of the
+  Hessian.
+* The note of large coefficients on a log or logit scale (`coeftol`) treats
+  the levels of a formula without an intercept as intercepts, which depend on
+  the units of the data and are not checked, as `(Intercept)` already was.
+* The coefficient table of the printed `summary()` has a line between the
+  coefficients of different parameters (b1, b2, ...), and in a console that
+  shows colours (a terminal, RStudio or Positron) colours its rows in the
+  colours of the progress of `verbose`, whose shades the console's theme sets:
+  yellow for intercepts, cyan for contrasts and magenta for interactions. The
+  colours are left out in knitr documents and `capture.output()`;
+  `options(gcTMB.colour = FALSE)` turns them off, as for `verbose`, which is
+  the first thing `?summary.gcTMB` says. The
+  summary has a new element `coeftype` with the kind of each coefficient
+  (`"intercept"`, `"contrast"` or `"interaction"`).
+* New `summary()` methods for the results of `maxrate()`, `timeto()` and
+  `auc()`. For the default curves (every combination of the levels of the
+  categorical covariates) they give the estimates of each quantity as the
+  coefficients of `summary()` of a fit: an intercept, the curve of the
+  reference levels, the contrasts of the other levels to it, and the
+  interactions, with Wald tests, the same lines between quantities and the
+  same colours. This is an exact reparametrisation of the estimates of the
+  curves; as the quantities are nonlinear in b1-b5, the interactions are
+  always given, also when the model has none. For curves given by `newdata`
+  or `curves`, or with `random = TRUE`, the summary is the table of the
+  estimates of the curves as they are.
+* The default curves of `maxrate()`, `timeto()`, `auc()` and `partest()`, and
+  the panels of `plot()` of `fitmodels()`, have the numeric covariates at
+  their medians in the data, instead of their means.
+* The title of `partest()` of a `maxrate()` result with `parm` names only the
+  quantities compared, e.g. "Differences to the reference of the maximum
+  growth rate (rate)", instead of all three.
+* `partest(contrasts = "tukey")` compares each later curve with each earlier
+  one, later minus earlier (e.g. `trt=0.3 - trt=0.1`): the change from the
+  earlier curve, as `Tukey` of multcomp, Dunnett's comparisons and the
+  coefficients of `summary()` of a fit. Before, it was earlier minus later, as
+  `pairs()` of emmeans: the estimates, statistics and confidence limits of
+  the pairs change sign; their standard errors, p-values and the compact
+  letter display do not.
+* New `summary()` method for `partest()`: the full report of the comparisons,
+  as `summary()` and `confint()` of multcomp. For each family of comparisons
+  (each group of `by`, level or quantity) it gives the estimates of the
+  curves compared with unadjusted confidence limits and the reference marked,
+  the comparisons with both their unadjusted and adjusted p-values, and the
+  simultaneous confidence limits with the critical value of the family; above
+  them the fitted call, the scale and the tests. The comparisons are coloured
+  as the contrasts of `summary()` of a fit, and the reference as an intercept.
+* `partest()` takes the reference of `ref` as a level of each covariate, e.g.
+  `ref = c("Stella", "NotIrrigated", "Sandy")`, named
+  (`ref = c(Genotype = "Stella", ...)`), by position (`ref = c(2, 1, 1)`), or
+  mixed in a list; the covariates of `by` can be left out. A single position
+  or curve name works as before.
+* The printed table of `partest()`, and its LaTeX table, name the reference
+  curve above the comparisons (in the notes for LaTeX). With curves of
+  several covariates, the comparisons show the values of the covariates only,
+  under a heading that names them, and Dunnett's comparisons only the curve
+  compared with the reference, e.g. `Melodie,Irrigated,Loamy` instead of
+  `Genotype=Melodie,Treatment=Irrigated,Soil=Loamy - Genotype=Lynx,...`. The
+  row names of the result are unchanged.
+* The help pages of `drop1()` and `createmodel()` suggest
+  `control = list(sdreport = FALSE)` to speed up their refits, at the cost of
+  the check of the Hessian of the refits.
+
 # gcTMB 0.2.2 (2026-12-07)
 
 * New function `createmodel()`, which builds a model from a fitted one by a

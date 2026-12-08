@@ -24,6 +24,13 @@
 #' arguments of the fit, except \code{verbose}: the refits do not show its progress messages. The refits run in parallel after \code{future::plan(future::multisession)}, see
 #' \link{gcTMB_parallel}, with a progress bar for \code{progress = TRUE}.
 #'
+#' The table needs only the log-likelihoods of the refits, not their standard errors. To speed it up,
+#' fit \code{object} with \code{control = list(sdreport = FALSE)} (see \code{\link{gcTMBcontrol}}): the
+#' refits inherit it and skip the covariance matrix of the estimates, which saves about a quarter of the
+#' time of each fit with random effects. The cost is a weaker check of the refits: \code{\link{converged}}
+#' cannot check that the Hessian is positive definite, so a refit at a flat or non-identifiable optimum
+#' may be marked as converged. The tests and criteria themselves are the same.
+#'
 #' The likelihood ratio statistic LR is twice the difference of the log-likelihoods of the full model
 #' and the refit, with the number of coefficients removed as degrees of freedom (Df), as
 #' \code{\link{anova.gcTMB}} of the two fits gives. BICc (see \code{\link{criteria}}) penalises the

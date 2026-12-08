@@ -116,3 +116,21 @@ test_that("the generics work with and without nlme, for gcTMB and nlme fits", {
   expect_equal(gcTMB::fixef(lf), nlme::fixef(lf))
   expect_equal(gcTMB::ranef(lf), nlme::ranef(lf))
 })
+
+test_that("fixef, ranef and VarCorr of an object that is not a fit stop with an error instead of recursing", {
+  # these went to the generics of nlme, which found the default methods of gcTMB again: C stack overflow
+  for (o in list(Height ~ DAS, 1:3, FabaHeights25[1:5, ])){
+    expect_error(fixef(o), "extracts from a fitted model", fixed=TRUE)
+    expect_error(ranef(o), "extracts from a fitted model", fixed=TRUE)
+    expect_error(VarCorr(o), "extracts from a fitted model", fixed=TRUE)
+  }
+  skip_if_not_installed("nlme")
+  fl <- nlme::lme(distance ~ age, random=~ 1 | Subject, data=nlme::Orthodont)
+  expect_equal(fixef(fl), nlme::fixef(fl))
+  expect_equal(ranef(fl), nlme::ranef(fl))
+  skip_if_not_installed("lme4")
+  fm <- lme4::lmer(Reaction ~ Days + (1 | Subject), data=lme4::sleepstudy)
+  expect_equal(fixef(fm), lme4::fixef(fm))
+  expect_equal(ranef(fm), lme4::ranef(fm))
+  expect_equal(VarCorr(fm), lme4::VarCorr(fm))
+})
