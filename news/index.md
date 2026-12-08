@@ -1,5 +1,136 @@
 # Changelog
 
+## gcTMB 0.2.4
+
+- The printed output keeps its colours on the pkgdown website: the
+  coefficient table of
+  [`summary()`](https://rdrr.io/r/base/summary.html) and the other
+  coloured summaries show their colours in the examples of the reference
+  pages, where pkgdown turns them into HTML, and in the articles, by the
+  knitr hooks of fansi (a new suggested package). The PDF vignettes,
+  other knitr documents and
+  [`capture.output()`](https://rdrr.io/r/utils/capture.output.html) stay
+  without colours.
+
+## gcTMB 0.2.3 (2026-12-08)
+
+- [`refit()`](https://emilskindersoe.github.io/gcTMB/reference/refit.md),
+  [`fixef()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md),
+  [`ranef()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md)
+  and
+  [`VarCorr()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md)
+  called on an object that is not a fit,
+  e.g. [`refit()`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
+  on a formula by mistake for
+  [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md),
+  stop with an error that says so, instead of recursing until R reports
+  “C stack usage is too close to the limit”. Objects with a method in
+  lme4 or nlme (e.g. `lmer()` and `lme()` fits) are still passed on.
+- [`VarCorr()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md)
+  of an lme4 fit, with gcTMB loaded, gives the variances of lme4 again:
+  it passed `sigma = 1` on to lme4, whose default is the residual
+  standard deviation of the fit, so that the variances were on the wrong
+  scale.
+- [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
+  no longer notes large Wald statistics, and its argument `ztol` is
+  removed: in growth curves a large z mostly means a large, precisely
+  estimated effect, and it flagged every level of a formula without an
+  intercept, e.g. `b1 ~ 0 + Genotype`. Standard errors that are too
+  small because of a nearly singular Hessian are still found by the
+  check of the Hessian.
+- The note of large coefficients on a log or logit scale (`coeftol`)
+  treats the levels of a formula without an intercept as intercepts,
+  which depend on the units of the data and are not checked, as
+  `(Intercept)` already was.
+- The coefficient table of the printed
+  [`summary()`](https://rdrr.io/r/base/summary.html) has a line between
+  the coefficients of different parameters (b1, b2, …), and in a console
+  that shows colours (a terminal, RStudio or Positron) colours its rows
+  in the colours of the progress of `verbose`, whose shades the
+  console’s theme sets: yellow for intercepts, cyan for contrasts and
+  magenta for interactions. The colours are left out in knitr documents
+  and [`capture.output()`](https://rdrr.io/r/utils/capture.output.html);
+  `options(gcTMB.colour = FALSE)` turns them off, as for `verbose`,
+  which is the first thing
+  [`?summary.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md)
+  says. The summary has a new element `coeftype` with the kind of each
+  coefficient (`"intercept"`, `"contrast"` or `"interaction"`).
+- New [`summary()`](https://rdrr.io/r/base/summary.html) methods for the
+  results of
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and
+  [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md).
+  For the default curves (every combination of the levels of the
+  categorical covariates) they give the estimates of each quantity as
+  the coefficients of [`summary()`](https://rdrr.io/r/base/summary.html)
+  of a fit: an intercept, the curve of the reference levels, the
+  contrasts of the other levels to it, and the interactions, with Wald
+  tests, the same lines between quantities and the same colours. This is
+  an exact reparametrisation of the estimates of the curves; as the
+  quantities are nonlinear in b1-b5, the interactions are always given,
+  also when the model has none. For curves given by `newdata` or
+  `curves`, or with `random = TRUE`, the summary is the table of the
+  estimates of the curves as they are.
+- The default curves of
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
+  [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md) and
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md),
+  and the panels of
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of
+  [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md),
+  have the numeric covariates at their medians in the data, instead of
+  their means.
+- The title of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  of a
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  result with `parm` names only the quantities compared,
+  e.g. “Differences to the reference of the maximum growth rate (rate)”,
+  instead of all three.
+- `partest(contrasts = "tukey")` compares each later curve with each
+  earlier one, later minus earlier (e.g. `trt=0.3 - trt=0.1`): the
+  change from the earlier curve, as `Tukey` of multcomp, Dunnett’s
+  comparisons and the coefficients of
+  [`summary()`](https://rdrr.io/r/base/summary.html) of a fit. Before,
+  it was earlier minus later, as
+  [`pairs()`](https://rdrr.io/r/graphics/pairs.html) of emmeans: the
+  estimates, statistics and confidence limits of the pairs change sign;
+  their standard errors, p-values and the compact letter display do not.
+- New [`summary()`](https://rdrr.io/r/base/summary.html) method for
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md):
+  the full report of the comparisons, as
+  [`summary()`](https://rdrr.io/r/base/summary.html) and
+  [`confint()`](https://rdrr.io/r/stats/confint.html) of multcomp. For
+  each family of comparisons (each group of `by`, level or quantity) it
+  gives the estimates of the curves compared with unadjusted confidence
+  limits and the reference marked, the comparisons with both their
+  unadjusted and adjusted p-values, and the simultaneous confidence
+  limits with the critical value of the family; above them the fitted
+  call, the scale and the tests. The comparisons are coloured as the
+  contrasts of [`summary()`](https://rdrr.io/r/base/summary.html) of a
+  fit, and the reference as an intercept.
+- [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  takes the reference of `ref` as a level of each covariate, e.g.
+  `ref = c("Stella", "NotIrrigated", "Sandy")`, named
+  (`ref = c(Genotype = "Stella", ...)`), by position
+  (`ref = c(2, 1, 1)`), or mixed in a list; the covariates of `by` can
+  be left out. A single position or curve name works as before.
+- The printed table of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md),
+  and its LaTeX table, name the reference curve above the comparisons
+  (in the notes for LaTeX). With curves of several covariates, the
+  comparisons show the values of the covariates only, under a heading
+  that names them, and Dunnett’s comparisons only the curve compared
+  with the reference, e.g. `Melodie,Irrigated,Loamy` instead of
+  `Genotype=Melodie,Treatment=Irrigated,Soil=Loamy - Genotype=Lynx,...`.
+  The row names of the result are unchanged.
+- The help pages of [`drop1()`](https://rdrr.io/r/stats/add1.html) and
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  suggest `control = list(sdreport = FALSE)` to speed up their refits,
+  at the cost of the check of the Hessian of the refits.
+
 ## gcTMB 0.2.2 (2026-12-07)
 
 - New function

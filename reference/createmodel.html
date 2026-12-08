@@ -13,7 +13,7 @@ and stop with an error for now."><meta property="og:image" content="https://emil
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -157,6 +157,14 @@ that fails, or does not pass <code><a href="converged.html">converged</a></code>
 dropped in that round (it may be in a later one, from another starting point), and the path notes it.
 If the starting model does not pass <code><a href="converged.html">converged()</a></code>, a warning says so, as its log-likelihood may
 not be the maximum and the tests against it are then not reliable.</p>
+<p>The selection needs only the log-likelihoods of the refits, not their standard errors. To speed it up,
+fit the starting model with <code>control = list(sdreport = FALSE)</code> (see <code><a href="gcTMBcontrol.html">gcTMBcontrol</a></code>):
+all refits of all rounds inherit it and skip the covariance matrix of the estimates, which saves about
+a quarter of the time of each fit with random effects. The cost is a weaker check of the intermediate
+models: <code><a href="converged.html">converged</a></code> cannot check that the Hessian is positive definite, so a refit at a flat
+or non-identifiable optimum may be accepted in its round. The final model then has no standard errors
+either; refit it with them, e.g. <code>refit(res$fit, control = modifyList(res$fit$control,
+list(sdreport = TRUE)), startfrom = "fit")</code>, and check it with <code><a href="converged.html">converged()</a></code>.</p>
 <p>The tests and confidence intervals of the final model are optimistic: the terms were selected on the
 same data, the dropped ones for their small effects, so the p-values of the remaining terms are too
 small and their intervals too narrow.</p>

@@ -384,6 +384,9 @@ with the response and the time in the formula, and the growth model in
 
 fit <- gcTMB(Height ~ DAS, data = FabaHeights25, model = "logistic")
 summary(fit)
+```
+
+``` fansi
 #> Call:
 #> gcTMB(form = Height ~ DAS, data = FabaHeights25, model = "logistic")
 #> 
@@ -396,7 +399,9 @@ summary(fit)
 #> Coefficients:
 #>                Estimate Std. Error t value Pr(>|t|)    
 #> b1:(Intercept) 120.7851     3.6524   33.07   <2e-16 ***
+#> -------------------------------------------------------
 #> b2:(Intercept)  30.7300     0.6822   45.05   <2e-16 ***
+#> -------------------------------------------------------
 #> b3:(Intercept)  12.8808     0.9769   13.19   <2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1

@@ -19,7 +19,7 @@ update.gcTMB."><meta property="og:image" content="https://emilskindersoe.github.
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -121,7 +121,8 @@ call of the new fit shows the starting values used.</p></li>
 </ul><p>The data are found again by their name in the call, so a data frame changed since the original fit
 gives a fit to the changed data.</p>
 <p>The package lme4 has a <code>refit</code> function of its own, for a fit to a new response. For objects
-that are not gcTMB fits, <code>refit</code> calls that of lme4; if lme4 is attached after gcTMB, its
+that are not gcTMB fits but have a refit method in lme4 (e.g. fits of <code><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lme4::lmer</a></code>),
+<code>refit</code> calls that of lme4, and for any other object it stops with an error; if lme4 is attached after gcTMB, its
 <code>refit</code> masks this one, and <code>gcTMB::refit</code> refits a gcTMB model.</p>
     </div>
     <div class="section level2">

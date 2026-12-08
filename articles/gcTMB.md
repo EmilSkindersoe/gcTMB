@@ -88,6 +88,9 @@ library(gcTMB)
 library(ggplot2)
 fit <- gcTMB(Height ~ DAS, data = FabaHeights26, model = "logistic")
 summary(fit)
+```
+
+``` fansi
 #> Call:
 #> gcTMB(form = Height ~ DAS, data = FabaHeights26, model = "logistic")
 #> 
@@ -100,7 +103,9 @@ summary(fit)
 #> Coefficients:
 #>                Estimate Std. Error t value Pr(>|t|)    
 #> b1:(Intercept)  69.1973     0.2997  230.90   <2e-16 ***
+#> -------------------------------------------------------
 #> b2:(Intercept)  58.4686     0.2051  285.13   <2e-16 ***
+#> -------------------------------------------------------
 #> b3:(Intercept)   8.3831     0.1824   45.97   <2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
@@ -511,22 +516,15 @@ partest(a, ratio = TRUE)
 #> Differences to the reference of the areas under the curves between the times [from,to]:
 #> 
 #> interval = [28,122]:
-#>  contrast                                               estimate     SE z.ratio
-#>  Soil=Sandy,Genotype=Lynx - Soil=Loamy,Genotype=Lynx     -0.1879 0.0365   -5.15
-#>  Soil=Loamy,Genotype=Melodie - Soil=Loamy,Genotype=Lynx   0.1334 0.0294    4.54
-#>  Soil=Sandy,Genotype=Melodie - Soil=Loamy,Genotype=Lynx  -0.1040 0.0356   -2.93
-#>  Soil=Loamy,Genotype=Navarra - Soil=Loamy,Genotype=Lynx   0.1154 0.0290    3.99
-#>  Soil=Sandy,Genotype=Navarra - Soil=Loamy,Genotype=Lynx  -0.0793 0.0335   -2.37
-#>  Soil=Loamy,Genotype=Stella - Soil=Loamy,Genotype=Lynx    0.1107 0.0300    3.69
-#>  Soil=Sandy,Genotype=Stella - Soil=Loamy,Genotype=Lynx   -0.1203 0.0358   -3.36
-#>  p.value ratio lower.CL upper.CL
-#>   <.0001 0.829    0.753    0.912
-#>   <.0001 1.143    1.058    1.235
-#>   0.0213 0.901    0.821    0.989
-#>   0.0005 1.122    1.040    1.211
-#>   0.0975 0.924    0.846    1.009
-#>   0.0016 1.117    1.032    1.209
-#>   0.0052 0.887    0.807    0.974
+#> Reference: Soil=Loamy, Genotype=Lynx
+#>  Soil,Genotype estimate     SE z.ratio p.value ratio lower.CL upper.CL
+#>  Sandy,Lynx     -0.1879 0.0365   -5.15  <.0001 0.829    0.753    0.912
+#>  Loamy,Melodie   0.1334 0.0294    4.54  <.0001 1.143    1.058    1.235
+#>  Sandy,Melodie  -0.1040 0.0356   -2.93  0.0213 0.901    0.821    0.989
+#>  Loamy,Navarra   0.1154 0.0290    3.99  0.0005 1.122    1.040    1.211
+#>  Sandy,Navarra  -0.0793 0.0335   -2.37  0.0975 0.924    0.846    1.009
+#>  Loamy,Stella    0.1107 0.0300    3.69  0.0016 1.117    1.032    1.209
+#>  Sandy,Stella   -0.1203 0.0358   -3.36  0.0052 0.887    0.807    0.974
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald z tests.
@@ -551,37 +549,37 @@ partest(fitpr, newdata = genotypes, contrasts = "tukey")
 #> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:
 #> 
 #>  contrast                           estimate    SE z.ratio p.value ratio
-#>  Genotype=Aurora - Genotype=Capri     0.3002 0.232   1.296  0.7877 1.350
-#>  Genotype=Aurora - Genotype=ILB938    0.4572 0.231   1.976  0.3558 1.580
-#>  Genotype=Aurora - Genotype=Lynx     -0.2752 0.231  -1.192  0.8420 0.759
-#>  Genotype=Aurora - Genotype=Melodie  -0.5368 0.245  -2.191  0.2414 0.585
-#>  Genotype=Aurora - Genotype=Navara   -0.1767 0.232  -0.762  0.9748 0.838
-#>  Genotype=Capri - Genotype=ILB938     0.1570 0.218   0.722  0.9802 1.170
-#>  Genotype=Capri - Genotype=Lynx      -0.5755 0.217  -2.649  0.0851 0.562
-#>  Genotype=Capri - Genotype=Melodie   -0.8370 0.232  -3.610  0.0044 0.433
-#>  Genotype=Capri - Genotype=Navara    -0.4769 0.218  -2.186  0.2438 0.621
-#>  Genotype=ILB938 - Genotype=Lynx     -0.7324 0.217  -3.376  0.0097 0.481
-#>  Genotype=ILB938 - Genotype=Melodie  -0.9940 0.232  -4.288  0.0003 0.370
-#>  Genotype=ILB938 - Genotype=Navara   -0.6339 0.218  -2.907  0.0419 0.531
-#>  Genotype=Lynx - Genotype=Melodie    -0.2616 0.231  -1.130  0.8700 0.770
-#>  Genotype=Lynx - Genotype=Navara      0.0985 0.218   0.453  0.9976 1.104
-#>  Genotype=Melodie - Genotype=Navara   0.3601 0.232   1.549  0.6319 1.433
+#>  Genotype=Capri - Genotype=Aurora    -0.3002 0.232  -1.296  0.7877 0.741
+#>  Genotype=ILB938 - Genotype=Aurora   -0.4572 0.231  -1.976  0.3558 0.633
+#>  Genotype=Lynx - Genotype=Aurora      0.2752 0.231   1.192  0.8420 1.317
+#>  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191  0.2414 1.711
+#>  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762  0.9748 1.193
+#>  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722  0.9802 0.855
+#>  Genotype=Lynx - Genotype=Capri       0.5755 0.217   2.649  0.0851 1.778
+#>  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610  0.0044 2.309
+#>  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186  0.2438 1.611
+#>  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376  0.0097 2.080
+#>  Genotype=Melodie - Genotype=ILB938   0.9940 0.232   4.288  0.0003 2.702
+#>  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907  0.0419 1.885
+#>  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130  0.8700 1.299
+#>  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453  0.9976 0.906
+#>  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549  0.6319 0.698
 #>  lower.CL upper.CL
-#>     0.698    2.612
-#>     0.817    3.054
-#>     0.393    1.467
-#>     0.291    1.175
-#>     0.433    1.623
-#>     0.629    2.175
-#>     0.303    1.044
-#>     0.224    0.838
-#>     0.333    1.156
-#>     0.259    0.892
-#>     0.191    0.716
-#>     0.285    0.987
-#>     0.398    1.489
-#>     0.594    2.051
-#>     0.739    2.780
+#>     0.383     1.43
+#>     0.327     1.22
+#>     0.682     2.54
+#>     0.851     3.44
+#>     0.616     2.31
+#>     0.460     1.59
+#>     0.958     3.30
+#>     1.193     4.47
+#>     0.865     3.00
+#>     1.121     3.86
+#>     1.396     5.23
+#>     1.013     3.51
+#>     0.672     2.51
+#>     0.487     1.68
+#>     0.360     1.35
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald z tests.
@@ -626,37 +624,37 @@ partest(fitpr, newdata = genotypes, cld = TRUE)
 #> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:
 #> 
 #>  contrast                           estimate    SE z.ratio p.value ratio
-#>  Genotype=Aurora - Genotype=Capri     0.3002 0.232   1.296  0.7877 1.350
-#>  Genotype=Aurora - Genotype=ILB938    0.4572 0.231   1.976  0.3558 1.580
-#>  Genotype=Aurora - Genotype=Lynx     -0.2752 0.231  -1.192  0.8420 0.759
-#>  Genotype=Aurora - Genotype=Melodie  -0.5368 0.245  -2.191  0.2414 0.585
-#>  Genotype=Aurora - Genotype=Navara   -0.1767 0.232  -0.762  0.9748 0.838
-#>  Genotype=Capri - Genotype=ILB938     0.1570 0.218   0.722  0.9802 1.170
-#>  Genotype=Capri - Genotype=Lynx      -0.5755 0.217  -2.649  0.0851 0.562
-#>  Genotype=Capri - Genotype=Melodie   -0.8370 0.232  -3.610  0.0044 0.433
-#>  Genotype=Capri - Genotype=Navara    -0.4769 0.218  -2.186  0.2438 0.621
-#>  Genotype=ILB938 - Genotype=Lynx     -0.7324 0.217  -3.376  0.0097 0.481
-#>  Genotype=ILB938 - Genotype=Melodie  -0.9940 0.232  -4.288  0.0003 0.370
-#>  Genotype=ILB938 - Genotype=Navara   -0.6339 0.218  -2.907  0.0419 0.531
-#>  Genotype=Lynx - Genotype=Melodie    -0.2616 0.231  -1.130  0.8700 0.770
-#>  Genotype=Lynx - Genotype=Navara      0.0985 0.218   0.453  0.9976 1.104
-#>  Genotype=Melodie - Genotype=Navara   0.3601 0.232   1.549  0.6319 1.433
+#>  Genotype=Capri - Genotype=Aurora    -0.3002 0.232  -1.296  0.7877 0.741
+#>  Genotype=ILB938 - Genotype=Aurora   -0.4572 0.231  -1.976  0.3558 0.633
+#>  Genotype=Lynx - Genotype=Aurora      0.2752 0.231   1.192  0.8420 1.317
+#>  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191  0.2414 1.711
+#>  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762  0.9748 1.193
+#>  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722  0.9802 0.855
+#>  Genotype=Lynx - Genotype=Capri       0.5755 0.217   2.649  0.0851 1.778
+#>  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610  0.0044 2.309
+#>  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186  0.2438 1.611
+#>  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376  0.0097 2.080
+#>  Genotype=Melodie - Genotype=ILB938   0.9940 0.232   4.288  0.0003 2.702
+#>  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907  0.0419 1.885
+#>  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130  0.8700 1.299
+#>  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453  0.9976 0.906
+#>  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549  0.6319 0.698
 #>  lower.CL upper.CL
-#>     0.698    2.612
-#>     0.817    3.054
-#>     0.393    1.467
-#>     0.291    1.175
-#>     0.433    1.623
-#>     0.629    2.175
-#>     0.303    1.044
-#>     0.224    0.838
-#>     0.333    1.156
-#>     0.259    0.892
-#>     0.191    0.716
-#>     0.285    0.987
-#>     0.398    1.489
-#>     0.594    2.051
-#>     0.739    2.780
+#>     0.383     1.43
+#>     0.327     1.22
+#>     0.682     2.54
+#>     0.851     3.44
+#>     0.616     2.31
+#>     0.460     1.59
+#>     0.958     3.30
+#>     1.193     4.47
+#>     0.865     3.00
+#>     1.121     3.86
+#>     1.396     5.23
+#>     1.013     3.51
+#>     0.672     2.51
+#>     0.487     1.68
+#>     0.360     1.35
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald z tests.
@@ -852,8 +850,7 @@ Further diagnostics, as `diagnose()` of glmmTMB, are notes of
 [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
 (attribute `notes`, only when it finds something) that do not decide the
 convergence: coefficients that are large on a log or logit scale, an
-asymptote far beyond the data, large Wald statistics of the effects of
-covariates, and covariates on very different scales.
+asymptote far beyond the data, and covariates on very different scales.
 [`summary()`](https://rdrr.io/r/base/summary.html) and
 [`anova()`](https://rdrr.io/r/stats/anova.html) note when their
 asymptotic tests rest on few data, random effects with fewer than 10

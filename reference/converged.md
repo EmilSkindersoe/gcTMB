@@ -30,7 +30,6 @@ converged(
   lltol = 1e-06,
   restartgradtol = 1,
   coeftol = 10,
-  ztol = 100,
   scaletol = 10000
 )
 ```
@@ -77,14 +76,11 @@ converged(
   Numeric. Coefficients on the scale of a log or logit link (the effects
   of covariates, and the intercepts of logit links) larger than coeftol
   in absolute value are noted, as a sign of a parameter running off to
-  the edge of its range, e.g. a complete separation.
-
-- ztol:
-
-  Numeric. Wald statistics of the effects of covariates larger than ztol
-  in absolute value are noted: their standard errors may not be
-  reliable, e.g. near a boundary. The intercepts are not checked, as
-  those of growth curves are usually determined very precisely.
+  the edge of its range, e.g. a complete separation. The intercepts of
+  log links are not checked, as they depend on the units of the data; in
+  a formula without an intercept, e.g. `b1 ~ 0 + Genotype`, the
+  coefficients of the first factor are the intercepts of its levels and
+  are not checked either.
 
 - scaletol:
 
@@ -119,10 +115,13 @@ maximum.
 The notes (attribute `notes`, only when there are any) are the further
 diagnostics of `diagnose()` of glmmTMB: large coefficients on a log or
 logit scale, an asymptote b1 of the population curves beyond 100 times
-the largest observation, large Wald statistics, and covariates on very
-different scales. They do not decide the convergence: a fit with notes
-can have converged, but its estimates or standard errors deserve a
-closer look.
+the largest observation, and covariates on very different scales. Large
+Wald statistics are not noted: in growth curves they mostly mean large,
+precisely estimated effects, and standard errors that are too small
+because of a nearly singular Hessian are found by the check of the
+Hessian itself. They do not decide the convergence: a fit with notes can
+have converged, but its estimates or standard errors deserve a closer
+look.
 
 ## Messages of the optimiser
 

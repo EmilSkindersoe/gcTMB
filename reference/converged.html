@@ -27,7 +27,7 @@ the data cannot separate (flatdirs of summary, see gcTMB-methods)."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,7 +87,6 @@ the data cannot separate (<code>flatdirs</code> of <code>summary</code>, see <co
 <span>  lltol <span class="op">=</span> <span class="fl">1e-06</span>,</span>
 <span>  restartgradtol <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  coeftol <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  ztol <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>  scaletol <span class="op">=</span> <span class="fl">10000</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -130,13 +129,10 @@ larger gradient is reported, as the optimiser then stalled twice at a point that
 <dt id="arg-coeftol">coeftol<a class="anchor" aria-label="anchor" href="#arg-coeftol"></a></dt>
 <dd><p>Numeric. Coefficients on the scale of a log or logit link (the effects of covariates,
 and the intercepts of logit links) larger than coeftol in absolute value are noted, as a sign of a
-parameter running off to the edge of its range, e.g. a complete separation.</p></dd>
-
-
-<dt id="arg-ztol">ztol<a class="anchor" aria-label="anchor" href="#arg-ztol"></a></dt>
-<dd><p>Numeric. Wald statistics of the effects of covariates larger than ztol in absolute value
-are noted: their standard errors may not be reliable, e.g. near a boundary. The intercepts are not
-checked, as those of growth curves are usually determined very precisely.</p></dd>
+parameter running off to the edge of its range, e.g. a complete separation. The intercepts of log
+links are not checked, as they depend on the units of the data; in a formula without an intercept,
+e.g. <code>b1 ~ 0 + Genotype</code>, the coefficients of the first factor are the intercepts of its levels
+and are not checked either.</p></dd>
 
 
 <dt id="arg-scaletol">scaletol<a class="anchor" aria-label="anchor" href="#arg-scaletol"></a></dt>
@@ -162,8 +158,10 @@ maximum is reached. A restart that made the log-likelihood worse (the first fit 
 that leaves a gradient above restartgradtol, does not confirm the maximum.</p>
 <p>The notes (attribute <code>notes</code>, only when there are any) are the further diagnostics of
 <code>diagnose()</code> of glmmTMB: large coefficients on a log or logit scale, an asymptote b1 of the
-population curves beyond 100 times the largest observation, large Wald statistics, and covariates on
-very different scales. They do not decide the convergence: a fit with notes can have converged,
+population curves beyond 100 times the largest observation, and covariates on very different
+scales. Large Wald statistics are not noted: in growth curves they mostly mean large, precisely
+estimated effects, and standard errors that are too small because of a nearly singular Hessian are
+found by the check of the Hessian itself. They do not decide the convergence: a fit with notes can have converged,
 but its estimates or standard errors deserve a closer look.</p>
     </div>
     <div class="section level2">

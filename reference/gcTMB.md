@@ -334,9 +334,9 @@ gcTMB(
   time of a progress line by the time since the previous line (e.g. the
   last 10 iterations), so that a colour other than green shows at a
   glance that the optimiser or the grid search slows down.
-  `options(gcTMB.colour = FALSE)` turns the colours off (as does the
-  environment variable NO_COLOR), `TRUE` on. The messages can be
-  suppressed by
+  `options(gcTMB.colour = FALSE)` turns the colours off, here and in the
+  coefficient table of the printed summary (as does the environment
+  variable NO_COLOR), `TRUE` on. The messages can be suppressed by
   [`suppressMessages`](https://rdrr.io/r/base/message.html), and
   [`refit`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
   reuses the argument as any other.
@@ -568,7 +568,9 @@ summary(fit)
 #> Coefficients:
 #>                Estimate Std. Error t value Pr(>|t|)    
 #> b1:(Intercept) 120.7851     3.6524   33.07   <2e-16 ***
+#> -------------------------------------------------------
 #> b2:(Intercept)  30.7300     0.6822   45.05   <2e-16 ***
+#> -------------------------------------------------------
 #> b3:(Intercept)  12.8808     0.9769   13.19   <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
@@ -664,7 +666,9 @@ summary(fitre)
 #> b1:trt0.5        9.8496     5.5933   1.761   0.0782 .  
 #> b1:trt0.6       11.1367     5.6175   1.982   0.0474 *  
 #> b1:trt0.8        8.9827     5.6351   1.594   0.1109    
+#> -------------------------------------------------------
 #> b2:(Intercept)  30.8745     0.5402  57.151   <2e-16 ***
+#> -------------------------------------------------------
 #> b3:(Intercept)  12.8441     0.2498  51.418   <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
@@ -694,6 +698,7 @@ anova(fitr0, fitr)
 partest(fitr, newdata=data.frame(trt=levels(FabaHeights25$trt)))
 #> Differences to the reference of b1 (maximum growth rate):
 #> 
+#> Reference: trt=0.1
 #>  contrast          estimate     SE t.ratio p.value lower.CL upper.CL
 #>  trt=0.3 - trt=0.1  -0.0149 0.0776  -0.193  0.9991 -0.20635    0.176
 #>  trt=0.5 - trt=0.1   0.2053 0.0822   2.498  0.0462  0.00247    0.408
@@ -724,11 +729,11 @@ fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, ve
 #>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.2 s
 #>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  0.3 s
 #>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.3 s
-#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.4 s
+#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.3 s
 #>   25 iterations, -logLik 513.67481, 0.2 s: relative convergence (4)
 #> gcTMB: covariance of the estimates (sdreport) ... 
 #> 0.1 s
-#> gcTMB: fitted in 0.5 s
+#> gcTMB: fitted in 0.4 s
 
 # pod counts with a poisson distribution
 gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")

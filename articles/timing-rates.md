@@ -37,6 +37,9 @@ berkeley <- subset(BerkeleyGrowth, Age >= 2 & !is.na(Height))
 girls <- subset(berkeley, Sex == "female")
 fitg <- gcTMB(Height ~ Age, data = girls, model = "preecebaines")
 summary(fitg)
+```
+
+``` fansi
 #> Call:
 #> gcTMB(form = Height ~ Age, data = girls, model = "preecebaines")
 #> 
@@ -49,9 +52,13 @@ summary(fitg)
 #> Coefficients:
 #>                 Estimate Std. Error t value Pr(>|t|)    
 #> b1:(Intercept) 1.663e+02  3.242e-01  513.05   <2e-16 ***
+#> --------------------------------------------------------
 #> b2:(Intercept) 1.193e+01  1.068e-01  111.72   <2e-16 ***
+#> --------------------------------------------------------
 #> b3:(Intercept) 1.540e+02  4.734e-01  325.37   <2e-16 ***
+#> --------------------------------------------------------
 #> b4:(Intercept) 1.181e-01  3.554e-03   33.22   <2e-16 ***
+#> --------------------------------------------------------
 #> b5:(Intercept) 8.819e-01  5.776e-02   15.27   <2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
@@ -59,6 +66,10 @@ summary(fitg)
 #> Residual standard deviation: 5.863 on 1906 degrees of freedom
 #> 
 #> Optimiser: relative convergence (4), maximum absolute gradient 6.8e-07
+```
+
+``` r
+
 ages <- data.frame(Age = seq(2, 21, by = 0.05))
 ggplot(girls, aes(x = Age, y = Height)) +
   geom_line(aes(group = ID), colour = "grey70") +
@@ -214,6 +225,9 @@ this order:
 fitre <- gcTMB(Height ~ Age, fform = b1 + b2 + b3 + b4 + b5 ~ Sex, rform = b1 + b2 + b5 ~ 1 | ID,
                data = berkeley, model = "preecebaines", control = list(restart = TRUE))
 summary(fitre)
+```
+
+``` fansi
 #> Call:
 #> gcTMB(form = Height ~ Age, fform = b1 + b2 + b3 + b4 + b5 ~ Sex, 
 #>     rform = b1 + b2 + b5 ~ 1 | ID, data = berkeley, model = "preecebaines", 
@@ -229,12 +243,16 @@ summary(fitre)
 #>                  Estimate Std. Error z value Pr(>|z|)    
 #> b1:(Intercept)  1.850e+02  3.829e-01 483.094  < 2e-16 ***
 #> b1:Sexfemale   -1.548e+01  4.962e-01 -31.186  < 2e-16 ***
+#> ---------------------------------------------------------
 #> b2:(Intercept)  1.480e+01  2.108e-01  70.203  < 2e-16 ***
 #> b2:Sexfemale   -2.268e+00  2.958e-01  -7.666 1.77e-14 ***
+#> ---------------------------------------------------------
 #> b3:(Intercept)  1.688e+02  2.262e-01 746.169  < 2e-16 ***
 #> b3:Sexfemale   -1.368e+01  3.335e-01 -41.014  < 2e-16 ***
+#> ---------------------------------------------------------
 #> b4:(Intercept)  8.631e-02  9.322e-04  92.585  < 2e-16 ***
 #> b4:Sexfemale    1.575e-02  1.584e-03   9.940  < 2e-16 ***
+#> ---------------------------------------------------------
 #> b5:(Intercept)  6.079e-01  2.041e-02  29.786  < 2e-16 ***
 #> b5:Sexfemale    1.405e-02  2.826e-02   0.497    0.619    
 #> ---
@@ -250,6 +268,10 @@ summary(fitre)
 #> Residual standard deviation: 2.087
 #> 
 #> Optimiser: relative convergence (4), maximum absolute gradient 0.023
+```
+
+``` r
+
 converged(fitre)
 #> [1] TRUE
 ```
@@ -296,6 +318,7 @@ the middle of puberty $`b_2`$:
 partest(fitre, newdata = sexes, parm = "b2", adjust = "none")
 #> Differences to the reference of b2 (location in time):
 #> 
+#> Reference: Sex=male
 #>  contrast              estimate    SE z.ratio p.value lower.CL upper.CL
 #>  Sex=female - Sex=male    -2.27 0.296   -7.67  <.0001    -2.85    -1.69
 #> 
@@ -323,10 +346,12 @@ partest(asex, ratio = TRUE, adjust = "none")
 #> Differences to the reference of the areas under the curves between the times [from,to]:
 #> 
 #> interval = [2,18]:
+#> Reference: Sex=male
 #>  contrast              estimate      SE z.ratio p.value ratio lower.CL upper.CL
 #>  Sex=female - Sex=male -0.01790 0.00698  -2.565  0.0103 0.982    0.969    0.996
 #> 
 #> interval = [8,15]:
+#> Reference: Sex=male
 #>  contrast              estimate      SE z.ratio p.value ratio lower.CL upper.CL
 #>  Sex=female - Sex=male -0.00358 0.00805  -0.445  0.6563 0.996    0.981    1.012
 #> 
@@ -382,6 +407,9 @@ fitrr <- gcTMB(Height ~ Age, fform = b1 + b2 + b4 ~ Sex, rform = b1 + b2 + b4 ~ 
                model = "chapmanrichards", start = c(b4 = 120), fix = c(b4 = FALSE), b1type = "rate",
                link = c(b1 = "log", b3 = "log"), control = list(restart = TRUE))
 summary(fitrr)
+```
+
+``` fansi
 #> Call:
 #> gcTMB(form = Height ~ Age, fform = b1 + b2 + b4 ~ Sex, rform = b1 + 
 #>     b2 + b4 ~ 1 | ID, data = spurt, start = c(b4 = 120), fix = c(b4 = FALSE), 
@@ -398,9 +426,12 @@ summary(fitrr)
 #>                  Estimate Std. Error z value Pr(>|z|)    
 #> b1:(Intercept)   2.007187   0.014296 140.403   <2e-16 ***
 #> b1:Sexfemale    -0.002928   0.020022  -0.146    0.884    
+#> ---------------------------------------------------------
 #> b2:(Intercept)   0.381010   0.005656  67.360   <2e-16 ***
 #> b2:Sexfemale     0.072460   0.005456  13.280   <2e-16 ***
+#> ---------------------------------------------------------
 #> b3:(Intercept)   4.477680   0.052745  84.893   <2e-16 ***
+#> ---------------------------------------------------------
 #> b4:(Intercept) 131.815333   0.598137 220.377   <2e-16 ***
 #> b4:Sexfemale    -7.368538   0.835739  -8.817   <2e-16 ***
 #> ---
@@ -417,6 +448,10 @@ summary(fitrr)
 #> Residual standard deviation: 1.57
 #> 
 #> Optimiser: relative convergence (4), maximum absolute gradient 0.0018
+```
+
+``` r
+
 maxrate(fitrr, newdata = sexes)
 #> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
 #> 
@@ -461,6 +496,7 @@ the rates, and the ratios are given as well.
 partest(fitrr, newdata = sexes, adjust = "none")
 #> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:
 #> 
+#> Reference: Sex=male
 #>  contrast              estimate   SE z.ratio p.value ratio lower.CL upper.CL
 #>  Sex=female - Sex=male -0.00293 0.02  -0.146  0.8838 0.997    0.959     1.04
 #> 

@@ -587,6 +587,9 @@ GPL (\>= 2).
   : Tests of the differences of a parameter between growth curves
 - [`toLatex(`*`<partestTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/toLatex.partestTMB.md)
   : LaTeX table of the comparisons of partest
+- [`summary(`*`<partestTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/summary.partestTMB.md)
+  [`print(`*`<summary.partestTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/summary.partestTMB.md)
+  : Summary of the comparisons of partest
 - [`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md)
   : Set the covariance of the estimates of a fit
 
@@ -620,6 +623,12 @@ GPL (\>= 2).
   : Confidence intervals for the area under the curve
 - [`profile(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/profile.aucTMB.md)
   : Profile likelihood of the area under the curve
+- [`summary(`*`<maxrateTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
+  [`summary(`*`<timetoTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
+  [`summary(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
+  [`print(`*`<summary.estimatesTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
+  : Summaries of the maximum growth rate, times to reach levels and
+  areas under the curves
 
 ## Data
 

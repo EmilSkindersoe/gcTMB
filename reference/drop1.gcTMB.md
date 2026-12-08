@@ -104,6 +104,18 @@ refits run in parallel after `future::plan(future::multisession)`, see
 [gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md),
 with a progress bar for `progress = TRUE`.
 
+The table needs only the log-likelihoods of the refits, not their
+standard errors. To speed it up, fit `object` with
+`control = list(sdreport = FALSE)` (see
+[`gcTMBcontrol`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md)):
+the refits inherit it and skip the covariance matrix of the estimates,
+which saves about a quarter of the time of each fit with random effects.
+The cost is a weaker check of the refits:
+[`converged`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
+cannot check that the Hessian is positive definite, so a refit at a flat
+or non-identifiable optimum may be marked as converged. The tests and
+criteria themselves are the same.
+
 The likelihood ratio statistic LR is twice the difference of the
 log-likelihoods of the full model and the refit, with the number of
 coefficients removed as degrees of freedom (Df), as

@@ -58,7 +58,7 @@ timeto(
   every combination of the levels of the categorical covariates
   (factors, character and logical variables, and numeric ones made
   factors in the formula, e.g. `factor(x)`), with the numeric covariates
-  at their means in the fitted data, see Details. With grouping
+  at their medians in the fitted data, see Details. With grouping
   variables of the random effects, the curves of fitted groups, see
   Details. The times are computed at each entry of level for each row,
   named by the covariate and group values (or by the row names of
@@ -97,8 +97,8 @@ numbered.
 
 Without curves and newdata, the curves are those of every combination of
 the levels of the categorical covariates of fform and of the random
-slopes, with each numeric covariate at its mean in the fitted data,
-named by these values (the means rounded to 4 significant digits).
+slopes, with each numeric covariate at its median in the fitted data,
+named by these values (the medians rounded to 4 significant digits).
 Combinations that are not in the data are included. These are population
 curves: the default has no grouping variables of the random effects.
 
@@ -152,6 +152,8 @@ Profile intervals are not available for the times of fitted groups, see
 
 ## See also
 
+[`summary.timetoTMB`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
+for the times as intercepts, contrasts and interactions,
 [`confint.timetoTMB`](https://emilskindersoe.github.io/gcTMB/reference/confint.gcTMB.md)
 for confidence intervals,
 [`profile.timetoTMB`](https://emilskindersoe.github.io/gcTMB/reference/profile.timetoTMB.md)

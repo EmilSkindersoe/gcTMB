@@ -4,7 +4,7 @@ The population curves (random effects at zero) of the fits of
 [`fitmodels`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
 over the data, one colour for each model. With categorical covariates in
 fform, a panel for each combination of their levels; numeric covariates
-at their means.
+at their medians.
 
 ## Usage
 

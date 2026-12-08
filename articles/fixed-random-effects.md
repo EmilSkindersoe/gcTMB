@@ -25,6 +25,9 @@ library(gcTMB)
 library(ggplot2)
 fit <- gcTMB(Height ~ DBH, data = PineHeightDiameter, model = "chapmanrichards", start = c(b4 = 1.3))
 summary(fit)
+```
+
+``` fansi
 #> Call:
 #> gcTMB(form = Height ~ DBH, data = PineHeightDiameter, start = c(b4 = 1.3), 
 #>     model = "chapmanrichards")
@@ -38,7 +41,9 @@ summary(fit)
 #> Coefficients:
 #>                 Estimate Std. Error t value Pr(>|t|)    
 #> b1:(Intercept) 45.718676   5.905109   7.742 1.68e-14 ***
+#> --------------------------------------------------------
 #> b2:(Intercept)  0.019653   0.004045   4.859 1.29e-06 ***
+#> --------------------------------------------------------
 #> b3:(Intercept)  1.059781   0.043127  24.574  < 2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
@@ -47,6 +52,10 @@ summary(fit)
 #> Residual standard deviation: 2.434 on 1675 degrees of freedom
 #> 
 #> Optimiser: relative convergence (4), maximum absolute gradient 0.00029
+```
+
+``` r
+
 ggplot(PineHeightDiameter, aes(x = DBH, y = Height, colour = Dmean)) +
   geom_point(size = 0.8) +
   scale_colour_gcTMB(discrete = FALSE) +
@@ -74,6 +83,9 @@ fitdm <- gcTMB(Height ~ DBH, fform = b1 ~ Dmean, data = PineHeightDiameter, mode
 fitre <- gcTMB(Height ~ DBH, fform = b1 ~ Dmean, rform = b1 + b2 ~ 1 | Plot, data = PineHeightDiameter,
                model = "chapmanrichards", start = c(b4 = 1.3))
 summary(fitre)
+```
+
+``` fansi
 #> Call:
 #> gcTMB(form = Height ~ DBH, fform = b1 ~ Dmean, rform = b1 + b2 ~ 
 #>     1 | Plot, data = PineHeightDiameter, start = c(b4 = 1.3), 
@@ -89,7 +101,9 @@ summary(fitre)
 #>                Estimate Std. Error z value Pr(>|z|)    
 #> b1:(Intercept) 8.647058   1.117374   7.739 1.00e-14 ***
 #> b1:Dmean       0.495045   0.064643   7.658 1.89e-14 ***
+#> -------------------------------------------------------
 #> b2:(Intercept) 0.138444   0.009514  14.551  < 2e-16 ***
+#> -------------------------------------------------------
 #> b3:(Intercept) 1.399270   0.060408  23.164  < 2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
@@ -353,35 +367,35 @@ partest(fitf, parm = "b1", by = "Soil", average = "Treatment", cld = TRUE)
 #> 
 #> Soil = Loamy:
 #>  contrast                            estimate   SE z.ratio p.value lower.CL
-#>  Genotype=Lynx - Genotype=Melodie      -7.643 2.16  -3.536  0.0023 -13.2026
-#>  Genotype=Lynx - Genotype=Navarra      -9.380 2.16  -4.338  <.0001 -14.9414
-#>  Genotype=Lynx - Genotype=Stella       -4.767 2.16  -2.206  0.1210 -10.3262
-#>  Genotype=Melodie - Genotype=Navarra   -1.737 2.16  -0.804  0.8534  -7.2974
-#>  Genotype=Melodie - Genotype=Stella     2.876 2.16   1.331  0.5424  -2.6823
-#>  Genotype=Navarra - Genotype=Stella     4.613 2.16   2.134  0.1422  -0.9463
+#>  Genotype=Melodie - Genotype=Lynx       7.643 2.16   3.536  0.0023    2.083
+#>  Genotype=Navarra - Genotype=Lynx       9.380 2.16   4.338  <.0001    3.819
+#>  Genotype=Stella - Genotype=Lynx        4.767 2.16   2.206  0.1210   -0.792
+#>  Genotype=Navarra - Genotype=Melodie    1.737 2.16   0.804  0.8534   -3.823
+#>  Genotype=Stella - Genotype=Melodie    -2.876 2.16  -1.331  0.5424   -8.434
+#>  Genotype=Stella - Genotype=Navarra    -4.613 2.16  -2.134  0.1422  -10.173
 #>  upper.CL
-#>    -2.083
-#>    -3.819
-#>     0.792
-#>     3.823
-#>     8.434
-#>    10.173
+#>   13.2026
+#>   14.9414
+#>   10.3262
+#>    7.2974
+#>    2.6823
+#>    0.9463
 #> 
 #> Soil = Sandy:
 #>  contrast                            estimate   SE z.ratio p.value lower.CL
-#>  Genotype=Lynx - Genotype=Melodie      -2.496 2.16  -1.157  0.6534  -8.0473
-#>  Genotype=Lynx - Genotype=Navarra      -7.393 2.16  -3.425  0.0036 -12.9466
-#>  Genotype=Lynx - Genotype=Stella       -1.925 2.16  -0.892  0.8099  -7.4757
-#>  Genotype=Melodie - Genotype=Navarra   -4.897 2.16  -2.269  0.1044 -10.4488
-#>  Genotype=Melodie - Genotype=Stella     0.571 2.16   0.265  0.9936  -4.9778
-#>  Genotype=Navarra - Genotype=Stella     5.468 2.16   2.534  0.0553  -0.0834
+#>  Genotype=Melodie - Genotype=Lynx       2.496 2.16   1.157  0.6534   -3.054
+#>  Genotype=Navarra - Genotype=Lynx       7.393 2.16   3.425  0.0036    1.840
+#>  Genotype=Stella - Genotype=Lynx        1.925 2.16   0.892  0.8099   -3.626
+#>  Genotype=Navarra - Genotype=Melodie    4.897 2.16   2.269  0.1044   -0.655
+#>  Genotype=Stella - Genotype=Melodie    -0.571 2.16  -0.265  0.9936   -6.121
+#>  Genotype=Stella - Genotype=Navarra    -5.468 2.16  -2.534  0.0553  -11.020
 #>  upper.CL
-#>     3.054
-#>    -1.840
-#>     3.626
-#>     0.655
-#>     6.121
-#>    11.020
+#>    8.0473
+#>   12.9466
+#>    7.4757
+#>   10.4488
+#>    4.9778
+#>    0.0834
 #> 
 #> Wald z tests.
 #> Confidence level used: 0.95.
@@ -753,6 +767,9 @@ genotype, and a random asymptote for each plant:
 fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, data = FabaCounts23,
               family = "poisson", fix = c(b4 = FALSE))
 summary(fitp)
+```
+
+``` fansi
 #> Call:
 #> gcTMB(form = Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 
 #>     1 | Tube_ID, data = FabaCounts23, fix = c(b4 = FALSE), family = "poisson")
@@ -771,13 +788,16 @@ summary(fitp)
 #> b1:GenotypeLynx     4.98202    3.23315    1.541  0.12334    
 #> b1:GenotypeMelodie 10.69765    3.67623    2.910  0.00361 ** 
 #> b1:GenotypeNavara   3.17985    3.18562    0.998  0.31819    
+#> ------------------------------------------------------------
 #> b2:(Intercept)     70.05333    0.46892  149.393  < 2e-16 ***
 #> b2:GenotypeCapri   -0.85040    0.64045   -1.328  0.18424    
 #> b2:GenotypeILB938  -1.00839    0.70238   -1.436  0.15110    
 #> b2:GenotypeLynx     2.74386    0.55116    4.978 6.41e-07 ***
 #> b2:GenotypeMelodie  3.24425    0.55154    5.882 4.05e-09 ***
 #> b2:GenotypeNavara   2.60055    0.55842    4.657 3.21e-06 ***
+#> ------------------------------------------------------------
 #> b3:(Intercept)      1.33894    0.14940    8.962  < 2e-16 ***
+#> ------------------------------------------------------------
 #> b4:(Intercept)     65.00000    0.02389 2720.329  < 2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
@@ -788,6 +808,10 @@ summary(fitp)
 #>  Tube_ID b1   3.36    
 #> 
 #> Optimiser: relative convergence (4), maximum absolute gradient 0.27
+```
+
+``` r
+
 genotypes <- data.frame(Genotype = sort(unique(FabaCounts23$Genotype)))
 cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random = FALSE))
 #>   Genotype        b1       b2       b3 b4

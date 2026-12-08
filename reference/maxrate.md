@@ -35,7 +35,7 @@ maxrate(x, curves = NULL, newdata = NULL, random = FALSE)
   each growth curve, as an alternative to curves; NULL (default) to use
   curves; if both are NULL, a curve for every combination of the levels
   of the categorical covariates, with the numeric covariates at their
-  means in the fitted data, as in
+  medians in the fitted data, as in
   [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
   With grouping variables of the random effects, the curves of fitted
   groups, see Details. The estimates are named by the covariate and
@@ -70,7 +70,7 @@ the precision of the estimates, e.g. of the maximum growth rate of a
 genotype, which shrinks with more data. Grouping variables of the random
 effects in newdata are not used then, with a warning. Without curves and
 newdata, the curves are those of every combination of the levels of the
-categorical covariates, with each numeric covariate at its mean, as in
+categorical covariates, with each numeric covariate at its median, as in
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
 
 With `random=TRUE`, the curves are individual curves. A curve of a new
@@ -173,6 +173,8 @@ only, `confint` returns Wald intervals with a message for
 
 ## See also
 
+[`summary.maxrateTMB`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
+for the estimates as intercepts, contrasts and interactions,
 [`confint.maxrateTMB`](https://emilskindersoe.github.io/gcTMB/reference/confint.maxrateTMB.md)
 for confidence intervals,
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)

@@ -17,7 +17,7 @@ criterion the most, is dropped, and drop1 is called again on the smaller model."
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -142,6 +142,12 @@ effects are dropped, not random effects (whose tests are on the boundary of the 
 estimates of <code>object</code>, the coefficients of the dropped term left out, and reuses all the other
 arguments of the fit, except <code>verbose</code>: the refits do not show its progress messages. The refits run in parallel after <code>future::plan(future::multisession)</code>, see
 <a href="gcTMB-parallel.html">gcTMB_parallel</a>, with a progress bar for <code>progress = TRUE</code>.</p>
+<p>The table needs only the log-likelihoods of the refits, not their standard errors. To speed it up,
+fit <code>object</code> with <code>control = list(sdreport = FALSE)</code> (see <code><a href="gcTMBcontrol.html">gcTMBcontrol</a></code>): the
+refits inherit it and skip the covariance matrix of the estimates, which saves about a quarter of the
+time of each fit with random effects. The cost is a weaker check of the refits: <code><a href="converged.html">converged</a></code>
+cannot check that the Hessian is positive definite, so a refit at a flat or non-identifiable optimum
+may be marked as converged. The tests and criteria themselves are the same.</p>
 <p>The likelihood ratio statistic LR is twice the difference of the log-likelihoods of the full model
 and the refit, with the number of coefficients removed as degrees of freedom (Df), as
 <code><a href="anova.gcTMB.html">anova.gcTMB</a></code> of the two fits gives. BICc (see <code><a href="criteria.html">criteria</a></code>) penalises the

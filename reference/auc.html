@@ -13,7 +13,7 @@ pathology, the tumour burden over a period, or the cumulative biomass."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,7 +80,7 @@ below <code>to</code>.</p></dd>
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
-<dd><p>Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their means in the fitted data, as in <code><a href="timeto.html">timeto</a></code>. With grouping variables of the random effects and <code>random=TRUE</code>, the curves of fitted groups. The areas are computed for each interval for each row, named by the covariate and group values (or by the row names of newdata, if set).</p></dd>
+<dd><p>Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their medians in the fitted data, as in <code><a href="timeto.html">timeto</a></code>. With grouping variables of the random effects and <code>random=TRUE</code>, the curves of fitted groups. The areas are computed for each interval for each row, named by the covariate and group values (or by the row names of newdata, if set).</p></dd>
 
 
 <dt id="arg-random">random<a class="anchor" aria-label="anchor" href="#arg-random"></a></dt>
@@ -116,7 +116,7 @@ are as in <code><a href="timeto.html">timeto</a></code>. <code><a href="partest.
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="confint.aucTMB.html">confint.aucTMB</a></code> for confidence intervals, <code><a href="timeto.html">timeto</a></code>,
+    <div class="dont-index"><p><code><a href="estimates-summary.html">summary.aucTMB</a></code> for the areas as intercepts, contrasts and interactions, <code><a href="confint.aucTMB.html">confint.aucTMB</a></code> for confidence intervals, <code><a href="timeto.html">timeto</a></code>,
 <code><a href="maxrate.html">maxrate</a></code>, <code><a href="partest.html">partest</a></code></p></div>
     </div>
 
@@ -152,6 +152,7 @@ are as in <code><a href="timeto.html">timeto</a></code>. <code><a href="partest.
 <span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of the areas under the curves between the times [from,to]:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> interval = [0,84]:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1  0.00442 0.0247   0.179  0.9993  1.00    0.945     1.07</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.07579 0.0240   3.157  0.0070  1.08    1.017     1.14</span>

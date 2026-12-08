@@ -13,7 +13,7 @@ bootstrap intervals."><meta property="og:image" content="https://emilskindersoe.
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,7 +74,7 @@ bootstrap intervals.</p>
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
-<dd><p>Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their means in the fitted data, as in <code><a href="timeto.html">timeto</a></code>. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).</p></dd>
+<dd><p>Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates, with the numeric covariates at their medians in the fitted data, as in <code><a href="timeto.html">timeto</a></code>. With grouping variables of the random effects, the curves of fitted groups, see Details. The estimates are named by the covariate and group values (or by the row names of newdata, if set).</p></dd>
 
 
 <dt id="arg-random">random<a class="anchor" aria-label="anchor" href="#arg-random"></a></dt>
@@ -103,7 +103,7 @@ uncertainty of the fixed effects only: the precision of the estimates, e.g. of t
 rate of a genotype, which shrinks with more data. Grouping variables of the random effects in
 newdata are not used then, with a warning. Without curves and newdata, the curves are those of
 every combination of the levels of the categorical covariates, with each numeric covariate at its
-mean, as in <code><a href="timeto.html">timeto</a></code>.</p>
+median, as in <code><a href="timeto.html">timeto</a></code>.</p>
 <p>With <code>random=TRUE</code>, the curves are individual curves. A curve of a new group (a level not in
 the data, a missing level, or no grouping variable in newdata) has the estimates of the population
 curve, and its standard errors also include the variation between groups, e.g. between the plants of
@@ -165,7 +165,7 @@ on the shape of the curve only, <code>confint</code> returns Wald intervals with
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="confint.maxrateTMB.html">confint.maxrateTMB</a></code> for confidence intervals, <code><a href="timeto.html">timeto</a></code></p></div>
+    <div class="dont-index"><p><code><a href="estimates-summary.html">summary.maxrateTMB</a></code> for the estimates as intercepts, contrasts and interactions, <code><a href="confint.maxrateTMB.html">confint.maxrateTMB</a></code> for confidence intervals, <code><a href="timeto.html">timeto</a></code></p></div>
     </div>
 
     <div class="section level2">

@@ -1,6 +1,19 @@
 # gcTMB Methods
 
-gcTMB Methods
+**Colours of the printed summary:** `options(gcTMB.colour = FALSE)`
+turns them off (`TRUE` turns them on), as does the environment variable
+`NO_COLOR`. In a console that shows colours (a terminal, RStudio or
+Positron), the coefficient table of
+[`summary()`](https://rdrr.io/r/base/summary.html) prints intercepts in
+yellow, contrasts in cyan and interactions in magenta, the colours of
+the progress of `verbose`
+([`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)),
+which the same option turns off; the shades are those of the theme of
+the console. Lines separate the coefficients of the parameters b1, b2,
+..., with or without colours.
+
+Methods for gcTMB fits: print, summary, coef, vcov, logLik, nobs,
+df.residual, fitted, residuals, predict and simulate.
 
 ## Usage
 
@@ -265,17 +278,21 @@ summary returns a summary.gcTMB object with the coefficient table
 (Estimate, Std. Error, and the Wald test of a coefficient of zero: the z
 value and its p-value, or the t value with small-sample inference, see
 [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)),
-the variance components, log-likelihood, AIC and BIC, sample sizes and
-convergence information. `smallsample` notes asymptotic tests with few
-data (printed below the coefficients when there are covariates): random
-effects with fewer than 10 groups, or, without random effects and
-without t tests, fewer than 10 observations per parameter, for which the
-parametric bootstrap is more reliable. If the Hessian of the parameters
-is not positive definite, or passed as positive definite but is nearly
-singular (`nearsingular`; rounding can make a singular Hessian pass,
-depending on the platform), `flatdirs` holds the directions in which the
-likelihood is flat or not at a maximum: the eigenvectors of the Hessian
-(scaled to a unit diagonal) with an eigenvalue below 1e-6, each with its
+`coeftype`, the kind of each coefficient ("intercept", "contrast" for
+main effects, i.e. contrasts of factors and slopes of covariates, or
+"interaction"; the levels of the first factor of a formula without an
+intercept, e.g. `b1 ~ 0 + Genotype`, are intercepts), the variance
+components, log-likelihood, AIC and BIC, sample sizes and convergence
+information. `smallsample` notes asymptotic tests with few data (printed
+below the coefficients when there are covariates): random effects with
+fewer than 10 groups, or, without random effects and without t tests,
+fewer than 10 observations per parameter, for which the parametric
+bootstrap is more reliable. If the Hessian of the parameters is not
+positive definite, or passed as positive definite but is nearly singular
+(`nearsingular`; rounding can make a singular Hessian pass, depending on
+the platform), `flatdirs` holds the directions in which the likelihood
+is flat or not at a maximum: the eigenvectors of the Hessian (scaled to
+a unit diagonal) with an eigenvalue below 1e-6, each with its
 `eigenvalue` and the `loadings` of the parameters of at least 0.2 in
 absolute value. Changing these parameters together in the proportions of
 the loadings hardly changes the likelihood, so the data cannot separate
@@ -288,7 +305,19 @@ direction (smallest eigenvalue), the likeliest cause of the message; and
 (beyond 0.99 in absolute value), which the data cannot estimate. Each
 warning of the printed summary comes with a suggested fix, as do the
 warnings of the fit and the red lines of its progress (`verbose`). The
-parameters are named as in
+printed coefficient table has a line between the coefficients of
+different parameters (b1, b2, ...), and, in a console that shows colours
+(a terminal, RStudio or Positron), colours the rows by `coeftype` in the
+colours of the progress of `verbose`
+([`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)),
+whose shades the theme of the console sets: yellow for intercepts, cyan
+for contrasts and magenta for interactions. The colours are left out in
+knitr documents,
+[`capture.output()`](https://rdrr.io/r/utils/capture.output.html) and
+with the environment variable `NO_COLOR`;
+`options(gcTMB.colour = FALSE)` turns them off, as for `verbose`, and
+`TRUE` on. The examples on the pkgdown website show them, as pkgdown
+turns the colours into HTML. The parameters are named as in
 [`profile.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/profile.gcTMB.md):
 on the link scale, `log_sd:` and `corr_par:` for the random effects.
 Whether the family suits the data, e.g. overdispersion of counts, is
@@ -350,7 +379,9 @@ summary(fit)
 #> Coefficients:
 #>                Estimate Std. Error z value Pr(>|z|)    
 #> b1:(Intercept) 121.0884     2.2574   53.64   <2e-16 ***
+#> -------------------------------------------------------
 #> b2:(Intercept)  30.8663     0.5424   56.91   <2e-16 ***
+#> -------------------------------------------------------
 #> b3:(Intercept)  12.8415     0.2496   51.44   <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1

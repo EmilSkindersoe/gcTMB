@@ -43,7 +43,7 @@ auc(x, from = NULL, to = NULL, curves = NULL, newdata = NULL, random = FALSE)
   each growth curve, as an alternative to curves; the time is not
   needed. NULL (default) to use curves; if both are NULL, a curve for
   every combination of the levels of the categorical covariates, with
-  the numeric covariates at their means in the fitted data, as in
+  the numeric covariates at their medians in the fitted data, as in
   [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
   With grouping variables of the random effects and `random=TRUE`, the
   curves of fitted groups. The areas are computed for each interval for
@@ -106,6 +106,8 @@ compares the areas of the curves.
 
 ## See also
 
+[`summary.aucTMB`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
+for the areas as intercepts, contrasts and interactions,
 [`confint.aucTMB`](https://emilskindersoe.github.io/gcTMB/reference/confint.aucTMB.md)
 for confidence intervals,
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
@@ -145,6 +147,7 @@ partest(a2, ratio=TRUE)
 #> Differences to the reference of the areas under the curves between the times [from,to]:
 #> 
 #> interval = [0,84]:
+#> Reference: trt=0.1
 #>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL
 #>  trt=0.3 - trt=0.1  0.00442 0.0247   0.179  0.9993  1.00    0.945     1.07
 #>  trt=0.5 - trt=0.1  0.07579 0.0240   3.157  0.0070  1.08    1.017     1.14

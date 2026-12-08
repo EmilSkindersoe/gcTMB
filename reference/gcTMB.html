@@ -11,7 +11,7 @@ the Laplace approximation."><meta property="og:image" content="https://emilskind
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -201,7 +201,7 @@ below 10 s, yellow below a minute and magenta above: the time of a stage by its 
 elapsed time of a progress line by the time since the previous line (e.g. the last 10
 iterations), so that a colour other than green shows at a glance that the optimiser or the grid
 search slows down. <code>options(gcTMB.colour = FALSE)</code> turns the
-colours off (as does the environment variable NO_COLOR), <code>TRUE</code> on. The messages can be suppressed by
+colours off, here and in the coefficient table of the printed summary (as does the environment variable NO_COLOR), <code>TRUE</code> on. The messages can be suppressed by
 <code><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></code>, and <code><a href="refit.html">refit</a></code> reuses the argument as any other.</p></dd>
 
 </dl></div>
@@ -342,9 +342,11 @@ function of determinate growth. Annals of Botany 91, 361-371.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                Estimate Std. Error t value Pr(&gt;|t|)    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b1:(Intercept) 120.7851     3.6524   33.07   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b2:(Intercept)  30.7300     0.6822   45.05   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b3:(Intercept)  12.8808     0.9769   13.19   &lt;2e-16 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">b1:(Intercept) 120.7851     3.6524   33.07   &lt;2e-16 ***</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -------------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">b2:(Intercept)  30.7300     0.6822   45.05   &lt;2e-16 ***</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -------------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">b3:(Intercept)  12.8808     0.9769   13.19   &lt;2e-16 ***</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -434,13 +436,15 @@ function of determinate growth. Annals of Botany 91, 361-371.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                Estimate Std. Error z value Pr(&gt;|z|)    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b1:(Intercept) 115.7419     4.0576  28.525   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b1:trt0.3       -3.1567     5.6806  -0.556   0.5784    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b1:trt0.5        9.8496     5.5933   1.761   0.0782 .  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b1:trt0.6       11.1367     5.6175   1.982   0.0474 *  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b1:trt0.8        8.9827     5.6351   1.594   0.1109    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b2:(Intercept)  30.8745     0.5402  57.151   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b3:(Intercept)  12.8441     0.2498  51.418   &lt;2e-16 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">b1:(Intercept) 115.7419     4.0576  28.525   &lt;2e-16 ***</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">b1:trt0.3       -3.1567     5.6806  -0.556   0.5784    </span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">b1:trt0.5        9.8496     5.5933   1.761   0.0782 .  </span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">b1:trt0.6       11.1367     5.6175   1.982   0.0474 *  </span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">b1:trt0.8        8.9827     5.6351   1.594   0.1109    </span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -------------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">b2:(Intercept)  30.8745     0.5402  57.151   &lt;2e-16 ***</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -------------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">b3:(Intercept)  12.8441     0.2498  51.418   &lt;2e-16 ***</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().</span>
@@ -469,6 +473,7 @@ function of determinate growth. Annals of Botany 91, 361-371.</p>
 <span class="r-in"><span><span class="fu"><a href="partest.html">partest</a></span><span class="op">(</span><span class="va">fitr</span>, newdata<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>trt<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of b1 (maximum growth rate):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value lower.CL upper.CL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1  -0.0149 0.0776  -0.193  0.9991 -0.20635    0.176</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1   0.2053 0.0822   2.498  0.0462  0.00247    0.408</span>
@@ -489,21 +494,21 @@ function of determinate growth. Annals of Botany 91, 361-371.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># progress of the fit: its stages, and every 5 iterations of the optimiser</span></span></span>
 <span class="r-in"><span><span class="va">fitv</span> <span class="op">&lt;-</span> <span class="fu">gcTMB</span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, rform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, verbose<span class="op">=</span><span class="fl">5</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> gcTMB: starting values (linear models) ... </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 0.0 s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> gcTMB: building the TMB objective ... </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 0.1 s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> gcTMB: fitting</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   started: -logLik 550.96207 at the starting values</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  0.2 s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.2 s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  0.3 s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.3 s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.4 s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   25 iterations, -logLik 513.67481, 0.2 s: relative convergence (4)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> gcTMB: covariance of the estimates (sdreport) ... </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 0.1 s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> gcTMB: fitted in 0.5 s</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">gcTMB:</span> starting values (linear models) ... </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">0.0 s</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">gcTMB:</span> building the TMB objective ... </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">0.1 s</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">gcTMB:</span> <span style="font-weight: bold;">fitting</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   <span style="color: #00BB00;">started</span>: -logLik 550.96207 at the starting values</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  <span style="color: #00BB00;">0.2 s</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  <span style="color: #00BB00;">0.2 s</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  <span style="color: #00BB00;">0.3 s</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  <span style="color: #00BB00;">0.3 s</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   iter   25  -logLik 513.67481  max|grad| <span style="color: #00BB00;">8.42e-05</span>  <span style="color: #00BB00;">0.3 s</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   25 iterations, -logLik 513.67481, <span style="color: #00BB00;">0.2 s</span>: <span style="color: #00BB00;">relative convergence (4)</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">gcTMB:</span> covariance of the estimates (sdreport) ... </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">0.1 s</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">gcTMB:</span> <span style="color: #00BB00; font-weight: bold;">fitted</span> in <span style="color: #00BB00;">0.4 s</span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># pod counts with a poisson distribution</span></span></span>
 <span class="r-in"><span><span class="fu">gcTMB</span><span class="op">(</span><span class="va">Pods</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaCounts23</span>, family<span class="op">=</span><span class="st">"poisson"</span><span class="op">)</span></span></span>

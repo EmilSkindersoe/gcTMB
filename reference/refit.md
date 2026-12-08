@@ -85,9 +85,12 @@ The data are found again by their name in the call, so a data frame
 changed since the original fit gives a fit to the changed data.
 
 The package lme4 has a `refit` function of its own, for a fit to a new
-response. For objects that are not gcTMB fits, `refit` calls that of
-lme4; if lme4 is attached after gcTMB, its `refit` masks this one, and
-`gcTMB::refit` refits a gcTMB model.
+response. For objects that are not gcTMB fits but have a refit method in
+lme4 (e.g. fits of
+[`lme4::lmer`](https://rdrr.io/pkg/lme4/man/lmer.html)), `refit` calls
+that of lme4, and for any other object it stops with an error; if lme4
+is attached after gcTMB, its `refit` masks this one, and `gcTMB::refit`
+refits a gcTMB model.
 
 ## See also
 

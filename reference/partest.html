@@ -25,7 +25,7 @@ the maximum growth rates."><meta property="og:image" content="https://emilskinde
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -183,16 +183,25 @@ its own adjustment for the number of comparisons.</p></dd>
 
 <dt id="arg-contrasts">contrasts<a class="anchor" aria-label="anchor" href="#arg-contrasts"></a></dt>
 <dd><p>Character string. The comparisons: "dunnett" (default) for each curve against the
-reference curve <code>ref</code>, "tukey" for all the pairs of curves, or "rest" for the reference curve
+reference curve <code>ref</code> (each curve minus the reference), "tukey" for all the pairs of curves
+(each later curve minus each earlier one, the change from the earlier, as <code>Tukey</code> of
+multcomp and the coefficients of <code><a href="gcTMB-methods.html">summary.gcTMB</a></code>; the reverse of <code><a href="https://rdrr.io/r/graphics/pairs.html" class="external-link">pairs()</a></code> of
+emmeans), or "rest" for the reference curve
 against the mean of all the other curves (with equal weights; within each group of <code>by</code>), a
 single comparison, e.g. whether the genotype with the largest asymptote exceeds the others on
 average, see Details</p></dd>
 
 
 <dt id="arg-ref">ref<a class="anchor" aria-label="anchor" href="#arg-ref"></a></dt>
-<dd><p>Integer or character string. The reference curve for <code>contrasts="dunnett"</code> and
-<code>contrasts="rest"</code>: its position (within each group of <code>by</code>), or its name as in the row
-names of the result; the first curve by default. Not used for <code>contrasts="tukey"</code></p></dd>
+<dd><p>Integer, character string, or a vector or list with an entry for each covariate. The
+reference curve for <code>contrasts="dunnett"</code> and <code>contrasts="rest"</code>: its position (within
+each group of <code>by</code>), or its name as in the row names of the result; the first curve by
+default. With several covariates, the reference level of each, in the order of the covariates in
+the names of the curves or named by them, as a level or its position among the levels of the
+curves, e.g. <code>ref=c(2, 1, 1)</code>, <code>ref=c(Genotype="Stella", Treatment="Irrigated",
+Soil="Loamy")</code>, or <code>ref=list(Genotype="Stella", Soil=2)</code> to mix levels and positions; the
+covariates of <code>by</code> can be left out (and are not used if named), as they are the same within each group. The printed
+table names the reference above the comparisons. Not used for <code>contrasts="tukey"</code></p></dd>
 
 
 <dt id="arg-adjust">adjust<a class="anchor" aria-label="anchor" href="#arg-adjust"></a></dt>
@@ -308,7 +317,7 @@ comparisons are exploratory: with <code>b1type="rate"</code> in <code><a href="g
 is a parameter of the model, with likelihood ratio tests in <code><a href="anova.gcTMB.html">anova.gcTMB</a></code>, random effects
 and covariates of its own, and profile intervals.</p>
 <p>Without <code>newdata</code>, the curves are those of every combination of the levels of the categorical
-covariates of <code>parm</code>, with its numeric covariates at their means, as the default of
+covariates of <code>parm</code>, with its numeric covariates at their medians, as the default of
 <code><a href="timeto.html">timeto</a></code>; the other covariates of fform do not change the parameter.</p>
 <p>With <code>by</code>, the curves are grouped by the values of these covariates, and the curves are
 compared within each group only, by the covariates that differ between them, as the <code>by</code>
@@ -381,6 +390,7 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-in"><span><span class="fu">partest</span><span class="op">(</span><span class="va">fit</span>, parm<span class="op">=</span><span class="st">"b1"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9990 0.994    0.919     1.07</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0451 1.084    1.001     1.17</span>
@@ -398,16 +408,16 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.3  0.00614 0.0319   0.193  0.9997 1.006    0.922    1.099</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.5 -0.08075 0.0323  -2.502  0.0946 0.922    0.844    1.008</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.6 -0.08555 0.0327  -2.617  0.0719 0.918    0.839    1.005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.8 -0.06441 0.0332  -1.940  0.3000 0.938    0.856    1.028</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.5 -0.08689 0.0312  -2.787  0.0460 0.917    0.841    0.999</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.6 -0.09168 0.0316  -2.900  0.0334 0.912    0.836    0.996</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.8 -0.07054 0.0322  -2.194  0.1867 0.932    0.853    1.018</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.6 -0.00479 0.0320  -0.150  0.9999 0.995    0.911    1.087</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.8  0.01634 0.0325   0.502  0.9871 1.016    0.929    1.112</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.8  0.02114 0.0329   0.642  0.9681 1.021    0.933    1.118</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9997 0.994    0.910     1.09</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0946 1.084    0.992     1.19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0719 1.089    0.995     1.19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.3000 1.067    0.973     1.17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787  0.0460 1.091    1.001     1.19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900  0.0334 1.096    1.004     1.20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194  0.1867 1.073    0.982     1.17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150  0.9999 1.005    0.920     1.10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502  0.9871 0.984    0.899     1.08</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642  0.9681 0.979    0.894     1.07</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
@@ -418,6 +428,7 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-in"><span><span class="fu">partest</span><span class="op">(</span><span class="va">fit</span>, newdata<span class="op">=</span><span class="va">nd</span>, parm<span class="op">=</span><span class="st">"b1"</span>, contrasts<span class="op">=</span><span class="st">"rest"</span>, ref<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/nlevels.html" class="external-link">nlevels</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Differences of the reference from the mean of the other curves of b1 (maximum growth rate) on the scale of its log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast       estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - rest   0.0244 0.0262    0.93  0.3557  1.02    0.973     1.08</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -445,16 +456,16 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.3  0.00614 0.0319   0.193  0.9997 1.006    0.922    1.099</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.5 -0.08075 0.0323  -2.502  0.0946 0.922    0.844    1.008</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.6 -0.08555 0.0327  -2.617  0.0719 0.918    0.839    1.005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 - trt=0.8 -0.06441 0.0332  -1.940  0.3000 0.938    0.856    1.028</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.5 -0.08689 0.0312  -2.787  0.0460 0.917    0.841    0.999</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.6 -0.09168 0.0316  -2.900  0.0334 0.912    0.836    0.996</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.8 -0.07054 0.0322  -2.194  0.1867 0.932    0.853    1.018</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.6 -0.00479 0.0320  -0.150  0.9999 0.995    0.911    1.087</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.8  0.01634 0.0325   0.502  0.9871 1.016    0.929    1.112</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.8  0.02114 0.0329   0.642  0.9681 1.021    0.933    1.118</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9997 0.994    0.910     1.09</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0946 1.084    0.992     1.19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617  0.0719 1.089    0.995     1.19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940  0.3000 1.067    0.973     1.17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787  0.0460 1.091    1.001     1.19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900  0.0334 1.096    1.004     1.20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194  0.1867 1.073    0.982     1.17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150  0.9999 1.005    0.920     1.10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502  0.9871 0.984    0.899     1.08</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642  0.9681 0.979    0.894     1.07</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
@@ -468,6 +479,7 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of the times to reach the levels of the asymptote:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> level = 50%:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate   SE t.ratio p.value lower.CL upper.CL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1   -1.126 1.69  -0.668  0.9047    -5.28     3.03</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1    0.481 1.66   0.290  0.9950    -3.61     4.57</span>
@@ -475,6 +487,7 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1    1.100 1.69   0.652  0.9118    -3.05     5.25</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> level = 90%:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate   SE t.ratio p.value lower.CL upper.CL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1   -1.217 1.82  -0.668  0.9053    -5.70     3.27</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1    0.518 1.78   0.290  0.9950    -3.88     4.91</span>
@@ -487,9 +500,10 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P value adjustment: single-step (Dunnett) method for 4 tests per level.</span>
 <span class="r-in"><span><span class="va">pr</span> <span class="op">&lt;-</span> <span class="fu">partest</span><span class="op">(</span><span class="fu"><a href="maxrate.html">maxrate</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span>, parm<span class="op">=</span><span class="st">"rate"</span>, ratio<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pr</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of the time (tmax), value (rate) and fraction of the asymptote (fraction) at the maximum growth rate:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of the maximum growth rate (rate):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> quantity = rate:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio p.value ratio lower.CL upper.CL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193  0.9990 0.994    0.919     1.08</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502  0.0456 1.084    1.001     1.17</span>
@@ -519,7 +533,7 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \bottomrule</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \end{tabular}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> \par\smallskip{\footnotesize Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios. Wald t tests on 189 degrees of freedom. Confidence level used: 0.95. Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per quantity. P value adjustment: single-step (Dunnett) method for 4 tests per quantity.}</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \par\smallskip{\footnotesize Reference: trt=0.1. Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios. Wald t tests on 189 degrees of freedom. Confidence level used: 0.95. Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per quantity. P value adjustment: single-step (Dunnett) method for 4 tests per quantity.}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \end{sidewaystable}</span>
 </code></pre></div>
     </div>
