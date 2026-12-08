@@ -310,6 +310,8 @@ For count data the Pearson residuals are not normal, even for a correct model. `
 plot(fitp, seed = 1)
 ```
 
+The observation with the largest residual is labelled by its individual, here its tube; `outliers` sets how many are labelled, and `outliers = TRUE` labels those that a Bonferroni outlier test flags: residuals beyond the $1 - 0.05/(2n)$ quantile of the standard normal distribution for $n$ observations (of the $t$ distribution for the gaussian and lognormal families, whose residual scale is estimated). The QQ plots of the predicted random effects, `type = "validation2"`, label the levels with the largest random effects in the same way.
+
 The simulations of `simulate()` can also be used for simulation-based residuals, for example with the package DHARMa (Hartig, 2026) and its function `createDHARMa()`. With `re = "fitted"`, the simulations are conditional on the predicted random effects, like the residuals of `plot()`, and the simulation-based residuals are then essentially the same as the quantile residuals. With `re = "new"` (the default), new random effects are drawn for each simulation, and `re = "none"` simulates around the population curve.
 
 ## References

@@ -375,6 +375,12 @@ Type gcTMB(objective_function<Type>* obj) {
     SEXP pdv = getListElement(TMB_OBJECTIVE_PTR -> data, "pderiv");
     if (!Rf_isNull(pdv)) pderiv = Rf_asInteger(pdv);
   }
+  // optional data pdmu = 1: the derivatives dmu of the predictions for the delta method in R, below
+  int pdmu = 0;
+  {
+    SEXP pdv = getListElement(TMB_OBJECTIVE_PTR -> data, "pdmu");
+    if (!Rf_isNull(pdv)) pdmu = Rf_asInteger(pdv);
+  }
   int npred = xp.size();
   if (npred > 0){
     matrix<Type> Zup(npred, 5);
@@ -397,7 +403,9 @@ Type gcTMB(objective_function<Type>* obj) {
     vector<Type> Xpb4 = Xp4 * b4;
     vector<Type> Xpb5 = Xp5 * b5;
     vector<Type> mu(npred);
-    for (int i = 0; i < npred; i++){
+    mu.setZero();
+    // with pdmu, the predictions are only needed at double precision: none on the tapes
+    for (int i = 0; i < npred && !(pdmu == 1 && !isDouble<Type>::value); i++){
       Type f2 = linkinv(lnk(1), Type(Xpb2(i) + Zup(i, 1)));
       Type f3 = linkinv(lnk(2), Type(Xpb3(i) + Zup(i, 2)));
       Type f4 = linkinv(lnk(3), Type(Xpb4(i) + Zup(i, 3)));
@@ -416,7 +424,28 @@ Type gcTMB(objective_function<Type>* obj) {
       }
     }
     REPORT(mu);
-    ADREPORT(mu);
+    // with the optional data pdmu = 1, at double precision only: dmu, the derivatives of each
+    // prediction with respect to the linear predictors of b1-b5 (a row for each prediction), from which
+    // R gets the standard errors by the delta method; then mu is not ADREPORTed, as sdreport would
+    // take a sweep of the whole tape for each prediction
+    if (pdmu == 1){
+      if (isDouble<Type>::value){
+        matrix<double> dmu(npred, 5);
+        vector<int> lk = lnk;
+        for (int i = 0; i < npred; i++){
+          vector<double> e(5);
+          e(0) = asDouble(Xpb1(i) + Zup(i, 0));
+          e(1) = asDouble(Xpb2(i) + Zup(i, 1));
+          e(2) = asDouble(Xpb3(i) + Zup(i, 2));
+          e(3) = asDouble(Xpb4(i) + Zup(i, 3));
+          e(4) = asDouble(Xpb5(i) + Zup(i, 4));
+          gcetafun G(mod, trunc, b1rate, pderiv, lk, asDouble(xp(i)));
+          vector<double> g = autodiff::gradient(G, e);
+          for (int k = 0; k < 5; k++) dmu(i, k) = g(k);
+        }
+        REPORT(dmu);
+      }
+    } else ADREPORT(mu);
   }
   return nll;
 }

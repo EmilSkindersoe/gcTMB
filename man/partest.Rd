@@ -230,6 +230,16 @@ Without \code{newdata}, the curves are those of every combination of the levels 
 covariates of \code{parm}, with its numeric covariates at their medians, as the default of
 \code{\link{timeto}}; the other covariates of fform do not change the parameter.
 
+For a timetoTMB, maxrateTMB or aucTMB object of the default curves (no curves and no newdata) of two or
+more categorical covariates, and without \code{by} and \code{average}, the comparisons depend on its
+argument \code{interaction}. FALSE (default): the main effects, the levels of each covariate
+averaged over the levels of the others with equal weights (as \code{average}), each covariate a
+family of its own for the adjustment within each level, quantity or interval. TRUE: the curves of
+all the combinations of the levels, and in a family of their own the two-way interactions with
+treatment contrasts, the difference of the contrast of a level of one covariate between a level of
+another and its reference, as in \code{\link{summary.maxrateTMB}}. A \code{ref} with an entry for each
+covariate sets the reference level of each main effect.
+
 With \code{by}, the curves are grouped by the values of these covariates, and the curves are
 compared within each group only, by the covariates that differ between them, as the \code{by}
 groups of emmeans: e.g. with \code{by="Soil"}, the genotypes on each soil. Each group is a family of

@@ -10,6 +10,7 @@ timeto(
   newdata = NULL,
   random = FALSE,
   type = c("relative", "absolute"),
+  interaction = FALSE,
   curves = NULL
 )
 }
@@ -23,6 +24,8 @@ timeto(
 \item{random}{Logical. FALSE (default): the times of the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the times of individual curves: the rows of newdata with a fitted group (e.g. a plant ID of the data) have the curve of that group, with its predicted random effects; the other rows (a new or missing level, or no grouping variable in newdata) are new curves: the population curve, with a standard error approximated from the variance of the random effects (first order), see Details.}
 
 \item{type}{Character string. "relative" (default) for levels relative to the asymptote, or "absolute" for the times at which the curves reach the responses in level, on the scale of the response (proportions for binomial, beta-binomial and beta). Responses outside the range of a curve, between zero and the asymptote, give NA, with a warning.}
+
+\item{interaction}{Logical. Whether \code{\link{summary}} and \code{\link{partest}} show and test the interactions of the covariates of the default curves (no curves and no newdata). FALSE (default): the summary gives the intercepts and contrasts, and partest compares the levels of each covariate averaged over the others, with equal weights (its main effects). TRUE: the summary gives the two-way interactions too (and all of them in its \code{coefficients}), and partest compares all the curves and tests the two-way interactions. The times are estimated for every combination of the levels either way, also when the model has no interactions, as they depend on the parameters nonlinearly: interaction only sets what is shown and tested.}
 
 \item{curves}{Numeric matrix, list of matrices, or NULL. Advanced: custom curves as linear combinations of the model coefficients, instead of newdata, for curves that no row of newdata gives, e.g. a curve averaged over the levels of a factor (weight 1/2 on each of two soils) or a weighted mix of genotypes. Each matrix has 5 rows (b1-b5) and one column for each model coefficient, those of all five parameters, fixed ones included, in their order; the matrices of the curves of newdata are in the element \code{curves} of the result, see the examples of \code{\link{timeto}}. A list gives several curves (each matrix paired with an entry of level); a named list names them. An averaged curve is the curve of the averaged parameters: as the models are nonlinear, its time is not the average of the times of the separate curves. NULL (default) for the curves of newdata, or, if newdata is also NULL, the default curves described there.}
 }

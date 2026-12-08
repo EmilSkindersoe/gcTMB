@@ -9,7 +9,8 @@
 #' it: one for each combination of the covariates of that parameter in \code{fform} (e.g.
 #' "Treatment=NotIrrigated" for b5), with the random effects at zero (the population curves). Choosing
 #' one sets the slider to its value; the slider then moves the parameter freely, also to values outside
-#' those estimated. The parameters are set independently, so the app can make curves that no row of
+#' those estimated. The list of the estimates folds away under the slider (it starts open for three
+#' values or fewer), and the graphs and the table stay in view while the parameters are scrolled. The parameters are set independently, so the app can make curves that no row of
 #' the data has, e.g. the asymptote b1 of one genotype with the timing b2 of another. Numeric covariates
 #' of \code{fform} are at their 10\%, 50\% and 90\% quantiles. A parameter without covariates has its
 #' single estimate, and a parameter fixed in the fit (e.g. the start of growth b4 = 0, or b5 = 1 for the
@@ -61,28 +62,35 @@ viewfit <- function(fit, xgrid=NULL){
 
   parinput <- function(p){
     k <- p$k
-    shiny::wellPanel(
+    # the slider first, and the estimates of the model in a list that folds away (open when short), so
+    # that the sliders of all the parameters stay close together
+    shiny::wellPanel(style="padding:8px 12px; margin-bottom:8px;",
       shiny::tags$b(p$label),
       if (p$fixed) shiny::tags$div(style="color:#B05A00;", "fixed in the model at ", format(signif(p$values[1], 4))),
+      if (length(p$values) <= 1 && !p$fixed) shiny::tags$div("no covariates: one estimate, ", format(signif(p$values[1], 4))),
+      shiny::sliderInput(paste0("b", k), NULL, min=p$min, max=p$max, value=p$values[1], step=p$step, width="100%"),
       if (length(p$values) > 1)
-        shiny::radioButtons(paste0("choice", k), "Estimates of the model",
-                            choiceNames=paste0(p$names, " (", format(signif(p$values, 4)), ")"),
-                            choiceValues=as.character(seq_along(p$values)), selected="1")
-      else if (!p$fixed) shiny::tags$div("no covariates: one estimate, ", format(signif(p$values[1], 4))),
-      shiny::sliderInput(paste0("b", k), paste0("b", k), min=p$min, max=p$max, value=p$values[1], step=p$step)
+        shiny::tags$details(open=if (length(p$values) <= 3) NA,
+          shiny::tags$summary(style="cursor:pointer;", paste0("Estimates of the model (", length(p$values), ")")),
+          shiny::radioButtons(paste0("choice", k), NULL,
+                              choiceNames=paste0(p$names, " (", format(signif(p$values, 4)), ")"),
+                              choiceValues=as.character(seq_along(p$values)), selected="1"))
     )
   }
 
   ui <- shiny::fluidPage(
+    # the graphs and the table stay in view while the parameters are scrolled, and scroll on their own
+    # if they are taller than the window
+    shiny::tags$style(shiny::HTML(".viewfit-main{position:sticky; top:8px; max-height:calc(100vh - 16px); overflow-y:auto;} summary{display:list-item;}")),
     shiny::titlePanel(paste("Parameters of the fitted", fit$model, "curve")),
     shiny::sidebarLayout(
       shiny::sidebarPanel(width=4,
-        lapply(pars, parinput),
         shiny::actionButton("keep", "Keep as comparison"),
         shiny::actionButton("clear", "Clear comparison"),
-        shiny::checkboxInput("data", "Show the data", TRUE)
+        shiny::checkboxInput("data", "Show the data", TRUE),
+        lapply(pars, parinput)
       ),
-      shiny::mainPanel(width=8,
+      shiny::mainPanel(width=8, class="viewfit-main",
         shiny::plotOutput("curves", height="330px"),
         shiny::plotOutput("rates", height="250px"),
         shiny::tableOutput("table")

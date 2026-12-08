@@ -107,7 +107,13 @@ test_that("plot gives diagnostic ggplots", {
     expect_equal(tl[[1]]$data$label, as.character(f$data$id[imax]))
   }
   expect_equal(Filter(istext, p$time_plot$layers)[[1]]$data$y, r[[imax]])
-  expect_length(Filter(istext, p$ranef_plot$layers), 0)
+  # the QQ plots of the random effects: the level with the largest random effect of each term
+  rt <- Filter(istext, p$ranef_plot$layers)
+  expect_length(rt, 1)
+  u <- gcTMB:::ranefdata(f)
+  u$term <- paste(u$par, "|", u$group)
+  big <- vapply(split(u, u$term), function(x) x$level[which.max(abs(x$res))], character(1))
+  expect_setequal(rt[[1]]$data$label, unname(big))
   # validation2: a row for each grouping factor, in the order of the terms, a column for each parameter
   d2 <- simre()
   d2$grp <- factor(as.integer(factor(d2$id)) %% 3)
@@ -147,10 +153,11 @@ test_that("plot gives diagnostic ggplots", {
   fine <- which.max(vapply(fn$reterms, function(tm) length(tm$levels), numeric(1)))
   expect_equal(ln, gcTMB:::obsgroups(fn, fine)[which.max(abs(rn))])
   expect_true(grepl(as.character(dn$id[which.max(abs(rn))]), ln, fixed=TRUE))
-  # without random effects: no label
+  # without random effects: the label is the row name in the data
   f0 <- gcTMB(y ~ day, truncated=FALSE, data=simgauss("logistic"))
   p0 <- plot(f0, draw=FALSE)
-  for (g in names(p0)) expect_length(Filter(istext, p0[[g]]$layers), 0)
+  r0 <- residuals(f0, type="normalized")
+  for (g in c("fitted_plot", "time_plot", "qq_plot")) expect_equal(Filter(istext, p0[[g]]$layers)[[1]]$data$label, rownames(f0$data)[which.max(abs(r0))])
   pdf(NULL)
   on.exit(dev.off())
   expect_silent(plot(f))

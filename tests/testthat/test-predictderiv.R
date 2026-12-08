@@ -52,3 +52,33 @@ test_that("predict with deriv gives standard errors and intervals of the growth 
   # fix takes logical values, with the values in start
   expect_error(gcTMB(Height ~ DAS, data=d, fix=list(b5=1.5)), "fix must be a logical vector")
 })
+
+test_that("the delta method of the predictions equals sdreport of TMB, for curves and rates, with fitted groups", {
+  d <- FabaHeights26[FabaHeights26$Soil == "Loamy", ]
+  fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype + Treatment, rform=b1 ~ 1 | Plant_ID, data=d)
+  # the standard errors of sdreport, from mu ADREPORTed by the template
+  sdrse <- function(pd, deriv){
+    obj <- gcTMB:::predobj(fit, pd, deriv)
+    H <- if (isTRUE(fit$sdrl$pdHess)) solve(gcTMB:::fixedcov(fit))
+    s <- summary(TMB::sdreport(obj, par.fixed=fit$opt$par, hessian.fixed=H, getReportCovariance=FALSE), "report")
+    s[rownames(s) == "mu", , drop=FALSE]
+  }
+  nd <- expand.grid(Genotype=c("Lynx", "Stella"), Treatment=c("Irrigated", "NotIrrigated"), DAS=c(20, 50, 80), stringsAsFactors=FALSE)
+  for (dv in 0:2){
+    pd <- gcTMB:::preddata(fit, nd, FALSE)
+    s <- sdrse(pd, dv)
+    v <- gcTMB:::predictse(fit, pd, dv, value=TRUE)
+    expect_equal(v$fit, unname(s[, 1]), tolerance=1e-10)
+    expect_equal(v$se, unname(s[, 2]), tolerance=1e-8)
+  }
+  # curves of fitted plants, with the prediction errors of their random effects
+  i <- c(1, 60, 300)
+  nd2 <- d[i, c("Plant_ID", "Genotype", "Treatment", "DAS")]
+  for (dv in 0:1){
+    pd <- gcTMB:::preddata(fit, nd2, TRUE)
+    s <- sdrse(pd, dv)
+    v <- gcTMB:::predictse(fit, pd, dv, value=TRUE)
+    expect_equal(v$fit, unname(s[, 1]), tolerance=1e-10)
+    expect_equal(v$se, unname(s[, 2]), tolerance=1e-8)
+  }
+})

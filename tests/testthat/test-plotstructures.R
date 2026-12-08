@@ -138,24 +138,31 @@ test_that("the variance plot is for the gaussian and lognormal families", {
   expect_named(plot(f, type=c("validation1", "variance"), draw=FALSE), c("fitted_plot", "time_plot", "qq_plot", "curves_plot"))
 })
 
-test_that("the colour goes to the covariate with the most levels, the shapes to the others", {
-  d <- data.frame(g=rep(letters[1:5], 8), t=rep(c("x", "y"), each=20), s=rep(c("u", "v"), 20))
+test_that("the shapes go to the covariate with the fewest levels, the colours to the others", {
+  d <- data.frame(g=rep(letters[1:5], 8), t=rep(c("x", "y", "z"), length.out=40), s=rep(c("u", "v"), 20))
   a <- gcTMB:::aesvars(d, c("t", "g", "s"))
-  expect_equal(a$colour, "g")
-  expect_equal(a$shape, c("t", "s"))
-  # more than 6 combinations of the others: the next covariate joins the colour
-  d$k <- rep(c("p", "q", "r", "w"), 10)
-  a2 <- gcTMB:::aesvars(d, c("t", "g", "s", "k"))
-  expect_equal(a2$colour, c("g", "k"))
-  expect_equal(a2$shape, c("t", "s"))
-  # the variance plot: colours by the genotypes, shapes of the points by treatment and soil
+  expect_equal(a$shape, "s")
+  expect_equal(a$colour, c("t", "g"))
+  # a tie of the fewest: the first in alphabetical order
+  d$b <- rep(c("p", "q"), each=20)
+  a2 <- gcTMB:::aesvars(d, c("t", "s", "g", "b"))
+  expect_equal(a2$shape, "b")
+  expect_equal(a2$colour, c("t", "s", "g"))
+  # more than 6 levels in the fewest: no shapes
+  d$h <- rep(1:8, 5)
+  d$k <- rep(1:10, 4)
+  a3 <- gcTMB:::aesvars(d, c("h", "k"))
+  expect_null(a3$shape)
+  expect_equal(a3$colour, c("h", "k"))
+  # the variance plot: soil and treatment have two levels each, soil first alphabetically: the shapes
+  # of the points by soil, the colours by genotype and treatment
   f <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype + Treatment + Soil, data=FabaHeights26,
              variance=varIdent(form=~ 1 | Treatment))
   p <- plot(f, type="variance", draw=FALSE)$variance_plot
-  expect_equal(p$labels$colour, "Genotype")
-  expect_equal(p$labels$shape, "Treatment, Soil")
+  expect_equal(p$labels$colour, "Genotype, Treatment")
+  expect_equal(p$labels$shape, "Soil")
   b <- ggplot2::ggplot_build(p)
-  expect_equal(length(unique(b$data[[1]]$colour)), 4L)
+  expect_equal(length(unique(b$data[[1]]$colour)), 8L)
 })
 
 test_that("several types are drawn each on a page of its own", {
@@ -167,4 +174,32 @@ test_that("several types are drawn each on a page of its own", {
   expect_named(pl, c("fitted_plot", "time_plot", "qq_plot", "ranef_plot", "variance_plot", "curves_plot"))
   pages <- grepRaw("/Type /Page ", readBin(fn, "raw", file.size(fn)), fixed=TRUE, all=TRUE)
   expect_length(pages, 3L)
+})
+
+test_that("outliers=TRUE labels the observations of the Bonferroni test, FALSE none", {
+  fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype, rform=b1 ~ 1 | Plant_ID, data=FabaHeights26)
+  res <- residuals(fit, type="normalized")
+  n <- sum(!is.na(res))
+  crit <- qt(1 - 0.05/(2*n), n - length(fit$opt$par))
+  flagged <- gcTMB:::outliertest(fit)
+  expect_setequal(flagged, which(abs(res) > crit))
+  lab <- function(p) {
+    l <- Filter(function(ly) inherits(ly$geom, "GeomText"), p$layers)
+    if (length(l) == 0) character(0) else as.character(l[[1]]$data$label)
+  }
+  pT <- plot(fit, outliers=TRUE, draw=FALSE)
+  expect_length(lab(pT$qq_plot), length(flagged))
+  expect_length(lab(plot(fit, outliers=FALSE, draw=FALSE)$qq_plot), 0)
+  expect_length(lab(plot(fit, outliers=2, draw=FALSE)$qq_plot), 2)
+  expect_error(plot(fit, outliers=NA, draw=FALSE), "TRUE, FALSE or a non-negative integer")
+  expect_error(plot(fit, outliers=-1, draw=FALSE), "TRUE, FALSE or a non-negative integer")
+  # the QQ plot of the random effects: the largest of each term, TRUE as 1
+  rp <- plot(fit, type="validation2", outliers=TRUE, draw=FALSE)$ranef_plot
+  u <- gcTMB:::ranefdata(fit)
+  expect_equal(lab(rp), u$level[which.max(abs(u$res))])
+  expect_length(lab(plot(fit, type="validation2", outliers=3, draw=FALSE)$ranef_plot), 3)
+  expect_length(lab(plot(fit, type="validation2", outliers=FALSE, draw=FALSE)$ranef_plot), 0)
+  # without random effects: labelled by the row names of the data
+  f0 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype, data=FabaHeights26)
+  expect_equal(lab(plot(f0, outliers=1, draw=FALSE)$qq_plot), rownames(FabaHeights26)[which.max(abs(residuals(f0, type="normalized")))])
 })

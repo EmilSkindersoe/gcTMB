@@ -61,6 +61,16 @@
 #' covariates of \code{parm}, with its numeric covariates at their medians, as the default of
 #' \code{\link{timeto}}; the other covariates of fform do not change the parameter.
 #'
+#' For a timetoTMB, maxrateTMB or aucTMB object of the default curves (no curves and no newdata) of two or
+#' more categorical covariates, and without \code{by} and \code{average}, the comparisons depend on its
+#' argument \code{interaction}. FALSE (default): the main effects, the levels of each covariate
+#' averaged over the levels of the others with equal weights (as \code{average}), each covariate a
+#' family of its own for the adjustment within each level, quantity or interval. TRUE: the curves of
+#' all the combinations of the levels, and in a family of their own the two-way interactions with
+#' treatment contrasts, the difference of the contrast of a level of one covariate between a level of
+#' another and its reference, as in \code{\link{summary.maxrateTMB}}. A \code{ref} with an entry for each
+#' covariate sets the reference level of each main effect.
+#'
 #' With \code{by}, the curves are grouped by the values of these covariates, and the curves are
 #' compared within each group only, by the covariates that differ between them, as the \code{by}
 #' groups of emmeans: e.g. with \code{by="Soil"}, the genotypes on each soil. Each group is a family of
@@ -478,15 +488,32 @@ partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust,
   }
   id <- which(fam %in% fams)
   if (ratio && any(est[id] <= 0, na.rm=TRUE)) stop("ratio=TRUE needs positive estimates.")
+  # the default curves of two or more categorical covariates: without interaction=TRUE, the main effect
+  # of each covariate, averaged over the others; with it, the curves and their two-way interactions
+  cd <- x$curvedata
+  vary <- if (!is.null(cd)) names(cd)[vapply(cd, function(v) length(unique(v)) > 1, logical(1))] else character(0)
+  factorial <- is.null(average) && is.null(by) && isTRUE(x$grid) && !isTRUE(x$random) && length(vary) >= 2
+  if (factorial && !isTRUE(x$interaction))
+    return(partestmains(x, est[id], V[id, id, drop=FALSE], fam[id], cd[id, , drop=FALSE], vary, byname, contrasts, ref, adjust,
+                        level, nsim, ratio, what, cld))
   if (!is.null(by) && is.null(x$curvedata)) stop("by needs the covariates of the curves: give them in newdata of ", if (inherits(x, "timetoTMB")) "timeto" else if (inherits(x, "aucTMB")) "auc" else "maxrate", ", or leave out curves.")
   ch <- partestby(x$curvedata[id, , drop=FALSE], cnames[id], by, fit)
   key <- ifelse(ch$key == "", fam[id], paste(fam[id], ch$key, sep=","))
   header <- ifelse(ch$header == "", paste(byname, "=", fam[id]), paste(byname, " = ", fam[id], ", ", ch$header, sep=""))
   res <- partestchunks(est[id], V[id, id, drop=FALSE], ch$cnames, key, header, contrasts, refwithoutby(ref, by), adjust, level, nsim, waldrdf(fit),
                        logscale=ratio, ratio=ratio, base=fam[id], cld=cld)
+  if (factorial){
+    it <- interactionchunks(est[id], V[id, id, drop=FALSE], fam[id], cd[id, , drop=FALSE], vary, byname, adjust, level, nsim, waldrdf(fit), ratio)
+    res$table <- rbind(res$table, it$table)
+    res$key <- c(res$key, it$key)
+    res$header <- c(res$header, it$header)
+    res$critical <- c(res$critical, it$critical)
+    if (is.null(by)) by <- character(0)
+  }
   out <- partestresult(res$table, fit, what=what, parm=unique(fam[id]), meaning=NULL, link=if (ratio) "log" else "identity",
                        contrasts=contrasts, adjust=adjust, level=level, critical=res$critical, by=res$key, byheader=res$header,
-                       byname=if (is.null(by)) byname else "group", ratio=ratio, repeated=res$repeated, bynames=by, compared=ch$compared)
+                       byname=if (factorial) "family" else if (is.null(by)) byname else "group", ratio=ratio, repeated=res$repeated,
+                       bynames=if (length(by) > 0) by, compared=ch$compared)
   attr(out, "curves") <- res$curves
   # the means (marginal means with average) of the curves, on the log scale with ratio; with cld, in the
   # groups of the comparisons, with their letters
@@ -501,6 +528,107 @@ partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust,
                     ratio=ratio, letters=if (cld) res$letters)
   }
   out
+}
+
+# the main effects of the default curves of a timetoTMB, maxrateTMB or aucTMB object (estimates e with
+# covariance V, of the levels or quantities fam, with the covariates cd) of the categorical covariates
+# vary: for each covariate, its levels averaged over the other covariates with equal weights, compared
+# within each level or quantity, each covariate a family of its own for the adjustment
+partestmains <- function(x, e, V, fam, cd, vary, byname, contrasts, ref, adjust, level, nsim, ratio, what, cld){
+  fit <- x$fit
+  # the reference level of each covariate: a position or level, the same for all, or one per covariate
+  refof <- function(v){
+    if (length(ref) > 1 || (!is.null(names(ref)) && any(names(ref) != ""))){
+      r <- as.list(ref)
+      if (is.null(names(r)) || all(names(r) == "")) names(r) <- vary[seq_along(r)]
+      r <- r[[v]]
+      if (is.null(r)) 1 else if (is.numeric(r)) r else paste(v, r, sep="=")
+    } else if (is.character(ref)) { if (grepl("=", ref, fixed=TRUE)) ref else paste(v, ref, sep="=") } else ref
+  }
+  fams <- unique(fam)
+  blocks <- list()
+  for (f in fams) for (v in vary){
+    i <- which(fam == f)
+    others <- setdiff(vary, v)
+    av <- averagerows(cd[i, , drop=FALSE], others)
+    A <- matrix(0, nrow(av$A), length(e))
+    A[, i] <- av$A
+    blocks[[length(blocks) + 1]] <- list(A=A, labels=paste(v, as.character(av$cd[[v]]), sep="="), fam=f, v=v,
+                                         header=paste(byname, " = ", f, ", ", v, ", averaged over ", paste(others, collapse=" and "), sep=""))
+  }
+  A <- do.call(rbind, lapply(blocks, `[[`, "A"))
+  na <- as.vector(abs(A) %*% is.na(e)) > 0
+  m <- as.vector(A %*% ifelse(is.na(e), 0, e))
+  m[na] <- NA
+  Vm <- A %*% V %*% t(A)
+  key <- unlist(lapply(blocks, function(b) rep(paste(b$fam, b$v, sep=","), length(b$labels))))
+  header <- unlist(lapply(blocks, function(b) rep(b$header, length(b$labels))))
+  cn <- unlist(lapply(blocks, `[[`, "labels"))
+  if (ratio && any(m <= 0, na.rm=TRUE)) stop("ratio=TRUE needs positive estimates.")
+  tabs <- list(); keys <- character(0); heads <- character(0); crit <- numeric(0); curves <- list(); lets <- character(0)
+  for (k in unique(key)){
+    j <- which(key == k)
+    b <- blocks[[match(k, unique(key))]]
+    r <- partestchunks(m[j], Vm[j, j, drop=FALSE], cn[j], key[j], header[j], contrasts, refof(b$v), adjust, level, nsim, waldrdf(fit),
+                       logscale=ratio, ratio=ratio, base=key[j], cld=cld)
+    tabs[[k]] <- r$table; keys <- c(keys, r$key); heads <- c(heads, r$header); crit <- c(crit, r$critical)
+    curves[[k]] <- r$curves; lets <- c(lets, r$letters)
+  }
+  tab <- do.call(rbind, unname(tabs))
+  out <- partestresult(tab, fit, what=what, parm=fams, meaning=NULL, link=if (ratio) "log" else "identity",
+                       contrasts=contrasts, adjust=adjust, level=level, critical=crit, by=keys, byheader=heads,
+                       byname="family", ratio=ratio, repeated=FALSE, bynames=NULL, compared=NULL)
+  attr(out, "curves") <- do.call(rbind, unname(curves))
+  attr(out, "mains") <- vary
+  if (cld){
+    me <- m; mV <- Vm
+    if (ratio){ mV <- mV / outer(me, me); me <- log(me) }
+    out <- addmeans(out, me, mV, cn, header, NULL, fit, level, ratio=ratio, letters=lets)
+  }
+  out
+}
+
+# the two-way interactions of the default curves of a timetoTMB, maxrateTMB or aucTMB object (estimates
+# e with covariance V, of the levels or quantities fam, with the covariates cd) of the categorical
+# covariates vary, with treatment contrasts: the differences of the contrasts of a level of one
+# covariate between a level of another and its reference, the other covariates at their reference
+# levels, tested within each level or quantity as a family of their own. With ratio, of the logs
+interactionchunks <- function(e, V, fam, cd, vary, byname, adjust, level, nsim, rdf, ratio){
+  if (ratio){ V <- V / outer(e, e); e <- log(e) }
+  form <- stats::as.formula(paste("~", paste("`", vary, "`", sep="", collapse="*")))
+  ord <- attr(stats::terms(form), "order")
+  tabs <- list(); keys <- character(0); heads <- character(0); crit <- numeric(0)
+  for (f in unique(fam)){
+    i <- which(fam == f)
+    cells <- cd[i, vary, drop=FALSE]
+    for (v in vary) cells[[v]] <- factor(cells[[v]], levels=unique(cd[[v]]))
+    X <- stats::model.matrix(form, cells)
+    M <- solve(X)
+    a <- attr(X, "assign")
+    two <- which(c(0L, ord)[a + 1L] == 2L)
+    if (length(two) == 0) next
+    D <- M[two, , drop=FALSE]
+    dt <- difftests(e[i], V[i, i, drop=FALSE], D, adjust, level, nsim, rdf)
+    tab <- dt$table
+    if (ratio) tab[c("ratio", "ratio.lower", "ratio.upper")] <- exp(tab[c("Estimate", "lower", "upper")])
+    # the labels: the levels of the two covariates, e.g. Genotype=Melodie x Treatment=NotIrrigated
+    tl <- attr(stats::terms(form), "term.labels")[a[two]]
+    lab <- vapply(seq_along(two), function(k){
+      vs <- gsub("`", "", strsplit(tl[k], ":", fixed=TRUE)[[1]], fixed=TRUE)
+      cn <- gsub("`", "", colnames(X)[two[k]], fixed=TRUE)
+      parts <- strsplit(cn, ":", fixed=TRUE)[[1]]
+      paste(vapply(seq_along(vs), function(j) paste(vs[j], substring(parts[j], nchar(vs[j]) + 1), sep="="), character(1)), collapse=" x ")
+    }, character(1))
+    k <- paste(f, "interactions", sep=",")
+    rownames(tab) <- paste(k, ": ", lab, sep="")
+    refs <- paste(vary, vapply(vary, function(v) as.character(unique(cd[[v]])[1]), character(1)), sep="=", collapse=", ")
+    tabs[[k]] <- tab
+    keys <- c(keys, rep(k, nrow(tab)))
+    heads <- c(heads, rep(paste(byname, " = ", f, ", two-way interactions (differences of the differences to ", refs, ")", sep=""), nrow(tab)))
+    crit[k] <- dt$critical
+  }
+  if (length(tabs) == 0) return(list(table=NULL, key=NULL, header=NULL, critical=NULL))
+  list(table=do.call(rbind, unname(tabs)), key=keys, header=heads, critical=crit)
 }
 
 # the groups of the curves for the covariates by, from the covariate values of the curves (the rows of
@@ -840,10 +968,20 @@ partestcells <- function(x, digits=3, rows=seq_len(nrow(x))){
   d <- as.data.frame(x)
   ratio <- "ratio" %in% names(d)
   sn <- if (is.null(attr(x, "rdf"))) "z.ratio" else "t.ratio"
-  fmt <- function(v) ifelse(is.na(v), "NA", format(v, digits=digits, trim=TRUE))
+  # formatted within each block, so that the small estimates of one block (e.g. interactions) do not
+  # change the format of the others
+  by <- attr(x, "by")
+  blk <- if (is.null(by)) rep("", nrow(d)) else by
+  fmt <- function(v){
+    out <- character(length(v))
+    for (g in unique(blk)){
+      i <- which(blk == g)
+      out[i] <- ifelse(is.na(v[i]), "NA", format(v[i], digits=digits, trim=TRUE))
+    }
+    out
+  }
   fmtp <- function(p) ifelse(is.na(p), "NA", ifelse(p < 1e-4, "<.0001", sprintf("%.4f", p)))
   # the contrast without the level or quantity, which heads its block
-  by <- attr(x, "by")
   cn <- rownames(d)
   if (!is.null(by)) cn <- substr(cn, nchar(by) + 3, nchar(cn))
   hd <- attr(x, "byheader")
@@ -997,7 +1135,7 @@ partestmethod <- function(x){
   rest <- identical(attr(x, "contrasts"), "rest")
   dun <- identical(attr(x, "contrasts"), "dunnett")
   list(method=if (adj == "single-step") (if (rest) "single-step" else paste("single-step (", if (dun) "Dunnett" else "Tukey", ")", sep="")) else adj,
-       m=if (is.null(by)) nrow(x) else max(table(by)),
+       m=if (is.null(by)) nrow(x) else { tb <- sort(unique(as.vector(table(by)))); if (length(tb) == 1) tb else paste(paste(tb[-length(tb)], collapse=", "), "or", tb[length(tb)]) },
        per=if (!is.null(by)) paste(" per", attr(x, "byname")) else "")
 }
 

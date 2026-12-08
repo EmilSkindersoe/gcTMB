@@ -15,11 +15,22 @@
 #' show the variance function and the correlation structure of the fit next to what the residuals show,
 #' and, for a fit without one, whether it needs one. The graphs are ggplot2 graphs.
 #'
-#' In models with random effects, the \code{outliers} observations with the largest absolute
-#' residuals, the ones closest to being outliers, are drawn as black points with a crimson ring and labelled in the graphs of
-#' \code{type="validation1"} by their individual: their level of the finest grouping factor of the
-#' random effects (the one with the most levels, e.g. the plant of plants nested in plots). Models
-#' without random effects have no labels.
+#' The \code{outliers} observations with the largest absolute residuals, the ones closest to being
+#' outliers, are drawn as black points with a crimson ring and labelled in the graphs of
+#' \code{type="validation1"}: in models with random effects by their individual, their level of the
+#' finest grouping factor of the random effects (the one with the most levels, e.g. the plant of plants
+#' nested in plots), and otherwise by their row name in the data. With \code{outliers=TRUE}, the
+#' observations labelled are those of a Bonferroni outlier test at the level 0.05, as
+#' \code{outlierTest} of the car package: those whose absolute residual exceeds the 1 - 0.05/(2n)
+#' quantile, for n observations, of the t distribution on n - p degrees of freedom (p the estimated
+#' fixed parameters) for the gaussian and lognormal families, whose residual scale is estimated, and of
+#' the standard normal distribution for the other families, whose quantile residuals are standard
+#' normal under the model; none if no observation is flagged. The test uses the residuals drawn, or
+#' the default ones for \code{residuals="response"}. Unlike outlierTest, it uses the residuals of the fit
+#' to all the observations, not those of fits without each observation, so an outlier that pulls the
+#' fit towards itself is flagged a little less readily. In the QQ plots of the random effects
+#' (\code{type="validation2"}), the levels with the largest absolute random effects of each plot are
+#' labelled by their level.
 #'
 #' The points are more transparent the more of them a graph has (an opacity of about 8/sqrt(n) for n
 #' points, between 0.05 and 0.8), so that where many points overlap, e.g. on the line of a QQ plot,
@@ -59,8 +70,8 @@
 #' as the rate of \code{\link{maxrate}} at the time of the maximum. Both bands need the covariance matrix of the estimates: for a model fitted with
 #' \code{control=gcTMBcontrol(sdreport=FALSE)}, the plot computes it once, with a warning, as it takes
 #' about as long as in the fit. Points and curves are coloured by these
-#' covariates. With two or more covariates, as in \code{\link{viewcurves}}, the one with the fewest
-#' values (at most 6) sets the line type of the curves and the shape of the points, in one legend, and
+#' covariates. With two or more covariates, the one with the fewest values (at most 6; the first in
+#' alphabetical order on a tie) sets the line type of the curves and the shape of the points, in one legend, and
 #' the others the colour. A single numeric
 #' covariate of the colour is shown on a continuous colour scale.
 #'
@@ -113,10 +124,13 @@
 #' @param which Integer vector, a subset of 1:3. The validation plots of \code{type="validation1"}
 #'   to draw before the curves: 1 residuals against fitted values, 2 residuals against x, 3 normal QQ
 #'   plot of the residuals
-#' @param outliers Non-negative integer. The number of observations with the largest absolute
-#'   residuals labelled by their individual in the graphs of \code{type="validation1"} (models with
-#'   random effects only); 0 for none. Default 1. The same argument of \code{\link{viewcurves}} counts
-#'   the individuals with the steepest increase and decrease between successive observations.
+#' @param outliers Non-negative integer, TRUE or FALSE. A number: the number of observations with the
+#'   largest absolute residuals labelled in the graphs of \code{type="validation1"}, and the number of
+#'   levels with the largest absolute random effects labelled in each QQ plot of
+#'   \code{type="validation2"}; 0 for none. TRUE: the observations that a Bonferroni outlier test
+#'   flags, see Details, and the largest random effect of each QQ plot (as 1). FALSE: none, as 0.
+#'   Default 1. The same argument of \code{\link{viewcurves}} counts the individuals with the steepest
+#'   increase and decrease between successive observations.
 #' @param residuals Character string or NULL. Residual type of the validation plots, see
 #'   \code{\link{residuals.gcTMB}}: "quantile", "pearson", "response" or "normalized" (decorrelated by the
 #'   correlation structure of the fit, see \code{\link{corStruct}}). NULL (default) for "normalized" with the
@@ -188,9 +202,11 @@ plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves", "varian
   }
   warnunused(dots, "plot")
   type <- if (missing(type)) "validation1" else unique(match.arg(type, several.ok=TRUE))
-  if (!is.numeric(outliers) || length(outliers) != 1 || is.na(outliers) || outliers < 0 || outliers != round(outliers)){
-    stop("outliers must be a non-negative integer.")
+  if (length(outliers) != 1 || is.na(outliers) || !(is.logical(outliers) || (is.numeric(outliers) && outliers >= 0 && outliers == round(outliers)))){
+    stop("outliers must be TRUE, FALSE or a non-negative integer.")
   }
+  # the count of random effects labelled in their QQ plots: TRUE counts as 1, FALSE as 0
+  nranef <- as.numeric(outliers)
   # default: normalized residuals for the gaussian and lognormal families, quantile residuals otherwise
   if (is.null(residuals)) residuals <- if (x$family %in% c("gaussian", "lognormal")) "normalized" else "quantile"
   rtype <- match.arg(residuals, c("quantile", "pearson", "response", "normalized"))
@@ -215,10 +231,13 @@ plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves", "varian
     # individual: their level of the finest grouping factor of the random effects (models with random
     # effects only)
     d$label <- NA_character_
-    if (hasre && outliers > 0){
-      fine <- which.max(vapply(x$reterms, function(tm) length(tm$levels), numeric(1)))
-      top <- utils::head(order(abs(res), decreasing=TRUE, na.last=NA), outliers)
-      d$label[top] <- obsgroups(x, fine)[top]
+    top <- if (isTRUE(outliers)) outliertest(x, if (rtype == "response") NULL else res, random)
+           else if (!isFALSE(outliers) && outliers > 0) utils::head(order(abs(res), decreasing=TRUE, na.last=NA), outliers)
+    if (length(top) > 0){
+      if (hasre){
+        fine <- which.max(vapply(x$reterms, function(tm) length(tm$levels), numeric(1)))
+        d$label[top] <- obsgroups(x, fine)[top]
+      } else d$label[top] <- rownames(x$data)[top]
     }
     ylab <- switch(rtype, quantile="Quantile residuals", pearson="Pearson residuals", normalized="Normalized residuals", response="Residuals")
 
@@ -248,6 +267,13 @@ plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves", "varian
     pars <- unique(rd$par)
     groups <- unique(rd$group)
     rd$term <- factor(paste(rd$par, "|", rd$group), levels=paste(rep(pars, length(groups)), "|", rep(groups, each=length(pars))))
+    # the nranef levels with the largest absolute random effects of each term, labelled
+    rd$label <- NA_character_
+    if (nranef > 0) for (tm in unique(rd$term)){
+      i <- which(rd$term == tm)
+      top <- i[utils::head(order(abs(rd$res[i]), decreasing=TRUE, na.last=NA), nranef)]
+      rd$label[top] <- rd$level[top]
+    }
     plots$ranef_plot <- qqplot(rd, identity=FALSE) +
       ggplot2::facet_wrap(~ term, ncol=length(pars), scales="free_y", drop=FALSE) +
       ggplot2::labs(x="Theoretical quantiles", y="Predicted random effects", title="Random effects")
@@ -297,22 +323,16 @@ newplotwindow <- function(){
 # the variables that enter the fixed effects as numbers: in a term whose model frame column is numeric
 # (e.g. x, log(x), poly(x, 2)), not only in factor(x) or as a factor or character column
 # the covariates of the colours and of the point shapes and line types of the plots with several
-# covariates: the colour by the covariate with the most values (the earlier one on a tie), so that the
-# palette has as few colours as it can; the shapes and line types by the combinations of the others, if
-# there are at most maxshape of them, otherwise the covariate with the most values of the others also
-# goes to the colour, and so on. obs: the data; vars: the covariates. A list with colour and shape (NULL
-# for none)
+# covariates: the shapes and line types by the covariate with the fewest values (the first in
+# alphabetical order on a tie), if it has at most maxshape of them, and the colours by the
+# combinations of the others. obs: the data; vars: the covariates. A list with colour and shape (NULL
+# without shapes)
 aesvars <- function(obs, vars, maxshape=6){
   if (length(vars) < 2) return(list(colour=vars, shape=NULL))
   nv <- vapply(vars, function(v) length(unique(obs[[v]][!is.na(obs[[v]])])), numeric(1))
-  ord <- vars[order(-nv)]
-  for (k in seq_len(length(vars) - 1)){
-    rest <- ord[-seq_len(k)]
-    u <- unique(obs[, rest, drop=FALSE])
-    if (nrow(u[stats::complete.cases(u), , drop=FALSE]) <= maxshape)
-      return(list(colour=vars[vars %in% ord[seq_len(k)]], shape=vars[vars %in% rest]))
-  }
-  list(colour=vars, shape=NULL)
+  sh <- vars[order(nv, vars)][1]
+  if (nv[[sh]] > maxshape) return(list(colour=vars, shape=NULL))
+  list(colour=setdiff(vars, sh), shape=sh)
 }
 
 # the labels of the combinations of the covariates vars in the rows of nd, a factor with the levels in
@@ -351,8 +371,8 @@ curveplot <- function(x, xgrid=NULL, ngrid=200, split=FALSE, label=NULL, random=
   names(grid) <- tvar
 
   covvars <- unique(unlist(lapply(x$fterms, function(ft) all.vars(ft$terms))))
-  # with two or more covariates: the colour by the covariate with the most values, the line type and
-  # the point shape by the others (at most 6 combinations), see aesvars
+  # with two or more covariates: the line type and the point shape by the covariate with the fewest
+  # values (at most 6), the colour by the others, see aesvars
   av <- aesvars(obs, covvars)
   colvars <- av$colour
   ltvar <- av$shape
@@ -543,6 +563,23 @@ qqplot <- function(d, identity=TRUE){
   p + ggplot2::geom_point(alpha=pointalpha(nrow(d)/length(unique(grp)))) + labeltext(d, "theo", "res") + theme_gcTMB()
 }
 
+# the observations that the Bonferroni outlier test flags: those whose absolute standardised residual
+# exceeds the quantile 1 - 0.05/(2n) of the t distribution on the residual degrees of freedom n - p
+# (p the estimated fixed parameters) for the gaussian and lognormal families, whose scale is estimated,
+# and of the standard normal distribution for the others, whose quantile residuals are standard normal
+# under the model. res: the standardised residuals drawn, or NULL for the default ones (normalized or
+# quantile). The indices of the flagged observations, largest first
+outliertest <- function(x, res=NULL, random=TRUE, alpha=0.05){
+  if (is.null(res)) res <- stats::residuals(x, type=if (x$family %in% c("gaussian", "lognormal")) "normalized" else "quantile", random=random)
+  n <- sum(!is.na(res))
+  if (n == 0) return(integer(0))
+  q <- 1 - alpha/(2*n)
+  df <- n - length(x$opt$par)
+  crit <- if (x$family %in% c("gaussian", "lognormal") && df > 0) stats::qt(q, df) else stats::qnorm(q)
+  i <- which(abs(res) > crit)
+  i[order(abs(res[i]), decreasing=TRUE)]
+}
+
 # the labelled points of d$label (none if d has no label) redrawn in red, with their text in red next
 # to them, on the side of the point towards the middle of the x range, so that it stays inside the panel
 labeltext <- function(d, xvar, yvar){
@@ -550,6 +587,7 @@ labeltext <- function(d, xvar, yvar){
   i <- !is.na(d$label)
   ld <- data.frame(x=d[[xvar]][i], y=d[[yvar]][i], label=d$label[i])
   if (!is.null(d$panel)) ld$panel <- d$panel[i]
+  if (!is.null(d$term)) ld$term <- d$term[i]
   right <- ld$x < mean(range(d[[xvar]], na.rm=TRUE))
   # a black point with a crimson ring, apart from the colours of the groups
   list(ggplot2::geom_point(data=ld, ggplot2::aes(x=x, y=y), inherit.aes=FALSE, shape=21, fill="black",
@@ -565,7 +603,7 @@ ranefdata <- function(object){
   do.call(rbind, lapply(object$reterms, function(tm){
     nl <- length(tm$levels)
     out <- do.call(rbind, lapply(seq_along(tm$pars), function(k){
-      data.frame(par=relabels(tm)[k], group=tm$group, res=u[uoff + (k - 1)*nl + seq_len(nl)])
+      data.frame(par=relabels(tm)[k], group=tm$group, level=as.character(tm$levels), res=u[uoff + (k - 1)*nl + seq_len(nl)])
     }))
     uoff <<- uoff + nl*length(tm$pars)
     out

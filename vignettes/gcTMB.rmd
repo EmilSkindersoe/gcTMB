@@ -78,7 +78,7 @@ fits
 plot(fits, models = c("logistic", "richards", "gompertz", "beta_capped", "linear"))
 ```
 
-`predict()` gives confidence intervals of the mean by the delta method and prediction intervals of new observations; `confint()` gives Wald (default), profile likelihood (`method = "profile"`) or parametric bootstrap intervals of the parameters, and `bootstrap()` a bootstrap sample to reuse. `plot()` draws validation plots of the residuals and the fitted curves.
+`predict()` gives confidence intervals of the mean by the delta method and prediction intervals of new observations; `confint()` gives Wald (default), profile likelihood (`method = "profile"`) or parametric bootstrap intervals of the parameters, and `bootstrap()` a bootstrap sample to reuse. `plot()` draws validation plots of the residuals and the fitted curves; it labels the observation with the largest residual, or with `outliers = TRUE` those that a Bonferroni outlier test flags.
 
 ```{r, fig.width = 6, fig.height = 4}
 nd <- data.frame(DAS = seq(0, 125, by = 0.5))
@@ -184,6 +184,12 @@ cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random 
 ```{r}
 timeto(fitre, level = 90, newdata = trts, random = FALSE)
 maxrate(fitre, newdata = trts)
+```
+
+Without `newdata`, the curves are those of all the combinations of the levels of the covariates. `summary()` gives their estimates as intercepts and contrasts, and `partest()` compares the levels of each covariate averaged over the others, its main effects. The times and rates have interactions even when the model has none, as they depend on the parameters nonlinearly; they are estimated, but shown and tested only with `interaction = TRUE` (see `?maxrate`):
+
+```{r}
+partest(maxrate(fitre), parm = "rate")
 ```
 
 `predict()` with `deriv = 1` gives the growth rate of the curves at any time, the derivative of the curve by automatic differentiation, with confidence intervals by the delta method, e.g. of Lynx on loamy soil at day 50:

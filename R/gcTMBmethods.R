@@ -731,23 +731,39 @@ predmean <- function(pd, eta){
   as.vector(gcmeanR(pd$mod, pd$x, b[, 1], b[, 2], b[, 3], b[, 4], b[, 5], trunc=isTRUE(pd$trunc), b1rate=isTRUE(pd$b1rate)))
 }
 
-# standard errors of the predicted means by the delta method of TMB: the mean at the new times is
-# reported by the template, at the estimates; with random effects, sdreport includes the uncertainty
-# of the predicted random effects
+# standard errors of the predicted means (deriv 0), growth rates (1) or derivatives of the growth
+# rates (2) by the delta method: the template reports, at the estimates, the predictions and their
+# derivatives with respect to the linear predictors of b1-b5 (dmu), and the gradient with respect to
+# the free coefficients, and with random effects of fitted levels in pd also to these, follows by the
+# chain rule, as the linear predictors are linear in them. The covariance is that of the coefficients
+# (fixedcov), or the joint covariance of the coefficients and the random effects (jointcov), as for
+# the parameters (predparse). One evaluation of the template, instead of a sweep of the whole tape for
+# each prediction in sdreport, so that a fine grid of many curves takes a fraction of a second
 predictse <- function(object, pd, deriv=0, value=FALSE){
-  obj <- predobj(object, pd, deriv)
-  # the likelihood is unchanged: the Hessian of the fit is reused
-  H <- if (isTRUE(object$sdrl$pdHess)) solve(fixedcov(object))
-  sdr <- sdreport(obj, par.fixed=object$opt$par, hessian.fixed=H, getReportCovariance=FALSE)
-  s <- summary(sdr, "report")
-  s <- s[rownames(s) == "mu", , drop=FALSE]
-  if (value) list(fit=unname(s[, 1]), se=unname(s[, 2])) else unname(s[, 2])
+  obj <- predobj(object, pd, deriv, dmu=TRUE)
+  rep <- obj$report(object$obj$env$last.par.best)
+  n <- length(pd$x)
+  fit <- as.vector(rep$mu)
+  D <- matrix(rep$dmu, nrow=n, ncol=5)
+  env <- object$obj$env
+  np <- length(env$par)
+  nb <- sum(!object$fix)
+  r <- env$random
+  usere <- !is.null(r) && ncol(pd$Zp) > 0 && any(pd$Zp != 0)
+  id <- c(seq_len(nb), if (usere) r)
+  C <- if (usere) jointcov(object) else fixedcov(object)[seq_len(nb), seq_len(nb), drop=FALSE]
+  # the linear predictors are linear in the parameters: the change of each for a unit change of one
+  e0 <- draweta(object, pd, numeric(np))
+  G <- vapply(id, function(j) rowSums(D * (draweta(object, pd, replace(numeric(np), j, 1)) - e0)), numeric(n))
+  G <- matrix(G, nrow=n)
+  se <- sqrt(pmax(rowSums((G %*% C) * G), 0))
+  if (value) list(fit=fit, se=se) else se
 }
 
 # the TMB object of the fit with the times and designs of the predictions pd (from preddata): it
 # reports mu, the means of the curves at the new times, or with deriv = 1 or 2 their first or second
 # derivative in time, by automatic differentiation in the template
-predobj <- function(object, pd, deriv=0){
+predobj <- function(object, pd, deriv=0, dmu=FALSE){
   env <- object$obj$env
   dat <- env$data
   dat$xp <- as.numeric(pd$x)
@@ -755,7 +771,12 @@ predobj <- function(object, pd, deriv=0){
   # TMB reads sparse matrices in triplet form
   dat$Zp <- as(as(pd$Zp, "TsparseMatrix"), "generalMatrix")
   dat$pderiv <- as.integer(deriv)
+  # the derivatives of the predictions for the delta method of predictse
+  dat$pdmu <- as.integer(dmu)
   rnd <- !is.null(env$random)
+  # with dmu, only report() at given parameters (fixed and random) is used: an object without the
+  # derivative tapes of the likelihood, which take long to record with many observations
+  if (dmu) return(MakeADFun(dat, env$parList(object$opt$par), map=env$map, type="Fun", DLL="gcTMB_TMBExports", silent=TRUE))
   MakeADFun(dat, env$parList(object$opt$par), map=env$map, random=if (rnd) "u",
             DLL="gcTMB_TMBExports", silent=TRUE)
 }
@@ -778,7 +799,7 @@ predictderiv <- function(object, newdata, random, deriv, se.fit, interval, level
   }
   pdo <- sub(pd, ok)
   if (!se.fit && interval == "none"){
-    fit[ok] <- as.vector(predobj(object, pdo, deriv)$report(object$obj$env$last.par.best)$mu)
+    fit[ok] <- as.vector(predobj(object, pdo, deriv, dmu=TRUE)$report(object$obj$env$last.par.best)$mu)
     return(fit)
   }
   if (!is.null(seed)) set.seed(seed)
@@ -788,7 +809,7 @@ predictderiv <- function(object, newdata, random, deriv, se.fit, interval, level
     fit[ok] <- v$fit
     se[ok] <- v$se
   } else {
-    obj <- predobj(object, pdo, deriv)
+    obj <- predobj(object, pdo, deriv, dmu=TRUE)
     fit[ok] <- as.vector(obj$report(object$obj$env$last.par.best)$mu)
     draws <- bootdraws(object, getboot(object, boot, nsim, seed), random)
     bc <- matrix(apply(draws, 2, function(par) as.vector(obj$report(par)$mu)), nrow=sum(ok))

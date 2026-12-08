@@ -109,10 +109,13 @@ test_that("parm of partest takes parameters or levels, not weights of coefficien
   f <- gcTMB(Height ~ DAS, fform=b1 ~ geno + soil + trt, data=d)
   expect_error(partest(f, parm=c("b1:soilSandy"=1, "b1:genoG2"=-1)), "parm must be among")
   expect_error(partest(f, parm=c("b1:soilSandy"=1)), "parm must be one of")
-  # numbers in parm of a timeto object are its levels: 3 genotypes x 2 soils x 5 treatments, each
-  # against the first
+  # numbers in parm of a timeto object are its levels: by default the main effects of the 3 genotypes,
+  # 2 soils and 5 treatments, each level against the first
   tt <- timeto(f, c(50, 90))
-  expect_equal(nrow(partest(tt, parm=90)), 3*2*5 - 1)
+  expect_equal(nrow(partest(tt, parm=90)), 2 + 1 + 4)
+  # with interaction=TRUE, the 3 x 2 x 5 curves, each against the first, and the two-way interactions
+  ti <- timeto(f, c(50, 90), interaction=TRUE)
+  expect_equal(nrow(partest(ti, parm=90)), 3*2*5 - 1 + 2*1 + 2*4 + 1*4)
 })
 
 test_that("partest of timeto and maxrate takes the curves in newdata, with the settings of the object", {

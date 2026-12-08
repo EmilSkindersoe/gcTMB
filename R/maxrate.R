@@ -14,6 +14,7 @@
 #'   with its predicted random effects; the other rows (a new or missing level, or no grouping
 #'   variable) are new curves: the population curve, with a standard error approximated from the
 #'   variance of the random effects (first order), see Details.
+#' @param interaction Logical. Whether \code{\link{summary}} and \code{\link{partest}} show and test the interactions of the covariates of the default curves (no curves and no newdata). FALSE (default): the summary gives the intercepts and contrasts, and partest compares the levels of each covariate averaged over the others, with equal weights (its main effects). TRUE: the summary gives the two-way interactions too (and all of them in its \code{coefficients}), and partest compares all the curves and tests the two-way interactions. The maximum growth rates are estimated for every combination of the levels either way, also when the model has no interactions, as they depend on the parameters nonlinearly: interaction only sets what is shown and tested.
 #' @param curves Numeric matrix, list of matrices, or NULL. Advanced: custom curves as linear combinations of the model coefficients, instead of newdata, for curves that no row of newdata gives, e.g. a curve averaged over the levels of a factor (weight 1/2 on each of two soils) or a weighted mix of genotypes. Each matrix has 5 rows (b1-b5) and one column for each model coefficient, those of all five parameters, fixed ones included, in their order; the matrices of the curves of newdata are in the element \code{curves} of the result, see the examples of \code{\link{timeto}}. A list gives several curves; a named list names them. An averaged curve is the curve of the averaged parameters: as the models are nonlinear, its maximum growth rate is not the average of the maximum growth rates of the separate curves. NULL (default) for the curves of newdata, or, if newdata is also NULL, the default curves described there.
 #'
 #' @details With \code{random=FALSE} (the default), the curves are the population curves of the
@@ -23,6 +24,15 @@
 #' newdata are not used then, with a warning. Without curves and newdata, the curves are those of
 #' every combination of the levels of the categorical covariates, with each numeric covariate at its
 #' median, as in \code{\link{timeto}}.
+#'
+#' \strong{The timing is often a parameter itself.} For many curves the time of the maximum growth rate
+#' is the timing parameter b2 itself, as b2 is defined as that timing, or b2 plus a term in b3 and b5 for
+#' asymmetric curves. When b3 and b5 do not differ between the curves and b2 has the identity link,
+#' tmax is then linear in the coefficients of b2, and in a model without interactions on b2 (e.g. \code{b2 ~ Genotype + Treatment}) its interactions in \code{\link{summary.maxrateTMB}}
+#' (with \code{interaction=TRUE}) are exactly 0, with a standard error of 0 or NaN up to rounding, and so
+#' an NA (or meaningless) test; its contrasts are the coefficients of b2. This is expected: unlike the rate and
+#' the fraction, which depend on the parameters nonlinearly, tmax has no interactions the model does not
+#' have.
 #'
 #' With \code{random=TRUE}, the curves are individual curves. A curve of a new group (a level not in
 #' the data, a missing level, or no grouping variable in newdata) has the estimates of the population
@@ -117,7 +127,8 @@
 #' mrp
 #' confint(mrp)
 #' @export
-maxrate <- function(x, newdata=NULL, random=FALSE, curves=NULL){
+maxrate <- function(x, newdata=NULL, random=FALSE, interaction=FALSE, curves=NULL){
+  checkflag(interaction, "interaction")
   if (!inherits(x, "gcTMB")) stop("x must be a gcTMB object.")
   if (!(is.logical(random) && length(random) == 1 && !is.na(random))) stop("random must be TRUE or FALSE.")
   if (is.null(curves)) popcurvewarning(x, newdata, random, given=!missing(random))
@@ -211,6 +222,7 @@ maxrate <- function(x, newdata=NULL, random=FALSE, curves=NULL){
               conditional=setNames(rep(cond, each=nq), nm),
               newvar=setNames(rep(apply(newterm, 1, any) & length(terms) > 0, each=nq), nm))
   res$grid <- grid && !is.null(newdata)
+  res$interaction <- interaction
   class(res) <- "maxrateTMB"
   res
 }

@@ -92,6 +92,8 @@ The integral is computed by Gauss-Legendre quadrature, with the interval split a
 confint(a, method = "profile")
 ```
 
+With two or more categorical covariates and neither `newdata` nor `curves`, `timeto()`, `maxrate()` and `auc()` estimate the curve of every combination of their levels. `summary()` then gives the estimates as intercepts and contrasts, and `partest()` compares the levels of each covariate averaged over the others, its main effects. As the times, rates and areas depend on the parameters nonlinearly, they have interactions also in a model without interactions: often significant, as they are estimated precisely, and too small to matter. They are estimated in any case, but shown and tested only with `interaction = TRUE`, which gives them in `summary()` and makes `partest()` compare all the curves and test the two-way interactions. The time of the maximum growth rate is often the timing parameter $b_2$ itself, so its interactions are exactly zero, with an NA test, in a model without interactions on $b_2$.
+
 `newdata`, `random` and `curves` work as for `timeto()`: the areas of the population curves of covariates, of fitted groups with their predicted random effects, or of new groups with the variance of the random effects added to their standard errors (`random = TRUE`).
 
 ## Timing and maximum growth rates of boys and girls

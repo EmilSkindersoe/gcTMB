@@ -587,4 +587,32 @@ Type simobs(int fam, Type f, Type bn, Type phi){
   }
 }
 
+
+// the mean (pderiv 0), its growth rate (1) or the derivative of the rate (2) at the time t as a
+// function of the linear predictors eta of b1-b5, for autodiff::gradient: its gradient is what the
+// delta method of the predictions needs, the derivatives of each prediction with respect to the five
+// linear predictors (predict, at double precision only)
+struct gcetafun {
+  int mod, trunc, b1rate, pderiv;
+  vector<int> lnk;
+  double t;
+  gcetafun(int mod_, int trunc_, int b1rate_, int pderiv_, vector<int> lnk_, double t_) :
+    mod(mod_), trunc(trunc_), b1rate(b1rate_), pderiv(pderiv_), lnk(lnk_), t(t_) {}
+  template<class T>
+  T operator()(vector<T> eta){
+    T f2 = linkinv(lnk(1), eta(1));
+    T f3 = linkinv(lnk(2), eta(2));
+    T f4 = linkinv(lnk(3), eta(3));
+    T f5 = linkinv(lnk(4), eta(4));
+    T f1 = gcasym(b1rate, mod, trunc, linkinv(lnk(0), eta(0)), f2, f3, f4, f5);
+    bool tpos = t > 0;
+    if (pderiv == 0) return gcmeanpos(mod, trunc, T(t), f1, f2, f3, f4, f5, tpos);
+    vector<T> a(6);
+    a << T(t), f1, f2, f3, f4, f5;
+    gcmeanfun<T> F(mod, trunc, tpos);
+    if (pderiv == 1) return autodiff::gradient(F, a)(0);
+    return autodiff::hessian(F, a)(0, 0);
+  }
+};
+
 #endif

@@ -71,8 +71,8 @@ varianceplot <- function(x, xgrid=NULL, ngrid=200){
     if (length(vars) == 0) return(rep("all", nrow(d)))
     do.call(paste, c(lapply(vars, function(v) as.character(d[[v]])), sep=", "))
   }
-  # the colour by the categorical variable with the most values, the shapes of the points of the
-  # empirical standard deviations by the others, as in the curves plot (see aesvars)
+  # the shapes of the points of the empirical standard deviations by the categorical variable with the
+  # fewest values, the colours by the others, as in the curves plot (see aesvars)
   av <- aesvars(obs, catvars)
   colvars <- av$colour
   shvars <- av$shape
