@@ -384,9 +384,6 @@ with the response and the time in the formula, and the growth model in
 
 fit <- gcTMB(Height ~ DAS, data = FabaHeights25, model = "logistic")
 summary(fit)
-```
-
-``` fansi
 #> Call:
 #> gcTMB(form = Height ~ DAS, data = FabaHeights25, model = "logistic")
 #> 
@@ -522,7 +519,7 @@ allfits[["b1, b2, b3"]]
 #>     0.07395    0.07395       yes
 #>     0.06537    0.06537       yes
 #>     0.07156    0.07156       yes
-#>  -1.421e-14 -1.515e-14       yes
+#>   2.665e-15  1.724e-15       yes
 #>  -7.682e-07 -7.682e-07        no
 #> 
 #> Models:
@@ -568,9 +565,9 @@ allfits[["b1, b2, b3, b4, b5"]]
 #>   6.933e-07  6.933e-07       yes
 #>  -8.657e-08 -8.657e-08       yes
 #>  -0.0003362 -0.0003362        no
-#>  -1.039e-05 -1.039e-05        no
+#>  -9.902e-06 -9.902e-06        no
 #>    0.004944   0.004944        no
-#>     0.06136    0.06136        no
+#>     0.06202    0.06202        no
 #> 
 #> Models:
 #>   logistic         logistic; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
@@ -591,7 +588,7 @@ allfits[["b1, b2, b3, b4, b5"]]
 #>   gompertz: the Hessian is nearly singular; flat direction: b2:(Intercept) (+0.81), b5:(Intercept) (+0.42), b3:(Intercept) (+0.41); the largest absolute gradient is 0.0011
 #>   hill: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)
 #>   weibull: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)
-#>   gamma: the optimiser did not converge: false convergence (8); the largest absolute gradient is 0.0021
+#>   gamma: the optimiser did not converge: false convergence (8); the largest absolute gradient is 0.0042
 #> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
 ```
 

@@ -88,9 +88,6 @@ library(gcTMB)
 library(ggplot2)
 fit <- gcTMB(Height ~ DAS, data = FabaHeights26, model = "logistic")
 summary(fit)
-```
-
-``` fansi
 #> Call:
 #> gcTMB(form = Height ~ DAS, data = FabaHeights26, model = "logistic")
 #> 
@@ -149,8 +146,8 @@ fits
 #>  chapmanrichards  4 -16799.2 33606.4   119.50 33631.9 0.9092 0.9092  2.336
 #>  korf             4 -16850.3 33708.6   221.73 33734.1 0.9079 0.9079  2.972
 #>  beta             4 -17134.0 34276.0   789.04 34301.4 0.8832 0.8832  5.396
-#>  linear           3 -17873.6 35753.1  2266.23 35772.3 0.8361 0.8361   9.82
 #>  preecebaines     6 -16739.5 33491.1          33529.3 0.9092 0.9092  1.269
+#>  linear           3 -17873.6 35753.1          35772.3 0.8361 0.8361   9.82
 #>  RMSE.c       ME.m       ME.c converged
 #>   11.71    0.08866    0.08866       yes
 #>   11.71   0.004894   0.004894       yes
@@ -163,8 +160,8 @@ fits
 #>   11.87     0.5227     0.5227       yes
 #>   12.01     0.7346     0.7346       yes
 #>   12.83    -0.8241    -0.8241       yes
-#>   15.23  1.019e-13  1.024e-13       yes
 #>   11.71 -1.435e-07 -1.435e-07        no
+#>   15.23  3.905e-07  3.905e-07        no
 #> 
 #> Models:
 #>   logistic         logistic
@@ -185,6 +182,7 @@ fits
 #> 
 #> Not converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):
 #>   preecebaines: the largest absolute gradient is 0.009
+#>   linear: the largest absolute gradient is 0.0011
 #> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
 plot(fits, models = c("logistic", "richards", "gompertz", "beta_capped", "linear"))
 ```
@@ -431,6 +429,15 @@ estimated.
 
 fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, data = FabaCounts23,
               family = "poisson", fix = c(b4 = FALSE))
+#> Warning: the optimiser did not converge: false convergence (8): the optimiser
+#> could not make further progress although the gradient is not close to zero,
+#> often from a likelihood that is very flat in some direction or not smooth; the
+#> fit may still be at the maximum; see the section "Messages of the optimiser" of
+#> ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the
+#> maximum all the same; otherwise try other starting values (start, or a grid
+#> search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large
+#> scale, covariates on similar scales, or a simpler model (see the weakest
+#> direction in summary(fit)).
 genotypes <- data.frame(Genotype = sort(unique(FabaCounts23$Genotype)))
 cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random = FALSE))
 #>   Genotype        b1       b2       b3 b4
@@ -549,21 +556,21 @@ partest(fitpr, newdata = genotypes, contrasts = "tukey")
 #> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:
 #> 
 #>  contrast                           estimate    SE z.ratio p.value ratio
-#>  Genotype=Capri - Genotype=Aurora    -0.3002 0.232  -1.296  0.7877 0.741
-#>  Genotype=ILB938 - Genotype=Aurora   -0.4572 0.231  -1.976  0.3558 0.633
-#>  Genotype=Lynx - Genotype=Aurora      0.2752 0.231   1.192  0.8420 1.317
-#>  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191  0.2414 1.711
-#>  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762  0.9748 1.193
-#>  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722  0.9802 0.855
-#>  Genotype=Lynx - Genotype=Capri       0.5755 0.217   2.649  0.0851 1.778
-#>  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610  0.0044 2.309
-#>  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186  0.2438 1.611
-#>  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376  0.0097 2.080
+#>  Genotype=Capri - Genotype=Aurora    -0.3002 0.232  -1.296  0.7876 0.741
+#>  Genotype=ILB938 - Genotype=Aurora   -0.4572 0.231  -1.976  0.3559 0.633
+#>  Genotype=Lynx - Genotype=Aurora      0.2752 0.231   1.192  0.8418 1.317
+#>  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191  0.2403 1.711
+#>  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762  0.9746 1.193
+#>  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722  0.9801 0.855
+#>  Genotype=Lynx - Genotype=Capri       0.5754 0.217   2.649  0.0846 1.778
+#>  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610  0.0043 2.309
+#>  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186  0.2429 1.611
+#>  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376  0.0091 2.080
 #>  Genotype=Melodie - Genotype=ILB938   0.9940 0.232   4.288  0.0003 2.702
-#>  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907  0.0419 1.885
-#>  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130  0.8700 1.299
-#>  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453  0.9976 0.906
-#>  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549  0.6319 0.698
+#>  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907  0.0417 1.885
+#>  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130  0.8704 1.299
+#>  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453  0.9975 0.906
+#>  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549  0.6328 0.698
 #>  lower.CL upper.CL
 #>     0.383     1.43
 #>     0.327     1.22
@@ -578,7 +585,7 @@ partest(fitpr, newdata = genotypes, contrasts = "tukey")
 #>     1.396     5.23
 #>     1.013     3.51
 #>     0.672     2.51
-#>     0.487     1.68
+#>     0.488     1.68
 #>     0.360     1.35
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
@@ -624,21 +631,21 @@ partest(fitpr, newdata = genotypes, cld = TRUE)
 #> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:
 #> 
 #>  contrast                           estimate    SE z.ratio p.value ratio
-#>  Genotype=Capri - Genotype=Aurora    -0.3002 0.232  -1.296  0.7877 0.741
-#>  Genotype=ILB938 - Genotype=Aurora   -0.4572 0.231  -1.976  0.3558 0.633
-#>  Genotype=Lynx - Genotype=Aurora      0.2752 0.231   1.192  0.8420 1.317
-#>  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191  0.2414 1.711
-#>  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762  0.9748 1.193
-#>  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722  0.9802 0.855
-#>  Genotype=Lynx - Genotype=Capri       0.5755 0.217   2.649  0.0851 1.778
-#>  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610  0.0044 2.309
-#>  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186  0.2438 1.611
-#>  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376  0.0097 2.080
+#>  Genotype=Capri - Genotype=Aurora    -0.3002 0.232  -1.296  0.7876 0.741
+#>  Genotype=ILB938 - Genotype=Aurora   -0.4572 0.231  -1.976  0.3559 0.633
+#>  Genotype=Lynx - Genotype=Aurora      0.2752 0.231   1.192  0.8418 1.317
+#>  Genotype=Melodie - Genotype=Aurora   0.5368 0.245   2.191  0.2403 1.711
+#>  Genotype=Navara - Genotype=Aurora    0.1767 0.232   0.762  0.9746 1.193
+#>  Genotype=ILB938 - Genotype=Capri    -0.1570 0.218  -0.722  0.9801 0.855
+#>  Genotype=Lynx - Genotype=Capri       0.5754 0.217   2.649  0.0846 1.778
+#>  Genotype=Melodie - Genotype=Capri    0.8370 0.232   3.610  0.0043 2.309
+#>  Genotype=Navara - Genotype=Capri     0.4769 0.218   2.186  0.2429 1.611
+#>  Genotype=Lynx - Genotype=ILB938      0.7324 0.217   3.376  0.0091 2.080
 #>  Genotype=Melodie - Genotype=ILB938   0.9940 0.232   4.288  0.0003 2.702
-#>  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907  0.0419 1.885
-#>  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130  0.8700 1.299
-#>  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453  0.9976 0.906
-#>  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549  0.6319 0.698
+#>  Genotype=Navara - Genotype=ILB938    0.6339 0.218   2.907  0.0417 1.885
+#>  Genotype=Melodie - Genotype=Lynx     0.2616 0.231   1.130  0.8704 1.299
+#>  Genotype=Navara - Genotype=Lynx     -0.0985 0.218  -0.453  0.9975 0.906
+#>  Genotype=Navara - Genotype=Melodie  -0.3601 0.232  -1.549  0.6328 0.698
 #>  lower.CL upper.CL
 #>     0.383     1.43
 #>     0.327     1.22
@@ -653,7 +660,7 @@ partest(fitpr, newdata = genotypes, cld = TRUE)
 #>     1.396     5.23
 #>     1.013     3.51
 #>     0.672     2.51
-#>     0.487     1.68
+#>     0.488     1.68
 #>     0.360     1.35
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.

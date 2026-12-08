@@ -738,8 +738,8 @@ time of half the asymptote.</p>
 time in the formula, and the growth model in <code>model</code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span>, model <span class="op">=</span> <span class="st">"logistic"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<pre class="fansi fansi-output"><code><span><span class="co">#&gt; Call:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Call:</span></span>
 <span><span class="co">#&gt; gcTMB(form = Height ~ DAS, data = FabaHeights25, model = "logistic")</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model:  logistic, truncated at b4 = 0</span></span>
@@ -750,17 +750,17 @@ time in the formula, and the growth model in <code>model</code>.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
 <span><span class="co">#&gt;                Estimate Std. Error t value Pr(&gt;|t|)    </span></span>
-<span><span class="co">#&gt; b1:(Intercept) 120.7851     3.6524   33.07   &lt;2e-16 ***</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">b1:(Intercept) 120.7851     3.6524   33.07   &lt;2e-16 ***</span></span></span>
 <span><span class="co">#&gt; -------------------------------------------------------</span></span>
-<span><span class="co">#&gt; b2:(Intercept)  30.7300     0.6822   45.05   &lt;2e-16 ***</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">b2:(Intercept)  30.7300     0.6822   45.05   &lt;2e-16 ***</span></span></span>
 <span><span class="co">#&gt; -------------------------------------------------------</span></span>
-<span><span class="co">#&gt; b3:(Intercept)  12.8808     0.9769   13.19   &lt;2e-16 ***</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">b3:(Intercept)  12.8808     0.9769   13.19   &lt;2e-16 ***</span></span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Residual standard deviation: 8.043 on 197 degrees of freedom</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 3.4e-08</span></span></code></pre>
+<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 3.4e-08</span></span></code></pre></div>
 <p>Starting values are found from the data by a linearisation of the
 curve: for a given asymptote
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>,
@@ -882,7 +882,7 @@ listed below the table, and not ranked.</p>
 <span><span class="co">#&gt;     0.07395    0.07395       yes</span></span>
 <span><span class="co">#&gt;     0.06537    0.06537       yes</span></span>
 <span><span class="co">#&gt;     0.07156    0.07156       yes</span></span>
-<span><span class="co">#&gt;  -1.421e-14 -1.515e-14       yes</span></span>
+<span><span class="co">#&gt;   2.665e-15  1.724e-15       yes</span></span>
 <span><span class="co">#&gt;  -7.682e-07 -7.682e-07        no</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Models:</span></span>
@@ -928,9 +928,9 @@ listed below the table, and not ranked.</p>
 <span><span class="co">#&gt;   6.933e-07  6.933e-07       yes</span></span>
 <span><span class="co">#&gt;  -8.657e-08 -8.657e-08       yes</span></span>
 <span><span class="co">#&gt;  -0.0003362 -0.0003362        no</span></span>
-<span><span class="co">#&gt;  -1.039e-05 -1.039e-05        no</span></span>
+<span><span class="co">#&gt;  -9.902e-06 -9.902e-06        no</span></span>
 <span><span class="co">#&gt;    0.004944   0.004944        no</span></span>
-<span><span class="co">#&gt;     0.06136    0.06136        no</span></span>
+<span><span class="co">#&gt;     0.06202    0.06202        no</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Models:</span></span>
 <span><span class="co">#&gt;   logistic         logistic; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")</span></span>
@@ -951,7 +951,7 @@ listed below the table, and not ranked.</p>
 <span><span class="co">#&gt;   gompertz: the Hessian is nearly singular; flat direction: b2:(Intercept) (+0.81), b5:(Intercept) (+0.42), b3:(Intercept) (+0.41); the largest absolute gradient is 0.0011</span></span>
 <span><span class="co">#&gt;   hill: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)</span></span>
 <span><span class="co">#&gt;   weibull: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)</span></span>
-<span><span class="co">#&gt;   gamma: the optimiser did not converge: false convergence (8); the largest absolute gradient is 0.0021</span></span>
+<span><span class="co">#&gt;   gamma: the optimiser did not converge: false convergence (8); the largest absolute gradient is 0.0042</span></span>
 <span><span class="co">#&gt; deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.</span></span></code></pre></div>
 <p>The curves of both sets, each model in the same colour in both plots;
 the colours of Set1 of ColorBrewer (without its yellow and grey),

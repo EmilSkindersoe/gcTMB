@@ -25,9 +25,6 @@ library(gcTMB)
 library(ggplot2)
 fit <- gcTMB(Height ~ DBH, data = PineHeightDiameter, model = "chapmanrichards", start = c(b4 = 1.3))
 summary(fit)
-```
-
-``` fansi
 #> Call:
 #> gcTMB(form = Height ~ DBH, data = PineHeightDiameter, start = c(b4 = 1.3), 
 #>     model = "chapmanrichards")
@@ -52,10 +49,6 @@ summary(fit)
 #> Residual standard deviation: 2.434 on 1675 degrees of freedom
 #> 
 #> Optimiser: relative convergence (4), maximum absolute gradient 0.00029
-```
-
-``` r
-
 ggplot(PineHeightDiameter, aes(x = DBH, y = Height, colour = Dmean)) +
   geom_point(size = 0.8) +
   scale_colour_gcTMB(discrete = FALSE) +
@@ -83,9 +76,6 @@ fitdm <- gcTMB(Height ~ DBH, fform = b1 ~ Dmean, data = PineHeightDiameter, mode
 fitre <- gcTMB(Height ~ DBH, fform = b1 ~ Dmean, rform = b1 + b2 ~ 1 | Plot, data = PineHeightDiameter,
                model = "chapmanrichards", start = c(b4 = 1.3))
 summary(fitre)
-```
-
-``` fansi
 #> Call:
 #> gcTMB(form = Height ~ DBH, fform = b1 ~ Dmean, rform = b1 + b2 ~ 
 #>     1 | Plot, data = PineHeightDiameter, start = c(b4 = 1.3), 
@@ -117,7 +107,7 @@ summary(fitre)
 #> 
 #> Residual standard deviation: 0.9868
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.003
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.0031
 ```
 
 ### Testing the fixed effects
@@ -367,35 +357,35 @@ partest(fitf, parm = "b1", by = "Soil", average = "Treatment", cld = TRUE)
 #> 
 #> Soil = Loamy:
 #>  contrast                            estimate   SE z.ratio p.value lower.CL
-#>  Genotype=Melodie - Genotype=Lynx       7.643 2.16   3.536  0.0023    2.083
-#>  Genotype=Navarra - Genotype=Lynx       9.380 2.16   4.338  <.0001    3.819
-#>  Genotype=Stella - Genotype=Lynx        4.767 2.16   2.206  0.1210   -0.792
-#>  Genotype=Navarra - Genotype=Melodie    1.737 2.16   0.804  0.8534   -3.823
-#>  Genotype=Stella - Genotype=Melodie    -2.876 2.16  -1.331  0.5424   -8.434
-#>  Genotype=Stella - Genotype=Navarra    -4.613 2.16  -2.134  0.1422  -10.173
+#>  Genotype=Melodie - Genotype=Lynx       7.643 2.16   3.536  0.0023    2.082
+#>  Genotype=Navarra - Genotype=Lynx       9.380 2.16   4.338  0.0001    3.819
+#>  Genotype=Stella - Genotype=Lynx        4.767 2.16   2.205  0.1219   -0.793
+#>  Genotype=Navarra - Genotype=Melodie    1.737 2.16   0.804  0.8532   -3.823
+#>  Genotype=Stella - Genotype=Melodie    -2.876 2.16  -1.331  0.5428   -8.435
+#>  Genotype=Stella - Genotype=Navarra    -4.613 2.16  -2.134  0.1431  -10.173
 #>  upper.CL
-#>   13.2026
-#>   14.9414
-#>   10.3262
-#>    7.2974
-#>    2.6823
-#>    0.9463
+#>   13.2030
+#>   14.9419
+#>   10.3265
+#>    7.2980
+#>    2.6827
+#>    0.9466
 #> 
 #> Soil = Sandy:
 #>  contrast                            estimate   SE z.ratio p.value lower.CL
-#>  Genotype=Melodie - Genotype=Lynx       2.496 2.16   1.157  0.6534   -3.054
-#>  Genotype=Navarra - Genotype=Lynx       7.393 2.16   3.425  0.0036    1.840
-#>  Genotype=Stella - Genotype=Lynx        1.925 2.16   0.892  0.8099   -3.626
-#>  Genotype=Navarra - Genotype=Melodie    4.897 2.16   2.269  0.1044   -0.655
-#>  Genotype=Stella - Genotype=Melodie    -0.571 2.16  -0.265  0.9936   -6.121
-#>  Genotype=Stella - Genotype=Navarra    -5.468 2.16  -2.534  0.0553  -11.020
+#>  Genotype=Melodie - Genotype=Lynx       2.496 2.16   1.157  0.6529   -3.061
+#>  Genotype=Navarra - Genotype=Lynx       7.393 2.16   3.425  0.0036    1.833
+#>  Genotype=Stella - Genotype=Lynx        1.925 2.16   0.892  0.8098   -3.632
+#>  Genotype=Navarra - Genotype=Melodie    4.897 2.16   2.269  0.1049   -0.662
+#>  Genotype=Stella - Genotype=Melodie    -0.571 2.16  -0.265  0.9935   -6.127
+#>  Genotype=Stella - Genotype=Navarra    -5.468 2.16  -2.534  0.0559  -11.027
 #>  upper.CL
-#>    8.0473
-#>   12.9466
-#>    7.4757
-#>   10.4488
-#>    4.9778
-#>    0.0834
+#>    8.0540
+#>   12.9534
+#>    7.4825
+#>   10.4555
+#>    4.9846
+#>    0.0902
 #> 
 #> Wald z tests.
 #> Confidence level used: 0.95.
@@ -448,7 +438,7 @@ while the likelihood ratio tests and profile intervals are unchanged:
 fitres <- setvcov(fitre)
 cbind(model = sqrt(diag(vcov(fitre))), sandwich = sqrt(diag(vcov(fitres))))[1:4, ]
 #>                      model   sandwich
-#> b1:(Intercept) 1.117374079 1.34026611
+#> b1:(Intercept) 1.117374082 1.34026613
 #> b1:Dmean       0.064642571 0.06813807
 #> b2:(Intercept) 0.009514311 0.01634832
 #> b3:(Intercept) 0.060407852 0.13574484
@@ -513,11 +503,11 @@ anova(fitred, fitre)
 VarCorr(fitre)
 #> $Plot
 #>            b1           b2
-#> b1 18.5670902 -0.192100149
+#> b1 18.5670899 -0.192100145
 #> b2 -0.1921001  0.002467335
 #> attr(,"stddev")
 #>         b1         b2 
-#> 4.30895465 0.04967227 
+#> 4.30895462 0.04967227 
 #> attr(,"correlation")
 #>           b1        b2
 #> b1  1.000000 -0.897515
@@ -766,10 +756,16 @@ genotype, and a random asymptote for each plant:
 
 fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, data = FabaCounts23,
               family = "poisson", fix = c(b4 = FALSE))
+#> Warning: the optimiser did not converge: false convergence (8): the optimiser
+#> could not make further progress although the gradient is not close to zero,
+#> often from a likelihood that is very flat in some direction or not smooth; the
+#> fit may still be at the maximum; see the section "Messages of the optimiser" of
+#> ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the
+#> maximum all the same; otherwise try other starting values (start, or a grid
+#> search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large
+#> scale, covariates on similar scales, or a simpler model (see the weakest
+#> direction in summary(fit)).
 summary(fitp)
-```
-
-``` fansi
 #> Call:
 #> gcTMB(form = Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 
 #>     1 | Tube_ID, data = FabaCounts23, fix = c(b4 = FALSE), family = "poisson")
@@ -807,11 +803,11 @@ summary(fitp)
 #>  Groups  Name Std.Dev.
 #>  Tube_ID b1   3.36    
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.27
-```
-
-``` r
-
+#> Optimiser: false convergence (8), maximum absolute gradient 0.27
+#> Warning: the optimiser did not converge: false convergence (8).
+#> Fix: control=list(restart=TRUE) shows whether the fit is at the maximum all the same; otherwise try other starting values (start, or a grid search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large scale, covariates on similar scales, or a simpler model (see the weakest direction in summary(fit)).
+#> The Hessian passed, but its weakest direction (eigenvalue 0.043 of the Hessian scaled to a unit diagonal) is the likeliest cause of the message of the optimiser:
+#>   b2:(Intercept) (+0.61), b1:(Intercept) (+0.39), b2:GenotypeMelodie (-0.30), b2:GenotypeLynx (-0.30), b2:GenotypeNavara (-0.29), b2:GenotypeCapri (-0.20)
 genotypes <- data.frame(Genotype = sort(unique(FabaCounts23$Genotype)))
 cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random = FALSE))
 #>   Genotype        b1       b2       b3 b4

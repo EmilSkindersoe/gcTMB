@@ -6,9 +6,8 @@
   coefficient table of
   [`summary()`](https://rdrr.io/r/base/summary.html) and the other
   coloured summaries show their colours in the examples of the reference
-  pages, where pkgdown turns them into HTML, and in the articles, by the
-  knitr hooks of fansi (a new suggested package). The PDF vignettes,
-  other knitr documents and
+  pages and in the articles, where pkgdown turns them into HTML. The PDF
+  vignettes, other knitr documents and
   [`capture.output()`](https://rdrr.io/r/utils/capture.output.html) stay
   without colours.
 
