@@ -496,7 +496,7 @@ as intercepts and contrasts, and
 compares the levels of each covariate averaged over the others, its main
 effects. The times and rates have interactions even when the model has
 none, as they depend on the parameters nonlinearly; they are estimated,
-but shown and tested only with `interaction = TRUE` (see
+but shown and tested only with `pinteractions = TRUE` (see
 [`?maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)):
 
 ``` r
@@ -524,6 +524,37 @@ partest(maxrate(fitre), parm = "rate")
 #> Confidence level used: 0.95.
 #> Conf-level adjustment: single-step (Dunnett) method for 1 or 3 comparisons per family.
 #> P value adjustment: single-step (Dunnett) method for 1 or 3 tests per family.
+```
+
+With `interaction = TRUE`,
+[`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+compares the contrasts between the groups of `by`: here whether each
+genotype’s asymptote differs from the mean of the others by a different
+amount on the two soils, every genotype a reference
+(`ref = as.list(1:4)`) in one family (see the vignette *Fixed and random
+effects*):
+
+``` r
+
+partest(fitre, parm = "b1", contrasts = "rest", ref = as.list(1:4), by = "Soil", interaction = TRUE)
+#> Interaction contrasts: the reference minus the mean of the other curves, compared between the groups of Soil of b1 (asymptote):
+#> 
+#>  contrast                                              estimate   SE z.ratio
+#>  (Genotype=Lynx - rest) x (Soil=Sandy - Soil=Loamy)       3.332 3.22   1.036
+#>  (Genotype=Melodie - rest) x (Soil=Sandy - Soil=Loamy)   -3.548 3.22  -1.103
+#>  (Genotype=Navarra - rest) x (Soil=Sandy - Soil=Loamy)    0.661 3.22   0.205
+#>  (Genotype=Stella - rest) x (Soil=Sandy - Soil=Loamy)    -0.445 3.22  -0.138
+#>  lower.CL upper.CL p.value
+#>     -4.61    11.27  0.6896
+#>    -11.49     4.39  0.6443
+#>     -7.28     8.60  0.9962
+#>     -8.38     7.49  0.9988
+#> 
+#> rest: the mean of the other curves, with equal weights.
+#> Wald z tests.
+#> Confidence level used: 0.95.
+#> Conf-level adjustment: single-step method for 4 comparisons.
+#> P value adjustment: single-step method for 4 tests.
 ```
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) with `deriv = 1`
@@ -765,7 +796,7 @@ between them, with that of the fitted structure; the vignette
 plot(fitrec, type = "correlation")
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-21-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-22-1.png)
 
 In space,
 [`corExp()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
@@ -832,7 +863,7 @@ deviation of the residuals of each day as points:
 plot(fitrev, type = "variance", xgrid = seq(0, 125, by = 0.5))
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-23-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-24-1.png)
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) gives confidence
 intervals of the population curves by the delta method, here of the soil
@@ -852,7 +883,7 @@ ggplot(ci, aes(x = DAS, y = fit, colour = trt, fill = trt)) +
   theme_gcTMB()
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-24-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-25-1.png)
 
 The vignette *Variance functions* shows how variance functions change
 the confidence intervals of a curve, and how they trade off against

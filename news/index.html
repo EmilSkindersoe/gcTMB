@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,17 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.7" id="gctmb-027">gcTMB 0.2.7<a class="anchor" aria-label="anchor" href="#gctmb-027"></a></h2>
+<ul><li>
+<code><a href="../reference/partest.html">partest()</a></code> gains <code>interaction = TRUE</code>: interaction contrasts, the contrasts of the curves within each group of <code>by</code> compared between the groups, e.g. whether the drought changes one genotype differently from the others (<code>contrasts = "rest"</code>, <code>ref = as.list(1:4)</code>, <code>by = "Treatment"</code>). With Dunnett’s contrasts they are the interaction coefficients of the fit.</li>
+<li>
+<code>ref</code> of <code><a href="../reference/partest.html">partest()</a></code> takes an unnamed list of several references, whose contrasts form one family for the adjustment, e.g. each curve against the mean of the others. A named list is still one reference given by covariate.</li>
+<li>The argument <code>interaction</code> of <code><a href="../reference/maxrate.html">maxrate()</a></code>, <code><a href="../reference/timeto.html">timeto()</a></code> and <code><a href="../reference/auc.html">auc()</a></code> is renamed <code>pinteractions</code> (p for print), as <code>interaction</code> of <code><a href="../reference/partest.html">partest()</a></code> now means interaction contrasts.</li>
+<li>
+<code>contrasts</code> is now the second argument of <code><a href="../reference/partest.html">partest()</a></code>, right after the object, before <code>newdata</code>: a call that gave <code>newdata</code> by position must name it.</li>
+<li>Fixed: a <code><a href="../reference/partest.html">partest()</a></code> result without <code>by</code> could have its groups read from the attribute <code>bynames</code> (partial matching of attribute names).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.6" id="gctmb-026">gcTMB 0.2.6<a class="anchor" aria-label="anchor" href="#gctmb-026"></a></h2>
 <ul><li>

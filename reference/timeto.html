@@ -9,7 +9,7 @@ response, with standard errors by the delta method and automatic differentiation
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,7 @@ response, with standard errors by the delta method and automatic differentiation
 <span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  random <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"relative"</span>, <span class="st">"absolute"</span><span class="op">)</span>,</span>
-<span>  interaction <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  pinteractions <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  curves <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -87,8 +87,8 @@ response, with standard errors by the delta method and automatic differentiation
 <dd><p>Character string. "relative" (default) for levels relative to the asymptote, or "absolute" for the times at which the curves reach the responses in level, on the scale of the response (proportions for binomial, beta-binomial and beta). Responses outside the range of a curve, between zero and the asymptote, give NA, with a warning.</p></dd>
 
 
-<dt id="arg-interaction">interaction<a class="anchor" aria-label="anchor" href="#arg-interaction"></a></dt>
-<dd><p>Logical. Whether <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></code> and <code><a href="partest.html">partest</a></code> show and test the interactions of the covariates of the default curves (no curves and no newdata). FALSE (default): the summary gives the intercepts and contrasts, and partest compares the levels of each covariate averaged over the others, with equal weights (its main effects). TRUE: the summary gives the two-way interactions too (and all of them in its <code>coefficients</code>), and partest compares all the curves and tests the two-way interactions. The times are estimated for every combination of the levels either way, also when the model has no interactions, as they depend on the parameters nonlinearly: interaction only sets what is shown and tested.</p></dd>
+<dt id="arg-pinteractions">pinteractions<a class="anchor" aria-label="anchor" href="#arg-pinteractions"></a></dt>
+<dd><p>Logical (p for print). Whether <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></code> and <code><a href="partest.html">partest</a></code> show and test the interactions of the covariates of the default curves (no curves and no newdata). FALSE (default): the summary gives the intercepts and contrasts, and partest compares the levels of each covariate averaged over the others, with equal weights (its main effects). TRUE: the summary gives the two-way interactions too (and all of them in its <code>coefficients</code>), and partest compares all the curves and tests the two-way interactions. The times are estimated for every combination of the levels either way, also when the model has no interactions, as they depend on the parameters nonlinearly: pinteractions only sets what is shown and tested.</p></dd>
 
 
 <dt id="arg-curves">curves<a class="anchor" aria-label="anchor" href="#arg-curves"></a></dt>

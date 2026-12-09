@@ -22,14 +22,14 @@ of a level of A between a level of B and the reference of B. With Wald
 tests that they are zero, as in
 [`summary.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md):
 the z value, or the t value with small-sample inference, without
-significance stars. By default (`interaction=FALSE` in
+significance stars. By default (`pinteractions=FALSE` in
 [`maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
 [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
 and [`auc`](https://emilskindersoe.github.io/gcTMB/reference/auc.md))
 the table gives the intercepts and contrasts only: the interactions are
 estimated, and the contrasts are those of the full factorial, but they
 are neither shown nor tested, and a line says how many there are. With
-`interaction=TRUE`, the printed table gives the two-way interactions
+`pinteractions=TRUE`, the printed table gives the two-way interactions
 too; interactions of three or more covariates are left out of it (a line
 says how many) and are in `summary(x)$coefficients`.
 
@@ -81,7 +81,7 @@ curves as they are); `order`, the number of covariates of each row's
 term (0 for intercepts and curves, 2 for two-way interactions);
 `quantity`, the quantity of each row; `contrasts`, TRUE for the
 coefficients of the default curves; `reference`, the reference levels;
-`interaction`, whether the interactions are shown, and `ninteraction`,
+`pinteractions`, whether the interactions are shown, and `ninteraction`,
 the number of them; `held`, the values of the covariates that do not
 vary; and the title.
 
@@ -94,7 +94,7 @@ with treatment contrasts (one row and one column for each curve), the
 coefficients are X^-1 q, with covariance X^-1 V X^-T from the covariance
 V of q (`vcov`). Because the quantities are nonlinear functions of the
 parameters b1-b5, they have interactions also when fform has none, e.g.
-`b1 + b2 ~ trt + side`: with `interaction=TRUE` the summary gives all
+`b1 + b2 ~ trt + side`: with `pinteractions=TRUE` the summary gives all
 the interactions of the categorical covariates, which reproduce the
 estimate of every curve (the print shows those of two covariates), and
 small interactions of a model without them show the nonlinearity. They

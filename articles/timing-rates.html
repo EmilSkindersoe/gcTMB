@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,7 +68,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Timing and maximum growth rates</h1>
             
-            <h4 data-toc-skip class="date">2026-12-08</h4>
+            <h4 data-toc-skip class="date">2026-12-09</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/timing-rates.Rmd" class="external-link"><code>vignettes/timing-rates.Rmd</code></a></small>
       <div class="d-none name"><code>timing-rates.Rmd</code></div>
@@ -266,7 +266,7 @@ effects. As the times, rates and areas depend on the parameters
 nonlinearly, they have interactions also in a model without
 interactions: often significant, as they are estimated precisely, and
 too small to matter. They are estimated in any case, but shown and
-tested only with <code>interaction = TRUE</code>, which gives them in
+tested only with <code>pinteractions = TRUE</code>, which gives them in
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and makes <code><a href="../reference/partest.html">partest()</a></code> compare all the
 curves and test the two-way interactions. The time of the maximum growth
 rate is often the timing parameter

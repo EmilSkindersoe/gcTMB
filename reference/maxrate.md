@@ -9,7 +9,13 @@ profile likelihood or parametric bootstrap intervals.
 ## Usage
 
 ``` r
-maxrate(x, newdata = NULL, random = FALSE, interaction = FALSE, curves = NULL)
+maxrate(
+  x,
+  newdata = NULL,
+  random = FALSE,
+  pinteractions = FALSE,
+  curves = NULL
+)
 ```
 
 ## Arguments
@@ -43,9 +49,10 @@ maxrate(x, newdata = NULL, random = FALSE, interaction = FALSE, curves = NULL)
   curves: the population curve, with a standard error approximated from
   the variance of the random effects (first order), see Details.
 
-- interaction:
+- pinteractions:
 
-  Logical. Whether [`summary`](https://rdrr.io/r/base/summary.html) and
+  Logical (p for print). Whether
+  [`summary`](https://rdrr.io/r/base/summary.html) and
   [`partest`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
   show and test the interactions of the covariates of the default curves
   (no curves and no newdata). FALSE (default): the summary gives the
@@ -56,7 +63,7 @@ maxrate(x, newdata = NULL, random = FALSE, interaction = FALSE, curves = NULL)
   curves and tests the two-way interactions. The maximum growth rates
   are estimated for every combination of the levels either way, also
   when the model has no interactions, as they depend on the parameters
-  nonlinearly: interaction only sets what is shown and tested.
+  nonlinearly: pinteractions only sets what is shown and tested.
 
 - curves:
 
@@ -104,7 +111,7 @@ identity link, tmax is then linear in the coefficients of b2, and in a
 model without interactions on b2 (e.g. `b2 ~ Genotype + Treatment`) its
 interactions in
 [`summary.maxrateTMB`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
-(with `interaction=TRUE`) are exactly 0, with a standard error of 0 or
+(with `pinteractions=TRUE`) are exactly 0, with a standard error of 0 or
 NaN up to rounding, and so an NA (or meaningless) test; its contrasts
 are the coefficients of b2. This is expected: unlike the rate and the
 fraction, which depend on the parameters nonlinearly, tmax has no

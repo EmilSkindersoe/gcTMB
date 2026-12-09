@@ -210,7 +210,7 @@ effects. As the times, rates and areas depend on the parameters
 nonlinearly, they have interactions also in a model without
 interactions: often significant, as they are estimated precisely, and
 too small to matter. They are estimated in any case, but shown and
-tested only with `interaction = TRUE`, which gives them in
+tested only with `pinteractions = TRUE`, which gives them in
 [`summary()`](https://rdrr.io/r/base/summary.html) and makes
 [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
 compare all the curves and test the two-way interactions. The time of

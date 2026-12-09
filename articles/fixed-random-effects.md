@@ -412,6 +412,56 @@ be. The means with their letters are in `attr(p, "means")` of the result
 [`toLatex()`](https://rdrr.io/r/utils/toLatex.html) writes both in one
 LaTeX table.
 
+### Interaction contrasts
+
+Whether a genotype responds to the soil differently from the others is a
+question about an interaction. With `interaction = TRUE`,
+[`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+computes the contrasts of the curves within each group of `by`, as
+above, and then compares each of them between the groups: each group
+minus the first. With `contrasts = "rest"` and every genotype as a
+reference, `ref = as.list(1:4)`, each row is a genotype’s difference
+from the mean of the other genotypes on sandy soil minus that on loamy
+soil, averaged over the irrigations. A row far from zero marks a
+genotype whose asymptote depends on the soil differently from the
+others. An unnamed list in `ref` gives several references, whose
+contrasts form one family for the adjustment, here the four genotypes:
+
+``` r
+
+partest(fitf, parm = "b1", contrasts = "rest", ref = as.list(1:4), by = "Soil", average = "Treatment",
+        interaction = TRUE)
+#> Interaction contrasts: the reference minus the mean of the other curves, compared between the groups of Soil of b1 (asymptote):
+#> 
+#>  contrast                                              estimate   SE z.ratio
+#>  (Genotype=Lynx - rest) x (Soil=Sandy - Soil=Loamy)       3.325 2.49   1.333
+#>  (Genotype=Melodie - rest) x (Soil=Sandy - Soil=Loamy)   -3.537 2.49  -1.418
+#>  (Genotype=Navarra - rest) x (Soil=Sandy - Soil=Loamy)    0.676 2.49   0.271
+#>  (Genotype=Stella - rest) x (Soil=Sandy - Soil=Loamy)    -0.464 2.49  -0.186
+#>  lower.CL upper.CL p.value
+#>     -2.83     9.48  0.4932
+#>     -9.69     2.62  0.4385
+#>     -5.48     6.83  0.9917
+#>     -6.62     5.69  0.9972
+#> 
+#> rest: the mean of the other curves, with equal weights.
+#> Wald z tests.
+#> Confidence level used: 0.95.
+#> Conf-level adjustment: single-step method for 4 comparisons.
+#> P value adjustment: single-step method for 4 tests.
+```
+
+With the default Dunnett contrasts, the interaction contrasts against
+the first genotype are the interaction coefficients
+`b1:SoilSandy:Genotype...` of `summary(fitf)`, and the contrasts against
+the other genotypes are combinations of them that the summary does not
+show. For a model without an interaction of the two covariates on the
+parameter, the interaction contrasts are all zero. The likelihood ratio
+test of the interaction by
+[`anova()`](https://rdrr.io/r/stats/anova.html) or
+[`drop1()`](https://rdrr.io/r/stats/add1.html) tests all the genotypes
+together; the Wald tests here say which genotypes stand out.
+
 ### Sandwich standard errors
 
 The standard errors of
@@ -595,7 +645,7 @@ p$curves_plot + labs(x = "Diameter at breast height (cm)", colour = "Mean diamet
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-16-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-17-1.png)
 
 ``` r
 
@@ -612,7 +662,7 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-17-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-18-1.png)
 
 ### Nested random effects: the curves of each level
 
@@ -739,7 +789,7 @@ ggplot(cbind(nd, pb1), aes(x = Treatment, y = fit)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-20-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-21-1.png)
 
 ## Non-normal responses
 
@@ -822,7 +872,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods, colour = Genotype)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-22-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-23-1.png)
 
 By genotype, the curves of the plants together with the population
 curves of the genotypes (`random = FALSE`), the fixed effects, with 95%
@@ -844,7 +894,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-23-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-24-1.png)
 
 The estimated threshold improves the fit over the default threshold at
 sowing:
@@ -876,7 +926,7 @@ draws are random, and `seed` makes the plots reproducible.
 plot(fitp, seed = 1)
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-25-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-26-1.png)
 
 The observation with the largest residual is labelled by its individual,
 here its tube; `outliers` sets how many are labelled, and

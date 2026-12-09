@@ -11,8 +11,9 @@ the difference of the parameter on the scale of its link, its standard
 error from the covariance of the fixed effects, a Wald test of no
 difference, and a confidence interval. With `b1type="rate"` in
 [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md), b1
-is the maximum growth rate, and `partest(fit, newdata, "b1")` compares
-the maximum growth rates.
+is the maximum growth rate, and
+`partest(fit, newdata=newdata, parm="b1")` compares the maximum growth
+rates.
 
 ## Usage
 
@@ -22,9 +23,9 @@ partest(x, ...)
 # S3 method for class 'gcTMB'
 partest(
   x,
+  contrasts = c("dunnett", "tukey", "rest"),
   newdata = NULL,
   parm = "b1",
-  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -32,15 +33,16 @@ partest(
   by = NULL,
   average = NULL,
   cld = FALSE,
+  interaction = FALSE,
   ...
 )
 
 # S3 method for class 'timetoTMB'
 partest(
   x,
+  contrasts = c("dunnett", "tukey", "rest"),
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -49,15 +51,16 @@ partest(
   by = NULL,
   average = NULL,
   cld = FALSE,
+  interaction = FALSE,
   ...
 )
 
 # S3 method for class 'maxrateTMB'
 partest(
   x,
+  contrasts = c("dunnett", "tukey", "rest"),
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -66,15 +69,16 @@ partest(
   by = NULL,
   average = NULL,
   cld = FALSE,
+  interaction = FALSE,
   ...
 )
 
 # S3 method for class 'aucTMB'
 partest(
   x,
+  contrasts = c("dunnett", "tukey", "rest"),
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -83,6 +87,7 @@ partest(
   by = NULL,
   average = NULL,
   cld = FALSE,
+  interaction = FALSE,
   ...
 )
 
@@ -106,6 +111,20 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
 
   Not used by partest. For print with `latex=TRUE`, the arguments of
   [`toLatex.partestTMB`](https://emilskindersoe.github.io/gcTMB/reference/toLatex.partestTMB.md).
+
+- contrasts:
+
+  Character string. The comparisons: "dunnett" (default) for each curve
+  against the reference curve `ref` (each curve minus the reference),
+  "tukey" for all the pairs of curves (each later curve minus each
+  earlier one, the change from the earlier, as `Tukey` of multcomp and
+  the coefficients of
+  [`summary.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md);
+  the reverse of [`pairs()`](https://rdrr.io/r/graphics/pairs.html) of
+  emmeans), or "rest" for the reference curve against the mean of all
+  the other curves (with equal weights; within each group of `by`), a
+  single comparison, e.g. whether the genotype with the largest
+  asymptote exceeds the others on average, see Details
 
 - newdata:
 
@@ -131,39 +150,32 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   the table each, every one with its own adjustment for the number of
   comparisons.
 
-- contrasts:
-
-  Character string. The comparisons: "dunnett" (default) for each curve
-  against the reference curve `ref` (each curve minus the reference),
-  "tukey" for all the pairs of curves (each later curve minus each
-  earlier one, the change from the earlier, as `Tukey` of multcomp and
-  the coefficients of
-  [`summary.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md);
-  the reverse of [`pairs()`](https://rdrr.io/r/graphics/pairs.html) of
-  emmeans), or "rest" for the reference curve against the mean of all
-  the other curves (with equal weights; within each group of `by`), a
-  single comparison, e.g. whether the genotype with the largest
-  asymptote exceeds the others on average, see Details
-
 - ref:
 
-  Integer, character string, or a vector or list with an entry for each
-  covariate. The reference curve for `contrasts="dunnett"` and
-  `contrasts="rest"`: its position (within each group of `by`), or its
-  name as in the row names of the result; the first curve by default.
-  With several covariates, the reference level of each, in the order of
-  the covariates in the names of the curves or named by them, as a level
-  or its position among the levels of the curves, e.g. `ref=c(2, 1, 1)`,
+  Integer, character string, a vector or named list with an entry for
+  each covariate, or an unnamed list of several of these. The reference
+  curve for `contrasts="dunnett"` and `contrasts="rest"`: its position
+  (within each group of `by`), or its name as in the row names of the
+  result; the first curve by default. With several covariates, the
+  reference level of each, in the order of the covariates in the names
+  of the curves or named by them, as a level or its position among the
+  levels of the curves, e.g. `ref=c(2, 1, 1)`,
   `ref=c(Genotype="Stella", Treatment="Irrigated", Soil="Loamy")`, or
-  `ref=list(Genotype="Stella", Soil=2)` to mix levels and positions; the
-  covariates of `by` can be left out (and are not used if named), as
-  they are the same within each group. The printed table names the
-  reference above the comparisons; with Dunnett's contrasts, with the
-  estimate of the reference curve and its unadjusted confidence limits,
-  on the scale of the response (through the inverse link), so that the
-  differences can be read against it. That estimate is not tested and is
-  not one of the comparisons of the adjustment. Not used for
-  `contrasts="tukey"`
+  `ref=list(Genotype="Stella", Soil=2)` to mix levels and positions (a
+  named list); an unnamed list gives several references, e.g.
+  `ref=list(1, 3)` or
+  `ref=list(c(Genotype="Lynx"), c(Genotype="Stella"))`: the contrasts of
+  each, in one family for the adjustment (a contrast that two references
+  share is given once); with `contrasts="rest"` and every curve as a
+  reference, `ref=as.list(1:4)` for four curves, each curve against the
+  mean of the others; the covariates of `by` can be left out (and are
+  not used if named), as they are the same within each group. The
+  printed table names the reference above the comparisons; with
+  Dunnett's contrasts, with the estimate of the reference curve and its
+  unadjusted confidence limits, on the scale of the response (through
+  the inverse link), so that the differences can be read against it.
+  That estimate is not tested and is not one of the comparisons of the
+  adjustment. Not used for `contrasts="tukey"`
 
 - adjust:
 
@@ -207,6 +219,22 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   It needs all the pairs, `contrasts="tukey"`, the default with cld.
   FALSE (default) for none.
 
+- interaction:
+
+  Logical. If TRUE, interaction contrasts: the contrasts of the curves
+  within each group of `by` (as `contrasts` and `ref` give them),
+  compared between the groups, each group minus the first (all the pairs
+  of groups with `contrasts="tukey"`), e.g. with `by="Treatment"`,
+  `contrasts="rest"` and `ref=as.list(1:4)`, for each genotype its
+  difference from the mean of the others under NotIrrigated minus that
+  under Irrigated: whether the treatment changes the genotype
+  differently from the others. They are one family for the adjustment
+  (within each level, quantity or interval for timetoTMB, maxrateTMB and
+  aucTMB objects), and need `by`, with the same curves in each of its
+  groups. With Dunnett's contrasts of a model with treatment contrasts,
+  they are its interaction coefficients, see the examples. FALSE
+  (default): the contrasts within each group, as described above.
+
 - ratio:
 
   Logical. For timetoTMB, maxrateTMB and aucTMB objects: if TRUE, the
@@ -237,11 +265,12 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
 ## Value
 
 A data frame of class partestTMB with a row for each comparison, named
-"a - b" (preceded by the level, quantity or interval for timetoTMB,
-maxrateTMB and aucTMB objects, e.g. "rate: a - b"): the estimated
-difference a - b, its standard error, the test statistic, the p-value
-and the confidence limits, with the ratio and its limits for the log
-link or `ratio=TRUE`. With `average` or `cld=TRUE`, the attribute
+"a - b" (with `interaction=TRUE` "(a - b) x (g2 - g1)" for the groups g1
+and g2 of `by`; preceded by the level, quantity or interval for
+timetoTMB, maxrateTMB and aucTMB objects, e.g. "rate: a - b"): the
+estimated difference a - b, its standard error, the test statistic, the
+p-value and the confidence limits, with the ratio and its limits for the
+log link or `ratio=TRUE`. With `average` or `cld=TRUE`, the attribute
 `"means"` is a data frame of the estimates of the curves (marginal means
 with average): their family (the group of `by`, the parameter, level,
 quantity or interval), curve, mean, SE and unadjusted confidence limits,
@@ -326,7 +355,7 @@ the other covariates of fform do not change the parameter.
 For a timetoTMB, maxrateTMB or aucTMB object of the default curves (no
 curves and no newdata) of two or more categorical covariates, and
 without `by` and `average`, the comparisons depend on its argument
-`interaction`. FALSE (default): the main effects, the levels of each
+`pinteractions`. FALSE (default): the main effects, the levels of each
 covariate averaged over the levels of the others with equal weights (as
 `average`), each covariate a family of its own for the adjustment within
 each level, quantity or interval. TRUE: the curves of all the
@@ -580,4 +609,48 @@ print(pr, latex=TRUE, caption="Maximum growth rates of the treatments.")
 #> 
 #> \par\smallskip{\footnotesize Reference: trt=0.1 (estimate 2.441, 95\% CI 2.241 to 2.642). Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios. Wald t tests on 189 degrees of freedom. Confidence level used: 0.95. Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per quantity. P value adjustment: single-step (Dunnett) method for 4 tests per quantity.}
 #> \end{sidewaystable}
+
+# interaction contrasts: does the drought change the asymptote of a genotype differently from the
+# others? Each genotype against the mean of the others, NotIrrigated minus Irrigated
+# \donttest{
+fit3 <- gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype * Treatment + Soil, b2 ~ Genotype),
+              data=FabaHeights26)
+partest(fit3, parm="b1", contrasts="rest", ref=as.list(1:4), by="Treatment", interaction=TRUE,
+        average="Soil")
+#> Interaction contrasts: the reference minus the mean of the other curves, compared between the groups of Treatment of b1 (asymptote):
+#> 
+#>  contrast                                                                  
+#>  (Genotype=Lynx - rest) x (Treatment=NotIrrigated - Treatment=Irrigated)   
+#>  (Genotype=Melodie - rest) x (Treatment=NotIrrigated - Treatment=Irrigated)
+#>  (Genotype=Navarra - rest) x (Treatment=NotIrrigated - Treatment=Irrigated)
+#>  (Genotype=Stella - rest) x (Treatment=NotIrrigated - Treatment=Irrigated) 
+#>  estimate    SE t.ratio lower.CL upper.CL p.value
+#>    -2.117 0.785  -2.699    -4.06   -0.177  0.0267
+#>    -1.644 0.772  -2.129    -3.55    0.266  0.1168
+#>    -0.463 0.786  -0.589    -2.41    1.481  0.9246
+#>     4.224 0.770   5.489     2.32    6.128  <.0001
+#> 
+#> rest: the mean of the other curves, with equal weights.
+#> Wald t tests on 4301 degrees of freedom.
+#> Confidence level used: 0.95.
+#> Conf-level adjustment: single-step method for 4 comparisons.
+#> P value adjustment: single-step method for 4 tests.
+# with Dunnett's contrasts, the interaction coefficients of the fit
+partest(fit3, parm="b1", by="Treatment", interaction=TRUE, average="Soil")
+#> Interaction contrasts: the differences to the reference, compared between the groups of Treatment of b1 (asymptote):
+#> 
+#>  contrast                                                                           
+#>  (Genotype=Melodie - Genotype=Lynx) x (Treatment=NotIrrigated - Treatment=Irrigated)
+#>  (Genotype=Navarra - Genotype=Lynx) x (Treatment=NotIrrigated - Treatment=Irrigated)
+#>  (Genotype=Stella - Genotype=Lynx) x (Treatment=NotIrrigated - Treatment=Irrigated) 
+#>  estimate    SE t.ratio lower.CL upper.CL p.value
+#>     0.355 0.954   0.372    -1.89     2.60  0.9664
+#>     1.241 0.966   1.285    -1.04     3.52  0.4297
+#>     4.756 0.951   5.001     2.51     7.00  <.0001
+#> 
+#> Wald t tests on 4301 degrees of freedom.
+#> Confidence level used: 0.95.
+#> Conf-level adjustment: single-step (Dunnett) method for 3 comparisons.
+#> P value adjustment: single-step (Dunnett) method for 3 tests.
+# }
 ```

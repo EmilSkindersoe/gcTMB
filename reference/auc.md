@@ -16,7 +16,7 @@ auc(
   to = NULL,
   newdata = NULL,
   random = FALSE,
-  interaction = FALSE,
+  pinteractions = FALSE,
   curves = NULL
 )
 ```
@@ -59,9 +59,10 @@ auc(
   (first order), as in
   [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
 
-- interaction:
+- pinteractions:
 
-  Logical. Whether [`summary`](https://rdrr.io/r/base/summary.html) and
+  Logical (p for print). Whether
+  [`summary`](https://rdrr.io/r/base/summary.html) and
   [`partest`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
   show and test the interactions of the covariates of the default curves
   (no curves and no newdata). FALSE (default): the summary gives the
@@ -72,7 +73,7 @@ auc(
   curves and tests the two-way interactions. The areas are estimated for
   every combination of the levels either way, also when the model has no
   interactions, as they depend on the parameters nonlinearly:
-  interaction only sets what is shown and tested.
+  pinteractions only sets what is shown and tested.
 
 - curves:
 

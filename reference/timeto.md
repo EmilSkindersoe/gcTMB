@@ -13,7 +13,7 @@ timeto(
   newdata = NULL,
   random = FALSE,
   type = c("relative", "absolute"),
-  interaction = FALSE,
+  pinteractions = FALSE,
   curves = NULL
 )
 ```
@@ -76,9 +76,10 @@ timeto(
   binomial, beta-binomial and beta). Responses outside the range of a
   curve, between zero and the asymptote, give NA, with a warning.
 
-- interaction:
+- pinteractions:
 
-  Logical. Whether [`summary`](https://rdrr.io/r/base/summary.html) and
+  Logical (p for print). Whether
+  [`summary`](https://rdrr.io/r/base/summary.html) and
   [`partest`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
   show and test the interactions of the covariates of the default curves
   (no curves and no newdata). FALSE (default): the summary gives the
@@ -89,7 +90,7 @@ timeto(
   curves and tests the two-way interactions. The times are estimated for
   every combination of the levels either way, also when the model has no
   interactions, as they depend on the parameters nonlinearly:
-  interaction only sets what is shown and tested.
+  pinteractions only sets what is shown and tested.
 
 - curves:
 
