@@ -77,3 +77,14 @@ test_that("interaction=TRUE needs by, and not cld", {
   expect_error(partest(f, parm="b1", by="Treatment", interaction=TRUE, cld=TRUE), "cld=TRUE is for the comparisons")
   expect_error(partest(f, parm="b1", by="Treatment", interaction=NA), "interaction must be TRUE or FALSE")
 })
+
+test_that("contrasts rest warns when the other curves differ in more than one covariate", {
+  f <- gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype * Treatment + Soil, b2 ~ Genotype), data=FabaHeights26)
+  expect_warning(partest(f, parm="b1", contrasts="rest", ref=list(c(1, 1), c(2, 1)), by="Treatment"),
+                 "mean of the other 7 curves of its family, which differ in Genotype and Soil")
+  expect_warning(partest(f, parm="b1", contrasts="rest", ref=list(c(1, 1), c(2, 1)), by="Treatment", interaction=TRUE),
+                 "differ in Genotype and Soil")
+  # one covariate only: no warning
+  expect_no_warning(partest(f, parm="b1", contrasts="rest", ref=as.list(1:4), by="Treatment", average="Soil"))
+  expect_no_warning(partest(f, parm="b1", contrasts="rest", ref=as.list(1:4), by=c("Treatment", "Soil")))
+})

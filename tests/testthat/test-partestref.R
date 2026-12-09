@@ -44,7 +44,8 @@ test_that("the printed table names the reference and shows only the curves compa
   expect_true(any(grepl("^ 0\\.3,left - 0\\.1,left", ot)))
   expect_false(any(grepl("^Reference", ot)))
   # rest
-  orr <- capture.output(print(partest(fit, parm="b1", contrasts="rest", ref=c(2, 1))))
+  expect_warning(prr <- partest(fit, parm="b1", contrasts="rest", ref=c(2, 1)), "mean of the other")
+  orr <- capture.output(print(prr))
   expect_true("Reference: trt=0.3, side=left" %in% orr)
   expect_true(any(grepl("^ 0\\.3,left - rest", orr)))
   # a single covariate: the contrasts as they are, and the reference
@@ -103,7 +104,8 @@ test_that("with Dunnett's contrasts the reference line gives the estimate of the
   expect_true(grepl("Std. Error", oi[grep("^Curves compared", oi)[1] + 1], fixed=TRUE))
   # Tukey's contrasts and rest get no estimate of a reference
   expect_false(any(grepl("(estimate ", capture.output(print(partest(fit, parm="b1", contrasts="tukey"))), fixed=TRUE)))
-  expect_false(any(grepl("(estimate ", capture.output(print(partest(fit, parm="b1", contrasts="rest"))), fixed=TRUE)))
+  expect_warning(prr <- partest(fit, parm="b1", contrasts="rest"), "mean of the other")
+  expect_false(any(grepl("(estimate ", capture.output(print(prr)), fixed=TRUE)))
   # maxrate: the reference estimate on its own scale, also with ratios
   mr <- maxrate(gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=d))
   om <- capture.output(print(partest(mr, parm="rate", ratio=TRUE)))

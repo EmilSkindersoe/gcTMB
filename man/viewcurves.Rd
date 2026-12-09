@@ -54,7 +54,7 @@ of the individuals drawn in red: \code{id}, \code{direction} ("increase" or "dec
 \description{
 A Shiny app to step through the individuals of a data set and see the observed curve of each, with
 the other individuals in the background, filters by covariates, colour and line type by
-covariates, and the growth rate between successive observations (\code{output="html"}); or two
+covariates, and below it the growth rate between successive observations (\code{output="html"}); or two
 ggplot2 graphs of all the individuals, of the curves and of their growth rates, with the curves
 of the largest increase and decrease between successive observations in red (\code{output="jpeg"}).
 }

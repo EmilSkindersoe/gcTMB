@@ -14,7 +14,6 @@ partest(x, ...)
 \method{partest}{gcTMB}(
   x,
   contrasts = c("dunnett", "tukey", "rest"),
-  newdata = NULL,
   parm = "b1",
   ref = 1,
   adjust = "single-step",
@@ -24,13 +23,14 @@ partest(x, ...)
   average = NULL,
   cld = FALSE,
   interaction = FALSE,
+  subset = NULL,
+  newdata = NULL,
   ...
 )
 
 \method{partest}{timetoTMB}(
   x,
   contrasts = c("dunnett", "tukey", "rest"),
-  newdata = NULL,
   parm = NULL,
   ref = 1,
   adjust = "single-step",
@@ -41,13 +41,14 @@ partest(x, ...)
   average = NULL,
   cld = FALSE,
   interaction = FALSE,
+  subset = NULL,
+  newdata = NULL,
   ...
 )
 
 \method{partest}{maxrateTMB}(
   x,
   contrasts = c("dunnett", "tukey", "rest"),
-  newdata = NULL,
   parm = NULL,
   ref = 1,
   adjust = "single-step",
@@ -58,13 +59,14 @@ partest(x, ...)
   average = NULL,
   cld = FALSE,
   interaction = FALSE,
+  subset = NULL,
+  newdata = NULL,
   ...
 )
 
 \method{partest}{aucTMB}(
   x,
   contrasts = c("dunnett", "tukey", "rest"),
-  newdata = NULL,
   parm = NULL,
   ref = 1,
   adjust = "single-step",
@@ -75,6 +77,8 @@ partest(x, ...)
   average = NULL,
   cld = FALSE,
   interaction = FALSE,
+  subset = NULL,
+  newdata = NULL,
   ...
 )
 
@@ -94,13 +98,6 @@ emmeans), or "rest" for the reference curve
 against the mean of all the other curves (with equal weights; within each group of \code{by}), a
 single comparison, e.g. whether the genotype with the largest asymptote exceeds the others on
 average, see Details}
-
-\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each curve to
-compare; the rows are named as in \code{\link{timeto}}. NULL (default) for every combination of the
-levels of the categorical covariates of \code{parm}, see Details. For a timetoTMB, maxrateTMB or
-aucTMB object, the curves to compare instead of those of the object: the times, rates or areas are
-computed again for the rows of newdata, with the levels (intervals) and the other settings of the object (e.g.
-\code{random}, \code{type}); NULL (default) for the curves of the object.}
 
 \item{parm}{Character string. For a gcTMB object, the parameter to compare, "b1" to "b5". For a timetoTMB
 object, the levels to compare, e.g. \code{50} or \code{"50\%"} (or \code{"y=10"} for absolute
@@ -163,6 +160,22 @@ adjustment (within each level, quantity or interval for timetoTMB, maxrateTMB an
 objects), and need \code{by}, with the same curves in each of its groups. With Dunnett's
 contrasts of a model with treatment contrasts, they are its interaction coefficients, see the
 examples. FALSE (default): the contrasts within each group, as described above.}
+
+\item{subset}{A logical expression in the covariates of the curves, or NULL. The curves compared are
+those for which it is TRUE, as \code{subset()} of base R, among the default curves (every
+combination of the levels, see Details), the curves of newdata, or those of a timetoTMB,
+maxrateTMB or aucTMB object; e.g. \code{subset = Soil == "Loamy" & Genotype \%in\% c("Lynx",
+"Melodie")} instead of a newdata with these levels. Variables that are not covariates of the
+curves are taken from the calling environment. The selection is made before \code{average}, so
+the means are over the curves selected. NULL (default) for all the curves.}
+
+\item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each curve to
+compare; the rows are named as in \code{\link{timeto}}. NULL (default) for every combination of the
+levels of the categorical covariates of \code{parm}, see Details. For a timetoTMB, maxrateTMB or
+aucTMB object, the curves to compare instead of those of the object: the times, rates or areas are
+computed again for the rows of newdata, with the levels (intervals) and the other settings of the object (e.g.
+\code{random}, \code{type}); NULL (default) for the curves of the object.
+Mostly not needed: \code{subset} selects among the default curves.}
 
 \item{ratio}{Logical. For timetoTMB, maxrateTMB and aucTMB objects: if TRUE, the differences of the logs of
 the estimates, with the ratios and their confidence limits; the estimates must be positive.

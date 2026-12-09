@@ -36,7 +36,7 @@ test_that("viewcurves gives a shiny app whose filters and buttons step through t
   ids <- levels(FabaHeights26$Plant_ID)
   shiny::testServer(app, {
     session$setInputs(filter1="All", filter2="All", filter3=range(FabaHeights26$DAS), ind=ids[1],
-                      colour="Genotype", linetype="Treatment", others=TRUE, rate=TRUE, fixy=TRUE)
+                      colour="Genotype", linetype="Treatment", others=TRUE, fixy=TRUE)
     expect_equal(length(shown()), length(ids))
     expect_match(output$curve$src, "^data:image/png")
     expect_match(output$growth$src, "^data:image/png")

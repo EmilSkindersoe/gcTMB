@@ -5,25 +5,37 @@
 #' of being significant: e.g. whether a clearly significant treatment effect on the asymmetry b5 changes
 #' the curve by more than a fraction of a centimetre.
 #'
-#' Each parameter that the model uses has a slider and a choice of the values the model estimates for
-#' it: one for each combination of the covariates of that parameter in \code{fform} (e.g.
-#' "Treatment=NotIrrigated" for b5), with the random effects at zero (the population curves). Choosing
-#' one sets the slider to its value; the slider then moves the parameter freely, also to values outside
-#' those estimated. The list of the estimates folds away under the slider (it starts open for three
-#' values or fewer), and the graphs and the table stay in view while the parameters are scrolled. The parameters are set independently, so the app can make curves that no row of
-#' the data has, e.g. the asymptote b1 of one genotype with the timing b2 of another. Numeric covariates
-#' of \code{fform} are at their 10\%, 50\% and 90\% quantiles. A parameter without covariates has its
-#' single estimate, and a parameter fixed in the fit (e.g. the start of growth b4 = 0, or b5 = 1 for the
-#' symmetric curve) is marked as fixed in the model; its slider still moves it, to show what freeing it
-#' could change. The parameters are on their original scale, as \code{predict(type = "parameters")}
-#' gives them; b1 is the maximum growth rate for a fit with \code{b1type = "rate"}.
+#' Each parameter that the model uses has a slider, a box to type a value, a button that sets it to
+#' the intercept of the model (the reference levels of its covariates, or its value fixed in the fit),
+#' and the list of the values the model estimates for it: one for each combination of the covariates of
+#' that parameter in \code{fform} (e.g. "Treatment=NotIrrigated" for b5), with the random effects at
+#' zero (the population curves). Choosing one sets the parameter to its value; the slider and the box
+#' then move the parameter freely, also to values outside those estimated (a typed value outside the
+#' slider widens it). The estimate the parameter is on (within half a step of the slider) is ticked in
+#' the list, and none when it is on none. The lists are open and can be folded away, and the graphs and
+#' the table stay in view while the parameters are scrolled. The parameters are set independently, so
+#' the app can make curves that no row of the data has, e.g. the asymptote b1 of one genotype with the
+#' timing b2 of another. Numeric covariates of \code{fform} are at their 10\%, 50\% and 90\% quantiles.
+#' A parameter without covariates has its single estimate, and a parameter fixed in the fit (e.g. the
+#' start of growth b4 = 0, or b5 = 1 for the symmetric curve) is marked as fixed in the model; its
+#' slider still moves it, to show what freeing it could change. The parameters are on their original
+#' scale, as \code{predict(type = "parameters")} gives them; b1 is the maximum growth rate for a fit
+#' with \code{b1type = "rate"}.
 #'
-#' The curve and its growth rate are drawn over the range of x in the data, or \code{xgrid}, with the
-#' data in grey. "Keep as comparison" keeps the current curve, drawn dashed, so that changing a single
-#' parameter shows its effect on the curve and on its growth rate, and the table under the graphs gives
-#' the two curves at a few times, with their difference. The growth rates are the derivatives of the
-#' curve computed numerically, and the maximum growth rate and its time in the table are those on the
-#' grid of x.
+#' The sliders of the sigmoid curves span the asymptote b1 from 1 (from 0 for responses up to 2), the
+#' timing b2 from 0 to the last x of the data, the scale b3 from half to twice its estimates rounded
+#' down and up to whole numbers, and the asymmetry b5 from near 0 to three times its estimates; the
+#' other parameters span their estimates and as much again on each side. The steps are 1, 2 or 5 times
+#' a power of 10, about a 500th of the range.
+#'
+#' The curve (in blue) and its growth rate (in red, as in \code{\link{viewcurves}}) are drawn over the
+#' range of x in the data, or \code{xgrid}, with the data in grey. "Fix the y-axis of the growth rate"
+#' keeps the axis of the growth rate at its range when ticked, so that changes of the rate are seen
+#' against a fixed scale. "Keep as comparison" keeps the current curve, drawn dashed, so that changing a
+#' single parameter shows its effect on the curve and on its growth rate, and the table under the graphs
+#' gives the two curves at a few times, with their difference. The growth rates are the derivatives of
+#' the curve computed numerically, and the maximum growth rate and its time in the table are those on
+#' the grid of x.
 #'
 #' @param fit A gcTMB object, the result of \code{\link{gcTMB}}.
 #' @param xgrid Numeric vector or NULL. The x values at which the curves are drawn; NULL (default) for
@@ -62,15 +74,19 @@ viewfit <- function(fit, xgrid=NULL){
 
   parinput <- function(p){
     k <- p$k
-    # the slider first, and the estimates of the model in a list that folds away (open when short), so
-    # that the sliders of all the parameters stay close together
+    # the slider with a box for a number beside it, a button back to the intercept of the model, and
+    # the estimates of the model in a list that can be folded away
     shiny::wellPanel(style="padding:8px 12px; margin-bottom:8px;",
-      shiny::tags$b(p$label),
+      shiny::div(style="display:flex; align-items:center; gap:6px;",
+        shiny::tags$b(style="flex:1;", p$label),
+        shiny::div(class="viewfit-num", shiny::numericInput(paste0("n", k), NULL, value=signif(p$start, 6), step=p$step, width="110px")),
+        shiny::actionButton(paste0("reset", k), "Reset", class="btn-xs",
+                            title=paste(if (p$fixed) "The value fixed in the model:" else "The intercept of the model:", format(signif(p$intercept, 4))))),
       if (p$fixed) shiny::tags$div(style="color:#B05A00;", "fixed in the model at ", format(signif(p$values[1], 4))),
       if (length(p$values) <= 1 && !p$fixed) shiny::tags$div("no covariates: one estimate, ", format(signif(p$values[1], 4))),
-      shiny::sliderInput(paste0("b", k), NULL, min=p$min, max=p$max, value=p$values[1], step=p$step, width="100%"),
+      shiny::sliderInput(paste0("b", k), NULL, min=p$min, max=p$max, value=p$start, step=p$step, width="100%"),
       if (length(p$values) > 1)
-        shiny::tags$details(open=if (length(p$values) <= 3) NA,
+        shiny::tags$details(open=NA,
           shiny::tags$summary(style="cursor:pointer;", paste0("Estimates of the model (", length(p$values), ")")),
           shiny::radioButtons(paste0("choice", k), NULL,
                               choiceNames=paste0(p$names, " (", format(signif(p$values, 4)), ")"),
@@ -78,16 +94,18 @@ viewfit <- function(fit, xgrid=NULL){
     )
   }
 
+  ratecol <- unname(gcTMBpalette(2)[2])
   ui <- shiny::fluidPage(
     # the graphs and the table stay in view while the parameters are scrolled, and scroll on their own
     # if they are taller than the window
-    shiny::tags$style(shiny::HTML(".viewfit-main{position:sticky; top:8px; max-height:calc(100vh - 16px); overflow-y:auto;} summary{display:list-item;}")),
+    shiny::tags$style(shiny::HTML(".viewfit-main{position:sticky; top:8px; max-height:calc(100vh - 16px); overflow-y:auto;} summary{display:list-item;} .viewfit-num .form-group{margin-bottom:0;}")),
     shiny::titlePanel(paste("Parameters of the fitted", fit$model, "curve")),
     shiny::sidebarLayout(
       shiny::sidebarPanel(width=4,
         shiny::actionButton("keep", "Keep as comparison"),
         shiny::actionButton("clear", "Clear comparison"),
         shiny::checkboxInput("data", "Show the data", TRUE),
+        shiny::checkboxInput("fixrate", "Fix the y-axis of the growth rate", FALSE),
         lapply(pars, parinput)
       ),
       shiny::mainPanel(width=8, class="viewfit-main",
@@ -99,24 +117,55 @@ viewfit <- function(fit, xgrid=NULL){
   )
 
   server <- function(input, output, session){
-    # a choice of an estimate sets the slider of its parameter
-    lapply(pars, function(p){
+    # the value of each parameter, exactly: the slider shows it rounded to its step and the box to six
+    # digits, and the estimate it is on is ticked in the list
+    vals <- do.call(shiny::reactiveValues, lapply(pars, `[[`, "start"))
+    setpar <- function(p, v, from){
+      k <- p$k
+      id <- paste0("b", k)
+      vals[[id]] <- v
+      if (from != "slider"){
+        sv <- shiny::isolate(input[[id]])
+        rng <- c(p$min, p$max)
+        # a number outside the range of the slider widens it
+        if (v < rng[1] || v > rng[2]) shiny::updateSliderInput(session, id, min=min(rng[1], v), max=max(rng[2], v), value=v)
+        else if (is.null(sv) || abs(sv - v) > p$step/2) shiny::updateSliderInput(session, id, value=v)
+      }
+      if (from != "number") shiny::updateNumericInput(session, paste0("n", k), value=signif(v, 6))
       if (length(p$values) > 1){
-        shiny::observeEvent(input[[paste0("choice", p$k)]], {
-          i <- as.integer(input[[paste0("choice", p$k)]])
-          shiny::updateSliderInput(session, paste0("b", p$k), value=p$values[i])
+        # the estimate within half a step of the value, if any
+        i <- which(abs(p$values - v) <= p$step/2)
+        shiny::updateRadioButtons(session, paste0("choice", k), selected=if (length(i) > 0) as.character(i[1]) else character(0))
+      }
+    }
+    lapply(pars, function(p){
+      k <- p$k
+      id <- paste0("b", k)
+      # an estimate chosen in the list
+      if (length(p$values) > 1){
+        shiny::observeEvent(input[[paste0("choice", k)]], {
+          v <- p$values[as.integer(input[[paste0("choice", k)]])]
+          if (!isTRUE(all.equal(v, shiny::isolate(vals[[id]])))) setpar(p, v, "choice")
         }, ignoreInit=TRUE)
       }
+      # the slider: a move of at least half a step (not the echo of a value set elsewhere)
+      shiny::observeEvent(input[[id]], {
+        v <- input[[id]]
+        if (abs(v - shiny::isolate(vals[[id]])) > p$step/2) setpar(p, v, "slider")
+      }, ignoreInit=TRUE)
+      # a number typed in the box
+      shiny::observeEvent(input[[paste0("n", k)]], {
+        v <- input[[paste0("n", k)]]
+        if (is.numeric(v) && length(v) == 1 && is.finite(v) && abs(v - shiny::isolate(vals[[id]])) > 1e-9*max(1, abs(v))) setpar(p, v, "number")
+      }, ignoreInit=TRUE)
+      shiny::observeEvent(input[[paste0("reset", k)]], setpar(p, p$intercept, "reset"), ignoreInit=TRUE)
     })
     # the parameters b1-b5 of the current curve (unused ones at their values in the fit)
     current <- shiny::reactive({
-      b <- vapply(1:5, function(k){
+      vapply(1:5, function(k){
         p <- pars[[paste0("b", k)]]
-        if (is.null(p)) return(fitparvalue(fit, k))
-        v <- input[[paste0("b", k)]]
-        if (is.null(v)) p$values[1] else v
+        if (is.null(p)) fitparvalue(fit, k) else vals[[paste0("b", k)]]
       }, numeric(1))
-      b
     })
     comp <- shiny::reactiveVal(NULL)
     shiny::observeEvent(input$keep, comp(current()))
@@ -127,6 +176,15 @@ viewfit <- function(fit, xgrid=NULL){
       cd$which <- factor(cd$which, levels=c("Current", "Comparison"))
       cd
     })
+    rates <- shiny::reactive({
+      cd <- curves()
+      do.call(rbind, lapply(split(cd, cd$which, drop=TRUE), function(c) data.frame(x=c$x, y=numrate(c$x, c$y), which=c$which[1])))
+    })
+    # the y-axis of the growth rate, fixed at its range when the box is ticked
+    ratelim <- shiny::reactiveVal(NULL)
+    shiny::observeEvent(input$fixrate, {
+      ratelim(if (isTRUE(input$fixrate)) range(c(0, shiny::isolate(rates())$y), na.rm=TRUE))
+    }, ignoreInit=TRUE)
     output$curves <- shiny::renderPlot({
       cd <- curves()
       p <- ggplot2::ggplot(cd, ggplot2::aes(x=x, y=y))
@@ -136,13 +194,13 @@ viewfit <- function(fit, xgrid=NULL){
         ggplot2::labs(x=tvar, y=yname, linetype=NULL, title="Curve") + theme_gcTMB()
     })
     output$rates <- shiny::renderPlot({
-      cd <- curves()
-      rd <- do.call(rbind, lapply(split(cd, cd$which, drop=TRUE), function(c) data.frame(x=c$x, y=numrate(c$x, c$y), which=c$which[1])))
-      ggplot2::ggplot(rd, ggplot2::aes(x=x, y=y, linetype=which)) +
+      g <- ggplot2::ggplot(rates(), ggplot2::aes(x=x, y=y, linetype=which)) +
         ggplot2::geom_hline(yintercept=0, colour="grey70") +
-        ggplot2::geom_line(colour=singlecolour(), linewidth=1.1) +
+        ggplot2::geom_line(colour=ratecol, linewidth=1.1) +
         ggplot2::scale_linetype_manual(values=c(Current="solid", Comparison="dashed"), drop=TRUE) +
         ggplot2::labs(x=tvar, y=paste(yname, "per", tvar), linetype=NULL, title="Growth rate") + theme_gcTMB()
+      if (!is.null(ratelim())) g <- g + ggplot2::coord_cartesian(ylim=ratelim())
+      g
     })
     output$table <- shiny::renderTable({
       cd <- curves()
@@ -178,7 +236,13 @@ fitparchoices <- function(fit){
   obs <- fit$data
   pd0 <- preddata(fit, fillcovariates(fit, data.frame(row.names=1)), random=FALSE)
   npi <- rep(1:5, vapply(pd0$Xs, ncol, numeric(1)))
-  xr <- diff(range(obs[[all.vars(fit$formula[[3]])[1]]], na.rm=TRUE))
+  xobs <- obs[[all.vars(fit$formula[[3]])[1]]]
+  xr <- diff(range(xobs, na.rm=TRUE))
+  xmax <- max(xobs, na.rm=TRUE)
+  yobs <- model.response(model.frame(fit$formula, data=obs, na.action=na.omit))
+  if (is.matrix(yobs)) yobs <- yobs[, 1]/rowSums(yobs)
+  sigmoid <- !(fit$model %in% c("chapmanrichards", "korf", "preecebaines", "linear"))
+  b1rate <- isTRUE(fitrate(fit))
   out <- list()
   for (k in used){
     cv <- covs[[k]]
@@ -207,9 +271,28 @@ fitparchoices <- function(fit){
     # the slider spans the estimates and as much again on each side; a parameter at 0 (e.g. the start
     # of growth b4) a quarter of the range of x for the times b2 and b4, 1 otherwise
     span <- max(hi - lo, 0.5*max(abs(c(lo, hi))))
-    if (span < 1e-8) span <- if (k %in% c(2, 4) && !(fit$model %in% c("chapmanrichards", "korf", "preecebaines", "linear"))) xr/4 else 1
+    if (span < 1e-8) span <- if (k %in% c(2, 4) && sigmoid) xr/4 else 1
     lo <- lo - span
     hi <- hi + span
+    # the ranges of the sigmoid curves: the asymptote from 1 (from 0 for responses up to 2, e.g.
+    # proportions), the timing over the x of the data, the scale from half to twice its estimates
+    # (rounded down and up to whole numbers) and the asymmetry from near 0 to three times its estimates
+    if (sigmoid){
+      if (k == 1 && !b1rate) lo <- if (max(abs(yobs), na.rm=TRUE) > 2) 1 else 0
+      if (k == 2){
+        lo <- 0
+        hi <- max(xmax, max(vals))
+      }
+      if (k == 3){
+        lo <- floor(0.5*min(vals))
+        if (lo <= 0) lo <- signif(0.5*min(vals), 1)
+        hi <- ceiling(2*max(vals))
+      }
+      if (k == 5){
+        hi <- 3*max(vals)
+        lo <- signif(hi/300, 1)
+      }
+    }
     lnk <- fit$link[[k]]
     # the bounds of the links: positive for log, above 1 for logm1, in (0, 1) for logit
     if (lnk %in% "log") lo <- max(lo, min(vals)/10)
@@ -218,11 +301,37 @@ fitparchoices <- function(fit){
       lo <- max(lo, min(vals)/10)
       hi <- min(hi, 1 - (1 - max(vals))/10)
     }
-    step <- signif((hi - lo)/500, 2)
+    # a step of 1, 2 or 5 times a power of 10, about 1/500 of the range, and the ends on whole steps
+    st <- nicestep((hi - lo)/500)
+    lo2 <- floor(lo/st)*st
+    if (lo2 < lo && (lnk %in% c("log", "logm1", "logit") || (k == 5 && sigmoid))) lo2 <- lo2 + st
+    hi2 <- ceiling(hi/st)*st
+    if (hi2 > hi && lnk %in% "logit") hi2 <- hi2 - st
     out[[paste0("b", k)]] <- list(k=k, label=parlabel(fit, k), values=vals, names=nms, fixed=fixed,
-                                  min=signif(lo, 4), max=signif(hi, 4), step=step)
+                                  start=vals[1], intercept=fitparintercept(fit, k),
+                                  min=signif(lo2, 10), max=signif(hi2, 10), step=st)
   }
   out
+}
+
+# a step of 1, 2 or 5 times a power of 10, at least raw
+nicestep <- function(raw){
+  if (!is.finite(raw) || raw <= 0) return(0.01)
+  e <- 10^floor(log10(raw))
+  m <- c(1, 2, 5, 10)
+  signif(e*m[which(e*m >= raw*(1 - 1e-12))[1]], 1)
+}
+
+# parameter k at the intercept of its linear predictor: the reference levels of its categorical
+# covariates and 0 for its numeric ones, on the original scale
+fitparintercept <- function(fit, k){
+  ft <- fit$fterms[[k]]
+  num <- numericcovariates(fit$fterms)
+  g <- data.frame(row.names=1)
+  for (v in all.vars(ft$terms)){
+    g[[v]] <- if (v %in% num) 0 else if (!is.null(ft$xlev[[v]])) ft$xlev[[v]][1] else fit$data[[v]][!is.na(fit$data[[v]])][1]
+  }
+  fitparvalues(fit, fillcovariates(fit, g), k)
 }
 
 # newdata g with the covariates of the fixed effects that are not in it at their first value in the data

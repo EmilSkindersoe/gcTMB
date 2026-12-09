@@ -1,3 +1,14 @@
+# gcTMB 0.2.8
+
+* `partest()` gains `subset`, a logical expression that selects the curves
+  compared among the default ones, e.g.
+  `subset = Soil == "Loamy" & Genotype %in% c("Lynx", "Melodie")` instead of a
+  `newdata` built with `expand.grid()`.
+* `newdata` is now the last argument of `partest()`.
+* `partest()` with `contrasts = "rest"` warns when the curves of a family differ
+  in more than one covariate, e.g. genotype and treatment: the mean of the other
+  curves then mixes the levels of all of them.
+
 # gcTMB 0.2.7
 
 * `partest()` gains `interaction = TRUE`: interaction contrasts, the contrasts of

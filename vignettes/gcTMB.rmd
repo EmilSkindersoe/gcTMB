@@ -198,6 +198,12 @@ With `interaction = TRUE`, `partest()` compares the contrasts between the groups
 partest(fitre, parm = "b1", contrasts = "rest", ref = as.list(1:4), by = "Soil", interaction = TRUE)
 ```
 
+`subset` selects the curves compared by a logical expression in their covariates, as `subset()` of base R, e.g. two genotypes on loamy soil:
+
+```{r}
+partest(fitre, parm = "b1", subset = Soil == "Loamy" & Genotype %in% c("Lynx", "Melodie"))
+```
+
 `predict()` with `deriv = 1` gives the growth rate of the curves at any time, the derivative of the curve by automatic differentiation, with confidence intervals by the delta method, e.g. of Lynx on loamy soil at day 50:
 
 ```{r}

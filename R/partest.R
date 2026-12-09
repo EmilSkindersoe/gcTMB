@@ -130,6 +130,14 @@
 #'   aucTMB object, the curves to compare instead of those of the object: the times, rates or areas are
 #'   computed again for the rows of newdata, with the levels (intervals) and the other settings of the object (e.g.
 #'   \code{random}, \code{type}); NULL (default) for the curves of the object.
+#'   Mostly not needed: \code{subset} selects among the default curves.
+#' @param subset A logical expression in the covariates of the curves, or NULL. The curves compared are
+#'   those for which it is TRUE, as \code{subset()} of base R, among the default curves (every
+#'   combination of the levels, see Details), the curves of newdata, or those of a timetoTMB,
+#'   maxrateTMB or aucTMB object; e.g. \code{subset = Soil == "Loamy" & Genotype \%in\% c("Lynx",
+#'   "Melodie")} instead of a newdata with these levels. Variables that are not covariates of the
+#'   curves are taken from the calling environment. The selection is made before \code{average}, so
+#'   the means are over the curves selected. NULL (default) for all the curves.
 #' @param parm Character string. For a gcTMB object, the parameter to compare, "b1" to "b5". For a timetoTMB
 #'   object, the levels to compare, e.g. \code{50} or \code{"50\%"} (or \code{"y=10"} for absolute
 #'   levels), for a maxrateTMB object the quantities, "tmax", "rate" or "fraction", and for an aucTMB
@@ -252,8 +260,10 @@ partest <- function(x, ...) UseMethod("partest")
 
 #' @rdname partest
 #' @export
-partest.gcTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdata=NULL, parm="b1", ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, ...){
+partest.gcTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm="b1", ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  # the criterion that selects the curves compared, as subset() of base R
+  sf <- subsetfun(substitute(subset), parent.frame())
   contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   k <- match(parm, paste("b", 1:5, sep=""))
   # several parameters, or NULL for all those with covariates in fform: the comparisons of each in a
@@ -268,7 +278,7 @@ partest.gcTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdata=NU
     if (length(parm) == 0) stop("no parameter has covariates in fform: there are no curves to compare.")
     parts <- lapply(parm, function(p){
       r <- tryCatch(partest.gcTMB(x, newdata=newdata, parm=p, contrasts=contrasts, ref=ref, adjust=adjust, level=level, nsim=nsim, by=by, average=average, cld=cld,
-                                  interaction=interaction),
+                                  interaction=interaction, subset=sf),
                     error=function(e) if (all) NULL else stop(e))
       r
     })
@@ -285,6 +295,10 @@ partest.gcTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdata=NU
     # the covariates of by and average vary in the curves too
     newdata <- newdatagrid(x, parm=k, by=c(by, average))
     if (is.null(newdata)) stop(parm, " has no covariates in fform: there are no curves to compare. Give them in newdata.")
+  }
+  if (!is.null(sf)){
+    newdata <- newdata[sf(newdata), , drop=FALSE]
+    if (nrow(newdata) == 0) stop("no curve meets subset.", call.=FALSE)
   }
   # the linear function of the coefficients for each row, named as the curves of timeto
   L <- newdatacurves(x, newdata, groups=FALSE)
@@ -446,8 +460,10 @@ cldalign <- function(g){
 
 #' @rdname partest
 #' @export
-partest.timetoTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdata=NULL, parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, ...){
+partest.timetoTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  # the criterion that selects the curves compared, as subset() of base R
+  sf <- subsetfun(substitute(subset), parent.frame())
   contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   # other curves: the times of the rows of newdata, with the levels and settings of x
   if (!is.null(newdata)){
@@ -457,13 +473,15 @@ partest.timetoTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdat
   if (is.numeric(parm)) parm <- if (identical(x$type, "absolute")) paste("y=", parm, sep="") else paste(parm, "%", sep="")
   partestestimates(x, x$cmpvariance, names(x$curves), "level", parm, contrasts, ref, adjust, level, nsim, ratio, by,
                    what=if (identical(x$type, "absolute")) "the times to reach the responses" else "the times to reach the levels of the asymptote",
-                   average=average, cld=cld, interaction=interaction)
+                   average=average, cld=cld, interaction=interaction, subsetf=sf)
 }
 
 #' @rdname partest
 #' @export
-partest.maxrateTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdata=NULL, parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, ...){
+partest.maxrateTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  # the criterion that selects the curves compared, as subset() of base R
+  sf <- subsetfun(substitute(subset), parent.frame())
   contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   # other curves: the estimates of the rows of newdata, with the settings of x
   if (!is.null(newdata)) x <- maxrate(x$fit, newdata=newdata, random=isTRUE(x$random))
@@ -476,30 +494,44 @@ partest.maxrateTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newda
     "the time (tmax), value (rate) and fraction of the asymptote (fraction) at the maximum growth rate"
     else paste(qwhat[names(qwhat) %in% parm], collapse=" and ")
   partestestimates(x, V, names(x$curves)[x$curve], "quantity", parm, contrasts, ref, adjust, level, nsim, ratio, by,
-                   what=what, average=average, cld=cld, interaction=interaction)
+                   what=what, average=average, cld=cld, interaction=interaction, subsetf=sf)
 }
 
 #' @rdname partest
 #' @export
-partest.aucTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdata=NULL, parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, ...){
+partest.aucTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  # the criterion that selects the curves compared, as subset() of base R
+  sf <- subsetfun(substitute(subset), parent.frame())
   contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   # other curves: the areas of the rows of newdata, with the intervals and settings of x
   if (!is.null(newdata)) x <- auc(x$fit, from=x$from, to=x$to, newdata=newdata, random=isTRUE(x$random))
   V <- if (is.null(x$cmpvariance)) x$variance else x$cmpvariance
   partestestimates(x, V, names(x$curves), "interval", parm, contrasts, ref, adjust, level, nsim, ratio, by,
-                   what="the areas under the curves between the times [from,to]", average=average, cld=cld, interaction=interaction)
+                   what="the areas under the curves between the times [from,to]", average=average, cld=cld, interaction=interaction, subsetf=sf)
 }
 
 # comparisons of the estimates of a timetoTMB or maxrateTMB object between their curves (named cnames,
 # one per estimate), within each level or quantity (byname), and within the groups of the covariates by,
 # with the covariance V of the estimates
-partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust, level, nsim, ratio, by, what, average=NULL, cld=FALSE, interaction=FALSE){
+partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust, level, nsim, ratio, by, what, average=NULL, cld=FALSE, interaction=FALSE,
+                             subsetf=NULL){
   adjust <- partestadjust(adjust)
   checkinteraction(interaction, by, cld)
   fit <- x$fit
   est <- x$estimates
   if (is.null(V)) V <- x$variance
+  # the curves that meet subset, by their covariates
+  if (!is.null(subsetf)){
+    if (is.null(x$curvedata)) stop("subset needs the covariates of the curves: give them in newdata, or leave out curves.", call.=FALSE)
+    keep <- subsetf(x$curvedata)
+    if (!any(keep)) stop("no curve meets subset.", call.=FALSE)
+    est <- est[keep]
+    V <- V[keep, keep, drop=FALSE]
+    cnames <- cnames[keep]
+    x$estimates <- est
+    x$curvedata <- x$curvedata[keep, , drop=FALSE]
+  }
   if (is.null(cnames) || all(cnames == "")) stop("x has a single curve: there are no curves to compare.")
   # the level or quantity of each estimate: its name without the name of the curve
   fam <- ifelse(cnames == "", names(est), substr(names(est), 1, nchar(names(est)) - nchar(cnames) - 1))
@@ -677,6 +709,43 @@ interactionchunks <- function(e, V, fam, cd, vary, byname, adjust, level, nsim, 
   list(table=do.call(rbind, unname(tabs)), key=keys, header=heads, critical=crit)
 }
 
+# a warning for contrasts "rest" between curves that differ in more than one covariate (cn the names of
+# the curves of one family): the mean of the other curves then mixes the levels of all of them, e.g.
+# the other genotypes with both treatments, not the other genotypes alone
+restwarning <- function(cn, contrasts){
+  if (!identical(contrasts, "rest")) return(invisible())
+  cv <- curvevalues(cn)
+  if (is.null(cv)) return(invisible())
+  vary <- colnames(cv)[apply(cv, 2, function(v) length(unique(v)) > 1)]
+  if (length(vary) < 2) return(invisible())
+  warning("contrasts=\"rest\" compares each reference with the mean of the other ", length(cn) - 1, " curves of its family, ",
+          "which differ in ", paste(vary, collapse=" and "), ": the mean mixes the levels of all of them. ",
+          "To compare the levels of one covariate only, average over the others (average=) or put them in by=.", call.=FALSE)
+}
+
+# the criterion of the argument subset of partest, se unevaluated (as from substitute), as a function of
+# the data frame of the covariates of the curves that gives the rows kept: a logical expression in
+# them, evaluated in the data frame and then in env, as subset() of base R; NULL for none. A function
+# made here (passed on from a call of partest to another) is returned as it is
+subsetfun <- function(se, env){
+  if (is.null(se)) return(NULL)
+  if (is.name(se) && exists(as.character(se), envir=env)){
+    v <- get(as.character(se), envir=env)
+    if (is.null(v)) return(NULL)
+    if (inherits(v, "partestsubset")) return(v)
+  }
+  f <- function(d){
+    r <- tryCatch(eval(se, d, env), error=function(e)
+      stop("subset could not be evaluated in the covariates of the curves (", paste(names(d), collapse=", "), "): ", conditionMessage(e), call.=FALSE))
+    if (!is.logical(r) || !(length(r) %in% c(1, nrow(d))))
+      stop("subset must be a logical expression in the covariates of the curves, e.g. subset = Soil == \"Loamy\" & Genotype %in% c(\"Lynx\", \"Melodie\").", call.=FALSE)
+    r <- rep_len(r, nrow(d))
+    r & !is.na(r)
+  }
+  class(f) <- "partestsubset"
+  f
+}
+
 # interaction=TRUE of partest needs the groups of by, whose levels the contrasts are compared across
 checkinteraction <- function(interaction, by, cld){
   if (!is.logical(interaction) || length(interaction) != 1 || is.na(interaction)) stop("interaction must be TRUE or FALSE.", call.=FALSE)
@@ -709,6 +778,7 @@ partestinteraction <- function(e, V, cnames, bykey, base, contrasts, ref, adjust
         stop("the groups of by must have the same curves for interaction=TRUE.", call.=FALSE)
       i[match(nm, cnames[i])]
     })
+    if (b == base[1]) restwarning(nm, contrasts)
     cm <- contrastmatrix(nm, contrasts, ref)
     bp <- if (contrasts == "tukey") utils::combn(length(groups), 2)[2:1, , drop=FALSE] else rbind(seq_along(groups)[-1], 1)
     D <- matrix(0, 0, length(e))
@@ -766,6 +836,7 @@ partestchunks <- function(e, V, cnames, key, header, contrasts, ref, adjust, lev
   curves <- list()
   crit <- numeric(0)
   lets <- rep("", length(e))
+  restwarning(cnames[key == key[1]], contrasts)
   for (g in unique(key)){
     id <- which(key == g)
     if (length(id) < 2) next

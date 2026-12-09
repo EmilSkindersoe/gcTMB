@@ -2,7 +2,7 @@
 #'
 #' A Shiny app to step through the individuals of a data set and see the observed curve of each, with
 #' the other individuals in the background, filters by covariates, colour and line type by
-#' covariates, and the growth rate between successive observations (\code{output="html"}); or two
+#' covariates, and below it the growth rate between successive observations (\code{output="html"}); or two
 #' ggplot2 graphs of all the individuals, of the curves and of their growth rates, with the curves
 #' of the largest increase and decrease between successive observations in red (\code{output="jpeg"}).
 #'
@@ -152,7 +152,6 @@ viewcurves <- function(data, x, y, id=NULL, covariates=NULL, colour=NULL, linety
         if (length(covariates) > 0) shiny::selectInput("colour", "Colour by", colchoices, selected=colour),
         if (length(ltchoices) > 1) shiny::selectInput("linetype", "Line type by", ltchoices, selected=linetype),
         shiny::checkboxInput("others", "Show the other individuals", TRUE),
-        shiny::checkboxInput("rate", paste("Show the growth rate of", y), FALSE),
         shiny::checkboxInput("fixy", "Same axes for all individuals", TRUE),
         shiny::hr(),
         shiny::tableOutput("info")
@@ -163,10 +162,9 @@ viewcurves <- function(data, x, y, id=NULL, covariates=NULL, colour=NULL, linety
         shiny::div(style="position: relative;",
                    shiny::plotOutput("curve", height="450px", hover=shiny::hoverOpts("curvehover", delay=50, delayType="throttle")),
                    shiny::uiOutput("curvetip")),
-        shiny::conditionalPanel("input.rate",
-          shiny::div(style="position: relative;",
-                     shiny::plotOutput("growth", height="300px", hover=shiny::hoverOpts("growthhover", delay=50, delayType="throttle")),
-                     shiny::uiOutput("growthtip"))),
+        shiny::div(style="position: relative;",
+                   shiny::plotOutput("growth", height="300px", hover=shiny::hoverOpts("growthhover", delay=50, delayType="throttle")),
+                   shiny::uiOutput("growthtip")),
         shiny::div(shiny::tableOutput("obs"), style="overflow-x: auto;")
       )
     ),
