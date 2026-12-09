@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -183,7 +183,7 @@ which account for the trees of a plot sharing their site and stand.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Residual standard deviation: 0.9868</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 0.003</span></span></code></pre></div>
+<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 0.0031</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="testing-the-fixed-effects">Testing the fixed effects<a class="anchor" aria-label="anchor" href="#testing-the-fixed-effects"></a>
 </h3>
@@ -411,35 +411,35 @@ the pairs, so <code>contrasts = "tukey"</code> is its default:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Soil = Loamy:</span></span>
 <span><span class="co">#&gt;  contrast                            estimate   SE z.ratio lower.CL upper.CL</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Lynx        7.64 2.16   3.536    2.083   13.203</span></span>
-<span><span class="co">#&gt;  Genotype=Navarra - Genotype=Lynx        9.38 2.16   4.338    3.819   14.941</span></span>
-<span><span class="co">#&gt;  Genotype=Stella - Genotype=Lynx         4.77 2.16   2.206   -0.792   10.326</span></span>
-<span><span class="co">#&gt;  Genotype=Navarra - Genotype=Melodie     1.74 2.16   0.804   -3.823    7.297</span></span>
-<span><span class="co">#&gt;  Genotype=Stella - Genotype=Melodie     -2.88 2.16  -1.331   -8.434    2.682</span></span>
-<span><span class="co">#&gt;  Genotype=Stella - Genotype=Navarra     -4.61 2.16  -2.134  -10.173    0.946</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Lynx        7.64 2.16   3.536    2.082   13.203</span></span>
+<span><span class="co">#&gt;  Genotype=Navarra - Genotype=Lynx        9.38 2.16   4.338    3.819   14.942</span></span>
+<span><span class="co">#&gt;  Genotype=Stella - Genotype=Lynx         4.77 2.16   2.205   -0.793   10.327</span></span>
+<span><span class="co">#&gt;  Genotype=Navarra - Genotype=Melodie     1.74 2.16   0.804   -3.823    7.298</span></span>
+<span><span class="co">#&gt;  Genotype=Stella - Genotype=Melodie     -2.88 2.16  -1.331   -8.435    2.683</span></span>
+<span><span class="co">#&gt;  Genotype=Stella - Genotype=Navarra     -4.61 2.16  -2.134  -10.173    0.947</span></span>
 <span><span class="co">#&gt;  p.value</span></span>
 <span><span class="co">#&gt;   0.0023</span></span>
-<span><span class="co">#&gt;   &lt;.0001</span></span>
-<span><span class="co">#&gt;   0.1210</span></span>
-<span><span class="co">#&gt;   0.8534</span></span>
-<span><span class="co">#&gt;   0.5424</span></span>
-<span><span class="co">#&gt;   0.1422</span></span>
+<span><span class="co">#&gt;   0.0001</span></span>
+<span><span class="co">#&gt;   0.1219</span></span>
+<span><span class="co">#&gt;   0.8532</span></span>
+<span><span class="co">#&gt;   0.5428</span></span>
+<span><span class="co">#&gt;   0.1431</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Soil = Sandy:</span></span>
 <span><span class="co">#&gt;  contrast                            estimate   SE z.ratio lower.CL upper.CL</span></span>
-<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Lynx       2.496 2.16   1.157   -3.054   8.0473</span></span>
-<span><span class="co">#&gt;  Genotype=Navarra - Genotype=Lynx       7.393 2.16   3.425    1.840  12.9466</span></span>
-<span><span class="co">#&gt;  Genotype=Stella - Genotype=Lynx        1.925 2.16   0.892   -3.626   7.4757</span></span>
-<span><span class="co">#&gt;  Genotype=Navarra - Genotype=Melodie    4.897 2.16   2.269   -0.655  10.4488</span></span>
-<span><span class="co">#&gt;  Genotype=Stella - Genotype=Melodie    -0.571 2.16  -0.265   -6.121   4.9778</span></span>
-<span><span class="co">#&gt;  Genotype=Stella - Genotype=Navarra    -5.468 2.16  -2.534  -11.020   0.0834</span></span>
+<span><span class="co">#&gt;  Genotype=Melodie - Genotype=Lynx       2.496 2.16   1.157   -3.061   8.0540</span></span>
+<span><span class="co">#&gt;  Genotype=Navarra - Genotype=Lynx       7.393 2.16   3.425    1.833  12.9534</span></span>
+<span><span class="co">#&gt;  Genotype=Stella - Genotype=Lynx        1.925 2.16   0.892   -3.632   7.4825</span></span>
+<span><span class="co">#&gt;  Genotype=Navarra - Genotype=Melodie    4.897 2.16   2.269   -0.662  10.4555</span></span>
+<span><span class="co">#&gt;  Genotype=Stella - Genotype=Melodie    -0.571 2.16  -0.265   -6.127   4.9846</span></span>
+<span><span class="co">#&gt;  Genotype=Stella - Genotype=Navarra    -5.468 2.16  -2.534  -11.027   0.0902</span></span>
 <span><span class="co">#&gt;  p.value</span></span>
-<span><span class="co">#&gt;   0.6534</span></span>
+<span><span class="co">#&gt;   0.6529</span></span>
 <span><span class="co">#&gt;   0.0036</span></span>
-<span><span class="co">#&gt;   0.8099</span></span>
-<span><span class="co">#&gt;   0.1044</span></span>
-<span><span class="co">#&gt;   0.9936</span></span>
-<span><span class="co">#&gt;   0.0553</span></span>
+<span><span class="co">#&gt;   0.8098</span></span>
+<span><span class="co">#&gt;   0.1049</span></span>
+<span><span class="co">#&gt;   0.9935</span></span>
+<span><span class="co">#&gt;   0.0559</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Wald z tests.</span></span>
 <span><span class="co">#&gt; Confidence level used: 0.95.</span></span>
@@ -461,6 +461,44 @@ the letters say how large the differences may be. The means with their
 letters are in <code>attr(p, "means")</code> of the result
 <code>p</code>, whose table is still the comparisons, and
 <code><a href="https://rdrr.io/r/utils/toLatex.html" class="external-link">toLatex()</a></code> writes both in one LaTeX table.</p>
+<p>The curves compared are every combination of the levels of the
+covariates of the parameter. <code>subset</code> selects among them by a
+logical expression in the covariates, as <code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code> of base
+R, instead of writing them out in <code>newdata</code>; the selection is
+made before <code>average</code>. Here the genotypes Lynx and Stella, on
+each soil, averaged over the irrigations:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/partest.html">partest</a></span><span class="op">(</span><span class="va">fitf</span>, parm <span class="op">=</span> <span class="st">"b1"</span>, by <span class="op">=</span> <span class="st">"Soil"</span>, average <span class="op">=</span> <span class="st">"Treatment"</span>, subset <span class="op">=</span> <span class="va">Genotype</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Lynx"</span>, <span class="st">"Stella"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Marginal means of b1 (asymptote), averaged over Treatment with equal weights:</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  curve                      mean   SE lower.CL upper.CL</span></span>
+<span><span class="co">#&gt;  Soil=Loamy,Genotype=Lynx   73.1 1.53     70.1     76.1</span></span>
+<span><span class="co">#&gt;  Soil=Sandy,Genotype=Lynx   57.7 1.53     54.7     60.7</span></span>
+<span><span class="co">#&gt;  Soil=Loamy,Genotype=Stella 77.9 1.53     74.9     80.8</span></span>
+<span><span class="co">#&gt;  Soil=Sandy,Genotype=Stella 59.7 1.53     56.7     62.6</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Confidence limits of the means: unadjusted, 0.95.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Differences to the reference of b1 (asymptote):</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Soil = Loamy:</span></span>
+<span><span class="co">#&gt; Reference: Genotype=Lynx (estimate 73.09, 95% CI 70.09 to 76.08)</span></span>
+<span><span class="co">#&gt;  contrast                        estimate   SE z.ratio lower.CL upper.CL</span></span>
+<span><span class="co">#&gt;  Genotype=Stella - Genotype=Lynx     4.77 2.16    2.21    0.503     9.03</span></span>
+<span><span class="co">#&gt;  p.value</span></span>
+<span><span class="co">#&gt;   0.0282</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Soil = Sandy:</span></span>
+<span><span class="co">#&gt; Reference: Genotype=Lynx (estimate 57.73, 95% CI 54.74 to 60.72)</span></span>
+<span><span class="co">#&gt;  contrast                        estimate   SE z.ratio lower.CL upper.CL</span></span>
+<span><span class="co">#&gt;  Genotype=Stella - Genotype=Lynx     1.93 2.16   0.892    -2.33     6.18</span></span>
+<span><span class="co">#&gt;  p.value</span></span>
+<span><span class="co">#&gt;   0.3740</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Wald z tests.</span></span>
+<span><span class="co">#&gt; Confidence level used: 0.95.</span></span>
+<span><span class="co">#&gt; Conf-level adjustment: single-step (Dunnett) method for 1 comparisons per group.</span></span>
+<span><span class="co">#&gt; P value adjustment: single-step (Dunnett) method for 1 tests per group.</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="interaction-contrasts">Interaction contrasts<a class="anchor" aria-label="anchor" href="#interaction-contrasts"></a>
@@ -478,7 +516,7 @@ a genotype whose asymptote depends on the soil differently from the
 others. An unnamed list in <code>ref</code> gives several references,
 whose contrasts form one family for the adjustment, here the four
 genotypes:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/partest.html">partest</a></span><span class="op">(</span><span class="va">fitf</span>, parm <span class="op">=</span> <span class="st">"b1"</span>, contrasts <span class="op">=</span> <span class="st">"rest"</span>, ref <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">as.list</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"Soil"</span>, average <span class="op">=</span> <span class="st">"Treatment"</span>,</span>
 <span>        interaction <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Interaction contrasts: the reference minus the mean of the other curves, compared between the groups of Soil of b1 (asymptote):</span></span>
@@ -526,11 +564,11 @@ standard errors, tests and intervals of the returned fit use it, from
 <code><a href="../reference/partest.html">partest()</a></code>, <code><a href="../reference/timeto.html">timeto()</a></code> and
 <code><a href="../reference/maxrate.html">maxrate()</a></code>, while the likelihood ratio tests and profile
 intervals are unchanged:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitres</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setvcov.html">setvcov</a></span><span class="op">(</span><span class="va">fitre</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fitre</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, sandwich <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fitres</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt;                      model   sandwich</span></span>
-<span><span class="co">#&gt; b1:(Intercept) 1.117374079 1.34026611</span></span>
+<span><span class="co">#&gt; b1:(Intercept) 1.117374082 1.34026613</span></span>
 <span><span class="co">#&gt; b1:Dmean       0.064642571 0.06813807</span></span>
 <span><span class="co">#&gt; b2:(Intercept) 0.009514311 0.01634832</span></span>
 <span><span class="co">#&gt; b3:(Intercept) 0.060407852 0.13574484</span></span></code></pre></div>
@@ -549,7 +587,7 @@ tests of the models with and without them: here without random effects,
 with a random asymptote, and with random asymptotes and rates. Some of
 these fits need <code>control = list(restart = TRUE)</code> to converge
 (see the overview <code><a href="../articles/gcTMB.html">vignette("gcTMB")</a></code>).</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitre1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitre</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plot</span>, control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>restart <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fitdm</span>, <span class="va">fitre1</span>, <span class="va">fitre</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Likelihood ratio tests of gcTMB models</span></span>
@@ -568,12 +606,12 @@ effects are needed here anyway. <code>test = "boot"</code> gives a
 parametric bootstrap likelihood ratio test, which simulates from the
 smaller model and does not rely on the chi-square distribution; it fits
 both models to each simulation and takes several minutes:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fitre1</span>, <span class="va">fitre</span>, test <span class="op">=</span> <span class="st">"boot"</span>, nsim <span class="op">=</span> <span class="fl">100</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p>The random effects of <code>b1 + b2 ~ 1 | Plot</code> are correlated,
 and those of <code>b1 + b2 ~ 1 || Plot</code> independent; the
 likelihood ratio test of the two tests their correlation:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitre</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">||</span> <span class="va">Plot</span>, control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>restart <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fitred</span>, <span class="va">fitre</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Likelihood ratio tests of gcTMB models</span></span>
@@ -586,11 +624,11 @@ likelihood ratio test of the two tests their correlation:</p>
 <span><span class="fu"><a href="../reference/gcTMB-extract.html">VarCorr</a></span><span class="op">(</span><span class="va">fitre</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $Plot</span></span>
 <span><span class="co">#&gt;            b1           b2</span></span>
-<span><span class="co">#&gt; b1 18.5670902 -0.192100149</span></span>
+<span><span class="co">#&gt; b1 18.5670899 -0.192100145</span></span>
 <span><span class="co">#&gt; b2 -0.1921001  0.002467335</span></span>
 <span><span class="co">#&gt; attr(,"stddev")</span></span>
 <span><span class="co">#&gt;         b1         b2 </span></span>
-<span><span class="co">#&gt; 4.30895465 0.04967227 </span></span>
+<span><span class="co">#&gt; 4.30895462 0.04967227 </span></span>
 <span><span class="co">#&gt; attr(,"correlation")</span></span>
 <span><span class="co">#&gt;           b1        b2</span></span>
 <span><span class="co">#&gt; b1  1.000000 -0.897515</span></span>
@@ -616,7 +654,7 @@ has the log link, so that its random effects act on log
 on these data it is pulled towards 1, where the curve becomes a power
 curve without an asymptote. The Chapman-Richards and Korf models are not
 nested, and are compared by their AIC:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitre</span>, model <span class="op">=</span> <span class="st">"korf"</span>, control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>restart <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">fitre</span>, <span class="va">fitk</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       df      AIC</span></span>
@@ -641,7 +679,7 @@ standard deviation and the variance of the random asymptote of
 <code>fitre1</code>, while the variance of the random rate and its
 correlation with the asymptote start from the data. The call of the new
 fit shows the starting values used:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitre2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitre1</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plot</span>, startfrom <span class="op">=</span> <span class="st">"fit"</span><span class="op">)</span></span>
 <span><span class="va">fitre2</span><span class="op">$</span><span class="va">call</span><span class="op">$</span><span class="va">start</span><span class="op">$</span><span class="va">VarCorr</span></span>
 <span><span class="co">#&gt; $Plot</span></span>
@@ -666,13 +704,13 @@ one.</p>
 of each plot, the population curves and their growth rates;
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> gives the population curves with confidence
 intervals, here for plots with small, medium and large trees:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitre</span>, type <span class="op">=</span> <span class="st">"curves"</span>, xgrid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">52</span>, by <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span>, draw <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">p</span><span class="op">$</span><span class="va">curves_plot</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Diameter at breast height (cm)"</span>, colour <span class="op">=</span> <span class="st">"Mean diameter\nof the plot (cm)"</span>,</span>
 <span>                title <span class="op">=</span> <span class="st">"Curve of each plot (thin) and population curves (thick)"</span>,</span>
 <span>                subtitle <span class="op">=</span> <span class="st">"Population curves at the 10%, 50% and 90% quantiles of the mean diameter"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>DBH <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">52</span>, by <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span>, Dmean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">nd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">nd</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitre</span>, newdata <span class="op">=</span> <span class="va">nd</span>, random <span class="op">=</span> <span class="cn">FALSE</span>, interval <span class="op">=</span> <span class="st">"confidence"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">PineHeightDiameter</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">DBH</span>, y <span class="op">=</span> <span class="va">Height</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -684,7 +722,7 @@ intervals, here for plots with small, medium and large trees:</p>
 <span>       fill <span class="op">=</span> <span class="st">"Mean diameter\nof the plot (cm)"</span>, title <span class="op">=</span> <span class="st">"Population curves with 95% confidence intervals"</span>,</span>
 <span>       subtitle <span class="op">=</span> <span class="st">"Trees of the same diameter are taller in plots of larger trees"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-19-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level3">
 <h3 id="nested-random-effects-the-curves-of-each-level">Nested random effects: the curves of each level<a class="anchor" aria-label="anchor" href="#nested-random-effects-the-curves-of-each-level"></a>
@@ -700,7 +738,7 @@ the curve of each plot, and <code>c("Plot_ID", "Plant_ID")</code> (the
 same as <code>TRUE</code>) for the curve of each plant. A random effect
 term is used when all its grouping factors are named, so the plant term
 needs the plot as well.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plot_ID</span><span class="op">/</span><span class="va">Plant_ID</span>,</span>
 <span>              data <span class="op">=</span> <span class="va">FabaHeights26</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/gcTMB-extract.html">VarCorr</a></span><span class="op">(</span><span class="va">fitn</span><span class="op">)</span></span>
@@ -758,7 +796,7 @@ gives its values (<code><a href="https://rdrr.io/r/base/numeric.html" class="ext
 to 5 of the levels). The factor fits every level freely, so the
 likelihood ratio test of the straight line against it is a test of lack
 of fit, and the spline lies between the two:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">splines</span><span class="op">)</span></span>
 <span><span class="va">fitlin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">Treatment</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span><span class="op">)</span></span>
@@ -786,7 +824,7 @@ experiment, with its confidence interval. The spline, drawn here,
 follows the asymptotes of the factor model, the points, which are the
 average asymptotes of the plants of each level; its wide band shows how
 loosely five levels fix its shape:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Treatment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.8</span>, by <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">pb1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitns</span>, newdata <span class="op">=</span> <span class="va">nd</span>, type <span class="op">=</span> <span class="st">"parameters"</span>, interval <span class="op">=</span> <span class="st">"confidence"</span>,</span>
 <span>                      random <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, <span class="va">parameter</span> <span class="op">==</span> <span class="st">"b1"</span><span class="op">)</span></span>
@@ -800,7 +838,7 @@ loosely five levels fix its shape:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_linerange.html" class="external-link">geom_pointrange</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">pfac</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>ymin <span class="op">=</span> <span class="va">lwr</span>, ymax <span class="op">=</span> <span class="va">upr</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Treatment"</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Asymptote "</span>, <span class="va">b</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-21-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-22-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 </div>
 </div>
 <div class="section level2">
@@ -816,9 +854,18 @@ the time of the first pods, is identified by the zero counts and
 estimated. A Poisson model with an asymptote and a time of the maximum
 growth rate for each genotype, and a random asymptote for each
 plant:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Pods</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Tube_ID</span>, data <span class="op">=</span> <span class="va">FabaCounts23</span>,</span>
 <span>              family <span class="op">=</span> <span class="st">"poisson"</span>, fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: the optimiser did not converge: false convergence (8): the optimiser</span></span>
+<span><span class="co">#&gt; could not make further progress although the gradient is not close to zero,</span></span>
+<span><span class="co">#&gt; often from a likelihood that is very flat in some direction or not smooth; the</span></span>
+<span><span class="co">#&gt; fit may still be at the maximum; see the section "Messages of the optimiser" of</span></span>
+<span><span class="co">#&gt; ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the</span></span>
+<span><span class="co">#&gt; maximum all the same; otherwise try other starting values (start, or a grid</span></span>
+<span><span class="co">#&gt; search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large</span></span>
+<span><span class="co">#&gt; scale, covariates on similar scales, or a simpler model (see the weakest</span></span>
+<span><span class="co">#&gt; direction in summary(fit)).</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fitp</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Call:</span></span>
 <span><span class="co">#&gt; gcTMB(form = Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ </span></span>
@@ -857,7 +904,11 @@ plant:</p>
 <span><span class="co">#&gt;  Groups  Name Std.Dev.</span></span>
 <span><span class="co">#&gt;  Tube_ID b1   3.36    </span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 0.27</span></span>
+<span><span class="co">#&gt; Optimiser: false convergence (8), maximum absolute gradient 0.27</span></span>
+<span><span class="co">#&gt; Warning: the optimiser did not converge: false convergence (8).</span></span>
+<span><span class="co">#&gt; Fix: control=list(restart=TRUE) shows whether the fit is at the maximum all the same; otherwise try other starting values (start, or a grid search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large scale, covariates on similar scales, or a simpler model (see the weakest direction in summary(fit)).</span></span>
+<span><span class="co">#&gt; The Hessian passed, but its weakest direction (eigenvalue 0.043 of the Hessian scaled to a unit diagonal) is the likeliest cause of the message of the optimiser:</span></span>
+<span><span class="co">#&gt;   b2:(Intercept) (+0.61), b1:(Intercept) (+0.39), b2:GenotypeMelodie (-0.30), b2:GenotypeLynx (-0.30), b2:GenotypeNavara (-0.29), b2:GenotypeCapri (-0.20)</span></span>
 <span><span class="va">genotypes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Genotype <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">FabaCounts23</span><span class="op">$</span><span class="va">Genotype</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">genotypes</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitp</span>, newdata <span class="op">=</span> <span class="va">genotypes</span>, type <span class="op">=</span> <span class="st">"parameters"</span>, random <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   Genotype        b1       b2       b3 b4</span></span>
@@ -869,7 +920,7 @@ plant:</p>
 <span><span class="co">#&gt; 6   Navara 17.779444 72.65387 1.338936 65</span></span></code></pre></div>
 <p>All the counts with the fitted curve of each plant, with its
 predicted random asymptote:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">61</span>, <span class="fl">79</span>, by <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="va">ndp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">FabaCounts23</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Tube_ID"</span>, <span class="st">"Genotype"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>DAS <span class="op">=</span> <span class="va">days</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ndp</span><span class="op">$</span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitp</span>, newdata <span class="op">=</span> <span class="va">ndp</span><span class="op">)</span></span>
@@ -879,13 +930,13 @@ predicted random asymptote:</p>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">scale_colour_gcTMB</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Days after sowing"</span>, y <span class="op">=</span> <span class="st">"Number of pods"</span>, colour <span class="op">=</span> <span class="st">"Genotype"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-24-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p>By genotype, the curves of the plants together with the population
 curves of the genotypes (<code>random = FALSE</code>), the fixed
 effects, with 95% confidence intervals. For Poisson models, the
 confidence intervals of the mean are computed on the log scale, so that
 they stay positive.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the population curve of each genotype</span></span>
 <span><span class="va">ndg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">genotypes</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>DAS <span class="op">=</span> <span class="va">days</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ndg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">ndg</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fitp</span>, newdata <span class="op">=</span> <span class="va">ndg</span>, random <span class="op">=</span> <span class="cn">FALSE</span>, interval <span class="op">=</span> <span class="st">"confidence"</span><span class="op">)</span><span class="op">)</span></span>
@@ -897,10 +948,10 @@ they stay positive.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">Genotype</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Days after sowing"</span>, y <span class="op">=</span> <span class="st">"Number of pods"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/gcTMBpalette.html">theme_gcTMB</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-24-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-25-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p>The estimated threshold improves the fit over the default threshold
 at sowing:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitp0</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Pods</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Tube_ID</span>, data <span class="op">=</span> <span class="va">FabaCounts23</span>,</span>
 <span>               family <span class="op">=</span> <span class="st">"poisson"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">fitp0</span>, <span class="va">fitp</span><span class="op">)</span></span>
@@ -926,9 +977,9 @@ and
 Under the model the residuals are standard normal, so the QQ plot is
 compared with the identity line. The draws are random, and
 <code>seed</code> makes the plots reproducible.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fitp</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
-<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-26-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p><img src="fixed-random-effects_files/figure-html/unnamed-chunk-27-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p>The observation with the largest residual is labelled by its
 individual, here its tube; <code>outliers</code> sets how many are
 labelled, and <code>outliers = TRUE</code> labels those that a

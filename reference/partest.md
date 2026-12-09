@@ -24,7 +24,6 @@ partest(x, ...)
 partest(
   x,
   contrasts = c("dunnett", "tukey", "rest"),
-  newdata = NULL,
   parm = "b1",
   ref = 1,
   adjust = "single-step",
@@ -34,6 +33,8 @@ partest(
   average = NULL,
   cld = FALSE,
   interaction = FALSE,
+  subset = NULL,
+  newdata = NULL,
   ...
 )
 
@@ -41,7 +42,6 @@ partest(
 partest(
   x,
   contrasts = c("dunnett", "tukey", "rest"),
-  newdata = NULL,
   parm = NULL,
   ref = 1,
   adjust = "single-step",
@@ -52,6 +52,8 @@ partest(
   average = NULL,
   cld = FALSE,
   interaction = FALSE,
+  subset = NULL,
+  newdata = NULL,
   ...
 )
 
@@ -59,7 +61,6 @@ partest(
 partest(
   x,
   contrasts = c("dunnett", "tukey", "rest"),
-  newdata = NULL,
   parm = NULL,
   ref = 1,
   adjust = "single-step",
@@ -70,6 +71,8 @@ partest(
   average = NULL,
   cld = FALSE,
   interaction = FALSE,
+  subset = NULL,
+  newdata = NULL,
   ...
 )
 
@@ -77,7 +80,6 @@ partest(
 partest(
   x,
   contrasts = c("dunnett", "tukey", "rest"),
-  newdata = NULL,
   parm = NULL,
   ref = 1,
   adjust = "single-step",
@@ -88,6 +90,8 @@ partest(
   average = NULL,
   cld = FALSE,
   interaction = FALSE,
+  subset = NULL,
+  newdata = NULL,
   ...
 )
 
@@ -125,18 +129,6 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   the other curves (with equal weights; within each group of `by`), a
   single comparison, e.g. whether the genotype with the largest
   asymptote exceeds the others on average, see Details
-
-- newdata:
-
-  Data frame or NULL. The values of the covariates in fform, one row for
-  each curve to compare; the rows are named as in
-  [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
-  NULL (default) for every combination of the levels of the categorical
-  covariates of `parm`, see Details. For a timetoTMB, maxrateTMB or
-  aucTMB object, the curves to compare instead of those of the object:
-  the times, rates or areas are computed again for the rows of newdata,
-  with the levels (intervals) and the other settings of the object (e.g.
-  `random`, `type`); NULL (default) for the curves of the object.
 
 - parm:
 
@@ -234,6 +226,33 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   groups. With Dunnett's contrasts of a model with treatment contrasts,
   they are its interaction coefficients, see the examples. FALSE
   (default): the contrasts within each group, as described above.
+
+- subset:
+
+  A logical expression in the covariates of the curves, or NULL. The
+  curves compared are those for which it is TRUE, as
+  [`subset()`](https://rdrr.io/r/base/subset.html) of base R, among the
+  default curves (every combination of the levels, see Details), the
+  curves of newdata, or those of a timetoTMB, maxrateTMB or aucTMB
+  object; e.g.
+  `subset = Soil == "Loamy" & Genotype %in% c("Lynx", "Melodie")`
+  instead of a newdata with these levels. Variables that are not
+  covariates of the curves are taken from the calling environment. The
+  selection is made before `average`, so the means are over the curves
+  selected. NULL (default) for all the curves.
+
+- newdata:
+
+  Data frame or NULL. The values of the covariates in fform, one row for
+  each curve to compare; the rows are named as in
+  [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
+  NULL (default) for every combination of the levels of the categorical
+  covariates of `parm`, see Details. For a timetoTMB, maxrateTMB or
+  aucTMB object, the curves to compare instead of those of the object:
+  the times, rates or areas are computed again for the rows of newdata,
+  with the levels (intervals) and the other settings of the object (e.g.
+  `random`, `type`); NULL (default) for the curves of the object. Mostly
+  not needed: `subset` selects among the default curves.
 
 - ratio:
 
@@ -466,10 +485,10 @@ partest(fit, parm="b1")
 #> 
 #> Reference: trt=0.1 (estimate 2.441, 95% CI 2.249 to 2.65)
 #>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
-#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.919     1.07  0.9990
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    1.001     1.17  0.0451
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0335
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1662
+#>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.919     1.08  0.9990
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    1.001     1.17  0.0456
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0337
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1640
 #> 
 #> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
@@ -483,13 +502,13 @@ partest(fit, newdata=nd, parm="b1", contrasts="tukey")
 #> 
 #>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
 #>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.910     1.09  0.9997
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.19  0.0946
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0719
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3000
-#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0460
-#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.004     1.20  0.0334
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.18  0.0944
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0721
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3006
+#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0457
+#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.005     1.20  0.0339
 #>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194 1.073    0.982     1.17  0.1867
-#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9999
+#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9998
 #>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871
 #>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681
 #> 
@@ -531,13 +550,13 @@ partest(fit, newdata=nd, parm="b1", cld=TRUE)
 #> 
 #>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
 #>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.910     1.09  0.9997
-#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.19  0.0946
-#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0719
-#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3000
-#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0460
-#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.004     1.20  0.0334
+#>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.18  0.0944
+#>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0721
+#>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3006
+#>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0457
+#>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.005     1.20  0.0339
 #>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194 1.073    0.982     1.17  0.1867
-#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9999
+#>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9998
 #>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871
 #>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681
 #> 
@@ -625,10 +644,10 @@ partest(fit3, parm="b1", contrasts="rest", ref=as.list(1:4), by="Treatment", int
 #>  (Genotype=Navarra - rest) x (Treatment=NotIrrigated - Treatment=Irrigated)
 #>  (Genotype=Stella - rest) x (Treatment=NotIrrigated - Treatment=Irrigated) 
 #>  estimate    SE t.ratio lower.CL upper.CL p.value
-#>    -2.117 0.785  -2.699    -4.06   -0.177  0.0267
-#>    -1.644 0.772  -2.129    -3.55    0.266  0.1168
-#>    -0.463 0.786  -0.589    -2.41    1.481  0.9246
-#>     4.224 0.770   5.489     2.32    6.128  <.0001
+#>    -2.117 0.785  -2.699    -4.05   -0.180  0.0267
+#>    -1.644 0.772  -2.129    -3.55    0.262  0.1160
+#>    -0.463 0.786  -0.589    -2.40    1.478  0.9243
+#>     4.224 0.770   5.489     2.32    6.124  <.0001
 #> 
 #> rest: the mean of the other curves, with equal weights.
 #> Wald t tests on 4301 degrees of freedom.

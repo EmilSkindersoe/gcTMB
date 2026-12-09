@@ -1,5 +1,20 @@
 # Changelog
 
+## gcTMB 0.2.8
+
+- [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  gains `subset`, a logical expression that selects the curves compared
+  among the default ones, e.g.
+  `subset = Soil == "Loamy" & Genotype %in% c("Lynx", "Melodie")`
+  instead of a `newdata` built with
+  [`expand.grid()`](https://rdrr.io/r/base/expand.grid.html).
+- `newdata` is now the last argument of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md).
+- [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  with `contrasts = "rest"` warns when the curves of a family differ in
+  more than one covariate, e.g. genotype and treatment: the mean of the
+  other curves then mixes the levels of all of them.
+
 ## gcTMB 0.2.7
 
 - [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)

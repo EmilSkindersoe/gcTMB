@@ -25,7 +25,7 @@ the maximum growth rates."><meta property="og:image" content="https://emilskinde
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,7 +82,6 @@ the maximum growth rates.</p>
 <span><span class="fu">partest</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span>, <span class="st">"rest"</span><span class="op">)</span>,</span>
-<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parm <span class="op">=</span> <span class="st">"b1"</span>,</span>
 <span>  ref <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="st">"single-step"</span>,</span>
@@ -92,6 +91,8 @@ the maximum growth rates.</p>
 <span>  average <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cld <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  interaction <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  subset <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -99,7 +100,6 @@ the maximum growth rates.</p>
 <span><span class="fu">partest</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span>, <span class="st">"rest"</span><span class="op">)</span>,</span>
-<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ref <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="st">"single-step"</span>,</span>
@@ -110,6 +110,8 @@ the maximum growth rates.</p>
 <span>  average <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cld <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  interaction <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  subset <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -117,7 +119,6 @@ the maximum growth rates.</p>
 <span><span class="fu">partest</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span>, <span class="st">"rest"</span><span class="op">)</span>,</span>
-<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ref <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="st">"single-step"</span>,</span>
@@ -128,6 +129,8 @@ the maximum growth rates.</p>
 <span>  average <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cld <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  interaction <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  subset <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -135,7 +138,6 @@ the maximum growth rates.</p>
 <span><span class="fu">partest</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dunnett"</span>, <span class="st">"tukey"</span>, <span class="st">"rest"</span><span class="op">)</span>,</span>
-<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ref <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="st">"single-step"</span>,</span>
@@ -146,6 +148,8 @@ the maximum growth rates.</p>
 <span>  average <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cld <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  interaction <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  subset <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -175,15 +179,6 @@ emmeans), or "rest" for the reference curve
 against the mean of all the other curves (with equal weights; within each group of <code>by</code>), a
 single comparison, e.g. whether the genotype with the largest asymptote exceeds the others on
 average, see Details</p></dd>
-
-
-<dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
-<dd><p>Data frame or NULL. The values of the covariates in fform, one row for each curve to
-compare; the rows are named as in <code><a href="timeto.html">timeto</a></code>. NULL (default) for every combination of the
-levels of the categorical covariates of <code>parm</code>, see Details. For a timetoTMB, maxrateTMB or
-aucTMB object, the curves to compare instead of those of the object: the times, rates or areas are
-computed again for the rows of newdata, with the levels (intervals) and the other settings of the object (e.g.
-<code>random</code>, <code>type</code>); NULL (default) for the curves of the object.</p></dd>
 
 
 <dt id="arg-parm">parm<a class="anchor" aria-label="anchor" href="#arg-parm"></a></dt>
@@ -264,6 +259,26 @@ adjustment (within each level, quantity or interval for timetoTMB, maxrateTMB an
 objects), and need <code>by</code>, with the same curves in each of its groups. With Dunnett's
 contrasts of a model with treatment contrasts, they are its interaction coefficients, see the
 examples. FALSE (default): the contrasts within each group, as described above.</p></dd>
+
+
+<dt id="arg-subset">subset<a class="anchor" aria-label="anchor" href="#arg-subset"></a></dt>
+<dd><p>A logical expression in the covariates of the curves, or NULL. The curves compared are
+those for which it is TRUE, as <code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code> of base R, among the default curves (every
+combination of the levels, see Details), the curves of newdata, or those of a timetoTMB,
+maxrateTMB or aucTMB object; e.g. <code>subset = Soil == "Loamy" &amp; Genotype %in% c("Lynx",
+"Melodie")</code> instead of a newdata with these levels. Variables that are not covariates of the
+curves are taken from the calling environment. The selection is made before <code>average</code>, so
+the means are over the curves selected. NULL (default) for all the curves.</p></dd>
+
+
+<dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
+<dd><p>Data frame or NULL. The values of the covariates in fform, one row for each curve to
+compare; the rows are named as in <code><a href="timeto.html">timeto</a></code>. NULL (default) for every combination of the
+levels of the categorical covariates of <code>parm</code>, see Details. For a timetoTMB, maxrateTMB or
+aucTMB object, the curves to compare instead of those of the object: the times, rates or areas are
+computed again for the rows of newdata, with the levels (intervals) and the other settings of the object (e.g.
+<code>random</code>, <code>type</code>); NULL (default) for the curves of the object.
+Mostly not needed: <code>subset</code> selects among the default curves.</p></dd>
 
 
 <dt id="arg-ratio">ratio<a class="anchor" aria-label="anchor" href="#arg-ratio"></a></dt>
@@ -428,10 +443,10 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1 (estimate 2.441, 95% CI 2.249 to 2.65)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.919     1.07  0.9990</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    1.001     1.17  0.0451</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0335</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1662</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.919     1.08  0.9990</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    1.001     1.17  0.0456</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0337</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1640</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
@@ -445,13 +460,13 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.910     1.09  0.9997</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.19  0.0946</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0719</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0460</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.004     1.20  0.0334</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.18  0.0944</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0721</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3006</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0457</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.005     1.20  0.0339</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194 1.073    0.982     1.17  0.1867</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9998</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -493,13 +508,13 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 - trt=0.1 -0.00614 0.0319  -0.193 0.994    0.910     1.09  0.9997</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.19  0.0946</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0719</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0460</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.004     1.20  0.0334</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.1  0.08075 0.0323   2.502 1.084    0.992     1.18  0.0944</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    0.995     1.19  0.0721</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.973     1.17  0.3006</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 - trt=0.3  0.08689 0.0312   2.787 1.091    1.001     1.19  0.0457</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.3  0.09168 0.0316   2.900 1.096    1.005     1.20  0.0339</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.3  0.07054 0.0322   2.194 1.073    0.982     1.17  0.1867</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.5  0.00479 0.0320   0.150 1.005    0.920     1.10  0.9998</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -587,10 +602,10 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (Genotype=Navarra - rest) x (Treatment=NotIrrigated - Treatment=Irrigated)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (Genotype=Stella - rest) x (Treatment=NotIrrigated - Treatment=Irrigated) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  estimate    SE t.ratio lower.CL upper.CL p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    -2.117 0.785  -2.699    -4.06   -0.177  0.0267</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    -1.644 0.772  -2.129    -3.55    0.266  0.1168</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.463 0.786  -0.589    -2.41    1.481  0.9246</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     4.224 0.770   5.489     2.32    6.128  &lt;.0001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -2.117 0.785  -2.699    -4.05   -0.180  0.0267</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -1.644 0.772  -2.129    -3.55    0.262  0.1160</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.463 0.786  -0.589    -2.40    1.478  0.9243</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     4.224 0.770   5.489     2.32    6.124  &lt;.0001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> rest: the mean of the other curves, with equal weights.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 4301 degrees of freedom.</span>

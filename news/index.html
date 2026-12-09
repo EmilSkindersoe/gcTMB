@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,15 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.8" id="gctmb-028">gcTMB 0.2.8<a class="anchor" aria-label="anchor" href="#gctmb-028"></a></h2>
+<ul><li>
+<code><a href="../reference/partest.html">partest()</a></code> gains <code>subset</code>, a logical expression that selects the curves compared among the default ones, e.g. <code>subset = Soil == "Loamy" &amp; Genotype %in% c("Lynx", "Melodie")</code> instead of a <code>newdata</code> built with <code><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid()</a></code>.</li>
+<li>
+<code>newdata</code> is now the last argument of <code><a href="../reference/partest.html">partest()</a></code>.</li>
+<li>
+<code><a href="../reference/partest.html">partest()</a></code> with <code>contrasts = "rest"</code> warns when the curves of a family differ in more than one covariate, e.g. genotype and treatment: the mean of the other curves then mixes the levels of all of them.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.7" id="gctmb-027">gcTMB 0.2.7<a class="anchor" aria-label="anchor" href="#gctmb-027"></a></h2>
 <ul><li>
