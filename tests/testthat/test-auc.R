@@ -210,7 +210,7 @@ test_that("partest compares the areas of the curves, with by, newdata and averag
   d$trt <- factor(d$Treatment)
   d$soil <- factor(ifelse(d$Plant_ID %% 2 == 0, "Loamy", "Sandy"))
   f <- gcTMB(Height ~ DAS, fform=list(b1 ~ trt + soil, b2 ~ trt), data=d)
-  a <- auc(f, from=c(0, 20), to=c(84, 60), interaction=TRUE)
+  a <- auc(f, from=c(0, 20), to=c(84, 60), pinteractions=TRUE)
   expect_equal(nrow(a$curvedata), length(coef(a)))
   p <- partest(a, adjust="none")
   expect_s3_class(p, "partestTMB")
@@ -231,7 +231,7 @@ test_that("partest compares the areas of the curves, with by, newdata and averag
   # tukey, and ratios
   ntrt <- nlevels(d$trt)
   pt <- partest(a, parm="[0,84]", contrasts="tukey", ratio=TRUE, adjust="none")
-  # the pairs of the curves, and the interactions of treatment and soil (interaction=TRUE)
+  # the pairs of the curves, and the interactions of treatment and soil (pinteractions=TRUE)
   expect_equal(sum(!grepl("interactions", rownames(pt))), choose(2*ntrt, 2))
   expect_equal(sum(grepl("interactions", rownames(pt))), ntrt - 1)
   expect_equal(pt$ratio, exp(pt$Estimate))

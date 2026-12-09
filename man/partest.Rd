@@ -13,9 +13,9 @@ partest(x, ...)
 
 \method{partest}{gcTMB}(
   x,
+  contrasts = c("dunnett", "tukey", "rest"),
   newdata = NULL,
   parm = "b1",
-  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -23,14 +23,15 @@ partest(x, ...)
   by = NULL,
   average = NULL,
   cld = FALSE,
+  interaction = FALSE,
   ...
 )
 
 \method{partest}{timetoTMB}(
   x,
+  contrasts = c("dunnett", "tukey", "rest"),
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -39,14 +40,15 @@ partest(x, ...)
   by = NULL,
   average = NULL,
   cld = FALSE,
+  interaction = FALSE,
   ...
 )
 
 \method{partest}{maxrateTMB}(
   x,
+  contrasts = c("dunnett", "tukey", "rest"),
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -55,14 +57,15 @@ partest(x, ...)
   by = NULL,
   average = NULL,
   cld = FALSE,
+  interaction = FALSE,
   ...
 )
 
 \method{partest}{aucTMB}(
   x,
+  contrasts = c("dunnett", "tukey", "rest"),
   newdata = NULL,
   parm = NULL,
-  contrasts = c("dunnett", "tukey", "rest"),
   ref = 1,
   adjust = "single-step",
   level = 0.95,
@@ -71,6 +74,7 @@ partest(x, ...)
   by = NULL,
   average = NULL,
   cld = FALSE,
+  interaction = FALSE,
   ...
 )
 
@@ -81,6 +85,15 @@ partest(x, ...)
 the result of \code{\link{timeto}}, \code{\link{maxrate}} or \code{\link{auc}}; or for print, a partestTMB object.}
 
 \item{...}{Not used by partest. For print with \code{latex=TRUE}, the arguments of \code{\link{toLatex.partestTMB}}.}
+
+\item{contrasts}{Character string. The comparisons: "dunnett" (default) for each curve against the
+reference curve \code{ref} (each curve minus the reference), "tukey" for all the pairs of curves
+(each later curve minus each earlier one, the change from the earlier, as \code{Tukey} of
+multcomp and the coefficients of \code{\link{summary.gcTMB}}; the reverse of \code{pairs()} of
+emmeans), or "rest" for the reference curve
+against the mean of all the other curves (with equal weights; within each group of \code{by}), a
+single comparison, e.g. whether the genotype with the largest asymptote exceeds the others on
+average, see Details}
 
 \item{newdata}{Data frame or NULL. The values of the covariates in fform, one row for each curve to
 compare; the rows are named as in \code{\link{timeto}}. NULL (default) for every combination of the
@@ -97,22 +110,19 @@ for all of them. For a gcTMB object, several parameters, e.g. \code{c("b1", "b2"
 the parameters with covariates in fform, are compared in a part of the table each, every one with
 its own adjustment for the number of comparisons.}
 
-\item{contrasts}{Character string. The comparisons: "dunnett" (default) for each curve against the
-reference curve \code{ref} (each curve minus the reference), "tukey" for all the pairs of curves
-(each later curve minus each earlier one, the change from the earlier, as \code{Tukey} of
-multcomp and the coefficients of \code{\link{summary.gcTMB}}; the reverse of \code{pairs()} of
-emmeans), or "rest" for the reference curve
-against the mean of all the other curves (with equal weights; within each group of \code{by}), a
-single comparison, e.g. whether the genotype with the largest asymptote exceeds the others on
-average, see Details}
-
-\item{ref}{Integer, character string, or a vector or list with an entry for each covariate. The
+\item{ref}{Integer, character string, a vector or named list with an entry for each covariate, or an
+unnamed list of several of these. The
 reference curve for \code{contrasts="dunnett"} and \code{contrasts="rest"}: its position (within
 each group of \code{by}), or its name as in the row names of the result; the first curve by
 default. With several covariates, the reference level of each, in the order of the covariates in
 the names of the curves or named by them, as a level or its position among the levels of the
 curves, e.g. \code{ref=c(2, 1, 1)}, \code{ref=c(Genotype="Stella", Treatment="Irrigated",
-Soil="Loamy")}, or \code{ref=list(Genotype="Stella", Soil=2)} to mix levels and positions; the
+Soil="Loamy")}, or \code{ref=list(Genotype="Stella", Soil=2)} to mix levels and positions (a named
+list); an unnamed list gives several references, e.g. \code{ref=list(1, 3)} or
+\code{ref=list(c(Genotype="Lynx"), c(Genotype="Stella"))}: the contrasts of each, in one family for
+the adjustment (a contrast that two references share is given once); with
+\code{contrasts="rest"} and every curve as a reference, \code{ref=as.list(1:4)} for four curves,
+each curve against the mean of the others; the
 covariates of \code{by} can be left out (and are not used if named), as they are the same within each group. The printed
 table names the reference above the comparisons; with Dunnett's contrasts, with the estimate of
 the reference curve and its unadjusted confidence limits, on the scale of the response (through
@@ -143,6 +153,17 @@ means) with letters, such that curves sharing a letter do not differ significant
 \code{1 - level}, in the attribute \code{"means"} and printed before the comparisons, see Details.
 It needs all the pairs, \code{contrasts="tukey"}, the default with cld. FALSE (default) for none.}
 
+\item{interaction}{Logical. If TRUE, interaction contrasts: the contrasts of the curves within each
+group of \code{by} (as \code{contrasts} and \code{ref} give them), compared between the groups,
+each group minus the first (all the pairs of groups with \code{contrasts="tukey"}), e.g. with
+\code{by="Treatment"}, \code{contrasts="rest"} and \code{ref=as.list(1:4)}, for each genotype its
+difference from the mean of the others under NotIrrigated minus that under Irrigated: whether the
+treatment changes the genotype differently from the others. They are one family for the
+adjustment (within each level, quantity or interval for timetoTMB, maxrateTMB and aucTMB
+objects), and need \code{by}, with the same curves in each of its groups. With Dunnett's
+contrasts of a model with treatment contrasts, they are its interaction coefficients, see the
+examples. FALSE (default): the contrasts within each group, as described above.}
+
 \item{ratio}{Logical. For timetoTMB, maxrateTMB and aucTMB objects: if TRUE, the differences of the logs of
 the estimates, with the ratios and their confidence limits; the estimates must be positive.
 FALSE (default) for the differences on the scale of the estimates.}
@@ -157,7 +178,8 @@ FALSE (default) for the differences on the scale of the estimates.}
 for the table in the console.}
 }
 \value{
-A data frame of class partestTMB with a row for each comparison, named "a - b" (preceded
+A data frame of class partestTMB with a row for each comparison, named "a - b" (with
+\code{interaction=TRUE} "(a - b) x (g2 - g1)" for the groups g1 and g2 of \code{by}; preceded
 by the level, quantity or interval for timetoTMB, maxrateTMB and aucTMB objects, e.g. "rate: a - b"): the
 estimated difference a - b, its standard error, the test statistic, the p-value and the
 confidence limits, with the ratio and its limits for the log link or \code{ratio=TRUE}. With
@@ -176,7 +198,7 @@ the tests adjusted for the number of comparisons; the summary of the fit
 comparison it gives the
 difference of the parameter on the scale of its link, its standard error from the covariance of the
 fixed effects, a Wald test of no difference, and a confidence interval. With \code{b1type="rate"} in
-\code{\link{gcTMB}}, b1 is the maximum growth rate, and \code{partest(fit, newdata, "b1")} compares
+\code{\link{gcTMB}}, b1 is the maximum growth rate, and \code{partest(fit, newdata=newdata, parm="b1")} compares
 the maximum growth rates.
 }
 \details{
@@ -232,7 +254,7 @@ covariates of \code{parm}, with its numeric covariates at their medians, as the 
 
 For a timetoTMB, maxrateTMB or aucTMB object of the default curves (no curves and no newdata) of two or
 more categorical covariates, and without \code{by} and \code{average}, the comparisons depend on its
-argument \code{interaction}. FALSE (default): the main effects, the levels of each covariate
+argument \code{pinteractions}. FALSE (default): the main effects, the levels of each covariate
 averaged over the levels of the others with equal weights (as \code{average}), each covariate a
 family of its own for the adjustment within each level, quantity or interval. TRUE: the curves of
 all the combinations of the levels, and in a family of their own the two-way interactions with
@@ -312,6 +334,17 @@ pr <- partest(maxrate(fit2), parm="rate", ratio=TRUE)
 pr
 # as a LaTeX table
 print(pr, latex=TRUE, caption="Maximum growth rates of the treatments.")
+
+# interaction contrasts: does the drought change the asymptote of a genotype differently from the
+# others? Each genotype against the mean of the others, NotIrrigated minus Irrigated
+\donttest{
+fit3 <- gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype * Treatment + Soil, b2 ~ Genotype),
+              data=FabaHeights26)
+partest(fit3, parm="b1", contrasts="rest", ref=as.list(1:4), by="Treatment", interaction=TRUE,
+        average="Soil")
+# with Dunnett's contrasts, the interaction coefficients of the fit
+partest(fit3, parm="b1", by="Treatment", interaction=TRUE, average="Soil")
+}
 }
 \references{
 Dunnett, C. W. (1955). A multiple comparison procedure for comparing several treatments

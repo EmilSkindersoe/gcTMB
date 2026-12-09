@@ -186,10 +186,16 @@ timeto(fitre, level = 90, newdata = trts, random = FALSE)
 maxrate(fitre, newdata = trts)
 ```
 
-Without `newdata`, the curves are those of all the combinations of the levels of the covariates. `summary()` gives their estimates as intercepts and contrasts, and `partest()` compares the levels of each covariate averaged over the others, its main effects. The times and rates have interactions even when the model has none, as they depend on the parameters nonlinearly; they are estimated, but shown and tested only with `interaction = TRUE` (see `?maxrate`):
+Without `newdata`, the curves are those of all the combinations of the levels of the covariates. `summary()` gives their estimates as intercepts and contrasts, and `partest()` compares the levels of each covariate averaged over the others, its main effects. The times and rates have interactions even when the model has none, as they depend on the parameters nonlinearly; they are estimated, but shown and tested only with `pinteractions = TRUE` (see `?maxrate`):
 
 ```{r}
 partest(maxrate(fitre), parm = "rate")
+```
+
+With `interaction = TRUE`, `partest()` compares the contrasts between the groups of `by`: here whether each genotype's asymptote differs from the mean of the others by a different amount on the two soils, every genotype a reference (`ref = as.list(1:4)`) in one family (see the vignette *Fixed and random effects*):
+
+```{r}
+partest(fitre, parm = "b1", contrasts = "rest", ref = as.list(1:4), by = "Soil", interaction = TRUE)
 ```
 
 `predict()` with `deriv = 1` gives the growth rate of the curves at any time, the derivative of the curve by automatic differentiation, with confidence intervals by the delta method, e.g. of Lynx on loamy soil at day 50:

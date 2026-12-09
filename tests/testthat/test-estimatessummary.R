@@ -11,7 +11,7 @@ estdata <- function(){
 test_that("summary of maxrate reparametrises the curves exactly, with all interactions", {
   d <- estdata()
   fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt * side, data=d)
-  mr <- maxrate(fit, interaction=TRUE)
+  mr <- maxrate(fit, pinteractions=TRUE)
   s <- summary(mr)
   expect_s3_class(s, "summary.estimatesTMB")
   expect_true(s$contrasts)
@@ -41,7 +41,7 @@ test_that("summary of maxrate reparametrises the curves exactly, with all intera
 test_that("the quantities have interactions also when the model has none", {
   d <- estdata()
   fa <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt + side, data=d)
-  s <- summary(maxrate(fa, interaction=TRUE))
+  s <- summary(maxrate(fa, pinteractions=TRUE))
   ia <- s$coefficients[s$coeftype == "interaction" & s$quantity == "rate", "Estimate"]
   expect_length(ia, 4L)
   expect_true(all(ia != 0))
@@ -118,7 +118,7 @@ test_that("the printed summary of maxrate has no stars and only interactions of 
   d <- estdata()
   d$pot <- factor(ifelse(d$Tube_ID %% 3 == 0, "a", "b"))
   fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt + side + pot, data=d)
-  s <- summary(maxrate(fit, interaction=TRUE))
+  s <- summary(maxrate(fit, pinteractions=TRUE))
   # all the interactions in the object, which rebuild every curve: 5 x 2 x 2 = 20 per quantity
   expect_equal(nrow(s$coefficients), 3L*20L)
   expect_equal(sum(s$order == 3L), 3L*4L)

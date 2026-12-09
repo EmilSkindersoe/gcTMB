@@ -34,7 +34,7 @@ standard errors and tests; \code{coeftype}, the kind of each row ("intercept", "
 "interaction", or "curve" for the estimates of curves as they are); \code{order}, the number of
 covariates of each row's term (0 for intercepts and curves, 2 for two-way interactions); \code{quantity}, the quantity
 of each row; \code{contrasts}, TRUE for the coefficients of the default curves; \code{reference},
-the reference levels; \code{interaction}, whether the interactions are shown, and \code{ninteraction},
+the reference levels; \code{pinteractions}, whether the interactions are shown, and \code{ninteraction},
 the number of them; \code{held}, the values of the covariates that do not vary; and the title.
 }
 \description{
@@ -50,11 +50,11 @@ contrast, the difference to the reference with the other covariates at their ref
 and the interactions, differences of these differences, e.g. for two factors A and B the
 difference of the contrast of a level of A between a level of B and the reference of B. With Wald
 tests that they are zero, as in \code{\link{summary.gcTMB}}: the z value, or the t value with
-small-sample inference, without significance stars. By default (\code{interaction=FALSE} in
+small-sample inference, without significance stars. By default (\code{pinteractions=FALSE} in
 \code{\link{maxrate}}, \code{\link{timeto}} and \code{\link{auc}}) the table gives the intercepts and
 contrasts only: the interactions are estimated, and the contrasts are those of the full factorial,
 but they are neither shown nor tested, and a line says how many there are. With
-\code{interaction=TRUE}, the printed table gives the two-way interactions too; interactions of
+\code{pinteractions=TRUE}, the printed table gives the two-way interactions too; interactions of
 three or more covariates are left out of it (a line says how many) and are in
 \code{summary(x)$coefficients}.
 }
@@ -64,7 +64,7 @@ quantity: with q the estimates of the curves of all combinations of the levels a
 matrix of the full factorial with treatment contrasts (one row and one column for each curve),
 the coefficients are X^-1 q, with covariance X^-1 V X^-T from the covariance V of q
 (\code{vcov}). Because the quantities are nonlinear functions of the parameters b1-b5, they have
-interactions also when fform has none, e.g. \code{b1 + b2 ~ trt + side}: with \code{interaction=TRUE}
+interactions also when fform has none, e.g. \code{b1 + b2 ~ trt + side}: with \code{pinteractions=TRUE}
 the summary gives all the interactions of the categorical covariates, which reproduce the estimate
 of every curve (the print shows those of two covariates), and small interactions of a model without
 them show the nonlinearity. They are often significant and still too small to matter, which is why

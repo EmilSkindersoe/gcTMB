@@ -1,3 +1,21 @@
+# gcTMB 0.2.7
+
+* `partest()` gains `interaction = TRUE`: interaction contrasts, the contrasts of
+  the curves within each group of `by` compared between the groups, e.g. whether
+  the drought changes one genotype differently from the others
+  (`contrasts = "rest"`, `ref = as.list(1:4)`, `by = "Treatment"`). With
+  Dunnett's contrasts they are the interaction coefficients of the fit.
+* `ref` of `partest()` takes an unnamed list of several references, whose
+  contrasts form one family for the adjustment, e.g. each curve against the mean
+  of the others. A named list is still one reference given by covariate.
+* The argument `interaction` of `maxrate()`, `timeto()` and `auc()` is renamed
+  `pinteractions` (p for print), as `interaction` of `partest()` now means
+  interaction contrasts.
+* `contrasts` is now the second argument of `partest()`, right after the object,
+  before `newdata`: a call that gave `newdata` by position must name it.
+* Fixed: a `partest()` result without `by` could have its groups read from the
+  attribute `bynames` (partial matching of attribute names).
+
 # gcTMB 0.2.6
 
 * `maxrate()`, `timeto()` and `auc()` gain `interaction = FALSE`. For the

@@ -113,8 +113,8 @@ test_that("parm of partest takes parameters or levels, not weights of coefficien
   # 2 soils and 5 treatments, each level against the first
   tt <- timeto(f, c(50, 90))
   expect_equal(nrow(partest(tt, parm=90)), 2 + 1 + 4)
-  # with interaction=TRUE, the 3 x 2 x 5 curves, each against the first, and the two-way interactions
-  ti <- timeto(f, c(50, 90), interaction=TRUE)
+  # with pinteractions=TRUE, the 3 x 2 x 5 curves, each against the first, and the two-way interactions
+  ti <- timeto(f, c(50, 90), pinteractions=TRUE)
   expect_equal(nrow(partest(ti, parm=90)), 3*2*5 - 1 + 2*1 + 2*4 + 1*4)
 })
 

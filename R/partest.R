@@ -8,7 +8,7 @@
 #' comparison it gives the
 #' difference of the parameter on the scale of its link, its standard error from the covariance of the
 #' fixed effects, a Wald test of no difference, and a confidence interval. With \code{b1type="rate"} in
-#' \code{\link{gcTMB}}, b1 is the maximum growth rate, and \code{partest(fit, newdata, "b1")} compares
+#' \code{\link{gcTMB}}, b1 is the maximum growth rate, and \code{partest(fit, newdata=newdata, parm="b1")} compares
 #' the maximum growth rates.
 #'
 #' The tests use t quantiles with small-sample inference (\code{\link{gcTMBcontrol}}), and normal
@@ -63,7 +63,7 @@
 #'
 #' For a timetoTMB, maxrateTMB or aucTMB object of the default curves (no curves and no newdata) of two or
 #' more categorical covariates, and without \code{by} and \code{average}, the comparisons depend on its
-#' argument \code{interaction}. FALSE (default): the main effects, the levels of each covariate
+#' argument \code{pinteractions}. FALSE (default): the main effects, the levels of each covariate
 #' averaged over the levels of the others with equal weights (as \code{average}), each covariate a
 #' family of its own for the adjustment within each level, quantity or interval. TRUE: the curves of
 #' all the combinations of the levels, and in a family of their own the two-way interactions with
@@ -145,13 +145,19 @@
 #'   against the mean of all the other curves (with equal weights; within each group of \code{by}), a
 #'   single comparison, e.g. whether the genotype with the largest asymptote exceeds the others on
 #'   average, see Details
-#' @param ref Integer, character string, or a vector or list with an entry for each covariate. The
+#' @param ref Integer, character string, a vector or named list with an entry for each covariate, or an
+#'   unnamed list of several of these. The
 #'   reference curve for \code{contrasts="dunnett"} and \code{contrasts="rest"}: its position (within
 #'   each group of \code{by}), or its name as in the row names of the result; the first curve by
 #'   default. With several covariates, the reference level of each, in the order of the covariates in
 #'   the names of the curves or named by them, as a level or its position among the levels of the
 #'   curves, e.g. \code{ref=c(2, 1, 1)}, \code{ref=c(Genotype="Stella", Treatment="Irrigated",
-#'   Soil="Loamy")}, or \code{ref=list(Genotype="Stella", Soil=2)} to mix levels and positions; the
+#'   Soil="Loamy")}, or \code{ref=list(Genotype="Stella", Soil=2)} to mix levels and positions (a named
+#'   list); an unnamed list gives several references, e.g. \code{ref=list(1, 3)} or
+#'   \code{ref=list(c(Genotype="Lynx"), c(Genotype="Stella"))}: the contrasts of each, in one family for
+#'   the adjustment (a contrast that two references share is given once); with
+#'   \code{contrasts="rest"} and every curve as a reference, \code{ref=as.list(1:4)} for four curves,
+#'   each curve against the mean of the others; the
 #'   covariates of \code{by} can be left out (and are not used if named), as they are the same within each group. The printed
 #'   table names the reference above the comparisons; with Dunnett's contrasts, with the estimate of
 #'   the reference curve and its unadjusted confidence limits, on the scale of the response (through
@@ -178,9 +184,20 @@
 #'   means) with letters, such that curves sharing a letter do not differ significantly at the level
 #'   \code{1 - level}, in the attribute \code{"means"} and printed before the comparisons, see Details.
 #'   It needs all the pairs, \code{contrasts="tukey"}, the default with cld. FALSE (default) for none.
+#' @param interaction Logical. If TRUE, interaction contrasts: the contrasts of the curves within each
+#'   group of \code{by} (as \code{contrasts} and \code{ref} give them), compared between the groups,
+#'   each group minus the first (all the pairs of groups with \code{contrasts="tukey"}), e.g. with
+#'   \code{by="Treatment"}, \code{contrasts="rest"} and \code{ref=as.list(1:4)}, for each genotype its
+#'   difference from the mean of the others under NotIrrigated minus that under Irrigated: whether the
+#'   treatment changes the genotype differently from the others. They are one family for the
+#'   adjustment (within each level, quantity or interval for timetoTMB, maxrateTMB and aucTMB
+#'   objects), and need \code{by}, with the same curves in each of its groups. With Dunnett's
+#'   contrasts of a model with treatment contrasts, they are its interaction coefficients, see the
+#'   examples. FALSE (default): the contrasts within each group, as described above.
 #' @param ... Not used by partest. For print with \code{latex=TRUE}, the arguments of \code{\link{toLatex.partestTMB}}.
 #'
-#' @return A data frame of class partestTMB with a row for each comparison, named "a - b" (preceded
+#' @return A data frame of class partestTMB with a row for each comparison, named "a - b" (with
+#'   \code{interaction=TRUE} "(a - b) x (g2 - g1)" for the groups g1 and g2 of \code{by}; preceded
 #'   by the level, quantity or interval for timetoTMB, maxrateTMB and aucTMB objects, e.g. "rate: a - b"): the
 #'   estimated difference a - b, its standard error, the test statistic, the p-value and the
 #'   confidence limits, with the ratio and its limits for the log link or \code{ratio=TRUE}. With
@@ -219,12 +236,23 @@
 #' pr
 #' # as a LaTeX table
 #' print(pr, latex=TRUE, caption="Maximum growth rates of the treatments.")
+#'
+#' # interaction contrasts: does the drought change the asymptote of a genotype differently from the
+#' # others? Each genotype against the mean of the others, NotIrrigated minus Irrigated
+#' \donttest{
+#' fit3 <- gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype * Treatment + Soil, b2 ~ Genotype),
+#'               data=FabaHeights26)
+#' partest(fit3, parm="b1", contrasts="rest", ref=as.list(1:4), by="Treatment", interaction=TRUE,
+#'         average="Soil")
+#' # with Dunnett's contrasts, the interaction coefficients of the fit
+#' partest(fit3, parm="b1", by="Treatment", interaction=TRUE, average="Soil")
+#' }
 #' @export
 partest <- function(x, ...) UseMethod("partest")
 
 #' @rdname partest
 #' @export
-partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, cld=FALSE, ...){
+partest.gcTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdata=NULL, parm="b1", ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   k <- match(parm, paste("b", 1:5, sep=""))
@@ -239,7 +267,8 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
     if (length(bad) > 0 || !is.character(parm)) stop("parm must be among b1, b2, b3, b4 and b5.")
     if (length(parm) == 0) stop("no parameter has covariates in fform: there are no curves to compare.")
     parts <- lapply(parm, function(p){
-      r <- tryCatch(partest.gcTMB(x, newdata=newdata, parm=p, contrasts=contrasts, ref=ref, adjust=adjust, level=level, nsim=nsim, by=by, average=average, cld=cld),
+      r <- tryCatch(partest.gcTMB(x, newdata=newdata, parm=p, contrasts=contrasts, ref=ref, adjust=adjust, level=level, nsim=nsim, by=by, average=average, cld=cld,
+                                  interaction=interaction),
                     error=function(e) if (all) NULL else stop(e))
       r
     })
@@ -250,6 +279,7 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
   }
   if (is.na(k)) stop("parm must be one of b1, b2, b3, b4 and b5.")
   adjust <- partestadjust(adjust)
+  checkinteraction(interaction, by, cld)
   if (!is.null(average) && !is.character(average)) stop("average must be the names of covariates.")
   if (is.null(newdata)){
     # the covariates of by and average vary in the curves too
@@ -281,6 +311,13 @@ partest.gcTMB <- function(x, newdata=NULL, parm="b1", contrasts=c("dunnett", "tu
   V <- Lk[, free, drop=FALSE] %*% vc %*% t(Lk[, free, drop=FALSE])
   ch <- partestby(newdata, cn, by, x)
   lnk <- x$link[[parm]]
+  if (interaction){
+    res <- partestinteraction(e, V, ch$cnames, ch$key, rep("", nc), contrasts, refwithoutby(ref, by), adjust, level, nsim, waldrdf(x),
+                              ratio=identical(lnk, "log"), by=by)
+    return(partestresult(res$table, x, what=paste(parm, " (", parmmeaning(x, k), ")", sep=""), parm=parm, meaning=parmmeaning(x, k),
+                         link=lnk, contrasts=contrasts, adjust=adjust, level=level, critical=res$critical, by=NULL,
+                         bynames=by, compared=ch$compared, interaction=TRUE))
+  }
   res <- partestchunks(e, V, ch$cnames, ch$key, ch$header, contrasts, refwithoutby(ref, by), adjust, level, nsim, waldrdf(x),
                        logscale=FALSE, ratio=identical(lnk, "log"), cld=cld)
   out <- partestresult(res$table, x, what=paste(parm, " (", parmmeaning(x, k), ")", sep=""), parm=parm, meaning=parmmeaning(x, k),
@@ -409,7 +446,7 @@ cldalign <- function(g){
 
 #' @rdname partest
 #' @export
-partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, ...){
+partest.timetoTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdata=NULL, parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   # other curves: the times of the rows of newdata, with the levels and settings of x
@@ -420,12 +457,12 @@ partest.timetoTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett",
   if (is.numeric(parm)) parm <- if (identical(x$type, "absolute")) paste("y=", parm, sep="") else paste(parm, "%", sep="")
   partestestimates(x, x$cmpvariance, names(x$curves), "level", parm, contrasts, ref, adjust, level, nsim, ratio, by,
                    what=if (identical(x$type, "absolute")) "the times to reach the responses" else "the times to reach the levels of the asymptote",
-                   average=average, cld=cld)
+                   average=average, cld=cld, interaction=interaction)
 }
 
 #' @rdname partest
 #' @export
-partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, ...){
+partest.maxrateTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdata=NULL, parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   # other curves: the estimates of the rows of newdata, with the settings of x
@@ -439,26 +476,27 @@ partest.maxrateTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett"
     "the time (tmax), value (rate) and fraction of the asymptote (fraction) at the maximum growth rate"
     else paste(qwhat[names(qwhat) %in% parm], collapse=" and ")
   partestestimates(x, V, names(x$curves)[x$curve], "quantity", parm, contrasts, ref, adjust, level, nsim, ratio, by,
-                   what=what, average=average, cld=cld)
+                   what=what, average=average, cld=cld, interaction=interaction)
 }
 
 #' @rdname partest
 #' @export
-partest.aucTMB <- function(x, newdata=NULL, parm=NULL, contrasts=c("dunnett", "tukey", "rest"), ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, ...){
+partest.aucTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), newdata=NULL, parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, ...){
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
   # other curves: the areas of the rows of newdata, with the intervals and settings of x
   if (!is.null(newdata)) x <- auc(x$fit, from=x$from, to=x$to, newdata=newdata, random=isTRUE(x$random))
   V <- if (is.null(x$cmpvariance)) x$variance else x$cmpvariance
   partestestimates(x, V, names(x$curves), "interval", parm, contrasts, ref, adjust, level, nsim, ratio, by,
-                   what="the areas under the curves between the times [from,to]", average=average, cld=cld)
+                   what="the areas under the curves between the times [from,to]", average=average, cld=cld, interaction=interaction)
 }
 
 # comparisons of the estimates of a timetoTMB or maxrateTMB object between their curves (named cnames,
 # one per estimate), within each level or quantity (byname), and within the groups of the covariates by,
 # with the covariance V of the estimates
-partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust, level, nsim, ratio, by, what, average=NULL, cld=FALSE){
+partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust, level, nsim, ratio, by, what, average=NULL, cld=FALSE, interaction=FALSE){
   adjust <- partestadjust(adjust)
+  checkinteraction(interaction, by, cld)
   fit <- x$fit
   est <- x$estimates
   if (is.null(V)) V <- x$variance
@@ -488,16 +526,23 @@ partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust,
   }
   id <- which(fam %in% fams)
   if (ratio && any(est[id] <= 0, na.rm=TRUE)) stop("ratio=TRUE needs positive estimates.")
-  # the default curves of two or more categorical covariates: without interaction=TRUE, the main effect
+  # the default curves of two or more categorical covariates: without pinteractions=TRUE, the main effect
   # of each covariate, averaged over the others; with it, the curves and their two-way interactions
   cd <- x$curvedata
   vary <- if (!is.null(cd)) names(cd)[vapply(cd, function(v) length(unique(v)) > 1, logical(1))] else character(0)
   factorial <- is.null(average) && is.null(by) && isTRUE(x$grid) && !isTRUE(x$random) && length(vary) >= 2
-  if (factorial && !isTRUE(x$interaction))
+  if (factorial && !isTRUE(x$pinteractions))
     return(partestmains(x, est[id], V[id, id, drop=FALSE], fam[id], cd[id, , drop=FALSE], vary, byname, contrasts, ref, adjust,
                         level, nsim, ratio, what, cld))
   if (!is.null(by) && is.null(x$curvedata)) stop("by needs the covariates of the curves: give them in newdata of ", if (inherits(x, "timetoTMB")) "timeto" else if (inherits(x, "aucTMB")) "auc" else "maxrate", ", or leave out curves.")
   ch <- partestby(x$curvedata[id, , drop=FALSE], cnames[id], by, fit)
+  if (interaction){
+    res <- partestinteraction(est[id], V[id, id, drop=FALSE], ch$cnames, ch$key, fam[id], contrasts, refwithoutby(ref, by), adjust, level, nsim,
+                              waldrdf(fit), logscale=ratio, ratio=ratio, by=by, byname=byname)
+    return(partestresult(res$table, fit, what=what, parm=unique(fam[id]), meaning=NULL, link=if (ratio) "log" else "identity",
+                         contrasts=contrasts, adjust=adjust, level=level, critical=res$critical, by=res$key, byheader=res$header,
+                         byname=byname, ratio=ratio, bynames=by, compared=ch$compared, interaction=TRUE))
+  }
   key <- ifelse(ch$key == "", fam[id], paste(fam[id], ch$key, sep=","))
   header <- ifelse(ch$header == "", paste(byname, "=", fam[id]), paste(byname, " = ", fam[id], ", ", ch$header, sep=""))
   res <- partestchunks(est[id], V[id, id, drop=FALSE], ch$cnames, key, header, contrasts, refwithoutby(ref, by), adjust, level, nsim, waldrdf(fit),
@@ -537,7 +582,8 @@ partestestimates <- function(x, V, cnames, byname, parm, contrasts, ref, adjust,
 partestmains <- function(x, e, V, fam, cd, vary, byname, contrasts, ref, adjust, level, nsim, ratio, what, cld){
   fit <- x$fit
   # the reference level of each covariate: a position or level, the same for all, or one per covariate
-  refof <- function(v){
+  refof <- function(v, ref){
+    if (isreflist(ref)) return(lapply(ref, function(r) refof(v, r)))
     if (length(ref) > 1 || (!is.null(names(ref)) && any(names(ref) != ""))){
       r <- as.list(ref)
       if (is.null(names(r)) || all(names(r) == "")) names(r) <- vary[seq_along(r)]
@@ -569,7 +615,7 @@ partestmains <- function(x, e, V, fam, cd, vary, byname, contrasts, ref, adjust,
   for (k in unique(key)){
     j <- which(key == k)
     b <- blocks[[match(k, unique(key))]]
-    r <- partestchunks(m[j], Vm[j, j, drop=FALSE], cn[j], key[j], header[j], contrasts, refof(b$v), adjust, level, nsim, waldrdf(fit),
+    r <- partestchunks(m[j], Vm[j, j, drop=FALSE], cn[j], key[j], header[j], contrasts, refof(b$v, ref), adjust, level, nsim, waldrdf(fit),
                        logscale=ratio, ratio=ratio, base=key[j], cld=cld)
     tabs[[k]] <- r$table; keys <- c(keys, r$key); heads <- c(heads, r$header); crit <- c(crit, r$critical)
     curves[[k]] <- r$curves; lets <- c(lets, r$letters)
@@ -629,6 +675,62 @@ interactionchunks <- function(e, V, fam, cd, vary, byname, adjust, level, nsim, 
   }
   if (length(tabs) == 0) return(list(table=NULL, key=NULL, header=NULL, critical=NULL))
   list(table=do.call(rbind, unname(tabs)), key=keys, header=heads, critical=crit)
+}
+
+# interaction=TRUE of partest needs the groups of by, whose levels the contrasts are compared across
+checkinteraction <- function(interaction, by, cld){
+  if (!is.logical(interaction) || length(interaction) != 1 || is.na(interaction)) stop("interaction must be TRUE or FALSE.", call.=FALSE)
+  if (interaction && is.null(by))
+    stop("interaction=TRUE compares the contrasts between the groups of by: give by, e.g. by=\"Treatment\".", call.=FALSE)
+  if (interaction && cld) stop("cld=TRUE is for the comparisons of the curves, not for interaction=TRUE.", call.=FALSE)
+}
+
+# interaction contrasts: the contrasts of the curves within each group of by (keyed by bykey, the
+# curves named cnames within it), compared between the groups: each group minus the first, or all the
+# pairs of groups with contrasts "tukey". Within each level or quantity (base), all of them are one
+# family for the adjustment, as are the comparisons of several references. With logscale, of the logs
+# of the estimates e (covariance V), and with ratio their ratios
+partestinteraction <- function(e, V, cnames, bykey, base, contrasts, ref, adjust, level, nsim, rdf, logscale=FALSE, ratio=FALSE, by, byname=NULL){
+  if (logscale){
+    V <- V / outer(e, e)
+    e <- log(e)
+  }
+  tabs <- list(); keys <- character(0); heads <- character(0); crit <- numeric(0)
+  for (b in unique(base)){
+    ib <- which(base == b)
+    groups <- unique(bykey[ib])
+    if (length(groups) < 2) stop("by must have at least two groups for interaction=TRUE.", call.=FALSE)
+    idx <- lapply(groups, function(g) ib[bykey[ib] == g])
+    nm <- cnames[idx[[1]]]
+    if (length(nm) < 2) stop("the groups of by have fewer than two curves: there are no contrasts to compare between them.", call.=FALSE)
+    # the curves of each group in the order of the first
+    idx <- lapply(idx, function(i){
+      if (length(i) != length(nm) || !setequal(cnames[i], nm))
+        stop("the groups of by must have the same curves for interaction=TRUE.", call.=FALSE)
+      i[match(nm, cnames[i])]
+    })
+    cm <- contrastmatrix(nm, contrasts, ref)
+    bp <- if (contrasts == "tukey") utils::combn(length(groups), 2)[2:1, , drop=FALSE] else rbind(seq_along(groups)[-1], 1)
+    D <- matrix(0, 0, length(e))
+    lab <- character(0)
+    for (j in seq_len(ncol(bp))){
+      Dj <- matrix(0, nrow(cm$D), length(e))
+      Dj[, idx[[bp[1, j]]]] <- cm$D
+      Dj[, idx[[bp[2, j]]]] <- Dj[, idx[[bp[2, j]]]] - cm$D
+      D <- rbind(D, Dj)
+      lab <- c(lab, paste("(", cm$labels, ") x (", groups[bp[1, j]], " - ", groups[bp[2, j]], ")", sep=""))
+    }
+    dt <- difftests(e, V, D, adjust, level, nsim, rdf)
+    tab <- dt$table
+    if (ratio) tab[c("ratio", "ratio.lower", "ratio.upper")] <- exp(tab[c("Estimate", "lower", "upper")])
+    rownames(tab) <- if (b == "") lab else paste(b, ": ", lab, sep="")
+    tabs[[length(tabs) + 1]] <- tab
+    keys <- c(keys, rep(b, nrow(tab)))
+    heads <- c(heads, rep(if (b == "") "" else paste(byname, "=", b), nrow(tab)))
+    crit[b] <- dt$critical
+  }
+  if (identical(names(crit), "")) crit <- unname(crit)
+  list(table=do.call(rbind, tabs), key=if (all(keys == "")) NULL else keys, header=heads, critical=crit)
 }
 
 # the groups of the curves for the covariates by, from the covariate values of the curves (the rows of
@@ -721,7 +823,7 @@ partestmerge <- function(parts, fit){
   pieces <- lapply(seq_along(parts), function(i){
     p <- parts[[i]]
     pm <- attr(p, "parm")
-    key <- attr(p, "by")
+    key <- attr(p, "by", exact=TRUE)
     d <- as.data.frame(p)
     ct <- if (is.null(key)) rownames(d) else substr(rownames(d), nchar(key) + 3, nchar(rownames(d)))
     k2 <- if (is.null(key)) rep(pm, nrow(d)) else paste(pm, key, sep=",")
@@ -780,6 +882,7 @@ contrastpairs <- function(nm, contrasts, ref){
   # "tukey": each later curve minus each earlier one, the change from the earlier, as Tukey of multcomp
   # and the coefficients of a fit (the reverse of pairs() of emmeans)
   if (contrasts == "tukey") return(utils::combn(nc, 2)[2:1, , drop=FALSE])
+  if (isreflist(ref)) return(do.call(cbind, lapply(ref, function(r) contrastpairs(nm, contrasts, r))))
   r <- refindex(nm, ref)
   rbind(setdiff(seq_len(nc), r), r)
 }
@@ -835,13 +938,19 @@ refbylevels <- function(nm, ref){
 # ref without the entries of the covariates of by, which are the same within each group and not in the
 # names of its curves
 refwithoutby <- function(ref, by){
+  if (isreflist(ref)) return(lapply(ref, refwithoutby, by=by))
   if (is.null(by) || is.null(names(ref))) return(ref)
   ref[!names(ref) %in% by]
 }
 
+# several references: an unnamed list, each entry a reference of its own (a position, a name, or a
+# level of each covariate)
+isreflist <- function(ref) is.list(ref) && (is.null(names(ref)) || all(names(ref) == ""))
+
 # the position of the reference curve ref among the curves named nm: a position or a name, or a level
 # of each covariate (a vector or list of length above one, or named), see refbylevels
 refindex <- function(nm, ref){
+  if (isreflist(ref)) return(unique(unlist(lapply(ref, function(r) refindex(nm, r)))))
   if (length(ref) > 1 || (!is.null(names(ref)) && any(names(ref) != ""))) return(refbylevels(nm, ref))
   if (is.list(ref)) ref <- ref[[1]]
   r <- if (is.character(ref)) match(ref, nm) else ref
@@ -855,6 +964,15 @@ refindex <- function(nm, ref){
 # the other curves, with equal weights, a single comparison
 contrastmatrix <- function(nm, contrasts, ref){
   nc <- length(nm)
+  # several references (an unnamed list): the contrasts of each, in one family
+  if (isreflist(ref)){
+    if (contrasts == "tukey") return(contrastmatrix(nm, contrasts, ref[[1]]))
+    parts <- lapply(ref, function(r) contrastmatrix(nm, contrasts, r))
+    D <- do.call(rbind, lapply(parts, `[[`, "D"))
+    lab <- unlist(lapply(parts, `[[`, "labels"))
+    keep <- !duplicated(lab)
+    return(list(D=D[keep, , drop=FALSE], labels=lab[keep]))
+  }
   if (contrasts == "rest"){
     r <- refindex(nm, ref)
     D <- matrix(-1/(nc - 1), 1, nc)
@@ -910,7 +1028,7 @@ difftests <- function(e, V, D, adjust, level, nsim, rdf){
 
 # the result of partest, with the attributes the print and toLatex methods need
 partestresult <- function(res, fit, what, parm, meaning, link, contrasts, adjust, level, critical, by, byname=NULL, ratio=FALSE,
-                          byheader=NULL, repeated=FALSE, bynames=NULL, compared=NULL){
+                          byheader=NULL, repeated=FALSE, bynames=NULL, compared=NULL, interaction=FALSE){
   attr(res, "what") <- what
   attr(res, "fitcall") <- fit$call
   attr(res, "parm") <- parm
@@ -928,6 +1046,7 @@ partestresult <- function(res, fit, what, parm, meaning, link, contrasts, adjust
   attr(res, "repeated") <- repeated
   attr(res, "bynames") <- bynames
   attr(res, "compared") <- compared
+  attr(res, "interaction") <- interaction
   class(res) <- c("partestTMB", "data.frame")
   res
 }
@@ -970,7 +1089,7 @@ partestcells <- function(x, digits=3, rows=seq_len(nrow(x))){
   sn <- if (is.null(attr(x, "rdf"))) "z.ratio" else "t.ratio"
   # formatted within each block, so that the small estimates of one block (e.g. interactions) do not
   # change the format of the others
-  by <- attr(x, "by")
+  by <- attr(x, "by", exact=TRUE)
   blk <- if (is.null(by)) rep("", nrow(d)) else by
   fmt <- function(v){
     out <- character(length(v))
@@ -1062,7 +1181,8 @@ contrastdisplay <- function(cn, contrasts){
   if (is.null(cvl) || ncol(cvl) < 2 || (!rest && (is.null(cvr) || !identical(colnames(cvr), colnames(cvl))))) return(out)
   vals <- function(cv) apply(cv, 1, paste, collapse=",")
   out$colname <- paste(colnames(cvl), collapse=",")
-  out$labels <- if (identical(contrasts, "dunnett")) vals(cvl) else if (rest) paste(vals(cvl), "- rest") else paste(vals(cvl), "-", vals(cvr))
+  # Dunnett's contrasts with a single reference show only the curve compared; with several, both
+  out$labels <- if (identical(contrasts, "dunnett") && !is.null(refname)) vals(cvl) else if (rest) paste(vals(cvl), "- rest") else paste(vals(cvl), "-", vals(cvr))
   out
 }
 
@@ -1071,7 +1191,7 @@ partestnotes <- function(x){
   dun <- identical(attr(x, "contrasts"), "dunnett")
   rest <- identical(attr(x, "contrasts"), "rest")
   adj <- attr(x, "adjust")
-  by <- attr(x, "by")
+  by <- attr(x, "by", exact=TRUE)
   pm <- partestmethod(x)
   m <- pm$m
   method <- pm$method
@@ -1131,7 +1251,7 @@ partestmeanscells <- function(x, digits=3){
 # the adjustment of a partestTMB object, as the notes name it, and the number of comparisons per family
 partestmethod <- function(x){
   adj <- attr(x, "adjust")
-  by <- attr(x, "by")
+  by <- attr(x, "by", exact=TRUE)
   rest <- identical(attr(x, "contrasts"), "rest")
   dun <- identical(attr(x, "contrasts"), "dunnett")
   list(method=if (adj == "single-step") (if (rest) "single-step" else paste("single-step (", if (dun) "Dunnett" else "Tukey", ")", sep="")) else adj,
@@ -1157,7 +1277,9 @@ partesttitle <- function(x){
   dun <- identical(attr(x, "contrasts"), "dunnett")
   lnk <- attr(x, "link")
   rest <- identical(attr(x, "contrasts"), "rest")
-  paste(if (rest) "Differences of the reference from the mean of the other curves" else if (dun) "Differences to the reference" else "Pairwise differences", " of ", attr(x, "what"),
+  paste(if (isTRUE(attr(x, "interaction"))) paste("Interaction contrasts: ", if (rest) "the reference minus the mean of the other curves" else if (dun) "the differences to the reference" else "the pairwise differences",
+                                                  ", compared between the groups of ", paste(attr(x, "bynames"), collapse=" and "), sep="")
+        else if (rest) "Differences of the reference from the mean of the other curves" else if (dun) "Differences to the reference" else "Pairwise differences", " of ", attr(x, "what"),
         if (!is.null(attr(x, "meaning")) && !is.null(lnk) && !identical(lnk, "identity")) paste(" on the scale of its ", lnk, " link", sep=""), sep="")
 }
 

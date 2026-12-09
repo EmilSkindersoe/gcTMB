@@ -126,6 +126,17 @@ partest(fitf, parm = "b1", by = "Soil", average = "Treatment", cld = TRUE)
 
 The letters are made within each family of the adjustment: each group of `by`, each parameter of `parm`, and each level, quantity or interval of `timeto()`, `maxrate()` and `auc()`. With the single-step adjustment two curves share a letter exactly when the simultaneous confidence interval of their difference covers 0; with `adjust = "none"` they come from unadjusted p-values, and a note says so. Letters invite reading "not significantly different" as "equal": a genotype with a large standard error can share letters with genotypes that differ much, and the letters need not be transitive, as a genotype with "ab" does not differ significantly from those with "a" nor from those with "b", although these differ from each other. The differences and their intervals below the letters say how large the differences may be. The means with their letters are in `attr(p, "means")` of the result `p`, whose table is still the comparisons, and `toLatex()` writes both in one LaTeX table.
 
+### Interaction contrasts
+
+Whether a genotype responds to the soil differently from the others is a question about an interaction. With `interaction = TRUE`, `partest()` computes the contrasts of the curves within each group of `by`, as above, and then compares each of them between the groups: each group minus the first. With `contrasts = "rest"` and every genotype as a reference, `ref = as.list(1:4)`, each row is a genotype's difference from the mean of the other genotypes on sandy soil minus that on loamy soil, averaged over the irrigations. A row far from zero marks a genotype whose asymptote depends on the soil differently from the others. An unnamed list in `ref` gives several references, whose contrasts form one family for the adjustment, here the four genotypes:
+
+```{r}
+partest(fitf, parm = "b1", contrasts = "rest", ref = as.list(1:4), by = "Soil", average = "Treatment",
+        interaction = TRUE)
+```
+
+With the default Dunnett contrasts, the interaction contrasts against the first genotype are the interaction coefficients `b1:SoilSandy:Genotype...` of `summary(fitf)`, and the contrasts against the other genotypes are combinations of them that the summary does not show. For a model without an interaction of the two covariates on the parameter, the interaction contrasts are all zero. The likelihood ratio test of the interaction by `anova()` or `drop1()` tests all the genotypes together; the Wald tests here say which genotypes stand out.
+
 ### Sandwich standard errors
 
 The standard errors of `summary()` come from the inverse Hessian of the likelihood, and are correct when the model is: its random effects, variance function and correlation structure. `setvcov()` returns the fit with the sandwich (cluster-robust) covariance instead, from the scores of independent clusters, by default the groups of the random effects, here the plots. It remains approximately valid when the variance or the correlation within the plots is misspecified, as long as the mean curve is right, but it is more variable and too small with few clusters. All Wald standard errors, tests and intervals of the returned fit use it, from `summary()` and `confint()` to `partest()`, `timeto()` and `maxrate()`, while the likelihood ratio tests and profile intervals are unchanged:

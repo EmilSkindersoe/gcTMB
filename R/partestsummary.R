@@ -49,7 +49,7 @@ summary.partestTMB <- function(object, ...){
   d <- as.data.frame(object)
   n <- nrow(d)
   rdf <- attr(object, "rdf")
-  fam <- attr(object, "by")
+  fam <- attr(object, "by", exact=TRUE)
   if (is.null(fam)) fam <- attr(object, "key")
   if (is.null(fam)) fam <- rep("", n)
   hd <- attr(object, "byheader")

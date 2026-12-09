@@ -8,7 +8,7 @@
 #' @param newdata Data frame or NULL. The values of the covariates in fform, one row for each growth curve, as an alternative to curves; the time is not needed. NULL (default) to use curves; if both are NULL, a curve for every combination of the levels of the categorical covariates (factors, character and logical variables, and numeric ones made factors in the formula, e.g. \code{factor(x)}), with the numeric covariates at their medians in the fitted data, see Details. With grouping variables of the random effects, the curves of fitted groups, see Details. The times are computed at each entry of level for each row, named by the covariate and group values (or by the row names of newdata, if set).
 #' @param random Logical. FALSE (default): the times of the population curves of the covariates (the mean curves, with all random effects at zero), with the precision of their estimates; grouping variables in newdata are not used, with a warning. TRUE: the times of individual curves: the rows of newdata with a fitted group (e.g. a plant ID of the data) have the curve of that group, with its predicted random effects; the other rows (a new or missing level, or no grouping variable in newdata) are new curves: the population curve, with a standard error approximated from the variance of the random effects (first order), see Details.
 #' @param type Character string. "relative" (default) for levels relative to the asymptote, or "absolute" for the times at which the curves reach the responses in level, on the scale of the response (proportions for binomial, beta-binomial and beta). Responses outside the range of a curve, between zero and the asymptote, give NA, with a warning.
-#' @param interaction Logical. Whether \code{\link{summary}} and \code{\link{partest}} show and test the interactions of the covariates of the default curves (no curves and no newdata). FALSE (default): the summary gives the intercepts and contrasts, and partest compares the levels of each covariate averaged over the others, with equal weights (its main effects). TRUE: the summary gives the two-way interactions too (and all of them in its \code{coefficients}), and partest compares all the curves and tests the two-way interactions. The times are estimated for every combination of the levels either way, also when the model has no interactions, as they depend on the parameters nonlinearly: interaction only sets what is shown and tested.
+#' @param pinteractions Logical (p for print). Whether \code{\link{summary}} and \code{\link{partest}} show and test the interactions of the covariates of the default curves (no curves and no newdata). FALSE (default): the summary gives the intercepts and contrasts, and partest compares the levels of each covariate averaged over the others, with equal weights (its main effects). TRUE: the summary gives the two-way interactions too (and all of them in its \code{coefficients}), and partest compares all the curves and tests the two-way interactions. The times are estimated for every combination of the levels either way, also when the model has no interactions, as they depend on the parameters nonlinearly: pinteractions only sets what is shown and tested.
 #' @param curves Numeric matrix, list of matrices, or NULL. Advanced: custom curves as linear combinations of the model coefficients, instead of newdata, for curves that no row of newdata gives, e.g. a curve averaged over the levels of a factor (weight 1/2 on each of two soils) or a weighted mix of genotypes. Each matrix has 5 rows (b1-b5) and one column for each model coefficient, those of all five parameters, fixed ones included, in their order; the matrices of the curves of newdata are in the element \code{curves} of the result, see the examples of \code{\link{timeto}}. A list gives several curves (each matrix paired with an entry of level); a named list names them. An averaged curve is the curve of the averaged parameters: as the models are nonlinear, its time is not the average of the times of the separate curves. NULL (default) for the curves of newdata, or, if newdata is also NULL, the default curves described there.
 #'
 #' @details Without curves and newdata, the curves are those of every combination of the levels of the
@@ -80,8 +80,8 @@
 #' mean(coef(tr))
 #' @export
 #'
-timeto <- function(x, level=50, newdata=NULL, random=FALSE, type=c("relative", "absolute"), interaction=FALSE, curves=NULL){
-  checkflag(interaction, "interaction")
+timeto <- function(x, level=50, newdata=NULL, random=FALSE, type=c("relative", "absolute"), pinteractions=FALSE, curves=NULL){
+  checkflag(pinteractions, "pinteractions")
   type <- match.arg(type)
   absolute <- type == "absolute"
   if (!(is.logical(random) && length(random) == 1 && !is.na(random))) stop("random must be TRUE or FALSE.")
@@ -221,7 +221,7 @@ timeto <- function(x, level=50, newdata=NULL, random=FALSE, type=c("relative", "
               uweights=W, conditional=setNames(cond, names(tl)),
               newvar=setNames(apply(newterm, 1, any) & length(terms) > 0, names(tl)))
   res$grid <- grid && !is.null(newdata)
-  res$interaction <- interaction
+  res$pinteractions <- pinteractions
   class(res) <- "timetoTMB"
   return(res)
 }

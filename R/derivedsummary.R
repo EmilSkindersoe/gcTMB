@@ -13,11 +13,11 @@
 #' and the interactions, differences of these differences, e.g. for two factors A and B the
 #' difference of the contrast of a level of A between a level of B and the reference of B. With Wald
 #' tests that they are zero, as in \code{\link{summary.gcTMB}}: the z value, or the t value with
-#' small-sample inference, without significance stars. By default (\code{interaction=FALSE} in
+#' small-sample inference, without significance stars. By default (\code{pinteractions=FALSE} in
 #' \code{\link{maxrate}}, \code{\link{timeto}} and \code{\link{auc}}) the table gives the intercepts and
 #' contrasts only: the interactions are estimated, and the contrasts are those of the full factorial,
 #' but they are neither shown nor tested, and a line says how many there are. With
-#' \code{interaction=TRUE}, the printed table gives the two-way interactions too; interactions of
+#' \code{pinteractions=TRUE}, the printed table gives the two-way interactions too; interactions of
 #' three or more covariates are left out of it (a line says how many) and are in
 #' \code{summary(x)$coefficients}.
 #'
@@ -26,7 +26,7 @@
 #' matrix of the full factorial with treatment contrasts (one row and one column for each curve),
 #' the coefficients are X^-1 q, with covariance X^-1 V X^-T from the covariance V of q
 #' (\code{vcov}). Because the quantities are nonlinear functions of the parameters b1-b5, they have
-#' interactions also when fform has none, e.g. \code{b1 + b2 ~ trt + side}: with \code{interaction=TRUE}
+#' interactions also when fform has none, e.g. \code{b1 + b2 ~ trt + side}: with \code{pinteractions=TRUE}
 #' the summary gives all the interactions of the categorical covariates, which reproduce the estimate
 #' of every curve (the print shows those of two covariates), and small interactions of a model without
 #' them show the nonlinearity. They are often significant and still too small to matter, which is why
@@ -50,7 +50,7 @@
 #'   "interaction", or "curve" for the estimates of curves as they are); \code{order}, the number of
 #'   covariates of each row's term (0 for intercepts and curves, 2 for two-way interactions); \code{quantity}, the quantity
 #'   of each row; \code{contrasts}, TRUE for the coefficients of the default curves; \code{reference},
-#'   the reference levels; \code{interaction}, whether the interactions are shown, and \code{ninteraction},
+#'   the reference levels; \code{pinteractions}, whether the interactions are shown, and \code{ninteraction},
 #'   the number of them; \code{held}, the values of the covariates that do not vary; and the title.
 #' @seealso \code{\link{partest}} for adjusted comparisons of the curves.
 #' @examples
@@ -129,10 +129,10 @@ summaryestimates <- function(x, cnames, title, fun){
     quantity <- unlist(lapply(rows, `[[`, "q"), use.names=FALSE)
     type <- unlist(lapply(rows, `[[`, "type"), use.names=FALSE)
     order <- unlist(lapply(rows, `[[`, "order"), use.names=FALSE)
-    # without interaction=TRUE, the interactions are estimated (the contrasts are those of the full
+    # without pinteractions=TRUE, the interactions are estimated (the contrasts are those of the full
     # factorial) but neither shown nor tested
     nint <- sum(order >= 2)
-    if (!isTRUE(x$interaction)){
+    if (!isTRUE(x$pinteractions)){
       keep <- order < 2
       b <- b[keep]; se <- se[keep]; nm <- nm[keep]; quantity <- quantity[keep]; type <- type[keep]; order <- order[keep]
     }
@@ -156,7 +156,7 @@ summaryestimates <- function(x, cnames, title, fun){
           else if (any(vapply(x$conditional, isTRUE, logical(1)))) "Curves of fitted groups, with their predicted random effects."
           else if (length(x$fit$reterms) > 0) "Population curves of the covariates: the standard errors are the precision of the estimates."
   res <- list(title=title, coefficients=coefs, coeftype=type, order=order, quantity=quantity, contrasts=grid, reference=reference,
-              interaction=isTRUE(x$interaction), ninteraction=if (grid) nint else 0L, fun=fun,
+              pinteractions=isTRUE(x$pinteractions), ninteraction=if (grid) nint else 0L, fun=fun,
               held=held, note=note, vcovinfo=x$fit$vcovinfo[c("type", "adjust", "cluster", "nclusters")])
   class(res) <- "summary.estimatesTMB"
   res
@@ -169,7 +169,7 @@ print.summary.estimatesTMB <- function(x, digits=max(3L, getOption("digits") - 3
   cat(x$title, ":\n", sep="")
   if (isTRUE(x$contrasts)){
     cat("Intercepts: the curve of the reference levels (", paste(names(x$reference), x$reference, sep=" = ", collapse=", "),
-        "); contrasts: differences to it", if (isTRUE(x$interaction)) "; interactions: differences of these differences", ".\n", sep="")
+        "); contrasts: differences to it", if (isTRUE(x$pinteractions)) "; interactions: differences of these differences", ".\n", sep="")
   }
   if (length(x$held) > 0){
     hv <- vapply(x$held, function(v) if (is.numeric(v)) format(signif(v, 4)) else as.character(v), character(1))
@@ -189,11 +189,11 @@ print.summary.estimatesTMB <- function(x, digits=max(3L, getOption("digits") - 3
   if (nhigh > 0) cat(nhigh, if (nhigh == 1) " interaction" else " interactions", " of three or more covariates not shown; ",
                      "summary(x)$coefficients has them.\n", sep="")
   if (!is.null(x$vcovinfo$type)) cat(vcovtext(x$vcovinfo), "\n", sep="")
-  hidden <- isTRUE(x$contrasts) && !isTRUE(x$interaction) && isTRUE(x$ninteraction > 0)
+  hidden <- isTRUE(x$contrasts) && !isTRUE(x$pinteractions) && isTRUE(x$ninteraction > 0)
   if (hidden) cat("The contrasts of a covariate are those at the reference levels of the others. The ", x$ninteraction,
                   if (x$ninteraction == 1) " interaction is" else " interactions are", " estimated but not shown or tested; ",
-                  "interaction=TRUE in ", x$fun, "() shows and tests them.\n", sep="")
-  cat(if (isTRUE(x$contrasts) && isTRUE(x$interaction)) "Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none."
+                  "pinteractions=TRUE in ", x$fun, "() shows and tests them.\n", sep="")
+  cat(if (isTRUE(x$contrasts) && isTRUE(x$pinteractions)) "Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none."
       else if (isTRUE(x$contrasts)) "Unadjusted Wald tests."
       else "Unadjusted Wald tests that the estimates are zero.",
       " Adjusted comparisons of the curves: partest().\n", sep="")
