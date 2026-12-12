@@ -73,10 +73,34 @@ parameters, and the inflection points and maximum growth rates of the
 models are described in the vignette *Growth models and their
 parameters*.
 
-## Fitting a growth curve
+## Exploring the data
 
 The examples use the faba bean heights of `FabaHeights26` (see
 [`?FabaHeights26`](https://emilskindersoe.github.io/gcTMB/reference/FabaHeights26.md)).
+[`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md)
+shows the observed curves before any model is fitted: as an app that
+steps through the plants one at a time (`output = "html"`, the default),
+or as graphs of all the plants and their growth rates between
+measurements (`output = "jpeg"`). There, `rows` and `cols` split the
+graphs into panels by covariates, and `means = TRUE` adds the mean curve
+of each genotype, while the plants of the steepest increase and decrease
+between two measurements, here a likely wrong measurement, are drawn in
+red:
+
+``` r
+
+library(gcTMB)
+library(ggplot2)
+viewcurves(FabaHeights26, x = DAS, y = Height, id = Plant_ID, covariates = Genotype,
+           rows = Treatment, cols = Soil, means = TRUE, output = "jpeg")
+#> Largest increase between successive observations: Plant_ID 39_4 (growth rate 6.38 from DAS 90 to 98)
+#> Largest decrease between successive observations: Plant_ID 46_5 (growth rate -7.86 from DAS 83 to 90)
+```
+
+![](gcTMB_files/figure-html/unnamed-chunk-1-1.png)
+
+## Fitting a growth curve
+
 [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)
 takes the response and the time in the formula and the growth model in
 `model`; starting values are found automatically
@@ -84,8 +108,6 @@ takes the response and the time in the formula and the growth model in
 
 ``` r
 
-library(gcTMB)
-library(ggplot2)
 fit <- gcTMB(Height ~ DAS, data = FabaHeights26, model = "logistic")
 summary(fit)
 #> Call:
@@ -186,7 +208,7 @@ fits
 plot(fits, models = c("logistic", "richards", "gompertz", "beta_capped", "linear"))
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-2-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-3-1.png)
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) gives confidence
 intervals of the mean by the delta method and prediction intervals of
@@ -210,7 +232,7 @@ ggplot(FabaHeights26, aes(x = DAS, y = Height)) +
   theme_gcTMB()
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-3-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-4-1.png)
 
 ``` r
 
@@ -242,7 +264,7 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   theme_gcTMB()
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-4-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-5-1.png)
 
 ## Fixed and random effects
 
@@ -371,7 +393,7 @@ p$curves_plot + labs(x = "Days after sowing", colour = "Genotype", linetype = "S
                 title = "Curve of each plant (thin) and of each soil and genotype (thick)")
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-9-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-10-1.png)
 
 [`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md)
 gives the fit with the sandwich (cluster-robust) covariance of the
@@ -815,7 +837,7 @@ between them, with that of the fitted structure; the vignette
 plot(fitrec, type = "correlation")
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-23-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-24-1.png)
 
 In space,
 [`corExp()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
@@ -882,7 +904,7 @@ deviation of the residuals of each day as points:
 plot(fitrev, type = "variance", xgrid = seq(0, 125, by = 0.5))
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-25-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-26-1.png)
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) gives confidence
 intervals of the population curves by the delta method, here of the soil
@@ -902,7 +924,7 @@ ggplot(ci, aes(x = DAS, y = fit, colour = trt, fill = trt)) +
   theme_gcTMB()
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-26-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-27-1.png)
 
 The vignette *Variance functions* shows how variance functions change
 the confidence intervals of a curve, and how they trade off against

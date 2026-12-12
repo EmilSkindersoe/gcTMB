@@ -1,5 +1,16 @@
 # Changelog
 
+## gcTMB 0.2.10
+
+- `viewcurves(output = "jpeg")` gains `rows` and `cols`, which split the
+  graphs of the curves and growth rates into panels by a covariate, e.g.
+  `rows = Treatment, cols = Soil`, and `means`, which draws the mean
+  curve of each colour group in each panel over the fainter individual
+  curves (`means = TRUE`) or alone (`means = "only"`). A mean is taken
+  at the times at which at least half of the individuals of its group
+  are observed. The app (`output = "html"`) is unchanged, as it shows
+  one individual at a time.
+
 ## gcTMB 0.2.9
 
 - [`anova()`](https://rdrr.io/r/stats/anova.html) warns when the models

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.9</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,11 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.10" id="gctmb-0210">gcTMB 0.2.10<a class="anchor" aria-label="anchor" href="#gctmb-0210"></a></h2>
+<ul><li>
+<code>viewcurves(output = "jpeg")</code> gains <code>rows</code> and <code>cols</code>, which split the graphs of the curves and growth rates into panels by a covariate, e.g. <code>rows = Treatment, cols = Soil</code>, and <code>means</code>, which draws the mean curve of each colour group in each panel over the fainter individual curves (<code>means = TRUE</code>) or alone (<code>means = "only"</code>). A mean is taken at the times at which at least half of the individuals of its group are observed. The app (<code>output = "html"</code>) is unchanged, as it shows one individual at a time.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.9" id="gctmb-029">gcTMB 0.2.9<a class="anchor" aria-label="anchor" href="#gctmb-029"></a></h2>
 <ul><li>

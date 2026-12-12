@@ -19,6 +19,9 @@ viewcurves(
   covariates = NULL,
   colour = NULL,
   linetype = NULL,
+  rows = NULL,
+  cols = NULL,
+  means = FALSE,
   output = c("html", "jpeg"),
   outliers = 1,
   file = NULL
@@ -58,6 +61,19 @@ viewcurves(
   changed in the app), and for the first two covariates with
   `output="jpeg"`.
 
+- rows, cols:
+
+  A column, unquoted, or NULL (default). With `output="jpeg"`, the
+  covariate whose values split the graphs into rows or columns of
+  panels: a character, factor or logical column, or a numeric one with
+  at most 12 distinct values. It need not be among `covariates`.
+
+- means:
+
+  Logical or "only". With `output="jpeg"`, TRUE draws the mean curves of
+  the groups over the individual curves, "only" the mean curves alone;
+  FALSE (default) none.
+
 - output:
 
   Character string. "html" (default) for the Shiny app; "jpeg" for the
@@ -75,8 +91,8 @@ viewcurves(
 - file:
 
   Character string or NULL. With `output="jpeg"`, the JPEG file to write
-  the two graphs to (12 by 5 inches at 150 dpi); NULL (default) draws
-  them.
+  the two graphs to (12 inches wide, 5 inches high plus 2.5 for each row
+  of panels after the first, at 150 dpi); NULL (default) draws them.
 
 ## Value
 
@@ -84,7 +100,7 @@ With `output="html"`, a `shiny.appobj`. With `output="jpeg"`, invisibly,
 a list of the two ggplot graphs, `curves` and `rate`, and `outliers`, a
 data frame of the individuals drawn in red: `id`, `direction`
 ("increase" or "decrease"), `rate` (the growth rate) and `from` and `to`
-(the interval of `x`).
+(the interval of `x`); with `means="only"`, none.
 
 ## Details
 
@@ -140,6 +156,21 @@ and labelled at their last observation, the others fainter; they are
 reported by a message and returned. A single wrong measurement shows up
 as an increase followed by a decrease, or the reverse.
 
+With `output="jpeg"`, `rows` and `cols` split both graphs into panels by
+a covariate, as
+[`facet_grid()`](https://ggplot2.tidyverse.org/reference/facet_grid.html)
+of ggplot2, e.g. `rows=Treatment, cols=Soil`; each individual goes to
+the panel of its first observation. `means=TRUE` draws, in each panel,
+the mean curve of each group of the colour (and line type) covariate as
+a thick line with points, over the individual curves drawn fainter, and
+the mean growth rate likewise; `means="only"` draws the means alone,
+without the individuals and the red ones. A mean is taken at each value
+of `x` at which at least half of the individuals of its group are
+observed, so it needs individuals measured at the same times, e.g. on
+the same days; a group with no such time gets no mean curve. With a
+colour covariate on a continuous scale, the means are those of all the
+individuals of a panel, in black.
+
 ## Examples
 
 ``` r
@@ -158,4 +189,7 @@ vc$outliers
 #>     id direction      rate from to
 #> 1 39_4  increase  6.375000   90 98
 #> 2 46_5  decrease -7.857143   83 90
+# split by treatment and soil, with the mean curve of each genotype
+viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID, covariates=Genotype,
+           rows=Treatment, cols=Soil, means=TRUE, output="jpeg", outliers=0)
 ```
