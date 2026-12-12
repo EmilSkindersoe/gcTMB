@@ -107,7 +107,7 @@ summary(fitre)
 #> 
 #> Residual standard deviation: 0.9868
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.003
+#> Optimiser: relative convergence (4), maximum absolute gradient 0.0031
 ```
 
 ### Testing the fixed effects
@@ -260,17 +260,16 @@ effects.
 
 [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
 builds a model by a selection algorithm. Its `method = "drop"` (the
-default, and for now the only one) repeats the
-[`drop1()`](https://rdrr.io/r/stats/add1.html) steps until nothing more
-can be dropped: each round removes the term with the largest likelihood
-ratio p-value above `p.drop` (0.05 by default), or, with
-`criterion = "AIC"`, `"BIC"` or `"BICc"`, the term whose removal lowers
-that criterion the most, as long as one does. Marginality holds at every
-round, each parameter is handled on its own, and the terms of
-`mechanistic` are never offered for removal, together with the terms
-they contain: here the genotype stays on both parameters, as the
-comparison of the genotypes is the aim of the trial, whatever its test.
-It is the natural method for a model of a pre-specified factorial
+default) repeats the [`drop1()`](https://rdrr.io/r/stats/add1.html)
+steps until nothing more can be dropped: each round removes the term
+with the largest likelihood ratio p-value above `p.drop` (0.05 by
+default), or, with `criterion = "AIC"`, `"BIC"` or `"BICc"`, the term
+whose removal lowers that criterion the most, as long as one does.
+Marginality holds at every round, each parameter is handled on its own,
+and the terms of `mechanistic` are never offered for removal, together
+with the terms they contain: here the genotype stays on both parameters,
+as the comparison of the genotypes is the aim of the trial, whatever its
+test. It is the natural method for a model of a pre-specified factorial
 design.
 
 ``` r
@@ -315,6 +314,39 @@ repeated [`drop1()`](https://rdrr.io/r/stats/add1.html) steps, the tests
 and intervals of the final model are optimistic, since the remaining
 terms survived a selection on the same data.
 
+### Stepwise covariate modelling with `createmodel()`
+
+When the design is in `fform` and other covariates may or may not act on
+the curves, `method = "scm"` and `"scm+"` search the candidate relations
+of `covariates` by stepwise covariate modelling. The forward search
+adds, in each step, the relation with the smallest likelihood ratio
+p-value against the current model, if it is below `p.forward` (0.01),
+and the backward elimination then removes the added relations whose
+p-value has risen above `p.backward` (0.001) once the others are in (the
+thresholds of Svensson & Jonsson, 2022). The terms of `fform` are the
+base model and are never removed, unless they are also among the
+candidates. An interaction is tried only when it is listed and the terms
+it contains are already in the model on its parameter. `"scm+"` adds the
+adaptive scope reduction of SCM+: from the second forward step on, the
+candidates not significant in an earlier step are set aside, and they
+are tried again together once the search over the others ends, which
+saves many refits for usually the same model. The relations of
+`exploratory` are searched only after the others.
+
+``` r
+
+fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 + b2 ~ 1 | Plant_ID,
+              data = FabaHeights26)
+sc <- createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
+sc
+```
+
+The path lists each step (`forward`, `retest` for a step that tried the
+set-aside candidates again, or `backward`) with its test, and `sc$steps`
+holds the table of every step. The relations were selected on the same
+data, the added ones for their large effects, so their tests in the
+final model are optimistic.
+
 ### Comparing the levels of a factor
 
 [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
@@ -357,35 +389,35 @@ partest(fitf, parm = "b1", by = "Soil", average = "Treatment", cld = TRUE)
 #> 
 #> Soil = Loamy:
 #>  contrast                            estimate   SE z.ratio lower.CL upper.CL
-#>  Genotype=Melodie - Genotype=Lynx        7.64 2.16   3.536    2.083   13.203
-#>  Genotype=Navarra - Genotype=Lynx        9.38 2.16   4.338    3.819   14.941
-#>  Genotype=Stella - Genotype=Lynx         4.77 2.16   2.206   -0.792   10.326
-#>  Genotype=Navarra - Genotype=Melodie     1.74 2.16   0.804   -3.823    7.297
-#>  Genotype=Stella - Genotype=Melodie     -2.88 2.16  -1.331   -8.434    2.682
-#>  Genotype=Stella - Genotype=Navarra     -4.61 2.16  -2.134  -10.173    0.946
+#>  Genotype=Melodie - Genotype=Lynx        7.64 2.16   3.536    2.082   13.203
+#>  Genotype=Navarra - Genotype=Lynx        9.38 2.16   4.338    3.819   14.942
+#>  Genotype=Stella - Genotype=Lynx         4.77 2.16   2.205   -0.793   10.327
+#>  Genotype=Navarra - Genotype=Melodie     1.74 2.16   0.804   -3.823    7.298
+#>  Genotype=Stella - Genotype=Melodie     -2.88 2.16  -1.331   -8.435    2.683
+#>  Genotype=Stella - Genotype=Navarra     -4.61 2.16  -2.134  -10.173    0.947
 #>  p.value
 #>   0.0023
-#>   <.0001
-#>   0.1210
-#>   0.8534
-#>   0.5424
-#>   0.1422
+#>   0.0001
+#>   0.1219
+#>   0.8532
+#>   0.5428
+#>   0.1431
 #> 
 #> Soil = Sandy:
 #>  contrast                            estimate   SE z.ratio lower.CL upper.CL
-#>  Genotype=Melodie - Genotype=Lynx       2.496 2.16   1.157   -3.054   8.0473
-#>  Genotype=Navarra - Genotype=Lynx       7.393 2.16   3.425    1.840  12.9466
-#>  Genotype=Stella - Genotype=Lynx        1.925 2.16   0.892   -3.626   7.4757
-#>  Genotype=Navarra - Genotype=Melodie    4.897 2.16   2.269   -0.655  10.4488
-#>  Genotype=Stella - Genotype=Melodie    -0.571 2.16  -0.265   -6.121   4.9778
-#>  Genotype=Stella - Genotype=Navarra    -5.468 2.16  -2.534  -11.020   0.0834
+#>  Genotype=Melodie - Genotype=Lynx       2.496 2.16   1.157   -3.061   8.0540
+#>  Genotype=Navarra - Genotype=Lynx       7.393 2.16   3.425    1.833  12.9534
+#>  Genotype=Stella - Genotype=Lynx        1.925 2.16   0.892   -3.632   7.4825
+#>  Genotype=Navarra - Genotype=Melodie    4.897 2.16   2.269   -0.662  10.4555
+#>  Genotype=Stella - Genotype=Melodie    -0.571 2.16  -0.265   -6.127   4.9846
+#>  Genotype=Stella - Genotype=Navarra    -5.468 2.16  -2.534  -11.027   0.0902
 #>  p.value
-#>   0.6534
+#>   0.6529
 #>   0.0036
-#>   0.8099
-#>   0.1044
-#>   0.9936
-#>   0.0553
+#>   0.8098
+#>   0.1049
+#>   0.9935
+#>   0.0559
 #> 
 #> Wald z tests.
 #> Confidence level used: 0.95.
@@ -445,7 +477,7 @@ partest(fitf, parm = "b1", by = "Soil", average = "Treatment", subset = Genotype
 #> Soil = Sandy:
 #> Reference: Genotype=Lynx (estimate 57.73, 95% CI 54.74 to 60.72)
 #>  contrast                        estimate   SE z.ratio lower.CL upper.CL
-#>  Genotype=Stella - Genotype=Lynx     1.92 2.16   0.892    -2.33     6.18
+#>  Genotype=Stella - Genotype=Lynx     1.93 2.16   0.892    -2.33     6.18
 #>  p.value
 #>   0.3740
 #> 
@@ -531,7 +563,7 @@ while the likelihood ratio tests and profile intervals are unchanged:
 fitres <- setvcov(fitre)
 cbind(model = sqrt(diag(vcov(fitre))), sandwich = sqrt(diag(vcov(fitres))))[1:4, ]
 #>                      model   sandwich
-#> b1:(Intercept) 1.117374079 1.34026611
+#> b1:(Intercept) 1.117374082 1.34026613
 #> b1:Dmean       0.064642571 0.06813807
 #> b2:(Intercept) 0.009514311 0.01634832
 #> b3:(Intercept) 0.060407852 0.13574484
@@ -596,11 +628,11 @@ anova(fitred, fitre)
 VarCorr(fitre)
 #> $Plot
 #>            b1           b2
-#> b1 18.5670902 -0.192100149
+#> b1 18.5670899 -0.192100145
 #> b2 -0.1921001  0.002467335
 #> attr(,"stddev")
 #>         b1         b2 
-#> 4.30895465 0.04967227 
+#> 4.30895462 0.04967227 
 #> attr(,"correlation")
 #>           b1        b2
 #> b1  1.000000 -0.897515
@@ -688,7 +720,7 @@ p$curves_plot + labs(x = "Diameter at breast height (cm)", colour = "Mean diamet
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-18-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-19-1.png)
 
 ``` r
 
@@ -705,7 +737,7 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-19-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-20-1.png)
 
 ### Nested random effects: the curves of each level
 
@@ -832,7 +864,7 @@ ggplot(cbind(nd, pb1), aes(x = Treatment, y = fit)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-22-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-23-1.png)
 
 ## Non-normal responses
 
@@ -849,6 +881,15 @@ genotype, and a random asymptote for each plant:
 
 fitp <- gcTMB(Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 1 | Tube_ID, data = FabaCounts23,
               family = "poisson", fix = c(b4 = FALSE))
+#> Warning: the optimiser did not converge: false convergence (8): the optimiser
+#> could not make further progress although the gradient is not close to zero,
+#> often from a likelihood that is very flat in some direction or not smooth; the
+#> fit may still be at the maximum; see the section "Messages of the optimiser" of
+#> ?converged. Fix: control=list(restart=TRUE) shows whether the fit is at the
+#> maximum all the same; otherwise try other starting values (start, or a grid
+#> search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large
+#> scale, covariates on similar scales, or a simpler model (see the weakest
+#> direction in summary(fit)).
 summary(fitp)
 #> Call:
 #> gcTMB(form = Pods ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 ~ 
@@ -887,7 +928,11 @@ summary(fitp)
 #>  Groups  Name Std.Dev.
 #>  Tube_ID b1   3.36    
 #> 
-#> Optimiser: relative convergence (4), maximum absolute gradient 0.27
+#> Optimiser: false convergence (8), maximum absolute gradient 0.27
+#> Warning: the optimiser did not converge: false convergence (8).
+#> Fix: control=list(restart=TRUE) shows whether the fit is at the maximum all the same; otherwise try other starting values (start, or a grid search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a large scale, covariates on similar scales, or a simpler model (see the weakest direction in summary(fit)).
+#> The Hessian passed, but its weakest direction (eigenvalue 0.043 of the Hessian scaled to a unit diagonal) is the likeliest cause of the message of the optimiser:
+#>   b2:(Intercept) (+0.61), b1:(Intercept) (+0.39), b2:GenotypeMelodie (-0.30), b2:GenotypeLynx (-0.30), b2:GenotypeNavara (-0.29), b2:GenotypeCapri (-0.20)
 genotypes <- data.frame(Genotype = sort(unique(FabaCounts23$Genotype)))
 cbind(genotypes, predict(fitp, newdata = genotypes, type = "parameters", random = FALSE))
 #>   Genotype        b1       b2       b3 b4
@@ -915,7 +960,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods, colour = Genotype)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-24-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-25-1.png)
 
 By genotype, the curves of the plants together with the population
 curves of the genotypes (`random = FALSE`), the fixed effects, with 95%
@@ -937,7 +982,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-25-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-26-1.png)
 
 The estimated threshold improves the fit over the default threshold at
 sowing:
@@ -969,7 +1014,7 @@ draws are random, and `seed` makes the plots reproducible.
 plot(fitp, seed = 1)
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-27-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-28-1.png)
 
 The observation with the largest residual is labelled by its individual,
 here its tube; `outliers` sets how many are labelled, and

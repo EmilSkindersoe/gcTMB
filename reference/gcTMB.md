@@ -29,7 +29,8 @@ gcTMB(
   gsu = NULL,
   gsn = NULL,
   control = list(),
-  verbose = FALSE
+  verbose = FALSE,
+  ...
 )
 ```
 
@@ -306,7 +307,8 @@ gcTMB(
   [`gcTMBcontrol`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md),
   e.g. `list(iter.max=2000)`. See
   [`gcTMBcontrol`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md)
-  for details.
+  for details. A misspelled name, e.g. `restrat`, is read as the closest
+  argument, with a message.
 
 - verbose:
 
@@ -340,6 +342,15 @@ gcTMB(
   [`suppressMessages`](https://rdrr.io/r/base/message.html), and
   [`refit`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
   reuses the argument as any other.
+
+- ...:
+
+  Only for misspelled argument names: a name within one or two letters
+  of exactly one argument is read as that argument, with a message, e.g.
+  `modle` as `model`, and the British or American spelling of an
+  argument (e.g. `optimizer` for `optimiser` in `control`) without one;
+  any other argument is an error, as for a function without `...`. The
+  methods of gcTMB read misspelled arguments in the same way.
 
 ## Value
 
@@ -732,14 +743,14 @@ fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, ve
 #> gcTMB: fitting
 #>   started: -logLik 550.96207 at the starting values
 #>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  0.2 s
-#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.2 s
+#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.3 s
 #>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  0.3 s
-#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.3 s
+#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.4 s
 #>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.4 s
-#>   25 iterations, -logLik 513.67481, 0.2 s: relative convergence (4)
+#>   25 iterations, -logLik 513.67481, 0.3 s: relative convergence (4)
 #> gcTMB: covariance of the estimates (sdreport) ... 
 #> 0.1 s
-#> gcTMB: fitted in 0.5 s
+#> gcTMB: fitted in 0.6 s
 
 # pod counts with a poisson distribution
 gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")

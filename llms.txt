@@ -37,6 +37,14 @@ the installed version, and
 [NEWS.md](https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md)
 lists the changes of each version.
 
+gcTMB uses colors for console outputs to improve readability at a
+glance, which can be disabled by calling
+
+``` r
+
+options(gcTMB.colour = FALSE)
+```
+
 ## Features
 
 - **Exploring data**:
@@ -92,7 +100,9 @@ lists the changes of each version.
   the fitted curves; [`drop1()`](https://rdrr.io/r/stats/add1.html)
   tests the removal of each fixed-effect term;
   [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
-  builds the fixed effects by backward elimination (`method = "drop"`).
+  builds the fixed effects by backward elimination (`method = "drop"`)
+  or by stepwise covariate modelling of candidate covariates
+  (`method = "scm"` and `"scm+"`).
 - **Derived quantities**: times to reach a percentage of the asymptote
   or a given response
   ([`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)),

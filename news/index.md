@@ -1,5 +1,68 @@
 # Changelog
 
+## gcTMB 0.2.12
+
+- [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  gains `method = "scm"` and `method = "scm+"`, stepwise covariate
+  modelling: forward inclusion of the candidate parameter-covariate
+  relations of the new argument `covariates`
+  (e.g. `covariates = ~ Soil + Treatment`, or `b1 + b2 ~ Soil`), the one
+  with the smallest likelihood ratio p-value below `p.forward` in each
+  step, then backward elimination of the added relations with a p-value
+  above `p.backward` (by default 0.01 and 0.001, as Svensson & Jonsson
+  2022). `"scm+"` adds their adaptive scope reduction: from the second
+  forward step on, the candidates not significant in an earlier step are
+  set aside and tried again together once the search ends, which saves
+  refits. The relations of the new argument `exploratory` are searched
+  after the others. An interaction is tried only once the terms it
+  contains are in the model on its parameter. The terms of `fform` form
+  the base model and stay, apart from candidates already in `fform`,
+  which can be removed. The path shows each step (`forward`, `retest` or
+  `backward`), and `$steps` holds the table of each step.
+
+## gcTMB 0.2.11
+
+- Misspelled argument names are read as the argument they are closest
+  to, with a message, e.g. `gcTMB(..., modle = "hill")` as `model` and
+  `plot(fit, tpye = "curves")` as `type`: a name one letter from an
+  argument (two letters, e.g. two letters swapped, for names of four or
+  more letters). A name equally close to two arguments is an error that
+  names both, and a name close to none is reported as before. This holds
+  for
+  [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md),
+  its `control` list,
+  [`gcTMBcontrol()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md),
+  [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md)
+  and the methods of gcTMB,
+  e.g. [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`confint()`](https://rdrr.io/r/stats/confint.html),
+  [`anova()`](https://rdrr.io/r/stats/anova.html),
+  [`drop1()`](https://rdrr.io/r/stats/add1.html),
+  [`refit()`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
+  and
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md).
+  Before, a misspelled argument of
+  [`drop1()`](https://rdrr.io/r/stats/add1.html),
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  or a print method was ignored without a word. An argument of
+  [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)
+  or [`update()`](https://rdrr.io/r/stats/update.html) given to another
+  function, e.g. `plot(fit, rform = ...)` from a misplaced parenthesis,
+  is never read as another argument, and still gets its own message.
+- British and American spellings are both accepted, without a message:
+  `viewcurves(color = )`, `gcTMBcontrol(optimizer = )` and
+  `options(gcTMB.color = )`.
+- Options of gcTMB set under a misspelled name, e.g.
+  `options(gcTMB.paralel = TRUE)`, are read as the option they are
+  closest to, with a message once per session.
+- The progress bar of series of fits says “original fit took” for the
+  time of the fit that is refitted, instead of “fit:”.
+- [`confint()`](https://rdrr.io/r/stats/confint.html),
+  [`anova()`](https://rdrr.io/r/stats/anova.html) and
+  [`drop1()`](https://rdrr.io/r/stats/add1.html) ask whether `"boot"`
+  was meant when `nsim`, the number of bootstrap fits, is given with a
+  method or test that does not bootstrap.
+
 ## gcTMB 0.2.10
 
 - `viewcurves(output = "jpeg")` gains `rows` and `cols`, which split the

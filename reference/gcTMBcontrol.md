@@ -12,7 +12,8 @@ gcTMBcontrol(
   smallsample = TRUE,
   sdreport = TRUE,
   restart = FALSE,
-  onerror = c("stop", "warning")
+  onerror = c("stop", "warning"),
+  ...
 )
 ```
 
@@ -96,6 +97,15 @@ gcTMBcontrol(
   [`converged`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
   reports the fit as not converged. Errors in the specification of the
   model (formulas, data, links, starting values) stop in either case.
+
+- ...:
+
+  Only for misspelled argument names: a name within one or two letters
+  of exactly one argument is read as that argument, with a message, e.g.
+  `restrat` as `restart`, and the British or American spelling of an
+  argument (`optimizer` for `optimiser`) without one; any other argument
+  is an error, as for a function without `...`. The methods of gcTMB
+  read misspelled arguments in the same way.
 
 ## Value
 

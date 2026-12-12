@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.12</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,7 +56,8 @@
 <span>  smallsample <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  sdreport <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  restart <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  onerror <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stop"</span>, <span class="st">"warning"</span><span class="op">)</span></span>
+<span>  onerror <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stop"</span>, <span class="st">"warning"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -120,6 +121,14 @@ if only sdreport fails, it has the estimates without standard errors, as with
 <code>sdreport=FALSE</code>. The error message is kept in <code>fit$fiterror</code>, printed by print and
 summary, and <code><a href="converged.html">converged</a></code> reports the fit as not converged. Errors in the
 specification of the model (formulas, data, links, starting values) stop in either case.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Only for misspelled argument names: a name within one or two letters of exactly one
+argument is read as that argument, with a message, e.g. <code>restrat</code> as <code>restart</code>, and the
+British or American spelling of an argument (<code>optimizer</code> for <code>optimiser</code>) without one;
+any other argument is an error, as for a function without <code>...</code>. The methods of gcTMB
+read misspelled arguments in the same way.</p></dd>
 
 </dl></div>
     <div class="section level2">

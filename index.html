@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.12</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,6 +85,9 @@
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"EmilSkindersoe/gcTMB"</span><span class="op">)</span></span></code></pre></div>
 <p>Either command also updates an installed gcTMB. Run it in a new R session (in RStudio, Session &gt; Restart R) without gcTMB loaded, as a loaded package cannot be replaced, and restart R afterwards: until then, the session keeps using the old version. <code>packageVersion("gcTMB")</code> shows the installed version, and <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link">NEWS.md</a> lists the changes of each version.</p>
+<p>gcTMB uses colors for console outputs to improve readability at a glance, which can be disabled by calling</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>gcTMB.colour <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="features">Features<a class="anchor" aria-label="anchor" href="#features"></a>
@@ -105,7 +108,7 @@
 <li>
 <strong>Inference</strong>: profile likelihood, Wald and parametric bootstrap confidence intervals; likelihood ratio tests with chi-square, F or parametric bootstrap p-values; information criteria; tests of the differences between curves (<code><a href="reference/partest.html">partest()</a></code>), against a reference or between all pairs, with simultaneous confidence intervals; small-sample t and F inference for gaussian models without random effects.</li>
 <li>
-<strong>Model choice</strong>: <code><a href="reference/fitmodels.html">fitmodels()</a></code> fits several growth models to the same data and formulas and ranks them by an information criterion (AIC, BIC or BICc), with a plot of the fitted curves; <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> tests the removal of each fixed-effect term; <code><a href="reference/createmodel.html">createmodel()</a></code> builds the fixed effects by backward elimination (<code>method = "drop"</code>).</li>
+<strong>Model choice</strong>: <code><a href="reference/fitmodels.html">fitmodels()</a></code> fits several growth models to the same data and formulas and ranks them by an information criterion (AIC, BIC or BICc), with a plot of the fitted curves; <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> tests the removal of each fixed-effect term; <code><a href="reference/createmodel.html">createmodel()</a></code> builds the fixed effects by backward elimination (<code>method = "drop"</code>) or by stepwise covariate modelling of candidate covariates (<code>method = "scm"</code> and <code>"scm+"</code>).</li>
 <li>
 <strong>Derived quantities</strong>: times to reach a percentage of the asymptote or a given response (<code><a href="reference/timeto.html">timeto()</a></code>), the maximum growth rate, its timing and the fraction of the asymptote reached then (<code><a href="reference/maxrate.html">maxrate()</a></code>), and the area under the curve between two times (<code><a href="reference/auc.html">auc()</a></code>), with standard errors and confidence intervals.</li>
 <li>
@@ -327,7 +330,7 @@
 <div class="section level3">
 <h3 id="a-single-curve">A single curve<a class="anchor" aria-label="anchor" href="#a-single-curve"></a>
 </h3>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://emilskindersoe.github.io/gcTMB/">gcTMB</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">24</span>, <span class="fl">2</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
@@ -346,7 +349,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Residual standard deviation: 1.426</span></span></code></pre></div>
 <p><code><a href="reference/timeto.html">timeto()</a></code> gives the times at which the curve reaches a percentage of its asymptote, with standard errors from automatic differentiation and Wald, profile likelihood (here) or bootstrap intervals by <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, and <code><a href="reference/maxrate.html">maxrate()</a></code> the maximum growth rate and its timing:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tt</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/timeto.html">timeto</a></span><span class="op">(</span><span class="va">fit</span>, level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">50</span>, <span class="fl">90</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">tt</span>, method <span class="op">=</span> <span class="st">"profile"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         2.5 %    97.5 %</span></span>
@@ -363,7 +366,7 @@
 <h3 id="treatment-effects-random-effects-and-autocorrelation">Treatment effects, random effects and autocorrelation<a class="anchor" aria-label="anchor" href="#treatment-effects-random-effects-and-autocorrelation"></a>
 </h3>
 <p>The data set <code>FabaHeights25</code> has the heights of 25 faba bean plants under five treatments, measured on eight days after sowing. Treatment effects on the asymptote and the time of the maximum growth rate, correlated random effects of the plants on both, and continuous-time AR(1) residuals within the plants:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">Treatment</span><span class="op">)</span></span>
 <span><span class="va">fit1</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>,</span>
 <span>              data <span class="op">=</span> <span class="va">FabaHeights25</span>, correlation <span class="op">=</span> <span class="fu"><a href="reference/corStruct.html">corCAR1</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span><span class="op">)</span></span>
@@ -408,7 +411,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 5.5e-05</span></span></code></pre></div>
 <p>Likelihood ratio tests of the treatment effects and of the autocorrelation:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit0</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fit1</span>, fform <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fit1</span>, correlation <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fit0</span>, <span class="va">fit1</span><span class="op">)</span></span>
@@ -428,11 +431,11 @@
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code></pre></div>
 <p>The curves of the plants and the population curves of the treatments:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit1</span>, type <span class="op">=</span> <span class="st">"curves"</span>, xgrid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">61</span>, by <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-curves-1.png" alt="Fitted growth curves of the faba bean plants and the population curves of the treatments"></p>
 <p>The times to reach 90% of the asymptote for each treatment:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/timeto.html">timeto</a></span><span class="op">(</span><span class="va">fit1</span>, level <span class="op">=</span> <span class="fl">90</span>, newdata <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>trt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span><span class="op">)</span><span class="op">)</span>, random <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Times to reach the percentages of the asymptote:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -449,7 +452,7 @@
 <h3 id="counts">Counts<a class="anchor" aria-label="anchor" href="#counts"></a>
 </h3>
 <p>The data set <code>FabaCounts23</code> has the numbers of pods of 22 plants of six genotypes. A Poisson model with an estimated start of growth, the time of the first pods, and the maximum growth rate as the parameter b1, so that the genotypes are compared by their maximum growth rates:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genotypes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Genotype <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">FabaCounts23</span><span class="op">$</span><span class="va">Genotype</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fitp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Pods</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Tube_ID</span>, data <span class="op">=</span> <span class="va">FabaCounts23</span>,</span>
 <span>              family <span class="op">=</span> <span class="st">"poisson"</span>, fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, b1type <span class="op">=</span> <span class="st">"rate"</span>, link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1 <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span></span>

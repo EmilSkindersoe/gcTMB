@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.12</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,20 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.12" id="gctmb-0212">gcTMB 0.2.12<a class="anchor" aria-label="anchor" href="#gctmb-0212"></a></h2>
+<ul><li>
+<code><a href="../reference/createmodel.html">createmodel()</a></code> gains <code>method = "scm"</code> and <code>method = "scm+"</code>, stepwise covariate modelling: forward inclusion of the candidate parameter-covariate relations of the new argument <code>covariates</code> (e.g. <code>covariates = ~ Soil + Treatment</code>, or <code>b1 + b2 ~ Soil</code>), the one with the smallest likelihood ratio p-value below <code>p.forward</code> in each step, then backward elimination of the added relations with a p-value above <code>p.backward</code> (by default 0.01 and 0.001, as Svensson &amp; Jonsson 2022). <code>"scm+"</code> adds their adaptive scope reduction: from the second forward step on, the candidates not significant in an earlier step are set aside and tried again together once the search ends, which saves refits. The relations of the new argument <code>exploratory</code> are searched after the others. An interaction is tried only once the terms it contains are in the model on its parameter. The terms of <code>fform</code> form the base model and stay, apart from candidates already in <code>fform</code>, which can be removed. The path shows each step (<code>forward</code>, <code>retest</code> or <code>backward</code>), and <code>$steps</code> holds the table of each step.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.11" id="gctmb-0211">gcTMB 0.2.11<a class="anchor" aria-label="anchor" href="#gctmb-0211"></a></h2>
+<ul><li>Misspelled argument names are read as the argument they are closest to, with a message, e.g. <code>gcTMB(..., modle = "hill")</code> as <code>model</code> and <code>plot(fit, tpye = "curves")</code> as <code>type</code>: a name one letter from an argument (two letters, e.g. two letters swapped, for names of four or more letters). A name equally close to two arguments is an error that names both, and a name close to none is reported as before. This holds for <code><a href="../reference/gcTMB.html">gcTMB()</a></code>, its <code>control</code> list, <code><a href="../reference/gcTMBcontrol.html">gcTMBcontrol()</a></code>, <code><a href="../reference/viewcurves.html">viewcurves()</a></code> and the methods of gcTMB, e.g. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code>, <code><a href="../reference/refit.html">refit()</a></code> and <code><a href="../reference/partest.html">partest()</a></code>. Before, a misspelled argument of <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code>, <code><a href="../reference/createmodel.html">createmodel()</a></code> or a print method was ignored without a word. An argument of <code><a href="../reference/gcTMB.html">gcTMB()</a></code> or <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> given to another function, e.g. <code>plot(fit, rform = ...)</code> from a misplaced parenthesis, is never read as another argument, and still gets its own message.</li>
+<li>British and American spellings are both accepted, without a message: <code>viewcurves(color = )</code>, <code>gcTMBcontrol(optimizer = )</code> and <code>options(gcTMB.color = )</code>.</li>
+<li>Options of gcTMB set under a misspelled name, e.g. <code>options(gcTMB.paralel = TRUE)</code>, are read as the option they are closest to, with a message once per session.</li>
+<li>The progress bar of series of fits says “original fit took” for the time of the fit that is refitted, instead of “fit:”.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> ask whether <code>"boot"</code> was meant when <code>nsim</code>, the number of bootstrap fits, is given with a method or test that does not bootstrap.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.10" id="gctmb-0210">gcTMB 0.2.10<a class="anchor" aria-label="anchor" href="#gctmb-0210"></a></h2>
 <ul><li>

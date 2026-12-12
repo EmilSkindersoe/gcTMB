@@ -24,7 +24,8 @@ viewcurves(
   means = FALSE,
   output = c("html", "jpeg"),
   outliers = 1,
-  file = NULL
+  file = NULL,
+  ...
 )
 ```
 
@@ -93,6 +94,15 @@ viewcurves(
   Character string or NULL. With `output="jpeg"`, the JPEG file to write
   the two graphs to (12 inches wide, 5 inches high plus 2.5 for each row
   of panels after the first, at 150 dpi); NULL (default) draws them.
+
+- ...:
+
+  Only for misspelled argument names: a name within one or two letters
+  of exactly one argument is read as that argument, with a message, e.g.
+  `covariate` as `covariates`, and the British or American spelling of
+  an argument (e.g. `color` for `colour`) without one; any other
+  argument is an error, as for a function without `...`. The methods of
+  gcTMB read misspelled arguments in the same way.
 
 ## Value
 
