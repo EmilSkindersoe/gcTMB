@@ -45,6 +45,16 @@
 #' and labelled at their last observation, the others fainter; they are reported by a message and
 #' returned. A single wrong measurement shows up as an increase followed by a decrease, or the reverse.
 #'
+#' With \code{output="jpeg"}, \code{rows} and \code{cols} split both graphs into panels by a covariate,
+#' as \code{facet_grid()} of ggplot2, e.g. \code{rows=Treatment, cols=Soil}; each individual goes to the
+#' panel of its first observation. \code{means=TRUE} draws, in each panel, the mean curve of each
+#' group of the colour (and line type) covariate as a thick line with points, over the individual
+#' curves drawn fainter, and the mean growth rate likewise; \code{means="only"} draws the means
+#' alone, without the individuals and the red ones. A mean is taken at each value of \code{x} at which
+#' at least half of the individuals of its group are observed, so it needs individuals measured at the
+#' same times, e.g. on the same days; a group with no such time gets no mean curve. With a colour
+#' covariate on a continuous scale, the means are those of all the individuals of a panel, in black.
+#'
 #' @param data A data frame.
 #' @param x The column of the times (the x axis), unquoted.
 #' @param y The column of the response (the y axis), unquoted.
@@ -55,6 +65,11 @@
 #' @param colour,linetype A column, unquoted, or NULL. The covariate that sets the colour or the line type;
 #'   NULL (default) for none when the app starts (both can be changed in the app), and for the first
 #'   two covariates with \code{output="jpeg"}.
+#' @param rows,cols A column, unquoted, or NULL (default). With \code{output="jpeg"}, the covariate
+#'   whose values split the graphs into rows or columns of panels: a character, factor or logical
+#'   column, or a numeric one with at most 12 distinct values. It need not be among \code{covariates}.
+#' @param means Logical or "only". With \code{output="jpeg"}, TRUE draws the mean curves of the groups
+#'   over the individual curves, "only" the mean curves alone; FALSE (default) none.
 #' @param output Character string. "html" (default) for the Shiny app; "jpeg" for the two graphs of
 #'   all the individuals.
 #' @param outliers Non-negative integer. With \code{output="jpeg"}, the number of individuals drawn in
@@ -62,12 +77,14 @@
 #'   observations, so up to twice as many individuals in all; 0 for none. Default 1. The same
 #'   argument of \code{\link{plot.gcTMB}} counts the observations with the largest absolute residuals.
 #' @param file Character string or NULL. With \code{output="jpeg"}, the JPEG file to write the two
-#'   graphs to (12 by 5 inches at 150 dpi); NULL (default) draws them.
+#'   graphs to (12 inches wide, 5 inches high plus 2.5 for each row of panels after the first, at 150
+#'   dpi); NULL (default) draws them.
 #'
 #' @return With \code{output="html"}, a \code{shiny.appobj}. With \code{output="jpeg"}, invisibly, a
 #'   list of the two ggplot graphs, \code{curves} and \code{rate}, and \code{outliers}, a data frame
 #'   of the individuals drawn in red: \code{id}, \code{direction} ("increase" or "decrease"),
-#'   \code{rate} (the growth rate) and \code{from} and \code{to} (the interval of \code{x}).
+#'   \code{rate} (the growth rate) and \code{from} and \code{to} (the interval of \code{x}); with
+#'   \code{means="only"}, none.
 #'
 #' @examples
 #' if (interactive() && requireNamespace("shiny", quietly=TRUE)) {
@@ -79,9 +96,12 @@
 #' vc <- viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID,
 #'                  covariates=c(Genotype, Treatment), output="jpeg")
 #' vc$outliers
+#' # split by treatment and soil, with the mean curve of each genotype
+#' viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID, covariates=Genotype,
+#'            rows=Treatment, cols=Soil, means=TRUE, output="jpeg", outliers=0)
 #' @export
 viewcurves <- function(data, x, y, id=NULL, covariates=NULL, colour=NULL, linetype=NULL,
-                       output=c("html", "jpeg"), outliers=1, file=NULL){
+                       rows=NULL, cols=NULL, means=FALSE, output=c("html", "jpeg"), outliers=1, file=NULL){
   output <- match.arg(output)
   # the columns, unquoted as in aes() of ggplot2: x=DAS, id=c(Plot, Plant)
   if (!is.data.frame(data)) stop("data must be a data frame.", call.=FALSE)
@@ -91,7 +111,13 @@ viewcurves <- function(data, x, y, id=NULL, covariates=NULL, colour=NULL, linety
   covariates <- columnnames(substitute(covariates), data, "covariates")
   colour <- columnnames(substitute(colour), data, "colour", single=TRUE)
   linetype <- columnnames(substitute(linetype), data, "linetype", single=TRUE)
-  d <- curvedata(data, x, y, id, covariates)
+  rows <- columnnames(substitute(rows), data, "rows", single=TRUE)
+  cols <- columnnames(substitute(cols), data, "cols", single=TRUE)
+  if (!(isFALSE(means) || isTRUE(means) || identical(means, "only"))) stop('means must be TRUE, FALSE or "only".', call.=FALSE)
+  if (output == "html" && (!is.null(rows) || !is.null(cols) || !isFALSE(means))){
+    stop('rows, cols and means are for output = "jpeg"; the app shows one individual at a time.', call.=FALSE)
+  }
+  d <- curvedata(data, x, y, id, union(covariates, c(rows, cols)))
   ids <- unique(as.character(d$id))
   numx <- function(v) is.numeric(v) && length(unique(v)) > 12
   colchoices <- c("None", covariates)
@@ -112,7 +138,10 @@ viewcurves <- function(data, x, y, id=NULL, covariates=NULL, colour=NULL, linety
   }
   if (!is.null(colour) && !(colour %in% colchoices)) stop("colour must be one of the covariates.", call.=FALSE)
   if (!is.null(linetype) && !(linetype %in% ltchoices)) stop("linetype must be one of the covariates with at most 6 values.", call.=FALSE)
-  if (output == "jpeg") return(staticcurves(d, x, y, idname, colour, linetype, numx, outliers, file))
+  for (f in c(rows, cols)){
+    if (numx(d[[f]])) stop("rows and cols must be columns with at most 12 distinct values; ", f, " has more.", call.=FALSE)
+  }
+  if (output == "jpeg") return(staticcurves(d, x, y, idname, colour, linetype, numx, outliers, file, rows, cols, means))
   if (!requireNamespace("shiny", quietly=TRUE)) stop("viewcurves() needs the package shiny.", call.=FALSE)
   if (is.null(colour)) colour <- "None"
   if (is.null(linetype)) linetype <- "None"
@@ -437,11 +466,27 @@ largestchanges <- function(d, n){
 
 # the two graphs of output="jpeg": the curves of all individuals, with the highlighted ones in red and
 # labelled, and their growth rates (in columns x and y, so that they use the same mapping)
-staticcurves <- function(d, xname, yname, idname, colour, linetype, numx, outliers, file){
+staticcurves <- function(d, xname, yname, idname, colour, linetype, numx, outliers, file,
+                         rows=NULL, cols=NULL, means=FALSE){
   hascol <- !is.null(colour)
   haslt <- !is.null(linetype)
   if (hascol) d$colour <- if (numx(d[[colour]])) d[[colour]] else factor(d[[colour]], levels=sort(unique(d[[colour]])))
   if (haslt) d$linetype <- factor(d[[linetype]], levels=sort(unique(d[[linetype]])))
+  # the panels: each individual in the panel of its first observation, labelled "covariate: value"
+  first <- match(d$id, d$id)
+  facets <- c(.row=rows, .col=cols)
+  for (f in names(facets)){
+    v <- d[[facets[[f]]]]
+    lv <- if (is.factor(v)) levels(droplevels(v)) else sort(unique(v))
+    d[[f]] <- factor(paste(facets[[f]], v[first], sep=": "), levels=paste(facets[[f]], lv, sep=": "))
+  }
+  onlymeans <- identical(means, "only")
+  if (onlymeans) outliers <- 0
+  facet <- function(g){
+    if (length(facets) == 0) return(g)
+    g + ggplot2::facet_grid(rows=if (!is.null(rows)) ggplot2::vars(.row), cols=if (!is.null(cols)) ggplot2::vars(.col))
+  }
+  discol <- hascol && !is.numeric(d$colour)
   aesl <- if (hascol && haslt) ggplot2::aes(x=x, y=y, group=id, colour=colour, linetype=linetype)
           else if (hascol) ggplot2::aes(x=x, y=y, group=id, colour=colour)
           else if (haslt) ggplot2::aes(x=x, y=y, group=id, linetype=linetype)
@@ -455,18 +500,25 @@ staticcurves <- function(d, xname, yname, idname, colour, linetype, numx, outlie
   hl <- largestchanges(d, outliers)
   dx <- decimals(d$x)
   hd <- d[d$id %in% hl$id, , drop=FALSE]
-  gc <- ggplot2::ggplot(d, aesl) + lines(if (nrow(hd) > 0) 0.35 else 0.7)
+  gc <- ggplot2::ggplot(d, aesl)
+  if (!onlymeans) gc <- gc + lines(if (!isFALSE(means)) 0.2 else if (nrow(hd) > 0) 0.35 else 0.7)
+  gc <- gc + meanlayers(groupmeans(d, discol, haslt, means), discol, haslt)
   if (nrow(hd) > 0){
     last <- hd[!duplicated(hd$id, fromLast=TRUE), , drop=FALSE]
     gc <- gc + ggplot2::geom_line(data=hd, colour=gcTMBcol$highlight, linewidth=1.1, show.legend=FALSE) +
       ggplot2::geom_text(data=last, ggplot2::aes(label=id), colour=gcTMBcol$highlight, hjust=-0.15, size=3.5, show.legend=FALSE) +
-      ggplot2::scale_x_continuous(expand=ggplot2::expansion(mult=c(0.05, 0.12)))
+      ggplot2::scale_x_continuous(expand=ggplot2::expansion(mult=c(0.05, 0.12))) +
+      ggplot2::coord_cartesian(clip="off")
   }
-  gc <- styled(gc) + ggplot2::labs(title=paste("Observed curves of", yname), x=xname, y=yname)
+  gc <- facet(styled(gc)) + ggplot2::labs(title=paste(if (onlymeans) "Mean curves of" else "Observed curves of", yname),
+                                           x=xname, y=yname)
 
   rd <- allrates(d)
-  gr <- ggplot2::ggplot(rd, aesl) + ggplot2::geom_hline(yintercept=0, colour="grey50") + lines(0.5)
-  gr <- styled(gr) + ggplot2::labs(title=paste("Growth rate of", yname), x=paste(xname, "(middle of interval)"),
+  for (f in names(facets)) rd[[f]] <- d[[f]][match(rd$id, d$id)]
+  gr <- ggplot2::ggplot(rd, aesl) + ggplot2::geom_hline(yintercept=0, colour="grey50")
+  if (!onlymeans) gr <- gr + lines(if (!isFALSE(means)) 0.2 else 0.5)
+  gr <- gr + meanlayers(groupmeans(rd, discol, haslt, means, quiet=TRUE), discol, haslt)
+  gr <- facet(styled(gr)) + ggplot2::labs(title=paste("Growth rate of", yname), x=paste(xname, "(middle of interval)"),
                                    y=paste("Growth rate per unit of", xname))
 
   for (i in seq_len(nrow(hl))){
@@ -475,14 +527,48 @@ staticcurves <- function(d, xname, yname, idname, colour, linetype, numx, outlie
   }
   plots <- list(curves=gc, rate=gr)
   if (!is.null(file)){
-    grDevices::jpeg(file, width=12, height=5, units="in", res=150, quality=95)
+    nr <- if (is.null(rows)) 1 else nlevels(d$.row)
+    grDevices::jpeg(file, width=12, height=5 + 2.5*(nr - 1), units="in", res=150, quality=95)
     on.exit(grDevices::dev.off())
   }
   drawplots(plots, ncol=2)
   invisible(c(plots, list(outliers=hl)))
 }
 
-utils::globalVariables(c("mid", "rate", "id", "colour", "linetype", "label"))
+# the mean y of each group (the colour and line type groups, if discrete, within each panel .row and
+# .col) at each x at which at least half of the individuals of the group are observed, with a column
+# .group that tells the groups apart; NULL without means
+groupmeans <- function(d, bycol, bylt, means, quiet=FALSE){
+  if (isFALSE(means) || nrow(d) == 0) return(NULL)
+  keys <- intersect(c(if (bycol) "colour", if (bylt) "linetype", ".row", ".col"), names(d))
+  grp <- if (length(keys) == 0) factor(rep("all", nrow(d))) else interaction(d[keys], drop=TRUE, lex.order=TRUE)
+  out <- do.call(rbind, lapply(split(seq_len(nrow(d)), grp, drop=TRUE), function(i){
+    di <- d[i, , drop=FALSE]
+    n <- tapply(di$id, di$x, function(v) length(unique(v)))
+    m <- tapply(di$y, di$x, mean)
+    keep <- n >= length(unique(di$id))/2
+    if (!any(keep)) return(NULL)
+    r <- data.frame(x=as.numeric(names(m))[keep], y=as.numeric(m)[keep], .group=as.character(grp[i[1]]))
+    for (k in keys) r[[k]] <- di[[k]][1]
+    r
+  }))
+  if (is.null(out) && !quiet) message("No group has a time at which at least half of its individuals are observed: no means are drawn.")
+  out
+}
+
+# the layers of the mean curves: thick lines with points, coloured by group or black
+meanlayers <- function(m, bycol, bylt){
+  if (is.null(m)) return(NULL)
+  a <- if (bycol && bylt) ggplot2::aes(x=x, y=y, group=.group, colour=colour, linetype=linetype)
+       else if (bycol) ggplot2::aes(x=x, y=y, group=.group, colour=colour)
+       else if (bylt) ggplot2::aes(x=x, y=y, group=.group, linetype=linetype)
+       else ggplot2::aes(x=x, y=y, group=.group)
+  fixed <- if (bycol) list() else list(colour="black")
+  list(do.call(ggplot2::geom_line, c(list(data=m, mapping=a, linewidth=1.2, inherit.aes=FALSE), fixed)),
+       do.call(ggplot2::geom_point, c(list(data=m, mapping=a, size=1.6, inherit.aes=FALSE, show.legend=FALSE), fixed)))
+}
+
+utils::globalVariables(c("mid", "rate", "id", "colour", "linetype", "label", ".row", ".col", ".group"))
 
 # draw ggplot objects on one page, in ncol columns (also used by plot.gcTMB())
 drawplots <- function(plots, ncol=NULL){

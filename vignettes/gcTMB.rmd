@@ -54,13 +54,22 @@ The growth models are curves $f(t)$ that increase from 0, or from the intercept 
 
 The threshold $b_4$ and the asymmetry $b_5$, the links of the parameters, and the inflection points and maximum growth rates of the models are described in the vignette *Growth models and their parameters*.
 
-## Fitting a growth curve
+## Exploring the data
 
-The examples use the faba bean heights of `FabaHeights26` (see `?FabaHeights26`). `gcTMB()` takes the response and the time in the formula and the growth model in `model`; starting values are found automatically (`gcTMBstart()`).
+The examples use the faba bean heights of `FabaHeights26` (see `?FabaHeights26`). `viewcurves()` shows the observed curves before any model is fitted: as an app that steps through the plants one at a time (`output = "html"`, the default), or as graphs of all the plants and their growth rates between measurements (`output = "jpeg"`). There, `rows` and `cols` split the graphs into panels by covariates, and `means = TRUE` adds the mean curve of each genotype, while the plants of the steepest increase and decrease between two measurements, here a likely wrong measurement, are drawn in red:
 
-```{r}
+```{r, fig.width = 12, fig.height = 7.5}
 library(gcTMB)
 library(ggplot2)
+viewcurves(FabaHeights26, x = DAS, y = Height, id = Plant_ID, covariates = Genotype,
+           rows = Treatment, cols = Soil, means = TRUE, output = "jpeg")
+```
+
+## Fitting a growth curve
+
+`gcTMB()` takes the response and the time in the formula and the growth model in `model`; starting values are found automatically (`gcTMBstart()`).
+
+```{r}
 fit <- gcTMB(Height ~ DAS, data = FabaHeights26, model = "logistic")
 summary(fit)
 ```

@@ -56,7 +56,8 @@ lists the changes of each version.
   colour and line type by covariates and their growth rates, or draws
   all the curves and growth rates, with the steepest increase and
   decrease between two observations in red, e.g. to find wrong
-  measurements.
+  measurements, split into panels by covariates and with the mean
+  curve of each group.
 - **Growth models**: general growth curves (logistic or Richards,
   Gompertz, Hill, Weibull, normal and gamma), each with an asymmetry
   parameter and optionally truncated at the start of growth, before

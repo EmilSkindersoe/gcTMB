@@ -173,3 +173,40 @@ test_that("viewcurves takes the columns unquoted, as aes() of ggplot2, and not a
   expect_error(viewcurves(FabaHeights26, y=Height, output="jpeg"), "argument x is missing")
   expect_error(viewcurves(FabaHeights26, x=1, y=Height, output="jpeg"), "x must be a column of data, unquoted, e.g. x=DAS; not 1.", fixed=TRUE)
 })
+
+test_that("output='jpeg' splits into panels by rows and cols and draws the mean curves of the groups", {
+  # two groups g, two soils s, one individual of each group in each soil, all measured at t = 1:4;
+  # z has 16 distinct values
+  d <- data.frame(t=rep(1:4, 4), id=rep(c("a", "b", "c", "d"), each=4),
+                  g=rep(c("g1", "g2", "g1", "g2"), each=4), s=rep(c("s1", "s2"), each=8), z=1:16)
+  d$h <- c(1:4, 2*(1:4), 3*(1:4), 4*(1:4))
+  pdf(NULL)
+  on.exit(dev.off())
+  vc <- viewcurves(d, x=t, y=h, id=id, covariates=g, cols=s, means=TRUE, output="jpeg", outliers=0)
+  expect_s3_class(vc$curves$facet, "FacetGrid")
+  expect_equal(levels(vc$curves$data$.col), c("s: s1", "s: s2"))
+  expect_s3_class(vc$rate$facet, "FacetGrid")
+  # the means of each group in each panel: here one individual each, so its own curve
+  m <- vc$curves$layers[[2]]$data
+  expect_equal(m$y[m$colour == "g1" & m$.col == "s: s1"], 1:4)
+  expect_equal(m$y[m$colour == "g2" & m$.col == "s: s2"], 4*(1:4))
+  # two individuals of g1 in s1, e measured only at t = 1 and 2: their mean where both are observed,
+  # and that of a alone at t = 3 and 4 (at least half of the two)
+  e <- rbind(d, data.frame(t=1:2, id="e", g="g1", s="s1", z=17:18, h=c(10, 20)))
+  vm <- viewcurves(e, t, h, id, covariates=g, rows=s, means="only", output="jpeg")
+  mm <- vm$curves$layers[[1]]$data
+  expect_equal(mm$y[mm$colour == "g1" & mm$.row == "s: s1"], c(5.5, 11, 3, 4))
+  # "only": the means alone, no individual curves and no red ones
+  expect_length(vm$curves$layers, 2)
+  expect_equal(nrow(vm$outliers), 0)
+  expect_match(vm$curves$labels$title, "Mean curves")
+  # without a discrete colour, the means of each panel in black
+  vb <- viewcurves(d, t, h, id, rows=s, means=TRUE, output="jpeg", outliers=0)
+  expect_equal(vb$curves$layers[[2]]$aes_params$colour, "black")
+  expect_equal(nrow(vb$curves$layers[[2]]$data), 8)
+  # the arguments are for output = "jpeg" only, and must be valid
+  expect_error(viewcurves(d, t, h, id, rows=s), "for output = \"jpeg\"")
+  expect_error(viewcurves(d, t, h, id, means="yes", output="jpeg"), "means must be")
+  expect_error(viewcurves(d, t, h, id, rows=z, output="jpeg"), "at most 12 distinct values")
+  expect_error(viewcurves(d, t, h, id, rows="s", output="jpeg"), "unquoted")
+})
