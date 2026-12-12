@@ -49,32 +49,12 @@ the installed version, and
 [NEWS.md](https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md)
 lists the changes of each version.
 
-## Coloured output
-
-In a console that shows colours (RStudio, Positron or a terminal), gcTMB
-colours some of its output to make it easier to read:
-
-- `summary()` of a fit colours the rows of the coefficient table by
-  type: intercepts in yellow, contrasts in cyan and interactions in
-  magenta. The printed results of `partest()`, `timeto()`, `maxrate()`
-  and `auc()` use the same colours.
-- The progress of a fit (`verbose = TRUE`) shows a converged fit in
-  green, a warning such as false convergence in orange and a failure in
-  red, and colours the times by how long each step takes.
-- The progress bar of `bootstrap()` and other series of fits turns from
-  green to orange and red as fits fail.
-
-The colours are left out where they cannot be shown, such as in knitr
-and R Markdown documents and in `capture.output()`. To turn them off,
-run
+gcTMB uses colors for console outputs to improve readability at a glance, which can be disabled
+by calling
 
 ``` r
 options(gcTMB.colour = FALSE)
 ```
-
-or put it in your `.Rprofile` to keep it, or set the environment
-variable `NO_COLOR`. The American spelling `gcTMB.color` works as
-well, and `options(gcTMB.colour = TRUE)` turns them on everywhere.
 
 ## Features
 
