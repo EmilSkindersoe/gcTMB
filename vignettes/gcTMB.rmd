@@ -148,6 +148,14 @@ cm <- createmodel(fitrer, criterion = "BICc", mechanistic = b1 ~ Genotype)
 cm
 ```
 
+For covariates outside the design, `method = "scm+"` searches candidate relations instead, adding the most significant one in each step (p < 0.01) and removing those that no longer hold up at the end (p > 0.001), with the terms of `fform` as the base model:
+
+```{r, eval = FALSE}
+fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 + b2 ~ 1 | Plant_ID,
+              data = FabaHeights26)
+createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
+```
+
 `plot(type = "curves")` draws the curves of the plants and, next to them, the population curves of each soil type and genotype and their growth rates, with their 95% confidence intervals:
 
 ```{r, fig.width = 10, fig.height = 4.5}

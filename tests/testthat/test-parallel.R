@@ -66,7 +66,8 @@ test_that("gcapply runs the rest on workers of its own when chosen, and closes t
 interruptcondition <- function() signalCondition(structure(class=c("interrupt", "condition"), list(message="interrupt", call=NULL)))
 
 test_that("an interrupt returns the finished fits with partial = TRUE, and stops otherwise", {
-  future::plan(future::sequential)
+  # no parallel plan left by an earlier test; without future (a Suggests), gcapply runs in the session anyway
+  if (requireNamespace("future", quietly=TRUE)) future::plan(future::sequential)
   k <- 0
   f <- function(x){
     k <<- k + 1
@@ -123,7 +124,8 @@ test_that("a fit keeps its runtime, which bootstrap uses to offer parallel fits 
   old$runtime <- NULL
   expect_null(fitsecs(old))
   # with the runtime: asked before the first fit, for all of them; without: after the first
-  future::plan(future::sequential)
+  # no parallel plan left by an earlier test; without future (a Suggests), gcapply runs in the session anyway
+  if (requireNamespace("future", quietly=TRUE)) future::plan(future::sequential)
   asked <- NULL
   local_mocked_bindings(parallelchoice=function(n, est, what, offer, rest=n - 1L){ asked <<- rest; 1L })
   bootstrap(fit, nsim=3, seed=1, progress=FALSE)

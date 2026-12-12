@@ -107,7 +107,7 @@ The tests of a model chosen by repeated `drop1()` steps on the same data are opt
 
 ### Backward elimination with `createmodel()`
 
-`createmodel()` builds a model by a selection algorithm. Its `method = "drop"` (the default, and for now the only one) repeats the `drop1()` steps until nothing more can be dropped: each round removes the term with the largest likelihood ratio p-value above `p.drop` (0.05 by default), or, with `criterion = "AIC"`, `"BIC"` or `"BICc"`, the term whose removal lowers that criterion the most, as long as one does. Marginality holds at every round, each parameter is handled on its own, and the terms of `mechanistic` are never offered for removal, together with the terms they contain: here the genotype stays on both parameters, as the comparison of the genotypes is the aim of the trial, whatever its test. It is the natural method for a model of a pre-specified factorial design.
+`createmodel()` builds a model by a selection algorithm. Its `method = "drop"` (the default) repeats the `drop1()` steps until nothing more can be dropped: each round removes the term with the largest likelihood ratio p-value above `p.drop` (0.05 by default), or, with `criterion = "AIC"`, `"BIC"` or `"BICc"`, the term whose removal lowers that criterion the most, as long as one does. Marginality holds at every round, each parameter is handled on its own, and the terms of `mechanistic` are never offered for removal, together with the terms they contain: here the genotype stays on both parameters, as the comparison of the genotypes is the aim of the trial, whatever its test. It is the natural method for a model of a pre-specified factorial design.
 
 ```{r, message = FALSE}
 cm <- createmodel(fitf, mechanistic = b1 + b2 ~ Genotype)
@@ -115,6 +115,19 @@ cm
 ```
 
 The path gives, for each round, the term dropped with its likelihood ratio test against the model of the round before, and the log-likelihood and the criteria of the model after the round, with its `fform`. The final model is `cm$fit`, and the `drop1()` table of each round is in `cm$drop1`, the last one showing why the elimination stopped. The refits of each round start from the estimates of the current model and run in parallel under the `future` plan, as those of `drop1()`; a refit that fails or does not pass `converged()` is not considered in its round, so that no term is dropped on the strength of an unreliable fit, and the printout lists it. As for repeated `drop1()` steps, the tests and intervals of the final model are optimistic, since the remaining terms survived a selection on the same data.
+
+### Stepwise covariate modelling with `createmodel()`
+
+When the design is in `fform` and other covariates may or may not act on the curves, `method = "scm"` and `"scm+"` search the candidate relations of `covariates` by stepwise covariate modelling. The forward search adds, in each step, the relation with the smallest likelihood ratio p-value against the current model, if it is below `p.forward` (0.01), and the backward elimination then removes the added relations whose p-value has risen above `p.backward` (0.001) once the others are in (the thresholds of Svensson & Jonsson, 2022). The terms of `fform` are the base model and are never removed, unless they are also among the candidates. An interaction is tried only when it is listed and the terms it contains are already in the model on its parameter. `"scm+"` adds the adaptive scope reduction of SCM+: from the second forward step on, the candidates not significant in an earlier step are set aside, and they are tried again together once the search over the others ends, which saves many refits for usually the same model. The relations of `exploratory` are searched only after the others.
+
+```{r, eval = FALSE}
+fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 + b2 ~ 1 | Plant_ID,
+              data = FabaHeights26)
+sc <- createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
+sc
+```
+
+The path lists each step (`forward`, `retest` for a step that tried the set-aside candidates again, or `backward`) with its test, and `sc$steps` holds the table of every step. The relations were selected on the same data, the added ones for their large effects, so their tests in the final model are optimistic.
 
 ### Comparing the levels of a factor
 

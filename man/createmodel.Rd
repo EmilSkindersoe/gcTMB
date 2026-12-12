@@ -11,6 +11,10 @@ createmodel(
   criterion = c("p", "AIC", "BIC", "BICc"),
   p.drop = 0.05,
   mechanistic = NULL,
+  covariates = NULL,
+  exploratory = NULL,
+  p.forward = NULL,
+  p.backward = NULL,
   maxsteps = Inf,
   progress = interactive(),
   trace = interactive(),
@@ -20,24 +24,41 @@ createmodel(
 \method{print}{gcTMBcreatemodel}(x, digits = max(getOption("digits") - 2L, 3L), ...)
 }
 \arguments{
-\item{fit}{A gcTMB object, the result of \code{\link{gcTMB}}: the starting model, with all candidate
-terms in \code{fform}.}
+\item{fit}{A gcTMB object, the result of \code{\link{gcTMB}}: the starting model. For \code{"drop"},
+with all candidate terms in \code{fform}; for \code{"scm"} and \code{"scm+"}, the base model.}
 
-\item{method}{Character string. The algorithm: "drop" (default), backward elimination. "scm",
-"scm+", "samba" and "cossac" are not implemented yet.}
+\item{method}{Character string. The algorithm: "drop" (default), backward elimination; "scm",
+stepwise covariate modelling; "scm+", SCM+. "samba" and "cossac" are not implemented yet.}
 
 \item{criterion}{Character string. The rule of \code{method = "drop"}: "p" (default) drops the term with
 the largest likelihood ratio p-value above \code{p.drop}; "AIC", "BIC" or "BICc" (see
-\code{\link{criteria}}) the term whose removal lowers the criterion the most.}
+\code{\link{criteria}}) the term whose removal lowers the criterion the most. \code{"scm"} and
+\code{"scm+"} use the p-values.}
 
-\item{p.drop}{Numeric. With \code{criterion = "p"}, a term is dropped only if its p-value is above
-\code{p.drop} (default 0.05).}
+\item{p.drop}{Numeric. With \code{method = "drop"} and \code{criterion = "p"}, a term is dropped only
+if its p-value is above \code{p.drop} (default 0.05).}
 
 \item{mechanistic}{Formula, list of formulas or NULL. Terms that are never removed, by parameter, e.g.
 \code{list(b1 ~ Genotype, b2 ~ Treatment)}, or \code{b1 + b2 ~ Genotype} for both parameters.
-NULL (default): all terms of \code{fform} may be removed.}
+NULL (default): all terms of \code{fform} may be removed (with \code{"drop"}), all candidates in
+\code{fform} (with \code{"scm"} and \code{"scm+"}).}
 
-\item{maxsteps}{Integer. The largest number of terms to drop (default no limit).}
+\item{covariates}{Formula or list of formulas. For \code{"scm"} and \code{"scm+"}, the candidate
+relations: \code{~ Soil + Irrigation} for each covariate on every estimated parameter,
+\code{b1 + b2 ~ Soil} on the parameters named, or a list of such formulas, e.g.
+\code{list(b1 ~ Soil, b2 ~ Soil * Irrigation)}. Interactions are candidates only when listed, as
+\code{Soil:Irrigation} or by \code{*}.}
+
+\item{exploratory}{Formula, list of formulas or NULL. For \code{"scm"} and \code{"scm+"}, the relations
+of \code{covariates} searched only after the others, in the same form, e.g. \code{b2 ~ Soil}.
+NULL (default): all are searched together.}
+
+\item{p.forward, p.backward}{Numeric or NULL. For \code{"scm"} and \code{"scm+"}, the thresholds of the
+likelihood ratio tests: a relation is added if its p-value is below \code{p.forward} and removed if
+it is above \code{p.backward}. NULL (default): 0.01 and 0.001.}
+
+\item{maxsteps}{Integer. The largest number of terms to drop (\code{"drop"}) or to add in the forward
+search (\code{"scm"}, \code{"scm+"}); default no limit.}
 
 \item{progress}{Logical. Show a progress bar for the refits of each round.}
 
@@ -47,22 +68,30 @@ NULL (default): all terms of \code{fform} may be removed.}
 not used.}
 }
 \value{
-An object of class \code{gcTMBcreatemodel}, a list with \code{fit}, the final model;
-\code{path}, a data frame with a row for the starting model (\code{<start>}) and one for each round,
-with the term dropped (as the rows of \code{drop1}, e.g. \code{"b1: Soil:Genotype"}), its number of
-coefficients (Df), likelihood ratio statistic (LR) and p-value (Pr(>LR)) against the model of the
-round before, the log-likelihood, AIC, BIC and BICc of the model after the round, and its \code{fform}
-in short; \code{drop1}, the \code{drop1} table of each round (with the refits in their attribute
-\code{"fits"}), including the last one, where nothing was dropped; \code{notes}, the refits that
-failed or did not converge in each round; and \code{method}, \code{criterion}, \code{p.drop},
-\code{mechanistic} and \code{stop}, why the elimination stopped. \code{print} shows the path as a
-table.
+An object of class \code{gcTMBcreatemodel}, a list with \code{fit}, the final model, and
+\code{path}, a data frame with a row for the starting model (\code{<start>}) and one for each
+round or step. For \code{"drop"}: the term dropped (as the rows of \code{drop1}, e.g.
+\code{"b1: Soil:Genotype"}), its number of coefficients (Df), likelihood ratio statistic (LR) and
+p-value (Pr(>LR)) against the model of the round before, the log-likelihood, AIC, BIC and BICc of the
+model after the round, and its \code{fform} in short; \code{drop1}, the \code{drop1} table of each
+round (with the refits in their attribute \code{"fits"}), including the last one, where nothing was
+dropped. For \code{"scm"} and \code{"scm+"}, the path has the columns \code{Step} (\code{"forward"},
+\code{"retest"} for a forward step that tried again the candidates set aside, or
+\code{"backward"}) and \code{Term}, the relation added or removed, before the same columns; and
+\code{steps} holds the table of each step, named e.g. \code{"forward 2"} or \code{"backward 1"}: the
+\code{drop1} tables of the backward steps, and in the forward steps a table of the candidates
+added one at a time, with the same columns (Df and LR of the added term) and the refits in its
+attribute \code{"fits"}. Also \code{notes}, the refits that failed or did not converge in each step;
+\code{method}, \code{criterion}, \code{p.drop} or \code{p.forward} and \code{p.backward},
+\code{mechanistic}, the candidate relations \code{covariates} and \code{exploratory}, and
+\code{stop}, why the search stopped. \code{print} shows the path as a table.
 }
 \description{
 \code{createmodel} builds the fixed effects of a model from a fitted gcTMB model by a selection
-algorithm, chosen by \code{method}. This first version has only \code{method = "drop"}, backward
-elimination; the methods \code{"scm"}, \code{"scm+"}, \code{"samba"} and \code{"cossac"} are planned
-and stop with an error for now.
+algorithm, chosen by \code{method}: \code{"drop"}, backward elimination of the terms of \code{fform};
+\code{"scm"}, stepwise covariate modelling, forward inclusion and backward elimination of candidate
+parameter-covariate relations; and \code{"scm+"}, the faster variant SCM+ of it. The methods
+\code{"samba"} and \code{"cossac"} are planned and stop with an error for now.
 }
 \details{
 \code{method = "drop"} is backward elimination by \code{\link{drop1.gcTMB}}: in each round, the model
@@ -76,17 +105,46 @@ and each parameter b1-b5 is handled separately, so that a term can be dropped fr
 It is the natural method for a pre-specified model of a factorial design, e.g. \code{fform = b1 + b2
 ~ Genotype*Treatment*Soil}.
 
-The terms of \code{mechanistic} are never offered for removal, e.g. \code{mechanistic = list(b1 ~
-Genotype)} keeps the genotype on the asymptote, whatever its test; a term given there keeps also the
-terms it contains, by marginality (\code{b1 ~ Genotype:Soil} keeps \code{Genotype} and \code{Soil}
-on b1). The terms must be in \code{fform} of the fit.
+\code{method = "scm"} is stepwise covariate modelling (Jonsson & Karlsson 1998), for covariates
+outside the design, whose relations with the parameters are not known in advance. The candidates are
+the relations of \code{covariates}, a covariate (or an interaction) on a parameter, e.g. \code{b1:
+Soil}. The forward search adds, in each step, the candidate whose likelihood ratio test against the
+current model has the smallest p-value, if it is below \code{p.forward} (default 0.01), until none is;
+the backward elimination then removes, in each step, the added relation with the largest p-value, if
+it is above \code{p.backward} (default 0.001), until none is (the thresholds of Svensson & Jonsson
+2022, who do not name the test; here likelihood ratio tests). A factor enters a parameter as one
+term, with all its levels, not as a yes/no covariate per level. The stricter backward threshold keeps
+only the relations that hold up once all the others are in. The terms of \code{fform} of \code{fit}
+form the base model and are never removed, unless they are among the candidates: a candidate already
+in \code{fform} starts included, and can be removed in the backward elimination. An interaction is a
+candidate only once the terms it contains are in the model on its parameter (in \code{fform} or added
+before it), e.g. \code{b1: Soil:Treatment} after \code{b1: Soil} and \code{b1: Treatment}; none are
+generated, only those listed in \code{covariates} are tried. In the backward elimination, marginality
+holds as for \code{"drop"}. The relations of \code{exploratory} are searched only once the forward
+search over the others (the structural ones) has ended; all may be removed in the backward elimination.
 
-The refits of each round run in parallel after \code{future::plan(future::multisession)} (see
+\code{method = "scm+"} is SCM+ (Svensson & Jonsson 2022): SCM with adaptive scope reduction. The
+first forward step tries all candidates, as SCM; from the second step on, the candidates not
+significant at \code{p.forward} in an earlier step are set aside, and each step tries only the
+others. When no candidate is left or none enters, the candidates set aside are tried again in one
+step, all of them except those just tried against the same model; if one enters, those still set
+aside are tried again, until none enters. The cheaper estimation settings of SCM+ (a cap on the
+function evaluations relative to the base model) are not used: the refits start from the estimates
+of the current model instead. Most steps then refit far fewer
+candidates than SCM, which retries all of them in every step, with usually the same selection.
+
+The terms of \code{mechanistic} are never removed, e.g. \code{mechanistic = list(b1 ~ Genotype)}
+keeps the genotype on the asymptote, whatever its test; a term given there keeps also the terms it
+contains, by marginality (\code{b1 ~ Genotype:Soil} keeps \code{Genotype} and \code{Soil} on b1). The
+terms must be in \code{fform} of the fit. With \code{"scm"} and \code{"scm+"} it matters only for
+candidates already in \code{fform}, as the other terms of \code{fform} are never removed anyway.
+
+The refits of each round or step run in parallel after \code{future::plan(future::multisession)} (see
 \link{gcTMB_parallel}), as in \code{drop1}, and start from the estimates of the current model. A refit
-that fails, or does not pass \code{\link{converged}}, is not considered in its round: its term is not
-dropped in that round (it may be in a later one, from another starting point), and the path notes it.
-If the starting model does not pass \code{converged()}, a warning says so, as its log-likelihood may
-not be the maximum and the tests against it are then not reliable.
+that fails, or does not pass \code{\link{converged}}, is not considered in its step: its term is not
+dropped or added in that step (it may be in a later one, from another starting point), and the path
+notes it. If the starting model does not pass \code{converged()}, a warning says so, as its
+log-likelihood may not be the maximum and the tests against it are then not reliable.
 
 The selection needs only the log-likelihoods of the refits, not their standard errors. To speed it up,
 fit the starting model with \code{control = list(sdreport = FALSE)} (see \code{\link{gcTMBcontrol}}):
@@ -98,8 +156,9 @@ either; refit it with them, e.g. \code{refit(res$fit, control = modifyList(res$f
 list(sdreport = TRUE)), startfrom = "fit")}, and check it with \code{converged()}.
 
 The tests and confidence intervals of the final model are optimistic: the terms were selected on the
-same data, the dropped ones for their small effects, so the p-values of the remaining terms are too
-small and their intervals too narrow.
+same data, the dropped ones for their small effects and the added ones for their large effects, so the
+p-values of the remaining terms are too small and their intervals too narrow (Ribbing & Jonsson 2004).
+Treatment effects of interest belong in \code{fform}, pre-specified, not among the candidates.
 }
 \examples{
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
@@ -109,14 +168,31 @@ cm
 cm$fit
 # by BIC, keeping the treatment on b1
 createmodel(fit, criterion = "BIC", mechanistic = b1 ~ trt)
+# stepwise covariate modelling from the model without covariates
+fit0 <- gcTMB(Height ~ DAS, data = FabaHeights25)
+createmodel(fit0, method = "scm+", covariates = ~ trt)
 \dontrun{
 # a factorial design, the refits of each round in parallel
 future::plan(future::multisession)
 fitf <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype * Treatment * Soil,
               rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights26)
 createmodel(fitf, mechanistic = b1 + b2 ~ Genotype)
+# the genotype as design, the soil and the irrigation as candidate covariates
+fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype,
+              rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights26)
+createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
 future::plan(future::sequential)
 }
+}
+\references{
+Jonsson EN, Karlsson MO (1998). Automated covariate model building within NONMEM.
+Pharmaceutical Research 15:1463-1468.
+
+Svensson RJ, Jonsson EN (2022). Efficient and relevant stepwise covariate model building for
+pharmacometrics. CPT: Pharmacometrics & Systems Pharmacology 11:1210-1222.
+
+Ribbing J, Jonsson EN (2004). Power, selection bias and predictive performance of the population
+pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamics 31:109-134.
 }
 \seealso{
 \code{\link{drop1.gcTMB}} for a single round, \code{\link{anova.gcTMB}} to compare two fits.

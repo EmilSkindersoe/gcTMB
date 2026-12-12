@@ -1,3 +1,21 @@
+# gcTMB 0.2.12
+
+* `createmodel()` gains `method = "scm"` and `method = "scm+"`, stepwise
+  covariate modelling: forward inclusion of the candidate parameter-covariate
+  relations of the new argument `covariates` (e.g. `covariates = ~ Soil +
+  Treatment`, or `b1 + b2 ~ Soil`), the one with the smallest likelihood ratio
+  p-value below `p.forward` in each step, then backward elimination of the
+  added relations with a p-value above `p.backward` (by default 0.01 and
+  0.001, as Svensson & Jonsson 2022). `"scm+"` adds their adaptive scope
+  reduction: from the second forward step on, the candidates not significant
+  in an earlier step are set aside and tried again together once the search
+  ends, which saves refits. The relations of the new argument `exploratory`
+  are searched after the others. An interaction is tried only once the terms
+  it contains are in the model on its parameter. The terms of `fform` form the
+  base model and stay, apart from candidates already in `fform`, which can be
+  removed. The path shows each step (`forward`, `retest` or `backward`), and
+  `$steps` holds the table of each step.
+
 # gcTMB 0.2.11
 
 * Misspelled argument names are read as the argument they are closest to, with

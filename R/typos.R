@@ -66,7 +66,12 @@ fixtypos <- function(cl, fun, name, extra=character(0), protect=character(0)){
   if (is.null(nm) || length(nm) < 2) return(NULL)
   args <- nm[-1]
   known <- c(names(formals(fun)), extra)
-  protect <- c(protect, setdiff(c(names(formals(gcTMB)), names(formals(update.gcTMB))), known))
+  # gcTMB() and update.gcTMB() are missing only in the browser app of viewcurves(), which copies this file
+  own <- unlist(lapply(c("gcTMB", "update.gcTMB"), function(f){
+    f <- get0(f, mode="function")
+    if (!is.null(f)) names(formals(f))
+  }))
+  protect <- c(protect, setdiff(own, known))
   fixed <- fixnames(args, setdiff(known, protect), name, protect=protect)
   if (identical(fixed, args)) return(NULL)
   # the call keeps its function as called (e.g. plot, which dispatches again), so that a fit keeps

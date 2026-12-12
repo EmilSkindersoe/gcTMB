@@ -105,7 +105,9 @@ options(gcTMB.colour = FALSE)
   same data and formulas and ranks them by an information criterion
   (AIC, BIC or BICc), with a plot of the fitted curves; `drop1()` tests
   the removal of each fixed-effect term; `createmodel()` builds the
-  fixed effects by backward elimination (`method = "drop"`).
+  fixed effects by backward elimination (`method = "drop"`) or by
+  stepwise covariate modelling of candidate covariates
+  (`method = "scm"` and `"scm+"`).
 - **Derived quantities**: times to reach a percentage of the asymptote
   or a given response (`timeto()`), the maximum growth rate, its timing
   and the fraction of the asymptote reached then (`maxrate()`), and the

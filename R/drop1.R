@@ -124,26 +124,7 @@ drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NUL
   fits <- list()
 
   if (length(cands) > 0){
-    calls <- lapply(cands, function(cd) refitcall(object, list(fform=cd$fform), "fit", env))
-    data <- eval(stats::getCall(object)$data, env)
-    args <- lapply(calls, function(cl){
-      a <- as.list(cl)[-1]
-      a$data <- NULL
-      a <- a[c("form", setdiff(names(a), "form"))]
-      lapply(a, eval, envir=env)
-    })
-    res <- gcapply(args, fitmodeljob, data=data, strip=parallelplan(), progress=progress, what="refits",
-                   ref=fitsecs(object), failed=function(r) !is.null(r$error))
-    fits <- lapply(seq_along(res), function(i){
-      r <- res[[i]]
-      if (!is.null(r$error)) return(r$error)
-      fit <- rebuildfit(r)
-      # the call of refit(), with the data by name, so that the fit prints, refits and updates as usual
-      fit$call <- calls[[i]]
-      attr(fit, "fitwarnings") <- r$warn
-      fit
-    })
-    names(fits) <- names(cands)
+    fits <- refitfforms(object, lapply(cands, function(cd) cd$fform), env, progress)
     for (i in seq_along(fits)){
       f <- fits[[i]]
       if (!inherits(f, "gcTMB")){
@@ -210,6 +191,34 @@ drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NUL
                                 "): their tests and criteria are not reliable; the reasons are in attr(, \"reasons\").\n", sep=""))
   fforms <- vapply(cands, function(cd) cd$text, character(1))
   structure(tab, heading=heading, fits=fits, reasons=reasons, boot=boot, fforms=fforms, class=c("gcTMBdrop1", "anova", "data.frame"))
+}
+
+# the refits of object with each fform of fforms (a named list of calls, see fformcall; NULL for none),
+# started from its estimates, as refit(object, fform = ..., startfrom = "fit"), in parallel under the
+# plan of future: a list named as fforms of the fits, or the error message of a fit that failed. env is
+# where the call of object and its data are evaluated
+refitfforms <- function(object, fforms, env, progress=interactive(), what="refits"){
+  calls <- lapply(fforms, function(ff) refitcall(object, list(fform=ff), "fit", env))
+  data <- eval(stats::getCall(object)$data, env)
+  args <- lapply(calls, function(cl){
+    a <- as.list(cl)[-1]
+    a$data <- NULL
+    a <- a[c("form", setdiff(names(a), "form"))]
+    lapply(a, eval, envir=env)
+  })
+  res <- gcapply(args, fitmodeljob, data=data, strip=parallelplan(), progress=progress, what=what,
+                 ref=fitsecs(object), failed=function(r) !is.null(r$error))
+  fits <- lapply(seq_along(res), function(i){
+    r <- res[[i]]
+    if (!is.null(r$error)) return(r$error)
+    fit <- rebuildfit(r)
+    # the call of refit(), with the data by name, so that the fit prints, refits and updates as usual
+    fit$call <- calls[[i]]
+    attr(fit, "fitwarnings") <- r$warn
+    fit
+  })
+  names(fits) <- names(fforms)
+  fits
 }
 
 # the terms of fform that drop1 can remove: for each parameter with estimated coefficients, the terms
