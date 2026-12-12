@@ -75,7 +75,7 @@ test_that("a failed fit is kept as its error and not ranked; subsetting and plot
 
 test_that("fitmodels runs the fits in parallel, with the same results", {
   skip_on_cran()
-  skip_if_not_installed("future.apply")
+  skip_if_not_installed("future")
   oplan <- future::plan(future::multisession, workers=2)
   on.exit(future::plan(oplan))
   fp <- fitmodels(Height ~ DAS, data=FabaHeights25, models=c("logistic", "gompertz"), progress=FALSE)

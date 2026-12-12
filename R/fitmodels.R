@@ -21,13 +21,13 @@
 #' the threshold b4 (fixed at 0 by default) with \code{fix=c(b4=FALSE)}, e.g. to compare the sigmoid
 #' curves with \code{"beta_capped"}, which estimates the start of growth b4.
 #'
-#' The fits run in parallel (\code{parallel=TRUE}, the default, with the packages future and
-#' future.apply): with the plan of future set by the user (see \link{gcTMB_parallel}), or otherwise
+#' The fits run in parallel (\code{parallel=TRUE}, the default, with the package future):
+#' with the plan of future set by the user (see \link{gcTMB_parallel}), or otherwise
 #' in background R sessions that fitmodels starts and closes itself, one for each model up to the
 #' number of cores less one (\code{parallelly::availableCores()}). Starting them takes a few seconds.
-#' The workers use the installed version of gcTMB. With \code{parallel=FALSE}, or without these
-#' packages, the fits run one after another, with a message if they are expected to take more than a
-#' minute. A fit that fails is kept as its error,
+#' The workers use the installed version of gcTMB. With \code{parallel=FALSE}, or without this
+#' package, the fits run one after another, without the offer to run them in parallel that
+#' \link{gcTMB_parallel} describes. A fit that fails is kept as its error,
 #' and a fit that did not converge (see \code{\link{converged}}) is kept, but not ranked. Since the
 #' models are not nested, they are compared by the criteria, not by likelihood ratio tests.
 #'
@@ -89,7 +89,7 @@ fitmodels <- function(form, data, models=c("logistic", "gompertz", "hill", "weib
   dname <- substitute(data)
   args <- lapply(specs, function(sp) c(list(form=form, model=sp$model), Filter(Negate(is.null), sp[c("fform", "fix", "link", "start")]), dots))
   # in parallel: a plan of the user, or background R sessions of its own when none is set
-  if (isTRUE(parallel) && n > 1 && !parallelplan() && requireNamespace("future.apply", quietly=TRUE)){
+  if (isTRUE(parallel) && n > 1 && !parallelplan() && requireNamespace("future", quietly=TRUE)){
     nw <- min(n, parallelly::availableCores() - 1L)
     if (nw > 1){
       oplan <- future::plan(future::multisession, workers=nw)
@@ -101,7 +101,8 @@ fitmodels <- function(form, data, models=c("logistic", "gompertz", "hill", "weib
     oplan <- future::plan(future::sequential)
     on.exit(future::plan(oplan), add=TRUE)
   }
-  res <- gcapply(args, fitmodeljob, data=data, strip=parallelplan(), progress=progress, what="model fits")
+  res <- gcapply(args, fitmodeljob, data=data, strip=parallelplan(), progress=progress, what="model fits", offer=FALSE,
+                 failed=function(r) !is.null(r$error))
   fits <- lapply(seq_len(n), function(i){
     r <- res[[i]]
     if (!is.null(r$error)) return(r$error)

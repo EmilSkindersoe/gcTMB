@@ -9,7 +9,10 @@
 #' previous one: the likelihood ratio statistic is twice the difference of their log-likelihoods
 #' (the Laplace approximation of the marginal log-likelihoods for models with random effects), with
 #' the difference in the number of parameters as degrees of freedom. The test assumes that the
-#' smaller model is nested in the larger one, which is not checked. For parameters on the boundary
+#' smaller model is nested in the larger one, which is not checked, except that models that differ in
+#' \code{b1type} (see \code{\link{gcTMB}}) give a warning: with b1 the asymptote in one model and the
+#' maximum growth rate in the other, the covariates and random effects of b1 act on different scales,
+#' so that neither model is generally a special case of the other. For parameters on the boundary
 #' of their range under the smaller model, e.g. a standard deviation of random effects of zero, or an
 #' infinite size of the negative binomial for the poisson model, the chi-square distribution is
 #' conservative: the p-value is approximately twice the correct value for a single standard
@@ -81,6 +84,13 @@ anova.gcTMB <- function(object, ..., test=c("LR", "F", "boot"), nsim=1000, seed=
   # the same observations, trials and weights
   dat <- lapply(fits, function(f) f$obj$env$data[c("y", "bn", "w")])
   if (!all(vapply(dat[-1], identical, logical(1), dat[[1]]))) stop("the models are not all fitted to the same data.")
+  # b1 the asymptote in some models and the maximum growth rate in others: the covariates and random
+  # effects of b1 then act on different scales, so that the models are generally not nested
+  rate <- vapply(fits, fitrate, logical(1))
+  if (length(unique(rate)) > 1)
+    warning("the models differ in b1type (b1 the asymptote in ", paste(nm[!rate], collapse=", "),
+            ", the maximum growth rate in ", paste(nm[rate], collapse=", "),
+            "), so they are generally not nested and the likelihood ratio tests do not hold; compare models with the same b1type, e.g. by refit(fit, b1type = \"rate\"), or the models by their AIC.", call.=FALSE)
 
   ll <- lapply(fits, logLik)
   np <- vapply(ll, function(l) attr(l, "df"), numeric(1))
@@ -162,15 +172,30 @@ smallsamplenote <- function(object, what, boot){
 anovaboot <- function(fits, chisq, df, nsim, seed, progress){
   if (!is.null(seed)) set.seed(seed)
   specs <- lapply(fits, refitspec)
+  # after an interrupt, the later comparisons are not started
+  stopped <- FALSE
   c(list(NULL), lapply(seq_along(fits)[-1], function(i){
-    if (is.na(df[i]) || df[i] <= 0) return(NULL)
+    if (is.na(df[i]) || df[i] <= 0 || stopped) return(NULL)
     sims <- simulate(fits[[i - 1]], nsim=nsim)
-    lr <- unlist(gcapply(as.list(sims), anovajob, small=specs[[i - 1]], large=specs[[i]], progress=progress))
+    r <- gcapply(as.list(sims), anovajob, small=specs[[i - 1]], large=specs[[i]], progress=progress,
+                 what="bootstrap fits", partial=TRUE, ref=pairsecs(fits[[i - 1]], fits[[i]]), failed=function(v) is.na(v[1]))
+    if (!is.null(attr(r, "done"))){
+      r <- r[attr(r, "done")]
+      stopped <<- TRUE
+    }
+    lr <- vapply(r, function(v) as.numeric(v)[1], numeric(1))
     # the larger model cannot fit worse: negative values are optimisation tolerance
     lr <- pmax(lr, 0)
     ok <- !is.na(lr)
     list(lr=unname(lr), p=(1 + sum(lr[ok] >= chisq[i] - 1e-8)) / (1 + sum(ok)))
   }))
+}
+
+# the expected seconds of a job of anovajob or drop1bootjob: each refits both models, from the
+# estimates and from new starting values (see refitnll); NULL without the runtime of a fit
+pairsecs <- function(small, large){
+  s <- c(fitsecs(small), fitsecs(large))
+  if (length(s) == 2) 2*sum(s) else NULL
 }
 
 # likelihood ratio statistic of the models of the specs small and large (see refitspec) for the

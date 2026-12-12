@@ -33,7 +33,14 @@ bootstrap <- function(object, nsim=500, seed=NULL, progress=interactive()){
   if (!inherits(object, "gcTMB")) stop("object must be a gcTMB object.")
   sims <- simulate(object, nsim=nsim, seed=seed)
   spec <- refitspec(object)
-  est <- gcapply(as.list(sims), bootjob, spec=spec, progress=progress)
+  est <- gcapply(as.list(sims), bootjob, spec=spec, progress=progress, what="bootstrap fits", partial=TRUE,
+                 ref=fitsecs(object), failed=function(v) is.na(v[1]))
+  # interrupted: the fits that were finished
+  done <- attr(est, "done")
+  if (!is.null(done)){
+    est <- est[done]
+    nsim <- sum(done)
+  }
   est <- do.call(rbind, est)
   est <- matrix(est, nrow=nsim)
   colnames(est) <- names(coef(object))
@@ -144,12 +151,12 @@ bootconverged <- function(boot){
 }
 
 # text progress bar of package utils, or nothing
-progressbar <- function(n, show){
-  if (!show || n < 1) return(list(tick=function() invisible(), close=function() invisible()))
-  pb <- txtProgressBar(min=0, max=n, style=3)
-  i <- 0
-  list(tick=function(){
-         i <<- i + 1
+progressbar <- function(n, show, initial=0){
+  if (!show || n < 1) return(list(tick=function(by=1) invisible(), close=function() invisible()))
+  pb <- txtProgressBar(min=0, max=n, initial=initial, style=3)
+  i <- initial
+  list(tick=function(by=1){
+         i <<- i + by
          setTxtProgressBar(pb, i)
        },
        close=function() close(pb))

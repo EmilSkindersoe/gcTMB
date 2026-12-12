@@ -129,7 +129,8 @@ drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NUL
       a <- a[c("form", setdiff(names(a), "form"))]
       lapply(a, eval, envir=env)
     })
-    res <- gcapply(args, fitmodeljob, data=data, strip=parallelplan(), progress=progress, what="refits")
+    res <- gcapply(args, fitmodeljob, data=data, strip=parallelplan(), progress=progress, what="refits",
+                   ref=fitsecs(object), failed=function(r) !is.null(r$error))
     fits <- lapply(seq_along(res), function(i){
       r <- res[[i]]
       if (!is.null(r$error)) return(r$error)
@@ -175,11 +176,16 @@ drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NUL
         sims <- simulate(fits[[ok[j]]], nsim=nsim)
         lapply(as.list(sims), function(y) list(k=j, y=y))
       }), recursive=FALSE)
-      lr <- unlist(gcapply(jobs, drop1bootjob, smalls=smalls, large=refitspec(object), progress=progress, what="bootstrap fits"))
+      r <- gcapply(jobs, drop1bootjob, smalls=smalls, large=refitspec(object), progress=progress, what="bootstrap fits",
+                   partial=TRUE, ref=pairsecs(fits[[ok[1]]], object), failed=function(v) is.na(v[1]))
+      # interrupted: only the fits that were finished
+      fin <- if (is.null(attr(r, "done"))) rep(TRUE, length(jobs)) else attr(r, "done")
+      lr <- rep(NA_real_, length(jobs))
+      lr[fin] <- vapply(r[fin], function(v) as.numeric(v)[1], numeric(1))
       # the larger model cannot fit worse: negative values are optimisation tolerance
       lr <- pmax(lr, 0)
       kk <- vapply(jobs, function(j) j$k, numeric(1))
-      boot <- lapply(seq_along(ok), function(j) unname(lr[kk == j]))
+      boot <- lapply(seq_along(ok), function(j) unname(lr[kk == j & fin]))
       names(boot) <- names(fits)[ok]
       pb[ok + 1] <- vapply(seq_along(ok), function(j){
         b <- boot[[j]]

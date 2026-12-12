@@ -167,6 +167,10 @@
 #'
 #' @return A gcTMB object, with methods for \code{print}, \code{summary}, \code{coef}, \code{vcov},
 #'   \code{predict}, \code{confint}, \code{anova}, \code{plot} and others, see \code{\link{gcTMB-methods}}.
+#'   The time the fit took is kept in \code{fit$runtime}, in seconds: \code{total}, and \code{fitting}
+#'   for the optimisation alone (without the starting values, the building of the TMB objective and
+#'   the covariance of the estimates); the bootstrap and other refits use it to offer parallel fits
+#'   and to colour their progress bar (see \link{gcTMB_parallel}).
 #'   The starting values of the fit are kept in \code{fit$startvalues}, a start list: the
 #'   coefficients (\code{fixef}), the covariance matrices of the random effects (\code{VarCorr}) and
 #'   \code{sigma} (the residual standard deviation, or the dispersion parameter of the family; absent
@@ -251,6 +255,8 @@
 #' @export
 
 gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, correlation=NULL, variance=NULL, lower=-Inf, upper=Inf, family="gaussian", model="logistic", truncated=TRUE, link=NULL, b1type=c("asymptote", "rate"), weights=NULL, gsl=NULL, gsu=NULL, gsn=NULL, control=list(), verbose=FALSE){
+  # the runtime of the fit, kept in fit$runtime
+  tstart <- proc.time()[["elapsed"]]
   prog <- fitprogress(verbose)
   b1type <- match.arg(b1type)
   # control list
@@ -343,6 +349,7 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
       invokeRestart("muffleWarning")
     })
   }
+  tfit <- proc.time()[["elapsed"]]
   if (!is.null(prog)) prog$round(if (isTRUE(control$restart)) "first round of fitting" else "fitting")
   opt <- roundwarnings(catchfit({
     if (is.null(rform)){
@@ -378,10 +385,7 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
                                      error=function(e) NULL), "second")
       improvement <- if (!is.null(opt2) && is.finite(opt2$objective)) opt$objective - opt2$objective else NA_real_
       restart <- list(improvement=improvement, convergence=opt$convergence, message=opt$message, maxgrad=gr0)
-      if (!is.null(prog)){
-        if (!is.null(opt2)) prog$rounddone(opt2)
-        prog$note(sprintf("the restart improved the log-likelihood by %.3g", improvement))
-      }
+      if (!is.null(prog) && !is.null(opt2)) prog$rounddone(opt2)
       # the warnings of the first round that the restart did not give again
       gone <- setdiff(unique(rwarn$first), rwarn$second)
       if (length(gone) > 0 && !is.null(opt2)){
@@ -390,10 +394,21 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
       }
       if (!is.na(improvement) && improvement >= 0) opt <- opt2
       obj$fn(opt$par)
+      if (!is.null(prog)){
+        # a restart that barely changed the log-likelihood, with a moderate gradient at the kept
+        # optimum, shows that the maximum was found: the same rule as converged() with its defaults
+        gr1 <- tryCatch(max(abs(obj$gr(opt$par))), error=function(e) Inf)
+        stable <- is.finite(improvement) && abs(improvement) < formals(converged)$lltol &&
+          is.finite(gr1) && gr1 <= formals(converged)$restartgradtol
+        if (stable) prog$note(sprintf("the restart barely changed the log-likelihood (by %.3g): the optimum seems to have been found",
+                                      improvement), good=TRUE)
+        else prog$note(sprintf("the restart improved the log-likelihood by %.3g", improvement))
+      }
     } else if (!is.null(prog)){
       prog$note("no restart needed")
     }
   }
+  tfit <- proc.time()[["elapsed"]] - tfit
   if (!is.null(fiterror)){
     warning("the fit failed: ", fiterror[1], if (is.null(opt$iterations) || opt$iterations == 0)
       "; the object is returned at the starting values" else "; the object is returned at the last optimum", call.=FALSE)
@@ -456,6 +471,9 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
     rdf <- sum(dd$w > 0) - sum(!fix)
     if (rdf > 0) res$rdf <- rdf else warning("no residual degrees of freedom; the standard errors use the maximum likelihood estimate of the residual variance.", call.=FALSE)
   }
+  # seconds: in all, and of the optimisation alone (without the starting values, the building of the
+  # TMB objective and sdreport); refits from the estimates, e.g. of the bootstrap, take about the latter
+  res$runtime <- c(total=proc.time()[["elapsed"]] - tstart, fitting=tfit)
   class(res) <- "gcTMB"
   if (!is.null(prog)) prog$total()
   return(res)
@@ -510,7 +528,7 @@ fitprogress <- function(verbose, clock=function() proc.time()[["elapsed"]]){
       message(head, " ", if (warn) col$yellow(text) else text, " ... ", appendLF=FALSE)
     },
     stepdone=function() message(secs(now() - tstage)),
-    note=function(text) message(head, " ", text),
+    note=function(text, good=FALSE) message(head, " ", if (good) col$green(text) else text),
     # a stage of optimisation: its name, the progress lines, and a summary of its optimum
     round=function(text){
       tstage <<- now()
@@ -519,11 +537,14 @@ fitprogress <- function(verbose, clock=function() proc.time()[["elapsed"]]){
       message(head, " ", col$bold(text))
     },
     # then: what follows the round by itself if it did not converge (a refinement or a restart), said
-    # instead of the suggested fix
+    # instead of the suggested fix. The optimiser's message is green if it converged, orange if it
+    # stopped without convergence at a finite likelihood (e.g. false convergence (8), a warning: the fit
+    # may well be at the maximum), and red if the likelihood is not finite or the fit failed
     rounddone=function(opt, then=NULL){
       ok <- identical(as.integer(opt$convergence), 0L) && is.finite(opt$objective)
+      failed <- !is.finite(opt$objective) || startsWith(as.character(opt$message), "error:")
       message(sprintf("  %d iterations, -logLik %s, %s: %s", niter, nll(opt$objective), secs(now() - tstage),
-                      (if (ok) col$green else col$red)(opt$message)))
+                      (if (ok) col$green else if (failed) col$red else col$orange)(opt$message)))
       if (!ok) message("  ", if (!is.null(then) && is.finite(opt$objective)) paste(col$yellow("next:"), then)
                        else paste(col$yellow("fix:"), fithint(if (is.finite(opt$objective)) optcode(opt$message) else "nonfinite")))
     },
@@ -598,7 +619,9 @@ usecolour <- function(stream=c("message", "output")){
 # functions that wrap text in ANSI colours, or leave it as it is without colour
 progcolours <- function(colour){
   ansi <- function(code) if (colour) function(s) paste("\033[", code, "m", s, "\033[0m", sep="") else identity
-  list(green=ansi("32"), yellow=ansi("33"), red=ansi("31"), magenta=ansi("35"), cyan=ansi("36"), bold=ansi("1"))
+  # orange is from the 256-colour palette, which RStudio, Positron and most terminals show
+  list(green=ansi("32"), yellow=ansi("33"), orange=ansi("38;5;208"), red=ansi("31"), magenta=ansi("35"), cyan=ansi("36"),
+       bold=ansi("1"))
 }
 
 

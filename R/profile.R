@@ -259,48 +259,21 @@ profile.timetoTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress
   # depends on the parameter b2 the profile solves for
   if (absolute && fitrate(fit)) stop("profiles of absolute times are not available with b1type=\"rate\"; use confint(..., method=\"wald\") or method=\"boot\".")
 
-  obj <- fit$obj
-  # keep the state of the TMB object, as tmbprofile does
-  keep <- c("last.par.best", "random.start", "value.best", "last.par", "inner.control", "tracemgc")
-  old <- mget(keep, envir=obj$env, ifnotfound=list(NULL))
-  on.exit(for (v in keep) assign(v, old[[v]], envir=obj$env))
-  obj$env$inner.control$trace <- FALSE
-  obj$env$tracemgc <- FALSE
-
   mod <- modelindex(fit$model)
   trunc <- fittrunc(fit)
   lnk <- linkindex(fit$link)
-  free <- which(!fit$fix)
-  nf <- length(free)
-  par0 <- fit$opt$par
-  nllmin <- fit$opt$objective
-  cutoff <- profcutoff(level, fit)
-  # the Hessian of the likelihood: the model-based covariance, also for a fit with the sandwich covariance
-  Hfull <- tryCatch(solve(modelcov(fit)), error=function(e) NULL)
-  # bounds of the fit
-  lo <- if (is.null(fit$lower)) rep(-Inf, length(par0)) else fit$lower
-  up <- if (is.null(fit$upper)) rep(Inf, length(par0)) else fit$upper
   # the parameter computed from the time: b2
   ps <- 2
-  oth <- setdiff(1:5, ps)
 
   pb <- progressbar(length(parm), progress)
   prof <- lapply(parm, function(i){
     L <- fitted$curves[[i]]
     q <- fitted$q[[i]]
-    # the coefficient of b2 computed from the time: free, with the largest weight
-    w2 <- L[ps, free]
-    if (all(w2 == 0)) stop("the time ", names(est)[i], " does not depend on an estimated coefficient of b2.")
-    kp <- which.max(abs(w2))
-    k <- free[kp]
-    if (any(L[3:5, k] != 0)) stop("the coefficient ", fit$coefnames[k], " of b2 must not enter b3 in curves.")
-    if (absolute && any(L[c(1, if (hasintercept(mod)) 4), k] != 0)) stop("the coefficient ", fit$coefnames[k], " of b2 must not enter b1 or the intercept b4 in curves.")
-
-    # full parameter vector from the reduced one (without coefficient k)
-    pvfull <- function(par){
-      pv <- fit$start
-      pv[free] <- par[seq_len(nf)]
-      pv
+    # the coefficient of b2 computed from the time may enter b1 and the intercept b4 for relative times,
+    # which do not depend on them
+    check <- function(k){
+      if (any(L[3:5, k] != 0)) stop("the coefficient ", fit$coefnames[k], " of b2 must not enter b3 in curves.")
+      if (absolute && any(L[c(1, if (hasintercept(mod)) 4), k] != 0)) stop("the coefficient ", fit$coefnames[k], " of b2 must not enter b1 or the intercept b4 in curves.")
     }
     # b2 on the scale of its coefficients, from b3 (and b1 for absolute times) in lpv, at time tt
     b2fun <- function(tt, lpv){
@@ -339,65 +312,12 @@ profile.timetoTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress
       }
       linkfun(lnk[ps], r)
     }
-    expand <- function(x, tt){
-      par <- append(x, 0, after=kp - 1)
-      pv <- pvfull(par)
-      lpv <- as.vector(L %*% pv)
-      b2 <- b2fun(tt, lpv)
-      par[kp] <- (b2 - sum(L[ps, -k] * pv[-k])) / L[ps, k]
-      list(par=par, lpv=lpv)
-    }
-    # derivatives of the full parameter vector w.r.t. the reduced one: coefficient k depends on the
-    # other coefficients of b2 and, through the time, on b3, and for absolute times on b1
-    jacobian <- function(e, tt){
-      h <- 1e-6
-      d <- sapply(oth, function(j){
-        hj <- replace(numeric(5), j, h)
-        (b2fun(tt, e$lpv + hj) - b2fun(tt, e$lpv - hj)) / (2*h)
-      })
-      J <- diag(length(par0))[, -kp, drop=FALSE]
-      J[kp, seq_len(nf - 1)] <- ((colSums(d * L[oth, free, drop=FALSE]) - L[ps, free]) / L[ps, k])[-kp]
-      J
-    }
-    fn <- function(x, tt){
-      e <- expand(x, tt)
-      # the computed coefficient within its bounds, and finite: absolute times need a response
-      # between zero and the asymptote
-      if (!isTRUE(e$par[kp] >= lo[kp] && e$par[kp] <= up[kp])) return(Inf)
-      obj$fn(e$par)
-    }
-    gr <- function(x, tt){
-      e <- expand(x, tt)
-      as.vector(obj$gr(e$par) %*% jacobian(e, tt))
-    }
-    # the Hessian at the estimates, transformed to the reduced parameters, as a fixed approximation:
-    # far fewer iterations than quasi-Newton steps from scratch
-    he <- if (is.null(Hfull)) NULL else function(x, tt){
-      J <- jacobian(expand(x, tt), tt)
-      t(J) %*% Hfull %*% J
-    }
-
-    # steps of a fifth of the standard error
-    t0 <- est[[i]]
-    step <- sqrt(fitted$variance[i, i]) / 5
-    side <- function(dir){
-      x <- par0[-kp]
-      out <- NULL
-      for (it in seq_len(maxit)){
-        tt <- t0 + dir*it*step
-        # the profile ends where the parameterisation fails, e.g. an absolute time whose response
-        # approaches the asymptote
-        o <- tryCatch(suppressWarnings(nlminb(x, fn, gr, he, tt=tt, lower=lo[-kp], upper=up[-kp])), error=function(e) NULL)
-        if (is.null(o) || !is.finite(o$objective)) break
-        x <- o$par
-        out <- rbind(out, data.frame(par=tt, deviance=2*(o$objective - nllmin)))
-        if (out$deviance[nrow(out)] > cutoff) break
-      }
-      out
-    }
-    d <- rbind(side(-1), data.frame(par=t0, deviance=0), side(1))
+    # the profile ends where the parameterisation fails, e.g. an absolute time whose response
+    # approaches the asymptote
+    d <- profilesolved(fit, L, ps, b2fun, est[[i]], sqrt(fitted$variance[i, i]), paste("the time", names(est)[i]),
+                       level, maxit, check=check)
     pb$tick()
-    d[order(d$par), ]
+    d
   })
   pb$close()
   names(prof) <- names(est)[parm]
@@ -496,59 +416,35 @@ confint.gcTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "profi
 #' @export
 confint.timetoTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "profile", "boot"), nsim=500, seed=NULL, boot=NULL, ...){
   method <- if (!is.null(boot)) "boot" else match.arg(method)
-  est <- coef(object)
-  if (is.null(parm)) parm <- seq_along(est)
-  if (is.character(parm)) parm <- match(parm, names(est))
-  if (any(is.na(parm))) stop("unknown times in parm.")
-  if (method %in% c("profile", "boot")){
-    fit <- object$fit
-    if (is.null(fit)){
-      message("Wald intervals: compute the times again with timeto() for ", method, " intervals.")
-      method <- "wald"
-    } else if (any(timetoflag(object, "newvar")[parm])){
-      message("Wald intervals: ", method, " intervals are only available for population times, ",
-              "timeto(..., random=FALSE), or times of fitted groups.")
-      method <- "wald"
-    } else if (method == "profile" && any(timetoflag(object, "conditional")[parm])){
-      message("Wald intervals: profile intervals are not available for the times of fitted groups; ",
-              "use method=\"boot\" for bootstrap intervals.")
-      method <- "wald"
-    } else if (method == "profile" && islinear(modelindex(fit$model))){
-      message("Wald intervals: profile intervals are not available for the linear model; ",
-              "use method=\"boot\" for bootstrap intervals.")
-      method <- "wald"
-    }
-  }
-  if (method == "profile"){
-    message("Computing profile confidence intervals ...")
-    return(confint(profile(object, parm=parm, level=level, ...), level=level))
-  }
-  if (method == "boot"){
-    fit <- object$fit
-    # parameters of the bootstrap fits, with random effects of the fitted groups drawn from their
-    # conditional distribution at each fit for the times of fitted groups
-    draws <- bootdraws(fit, getboot(fit, boot, nsim, seed, ...), any(timetoflag(object, "conditional")[parm]))
-    r <- fit$obj$env$random
-    nb <- sum(!fit$fix)
-    # times of each bootstrap fit
-    tms <- sapply(parm, function(i){
-      apply(draws, 2, function(par){
-        pv <- fit$start
-        pv[!fit$fix] <- par[seq_len(nb)]
-        lpv <- as.vector(object$curves[[i]] %*% pv)
-        if (isTRUE(object$conditional[[i]])) lpv <- lpv + as.vector(object$uweights[[i]] %*% par[r])
-        timevalue(object, i, lpv)
-      })
+  confintestimates(object, parm, level, method, nsim, seed, boot, ..., what="times",
+    value=function(i, lpv) timevalue(object, i, lpv),
+    precheck=function(method, parm){
+      fit <- object$fit
+      if (is.null(fit)){
+        message("Wald intervals: compute the times again with timeto() for ", method, " intervals.")
+        return("wald")
+      }
+      if (any(timetoflag(object, "newvar")[parm])){
+        message("Wald intervals: ", method, " intervals are only available for population times, ",
+                "timeto(..., random=FALSE), or times of fitted groups.")
+        return("wald")
+      }
+      if (method == "profile" && any(timetoflag(object, "conditional")[parm])){
+        message("Wald intervals: profile intervals are not available for the times of fitted groups; ",
+                "use method=\"boot\" for bootstrap intervals.")
+        return("wald")
+      }
+      if (method == "profile" && islinear(modelindex(fit$model))){
+        message("Wald intervals: profile intervals are not available for the linear model; ",
+                "use method=\"boot\" for bootstrap intervals.")
+        return("wald")
+      }
+      method
+    },
+    profilefun=function(parm, ci, ...){
+      message("Computing profile confidence intervals ...")
+      confint(profile(object, parm=parm, level=level, ...), level=level)
     })
-    ci <- t(apply(matrix(tms, ncol=length(parm)), 2, quantile, probs=c((1 - level)/2, (1 + level)/2), na.rm=TRUE, names=FALSE))
-    dimnames(ci) <- list(names(est)[parm], paste(format(100*c((1 - level)/2, (1 + level)/2), trim=TRUE, scientific=FALSE, digits=3), "%"))
-    return(ci)
-  }
-  se <- sqrt(diag(vcov(object)))[parm]
-  z <- if (is.null(object$fit)) qnorm((1 + level)/2) else zquant(object$fit, level)
-  ci <- cbind(est[parm] - z*se, est[parm] + z*se)
-  dimnames(ci) <- list(names(est)[parm], paste(format(100*c((1 - level)/2, (1 + level)/2), trim=TRUE, scientific=FALSE, digits=3), "%"))
-  ci
 }
 
 # logical flags of the times of a timetoTMB object: conditional (on the random effects of fitted

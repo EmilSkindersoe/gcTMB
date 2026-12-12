@@ -200,3 +200,59 @@ print.summary.estimatesTMB <- function(x, digits=max(3L, getOption("digits") - 3
   if (!is.null(x$note)) cat(x$note, "\n", sep="")
   invisible(x)
 }
+
+# the confidence intervals of the estimates of a maxrateTMB, aucTMB or timetoTMB object, for their
+# confint methods: Wald intervals; or, after precheck(method, parm), which returns the method to use
+# (with a message when it falls back to Wald intervals), profile intervals by profilefun(parm, ci, ...)
+# with ci the Wald intervals, or percentile intervals of the parametric bootstrap. what names the
+# estimates in the error for an unknown parm; value(i, lpv) is estimate i at the linear predictors lpv
+# of b1-b5 of its curve, which is curveof(i) in object$curves and object$uweights
+confintestimates <- function(object, parm, level, method, nsim, seed, boot, ..., what, value, curveof=function(i) i, precheck, profilefun){
+  est <- coef(object)
+  if (is.null(parm)) parm <- seq_along(est)
+  if (is.character(parm)) parm <- match(parm, names(est))
+  if (any(is.na(parm))) stop("unknown ", what, " in parm.")
+  fit <- object$fit
+  se <- sqrt(diag(vcov(object)))[parm]
+  z <- if (is.null(fit)) qnorm((1 + level)/2) else zquant(fit, level)
+  ci <- cbind(est[parm] - z*se, est[parm] + z*se)
+  dimnames(ci) <- list(names(est)[parm], cilabels(level))
+  if (method != "wald") method <- precheck(method, parm)
+  if (method == "wald") return(ci)
+  if (method == "profile") return(profilefun(parm, ci, ...))
+  # the parameters of the bootstrap fits, with the random effects of the fitted groups drawn from their
+  # conditional distribution at each bootstrap fit, for the curves of fitted groups
+  cond <- maxrateflag(object)
+  draws <- bootdraws(fit, getboot(fit, boot, nsim, seed, ...), any(cond[parm]))
+  r <- fit$obj$env$random
+  nb <- sum(!fit$fix)
+  vals <- sapply(parm, function(i){
+    k <- curveof(i)
+    apply(draws, 2, function(par){
+      pv <- fit$start
+      pv[!fit$fix] <- par[seq_len(nb)]
+      lpv <- as.vector(object$curves[[k]] %*% pv)
+      if (isTRUE(cond[[i]])) lpv <- lpv + as.vector(object$uweights[[k]] %*% par[r])
+      value(i, lpv)
+    })
+  })
+  ci[] <- t(apply(matrix(vals, ncol=length(parm)), 2, quantile, probs=c((1 - level)/2, (1 + level)/2), na.rm=TRUE, names=FALSE))
+  ci
+}
+
+# profile intervals for the estimates parm with ok TRUE, and the Wald intervals ci for the others, with
+# a message that names them and why (msg)
+profilesome <- function(object, parm, ci, level, ok, msg, ...){
+  if (any(!ok)){
+    message("Wald intervals for ", paste(rownames(ci)[!ok], collapse=", "), msg,
+            if (any(maxrateflag(object)[parm][!ok])) " Use method=\"boot\" for bootstrap intervals of fitted groups.")
+  }
+  if (any(ok)){
+    message("Computing profile confidence intervals ...")
+    ci[ok, ] <- confint(profile(object, parm=parm[ok], level=level, ...), level=level)
+  }
+  ci
+}
+
+# the column names of confidence intervals at level, e.g. "2.5 %" and "97.5 %"
+cilabels <- function(level) paste(format(100*c((1 - level)/2, (1 + level)/2), trim=TRUE, scientific=FALSE, digits=3), "%")

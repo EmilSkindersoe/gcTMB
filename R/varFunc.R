@@ -135,23 +135,7 @@ varIdent <- function(value=numeric(0), form=~ 1, fixed=NULL){
 
 #' @rdname varFunc
 #' @export
-varPower <- function(value=numeric(0), form=~ fitted(.), fixed=NULL){
-  vf <- varform(form)
-  if (is.null(vf$cov)) stop("'form' must have a covariate")
-  value <- unlist(value)
-  fixed <- unlist(fixed)
-  attr(value, "fixed") <- fixed
-  attr(value, "formula") <- form
-  if (!is.null(vf$group)){
-    if (is.null(names(value)) && length(value) > 1) stop("initial values must have group names in 'varPower'")
-    if (!is.null(fixed) && is.null(names(fixed))) stop("fixed parameters must have group names in 'varPower'")
-    attr(value, "groupNames") <- c(names(value), names(fixed))
-  } else {
-    attr(value, "whichFix") <- !is.null(fixed)
-  }
-  class(value) <- c("varPower", "varFunc")
-  value
-}
+varPower <- function(value=numeric(0), form=~ fitted(.), fixed=NULL) varcovariate("varPower", value, form, fixed)
 
 #' @rdname varFunc
 #' @export
@@ -181,21 +165,25 @@ varConstPower <- function(const=numeric(0), power=numeric(0), form=~ fitted(.), 
 
 #' @rdname varFunc
 #' @export
-varExp <- function(value=numeric(0), form=~ fitted(.), fixed=NULL){
+varExp <- function(value=numeric(0), form=~ fitted(.), fixed=NULL) varcovariate("varExp", value, form, fixed)
+
+# a variance function of class cls with one parameter per group (or one in all) for a covariate:
+# varPower and varExp
+varcovariate <- function(cls, value, form, fixed){
   vf <- varform(form)
-  if (is.null(vf$cov)) stop("'form' must have a covariate")
+  if (is.null(vf$cov)) stop("'form' must have a covariate", call.=FALSE)
   value <- unlist(value)
   fixed <- unlist(fixed)
   attr(value, "fixed") <- fixed
   attr(value, "formula") <- form
   if (!is.null(vf$group)){
-    if (is.null(names(value)) && length(value) > 1) stop("initial values must have group names in 'varExp'")
-    if (!is.null(fixed) && is.null(names(fixed))) stop("fixed parameters must have group names in 'varExp'")
+    if (is.null(names(value)) && length(value) > 1) stop("initial values must have group names in '", cls, "'", call.=FALSE)
+    if (!is.null(fixed) && is.null(names(fixed))) stop("fixed parameters must have group names in '", cls, "'", call.=FALSE)
     attr(value, "groupNames") <- c(names(value), names(fixed))
   } else {
     attr(value, "whichFix") <- !is.null(fixed)
   }
-  class(value) <- c("varExp", "varFunc")
+  class(value) <- c(cls, "varFunc")
   value
 }
 

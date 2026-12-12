@@ -263,4 +263,4 @@ sizescale <- function(n, name){
   ggplot2::scale_size_area(max_size=3.5, name=name)
 }
 
-utils::globalVariables(c("sd", "n", "gamma", "dist", "e", "bin"))
+utils::globalVariables(c("sd", "n", "gamma", "dist", "e", "bin", "sh"))

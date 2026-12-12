@@ -507,60 +507,20 @@ vcov.maxrateTMB <- function(object, ...){
 #' @export
 confint.maxrateTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "profile", "boot"), nsim=500, seed=NULL, boot=NULL, ...){
   method <- if (!is.null(boot)) "boot" else match.arg(method)
-  est <- coef(object)
-  if (is.null(parm)) parm <- seq_along(est)
-  if (is.character(parm)) parm <- match(parm, names(est))
-  if (any(is.na(parm))) stop("unknown estimates in parm.")
-  fit <- object$fit
-  lab <- paste(format(100*c((1 - level)/2, (1 + level)/2), trim=TRUE, scientific=FALSE, digits=3), "%")
-  ci <- matrix(NA, length(parm), 2, dimnames=list(names(est)[parm], lab))
-  se <- sqrt(diag(vcov(object)))[parm]
-  z <- zquant(fit, level)
-  wald <- cbind(est[parm] - z*se, est[parm] + z*se)
-  # estimates with the variance of the random effects of new groups (random=TRUE): Wald intervals only,
-  # as the profile and the bootstrap of the coefficients leave that variance out
-  if (method != "wald" && any(maxrateflag(object, "newvar")[parm])){
-    message("Wald intervals: ", method, " intervals are only available for population curves, maxrate(..., random=FALSE), ",
-            "or curves of fitted groups.")
-    method <- "wald"
-  }
-  if (method == "wald") { ci[] <- wald; return(ci) }
-  if (method == "boot"){
-    # with the random effects of the fitted groups drawn from their conditional distribution at each
-    # bootstrap fit, for the curves of fitted groups
-    cond <- maxrateflag(object)
-    draws <- bootdraws(fit, getboot(fit, boot, nsim, seed, ...), any(cond[parm]))
-    r <- fit$obj$env$random
-    nb <- sum(!fit$fix)
-    vals <- sapply(parm, function(i){
-      k <- object$curve[[i]]
-      L <- object$curves[[k]]
-      q <- match(object$quantity[[i]], c("tmax", "rate", "fraction"))
-      apply(draws, 2, function(par){
-        pv <- fit$start
-        pv[!fit$fix] <- par[seq_len(nb)]
-        lpv <- as.vector(L %*% pv)
-        if (cond[[i]]) lpv <- lpv + as.vector(object$uweights[[k]] %*% par[r])
-        maxratevalue(fit, lpv)[q]
-      })
-    })
-    vals <- matrix(vals, ncol=length(parm))
-    ci[] <- t(apply(vals, 2, quantile, probs=c((1 - level)/2, (1 + level)/2), na.rm=TRUE, names=FALSE))
-    return(ci)
-  }
-  # profile: tmax and rate, Wald intervals for the others
-  prof <- profileable(object, parm)
-  if (any(!prof)){
-    message("Wald intervals for ", paste(names(est)[parm][!prof], collapse=", "),
-            ": profile intervals are available for tmax and rate of population curves only, and not for tmax at the threshold of a truncated curve.",
-            if (any(maxrateflag(object)[parm][!prof])) " Use method=\"boot\" for bootstrap intervals of fitted groups.")
-    ci[!prof, ] <- wald[!prof, , drop=FALSE]
-  }
-  if (any(prof)){
-    message("Computing profile confidence intervals ...")
-    ci[prof, ] <- confint(profile(object, parm=parm[prof], level=level, ...), level=level)
-  }
-  ci
+  confintestimates(object, parm, level, method, nsim, seed, boot, ..., what="estimates",
+    value=function(i, lpv) maxratevalue(object$fit, lpv)[match(object$quantity[[i]], c("tmax", "rate", "fraction"))],
+    curveof=function(i) object$curve[[i]],
+    # estimates with the variance of the random effects of new groups (random=TRUE): Wald intervals
+    # only, as the profile and the bootstrap of the coefficients leave that variance out
+    precheck=function(method, parm){
+      if (!any(maxrateflag(object, "newvar")[parm])) return(method)
+      message("Wald intervals: ", method, " intervals are only available for population curves, maxrate(..., random=FALSE), ",
+              "or curves of fitted groups.")
+      "wald"
+    },
+    # profile: tmax and rate, Wald intervals for the others
+    profilefun=function(parm, ci, ...) profilesome(object, parm, ci, level, profileable(object, parm),
+      ": profile intervals are available for tmax and rate of population curves only, and not for tmax at the threshold of a truncated curve.", ...))
 }
 
 # estimates parm of a maxrateTMB object with a profile: tmax (not at the threshold of a truncated
@@ -658,8 +618,9 @@ profile.maxrateTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progres
 # profile of a quantity of a curve (linear functions L of the coefficients) with the estimate t0 and
 # standard error se: at each value, the coefficient of parameter ps with the largest weight in L is
 # computed from the value and the other parameters by solvefun(value, lpv), on the scale of its link,
-# and the other coefficients are re-optimised
-profilesolved <- function(fit, L, ps, solvefun, t0, se, name, level, maxit){
+# and the other coefficients are re-optimised. check(k) stops if the coefficient k computed cannot be
+# (by default, if it enters other parameters of the curve than ps)
+profilesolved <- function(fit, L, ps, solvefun, t0, se, name, level, maxit, check=NULL){
   obj <- fit$obj
   # keep the state of the TMB object, as tmbprofile does
   keep <- c("last.par.best", "random.start", "value.best", "last.par", "inner.control", "tracemgc")
@@ -683,7 +644,8 @@ profilesolved <- function(fit, L, ps, solvefun, t0, se, name, level, maxit){
   if (all(w == 0)) stop(name, " does not depend on an estimated coefficient of b", ps, ".")
   kp <- which.max(abs(w))
   k <- free[kp]
-  if (any(L[oth, k] != 0)) stop("the coefficient ", fit$coefnames[k], " of b", ps, " must not enter other parameters in curves.")
+  if (!is.null(check)) check(k)
+  else if (any(L[oth, k] != 0)) stop("the coefficient ", fit$coefnames[k], " of b", ps, " must not enter other parameters in curves.")
 
   pvfull <- function(par){
     pv <- fit$start

@@ -60,6 +60,49 @@ test_that("the progress messages are coloured on request", {
   expect_identical(progcolours(FALSE)$red("x"), "x")
 })
 
+test_that("verbose shows a stop without convergence in orange, a failed fit in red", {
+  old <- options(gcTMB.colour=TRUE)
+  on.exit(options(old))
+  orange <- "\033[38;5;208m"
+  red <- "\033[31m"
+  expect_identical(progcolours(TRUE)$orange("x"), paste0(orange, "x\033[0m"))
+  # the iteration limit: a warning, not an error
+  out <- paste(capture_messages(suppressWarnings(gcTMB(Height ~ DAS, data=FabaHeights25, verbose=TRUE,
+                                                       control=list(iter.max=3)))), collapse="")
+  expect_match(out, paste0(orange, "iteration limit reached without convergence (10)"), fixed=TRUE)
+  expect_no_match(out, paste0(red, "iteration limit"), fixed=TRUE)
+  # a fit that failed, or whose likelihood is not finite, stays red
+  prog <- fitprogress(1)
+  out <- paste(capture_messages(prog$rounddone(list(objective=NaN, convergence=1L, message="error: x"))), collapse="")
+  expect_match(out, paste0(red, "error: x"), fixed=TRUE)
+  out <- paste(capture_messages(prog$rounddone(list(objective=10, convergence=1L, message="false convergence (8)"))), collapse="")
+  expect_match(out, paste0(orange, "false convergence (8)"), fixed=TRUE)
+})
+
+test_that("verbose says when the restart barely changed the log-likelihood", {
+  old <- options(gcTMB.colour=FALSE)
+  on.exit(options(old))
+  # the flat likelihood of test-update.R: three plants and three correlated random effects, where
+  # nlminb reports false convergence at the maximum (on Windows; not on every platform)
+  f3 <- gcTMB(Height ~ DAS, rform=b1 + b2 + b3 ~ 1 | Plant_ID, data=FabaHeights25)
+  nd <- expand.grid(DAS=seq(10, 80, length.out=8), Plant_ID=paste0("p", 1:3))
+  nd$Height <- simulate(f3, newdata=nd, seed=1)[[1]]
+  out <- paste(capture_messages(f1 <- suppressWarnings(gcTMB(Height ~ DAS, rform=b1 + b2 + b3 ~ 1 | Plant_ID, data=nd,
+                                                             verbose=TRUE, control=list(restart=TRUE, sdreport=FALSE)))),
+               collapse="")
+  if (is.null(f1$restart)) skip("the fit converges on this platform, so there is nothing to restart")
+  # the note agrees with converged(), which accepts the fit by the same rule
+  expect_true(isTRUE(converged(f1)))
+  expect_match(out, "the restart barely changed the log-likelihood (by ", fixed=TRUE)
+  expect_match(out, "the optimum seems to have been found", fixed=TRUE)
+  expect_no_match(out, "the restart improved the log-likelihood")
+  # a restart that does change the log-likelihood says by how much
+  out <- paste(capture_messages(suppressWarnings(gcTMB(Height ~ DAS, data=FabaHeights25, verbose=TRUE,
+                                                       control=list(iter.max=2, restart=TRUE)))), collapse="")
+  expect_match(out, "the restart improved the log-likelihood by ", fixed=TRUE)
+  expect_no_match(out, "barely changed")
+})
+
 test_that("the elapsed time of a progress line is coloured by the time since the previous line", {
   old <- options(gcTMB.colour=TRUE)
   on.exit(options(old))

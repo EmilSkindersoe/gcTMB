@@ -300,53 +300,16 @@ vcov.aucTMB <- function(object, ...){
 #' @export
 confint.aucTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "profile", "boot"), nsim=500, seed=NULL, boot=NULL, ...){
   method <- if (!is.null(boot)) "boot" else match.arg(method)
-  est <- coef(object)
-  if (is.null(parm)) parm <- seq_along(est)
-  if (is.character(parm)) parm <- match(parm, names(est))
-  if (any(is.na(parm))) stop("unknown areas in parm.")
-  fit <- object$fit
-  lab <- paste(format(100*c((1 - level)/2, (1 + level)/2), trim=TRUE, scientific=FALSE, digits=3), "%")
-  ci <- matrix(NA, length(parm), 2, dimnames=list(names(est)[parm], lab))
-  se <- sqrt(diag(vcov(object)))[parm]
-  z <- zquant(fit, level)
-  wald <- cbind(est[parm] - z*se, est[parm] + z*se)
-  if (method != "wald" && any(maxrateflag(object, "newvar")[parm])){
-    message("Wald intervals: ", method, " intervals are only available for population curves, auc(..., random=FALSE), ",
-            "or curves of fitted groups.")
-    method <- "wald"
-  }
-  if (method == "wald") { ci[] <- wald; return(ci) }
-  if (method == "boot"){
-    cond <- maxrateflag(object)
-    draws <- bootdraws(fit, getboot(fit, boot, nsim, seed, ...), any(cond[parm]))
-    r <- fit$obj$env$random
-    nb <- sum(!fit$fix)
-    vals <- sapply(parm, function(i){
-      L <- object$curves[[i]]
-      apply(draws, 2, function(par){
-        pv <- fit$start
-        pv[!fit$fix] <- par[seq_len(nb)]
-        lpv <- as.vector(L %*% pv)
-        if (cond[[i]]) lpv <- lpv + as.vector(object$uweights[[i]] %*% par[r])
-        aucvalue(fit, lpv, object$lower[[i]], object$upper[[i]])
-      })
-    })
-    vals <- matrix(vals, ncol=length(parm))
-    ci[] <- t(apply(vals, 2, quantile, probs=c((1 - level)/2, (1 + level)/2), na.rm=TRUE, names=FALSE))
-    return(ci)
-  }
-  prof <- aucprofileable(object, parm)
-  if (any(!prof)){
-    message("Wald intervals for ", paste(names(est)[parm][!prof], collapse=", "),
-            ": profile intervals are available for the areas of population curves that depend on an estimated b1.",
-            if (any(maxrateflag(object)[parm][!prof])) " Use method=\"boot\" for bootstrap intervals of fitted groups.")
-    ci[!prof, ] <- wald[!prof, , drop=FALSE]
-  }
-  if (any(prof)){
-    message("Computing profile confidence intervals ...")
-    ci[prof, ] <- confint(profile(object, parm=parm[prof], level=level, ...), level=level)
-  }
-  ci
+  confintestimates(object, parm, level, method, nsim, seed, boot, ..., what="areas",
+    value=function(i, lpv) aucvalue(object$fit, lpv, object$lower[[i]], object$upper[[i]]),
+    precheck=function(method, parm){
+      if (!any(maxrateflag(object, "newvar")[parm])) return(method)
+      message("Wald intervals: ", method, " intervals are only available for population curves, auc(..., random=FALSE), ",
+              "or curves of fitted groups.")
+      "wald"
+    },
+    profilefun=function(parm, ci, ...) profilesome(object, parm, ci, level, aucprofileable(object, parm),
+      ": profile intervals are available for the areas of population curves that depend on an estimated b1.", ...))
 }
 
 # areas of an aucTMB object with a profile: finite, of population curves, depending on an estimated

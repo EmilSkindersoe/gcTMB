@@ -1,6 +1,6 @@
 Package: gcTMB
 Title: Fitting Growth Curves Using the Template Model Builder
-Version: 0.2.8
+Version: 0.2.9
 Authors@R: 
     person("Emil", "Skindersoe", , "e.skindersoe@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0009-0000-2172-1614"))
@@ -27,9 +27,7 @@ LazyData: true
 VignetteBuilder: knitr
 Suggests: 
     future,
-    future.apply,
     parallelly,
-    progressr,
     knitr,
     rmarkdown,
     multcomp,

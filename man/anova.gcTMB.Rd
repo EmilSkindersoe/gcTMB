@@ -51,7 +51,10 @@ The models are ordered by their number of parameters, and each model is compared
 previous one: the likelihood ratio statistic is twice the difference of their log-likelihoods
 (the Laplace approximation of the marginal log-likelihoods for models with random effects), with
 the difference in the number of parameters as degrees of freedom. The test assumes that the
-smaller model is nested in the larger one, which is not checked. For parameters on the boundary
+smaller model is nested in the larger one, which is not checked, except that models that differ in
+\code{b1type} (see \code{\link{gcTMB}}) give a warning: with b1 the asymptote in one model and the
+maximum growth rate in the other, the covariates and random effects of b1 act on different scales,
+so that neither model is generally a special case of the other. For parameters on the boundary
 of their range under the smaller model, e.g. a standard deviation of random effects of zero, or an
 infinite size of the negative binomial for the poisson model, the chi-square distribution is
 conservative: the p-value is approximately twice the correct value for a single standard

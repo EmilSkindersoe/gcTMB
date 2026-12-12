@@ -114,6 +114,10 @@ colours off, here and in the coefficient table of the printed summary (as does t
 \value{
 A gcTMB object, with methods for \code{print}, \code{summary}, \code{coef}, \code{vcov},
 \code{predict}, \code{confint}, \code{anova}, \code{plot} and others, see \code{\link{gcTMB-methods}}.
+The time the fit took is kept in \code{fit$runtime}, in seconds: \code{total}, and \code{fitting}
+for the optimisation alone (without the starting values, the building of the TMB objective and
+the covariance of the estimates); the bootstrap and other refits use it to offer parallel fits
+and to colour their progress bar (see \link{gcTMB_parallel}).
 The starting values of the fit are kept in \code{fit$startvalues}, a start list: the
 coefficients (\code{fixef}), the covariance matrices of the random effects (\code{VarCorr}) and
 \code{sigma} (the residual standard deviation, or the dispersion parameter of the family; absent

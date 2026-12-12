@@ -51,6 +51,12 @@ test_that("anova gives likelihood ratio tests and F-tests", {
   expect_equal(afw$F[2], afs$F[2], tolerance=1e-5)
   expect_error(anova(f0), "at least two")
   expect_error(anova(f0, gcTMB(y ~ day, truncated=FALSE, data=simgauss("logistic"))), "same data")
+  # models with b1 the asymptote and the maximum growth rate are not nested: a warning naming both
+  f1r <- refit(f1, b1type="rate")
+  expect_warning(ar <- anova(f0, f1r), "differ in b1type \\(b1 the asymptote in f0, the maximum growth rate in f1r\\)")
+  expect_equal(ar$LR[2], 2*(as.numeric(logLik(f1r)) - as.numeric(logLik(f0))))
+  expect_no_warning(anova(f0, f1))
+  expect_no_warning(anova(refit(f0, b1type="rate"), f1r))
 })
 
 test_that("anova of models with and without random effects, and bootstrap tests", {
