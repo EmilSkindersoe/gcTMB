@@ -346,6 +346,12 @@ gcTMB(
 A gcTMB object, with methods for `print`, `summary`, `coef`, `vcov`,
 `predict`, `confint`, `anova`, `plot` and others, see
 [`gcTMB-methods`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-methods.md).
+The time the fit took is kept in `fit$runtime`, in seconds: `total`, and
+`fitting` for the optimisation alone (without the starting values, the
+building of the TMB objective and the covariance of the estimates); the
+bootstrap and other refits use it to offer parallel fits and to colour
+their progress bar (see
+[gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)).
 The starting values of the fit are kept in `fit$startvalues`, a start
 list: the coefficients (`fixef`), the covariance matrices of the random
 effects (`VarCorr`) and `sigma` (the residual standard deviation, or the
@@ -725,15 +731,15 @@ fitv <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25, ve
 #> 0.1 s
 #> gcTMB: fitting
 #>   started: -logLik 550.96207 at the starting values
-#>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  0.2 s
-#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.3 s
-#>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  0.3 s
-#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.4 s
-#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.4 s
-#>   25 iterations, -logLik 513.67481, 0.3 s: relative convergence (4)
+#>   iter    5  -logLik 519.76669  max|grad| 2.00e+01  0.1 s
+#>   iter   10  -logLik 515.64564  max|grad| 3.87e+00  0.1 s
+#>   iter   15  -logLik 514.09977  max|grad| 1.40e+00  0.2 s
+#>   iter   20  -logLik 513.68304  max|grad| 5.57e-01  0.2 s
+#>   iter   25  -logLik 513.67481  max|grad| 8.42e-05  0.2 s
+#>   25 iterations, -logLik 513.67481, 0.2 s: relative convergence (4)
 #> gcTMB: covariance of the estimates (sdreport) ... 
 #> 0.1 s
-#> gcTMB: fitted in 0.5 s
+#> gcTMB: fitted in 0.3 s
 
 # pod counts with a poisson distribution
 gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson")

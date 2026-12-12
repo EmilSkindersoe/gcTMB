@@ -1,5 +1,61 @@
 # Changelog
 
+## gcTMB 0.2.9
+
+- [`anova()`](https://rdrr.io/r/stats/anova.html) warns when the models
+  differ in `b1type`, e.g. a fit with `b1type = "rate"` against one with
+  b1 the asymptote: the covariates and random effects of b1 then act on
+  different scales, so the models are generally not nested and the
+  likelihood ratio test does not hold. Compare models with the same
+  `b1type`, e.g. after `refit(fit, b1type = "rate")`, or by their AIC.
+- `verbose` shows a stop without convergence at a finite likelihood,
+  e.g. false convergence (8) or the iteration limit, in orange instead
+  of red: it is a warning, and the fit may well be at the maximum. Red
+  is kept for a fit that failed or whose likelihood is not finite.
+- With `control = list(restart = TRUE)`, `verbose` says when the restart
+  barely changed the log-likelihood (by less than `lltol` of
+  [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md),
+  with a gradient of at most its `restartgradtol`): the optimum seems to
+  have been found, and
+  [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
+  accepts the fit.
+- Long series of fits
+  ([`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md),
+  [`anova()`](https://rdrr.io/r/stats/anova.html) and
+  [`drop1()`](https://rdrr.io/r/stats/add1.html) with `test = "boot"`,
+  [`drop1()`](https://rdrr.io/r/stats/add1.html),
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md))
+  without a parallel plan now offer to run in parallel: when the first
+  fit shows that all of them would take more than a minute, an
+  interactive session asks whether to run the rest on the number of
+  cores less one, on a given number of workers, or one after another,
+  optionally for the rest of the session. The option `gcTMB.parallel`
+  (`TRUE`, `FALSE` or a number of workers) answers in advance, also in
+  scripts. gcTMB starts these workers and closes them afterwards. See
+  [`?gcTMB_parallel`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md).
+- Stopping long series of fits (Esc, or the Stop button of RStudio) is
+  safe in parallel: the fits go to the workers a few at a time and the
+  session waits for them in R, so an interrupt lands at once, the
+  running fits are cancelled and gcTMB’s own workers are closed.
+  [`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md)
+  and `test = "boot"` of [`anova()`](https://rdrr.io/r/stats/anova.html)
+  and [`drop1()`](https://rdrr.io/r/stats/add1.html) then return their
+  results from the fits that were finished, with a warning; the other
+  functions stop with an error.
+- A fit keeps its runtime in `fit$runtime` (seconds in all, and of the
+  optimisation alone).
+  [`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md),
+  `anova(test = "boot")` and
+  [`drop1()`](https://rdrr.io/r/stats/add1.html) use it to offer
+  parallel fits before the first fit.
+- A new progress bar for long series of fits, in parallel too: the fits
+  done, the time per fit against the fit refitted, the time left and the
+  number of failed fits. It is coloured by the share of failed fits
+  (green, orange from 5%, red from 25%), and the time per fit by how
+  much slower the refits are than the original fit. It no longer needs
+  progressr; future.apply and progressr are no longer suggested
+  packages, and parallel fits need only future.
+
 ## gcTMB 0.2.8
 
 - [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)

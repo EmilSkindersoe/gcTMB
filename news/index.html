@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,18 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.9" id="gctmb-029">gcTMB 0.2.9<a class="anchor" aria-label="anchor" href="#gctmb-029"></a></h2>
+<ul><li>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> warns when the models differ in <code>b1type</code>, e.g. a fit with <code>b1type = "rate"</code> against one with b1 the asymptote: the covariates and random effects of b1 then act on different scales, so the models are generally not nested and the likelihood ratio test does not hold. Compare models with the same <code>b1type</code>, e.g. after <code>refit(fit, b1type = "rate")</code>, or by their AIC.</li>
+<li>
+<code>verbose</code> shows a stop without convergence at a finite likelihood, e.g. false convergence (8) or the iteration limit, in orange instead of red: it is a warning, and the fit may well be at the maximum. Red is kept for a fit that failed or whose likelihood is not finite.</li>
+<li>With <code>control = list(restart = TRUE)</code>, <code>verbose</code> says when the restart barely changed the log-likelihood (by less than <code>lltol</code> of <code><a href="../reference/converged.html">converged()</a></code>, with a gradient of at most its <code>restartgradtol</code>): the optimum seems to have been found, and <code><a href="../reference/converged.html">converged()</a></code> accepts the fit.</li>
+<li>Long series of fits (<code><a href="../reference/bootstrap.html">bootstrap()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> with <code>test = "boot"</code>, <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code>, <code><a href="../reference/createmodel.html">createmodel()</a></code>) without a parallel plan now offer to run in parallel: when the first fit shows that all of them would take more than a minute, an interactive session asks whether to run the rest on the number of cores less one, on a given number of workers, or one after another, optionally for the rest of the session. The option <code>gcTMB.parallel</code> (<code>TRUE</code>, <code>FALSE</code> or a number of workers) answers in advance, also in scripts. gcTMB starts these workers and closes them afterwards. See <code><a href="../reference/gcTMB-parallel.html">?gcTMB_parallel</a></code>.</li>
+<li>Stopping long series of fits (Esc, or the Stop button of RStudio) is safe in parallel: the fits go to the workers a few at a time and the session waits for them in R, so an interrupt lands at once, the running fits are cancelled and gcTMB’s own workers are closed. <code><a href="../reference/bootstrap.html">bootstrap()</a></code> and <code>test = "boot"</code> of <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> then return their results from the fits that were finished, with a warning; the other functions stop with an error.</li>
+<li>A fit keeps its runtime in <code>fit$runtime</code> (seconds in all, and of the optimisation alone). <code><a href="../reference/bootstrap.html">bootstrap()</a></code>, <code>anova(test = "boot")</code> and <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> use it to offer parallel fits before the first fit.</li>
+<li>A new progress bar for long series of fits, in parallel too: the fits done, the time per fit against the fit refitted, the time left and the number of failed fits. It is coloured by the share of failed fits (green, orange from 5%, red from 25%), and the time per fit by how much slower the refits are than the original fit. It no longer needs progressr; future.apply and progressr are no longer suggested packages, and parallel fits need only future.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.8" id="gctmb-028">gcTMB 0.2.8<a class="anchor" aria-label="anchor" href="#gctmb-028"></a></h2>
 <ul><li>

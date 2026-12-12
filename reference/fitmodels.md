@@ -131,17 +131,17 @@ model can estimate its asymmetry in the same way, and the threshold b4
 sigmoid curves with `"beta_capped"`, which estimates the start of growth
 b4.
 
-The fits run in parallel (`parallel=TRUE`, the default, with the
-packages future and future.apply): with the plan of future set by the
-user (see
+The fits run in parallel (`parallel=TRUE`, the default, with the package
+future): with the plan of future set by the user (see
 [gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)),
 or otherwise in background R sessions that fitmodels starts and closes
 itself, one for each model up to the number of cores less one
 ([`parallelly::availableCores()`](https://parallelly.futureverse.org/reference/availableCores.html)).
 Starting them takes a few seconds. The workers use the installed version
-of gcTMB. With `parallel=FALSE`, or without these packages, the fits run
-one after another, with a message if they are expected to take more than
-a minute. A fit that fails is kept as its error, and a fit that did not
+of gcTMB. With `parallel=FALSE`, or without this package, the fits run
+one after another, without the offer to run them in parallel that
+[gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)
+describes. A fit that fails is kept as its error, and a fit that did not
 converge (see
 [`converged`](https://emilskindersoe.github.io/gcTMB/reference/converged.md))
 is kept, but not ranked. Since the models are not nested, they are

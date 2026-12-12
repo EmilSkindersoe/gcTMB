@@ -13,7 +13,7 @@ weibull) are not nested, and are better compared by their AIC."><meta property="
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -118,7 +118,10 @@ approximations that can be too liberal, and <code>test="boot"</code> is more rel
 previous one: the likelihood ratio statistic is twice the difference of their log-likelihoods
 (the Laplace approximation of the marginal log-likelihoods for models with random effects), with
 the difference in the number of parameters as degrees of freedom. The test assumes that the
-smaller model is nested in the larger one, which is not checked. For parameters on the boundary
+smaller model is nested in the larger one, which is not checked, except that models that differ in
+<code>b1type</code> (see <code><a href="gcTMB.html">gcTMB</a></code>) give a warning: with b1 the asymptote in one model and the
+maximum growth rate in the other, the covariates and random effects of b1 act on different scales,
+so that neither model is generally a special case of the other. For parameters on the boundary
 of their range under the smaller model, e.g. a standard deviation of random effects of zero, or an
 infinite size of the negative binomial for the poisson model, the chi-square distribution is
 conservative: the p-value is approximately twice the correct value for a single standard

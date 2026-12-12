@@ -84,17 +84,36 @@ lists the changes of each version.
   against a reference or between all pairs, with simultaneous confidence
   intervals; small-sample t and F inference for gaussian models without
   random effects.
+- **Model choice**:
+  [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+  fits several growth models to the same data and formulas and ranks
+  them by an information criterion (AIC, BIC or BICc), with a plot of
+  the fitted curves; [`drop1()`](https://rdrr.io/r/stats/add1.html)
+  tests the removal of each fixed-effect term;
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  builds the fixed effects by backward elimination (`method = "drop"`).
 - **Derived quantities**: times to reach a percentage of the asymptote
   or a given response
   ([`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)),
-  and the maximum growth rate, its timing and the fraction of the
-  asymptote reached then
+  the maximum growth rate, its timing and the fraction of the asymptote
+  reached then
   ([`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)),
+  and the area under the curve between two times
+  ([`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md)),
   with standard errors and confidence intervals.
 - **Prediction and simulation**: predictions of the curves and their
   parameters with confidence and prediction intervals, validation plots,
   and simulation from the fitted model at new times and for new
   individuals, e.g. for simulation studies.
+  [`viewfit()`](https://emilskindersoe.github.io/gcTMB/reference/viewfit.md)
+  shows in a Shiny app how the fitted curves change with the parameters.
+- **Parallel computation**: bootstraps,
+  [`drop1()`](https://rdrr.io/r/stats/add1.html),
+  [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+  and the other functions that fit a model many times run in parallel
+  through future, offer to do so when they would take more than a
+  minute, show a progress bar with the time left and the failed fits,
+  and keep the finished fits when stopped.
 
 ## Documentation
 
@@ -239,12 +258,12 @@ and b3, profiled over the asymptote b1, or from a grid search
 
 | Purpose | Functions |
 |----|----|
-| Exploring data | [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md) |
+| Exploring data | [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md), [`viewfit()`](https://emilskindersoe.github.io/gcTMB/reference/viewfit.md) |
 | Fitting | [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md), [`gcTMBstart()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBstart.md), [`gcTMBcontrol()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md), [`corAR1()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md), [`corCAR1()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md), [`corExp()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md), [`corGaus()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md), [`varIdent()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`varPower()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`varConstPower()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`varExp()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`varPoly()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`varComb()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`refit()`](https://emilskindersoe.github.io/gcTMB/reference/refit.md) |
 | Results | [`summary()`](https://rdrr.io/r/base/summary.html), [`coef()`](https://rdrr.io/r/stats/coef.html), [`vcov()`](https://rdrr.io/r/stats/vcov.html), [`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md), [`logLik()`](https://rdrr.io/r/stats/logLik.html), [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md), [`fixef()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md), [`ranef()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md), [`VarCorr()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md), [`sigma()`](https://rdrr.io/r/stats/sigma.html), [`corpars()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md), [`varpars()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md) |
 | Confidence intervals | [`confint()`](https://rdrr.io/r/stats/confint.html), [`profile()`](https://rdrr.io/r/stats/profile.html), [`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md) |
-| Tests and model choice | [`anova()`](https://rdrr.io/r/stats/anova.html), [`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md), [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md) |
-| Derived quantities | [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md), [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md) |
+| Tests and model choice | [`anova()`](https://rdrr.io/r/stats/anova.html), [`drop1()`](https://rdrr.io/r/stats/add1.html), [`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md), [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md), [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md), [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md) |
+| Derived quantities | [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md), [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md), [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md) |
 | Prediction and diagnostics | [`predict()`](https://rdrr.io/r/stats/predict.html), [`fitted()`](https://rdrr.io/r/stats/fitted.values.html), [`residuals()`](https://rdrr.io/r/stats/residuals.html), [`plot()`](https://rdrr.io/r/graphics/plot.default.html) |
 | Simulation | [`simulate()`](https://rdrr.io/r/stats/simulate.html), [`update()`](https://rdrr.io/r/stats/update.html) |
 

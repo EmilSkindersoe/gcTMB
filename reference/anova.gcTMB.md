@@ -81,9 +81,14 @@ the difference of their log-likelihoods (the Laplace approximation of
 the marginal log-likelihoods for models with random effects), with the
 difference in the number of parameters as degrees of freedom. The test
 assumes that the smaller model is nested in the larger one, which is not
-checked. For parameters on the boundary of their range under the smaller
-model, e.g. a standard deviation of random effects of zero, or an
-infinite size of the negative binomial for the poisson model, the
+checked, except that models that differ in `b1type` (see
+[`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md))
+give a warning: with b1 the asymptote in one model and the maximum
+growth rate in the other, the covariates and random effects of b1 act on
+different scales, so that neither model is generally a special case of
+the other. For parameters on the boundary of their range under the
+smaller model, e.g. a standard deviation of random effects of zero, or
+an infinite size of the negative binomial for the poisson model, the
 chi-square distribution is conservative: the p-value is approximately
 twice the correct value for a single standard deviation.
 
