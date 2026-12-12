@@ -25,7 +25,8 @@ gcTMB(
   gsu = NULL,
   gsn = NULL,
   control = list(),
-  verbose = FALSE
+  verbose = FALSE,
+  ...
 )
 }
 \arguments{
@@ -88,7 +89,7 @@ weights of the log-likelihood; with a correlation structure, they are precision 
 
 \item{gsn}{Integer or NULL. Number of grid points: a single number for all the searched parameters, a vector for the coefficients in the form of start, or a list with \code{fixef}, \code{VarCorr} and \code{sigma}, e.g. \code{gsn=list(fixef=1, VarCorr=5, sigma=5)}; NA for 10 points, and 1 for a parameter that is not searched. \code{gsn=10} alone runs a grid search over the default ranges of b2 and b3; see gsl for NULL.}
 
-\item{control}{List. Control parameters, the arguments of \code{\link{gcTMBcontrol}}, e.g. \code{list(iter.max=2000)}. See \code{\link{gcTMBcontrol}} for details.}
+\item{control}{List. Control parameters, the arguments of \code{\link{gcTMBcontrol}}, e.g. \code{list(iter.max=2000)}. See \code{\link{gcTMBcontrol}} for details. A misspelled name, e.g. \code{restrat}, is read as the closest argument, with a message.}
 
 \item{verbose}{Logical or integer. Progress messages to follow a long fit: FALSE (default) for none;
 TRUE for a line at each stage of the fit (starting values, building the TMB objective, fitting,
@@ -110,6 +111,12 @@ iterations), so that a colour other than green shows at a glance that the optimi
 search slows down. \code{options(gcTMB.colour = FALSE)} turns the
 colours off, here and in the coefficient table of the printed summary (as does the environment variable NO_COLOR), \code{TRUE} on. The messages can be suppressed by
 \code{\link{suppressMessages}}, and \code{\link{refit}} reuses the argument as any other.}
+
+\item{...}{Only for misspelled argument names: a name within one or two letters of exactly one
+argument is read as that argument, with a message, e.g. \code{modle} as \code{model}, and the
+British or American spelling of an argument (e.g. \code{optimizer} for \code{optimiser} in \code{control}) without one;
+any other argument is an error, as for a function without \code{...}. The methods of gcTMB
+read misspelled arguments in the same way.}
 }
 \value{
 A gcTMB object, with methods for \code{print}, \code{summary}, \code{coef}, \code{vcov},

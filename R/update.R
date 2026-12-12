@@ -74,6 +74,7 @@
 #' @importFrom stats update
 #' @export
 update.gcTMB <- function(object, fixef=NULL, VarCorr=NULL, sigma=NULL, corpar=NULL, varpar=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "update"))) return(eval.parent(cl))
   other <- names(match.call(expand.dots=FALSE)$...)
   if (length(match.call(expand.dots=FALSE)$...) > 0){
     stop("update() sets parameters of a fit (fixef, VarCorr, sigma, corpar, varpar)",

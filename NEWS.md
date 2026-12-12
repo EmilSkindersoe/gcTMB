@@ -1,3 +1,30 @@
+# gcTMB 0.2.11
+
+* Misspelled argument names are read as the argument they are closest to, with
+  a message, e.g. `gcTMB(..., modle = "hill")` as `model` and
+  `plot(fit, tpye = "curves")` as `type`: a name one letter from an argument
+  (two letters, e.g. two letters swapped, for names of four or more letters).
+  A name equally close to two arguments is an error that names both, and a
+  name close to none is reported as before. This holds for `gcTMB()`, its
+  `control` list, `gcTMBcontrol()`, `viewcurves()` and the methods of gcTMB,
+  e.g. `summary()`, `confint()`, `anova()`, `drop1()`, `refit()` and
+  `partest()`. Before, a misspelled argument of `drop1()`, `createmodel()` or a
+  print method was ignored without a word. An argument of `gcTMB()` or
+  `update()` given to another function, e.g. `plot(fit, rform = ...)` from a
+  misplaced parenthesis, is never read as another argument, and still gets its
+  own message.
+* British and American spellings are both accepted, without a message:
+  `viewcurves(color = )`, `gcTMBcontrol(optimizer = )` and
+  `options(gcTMB.color = )`.
+* Options of gcTMB set under a misspelled name, e.g.
+  `options(gcTMB.paralel = TRUE)`, are read as the option they are closest to,
+  with a message once per session.
+* The progress bar of series of fits says "original fit took" for the time of
+  the fit that is refitted, instead of "fit:".
+* `confint()`, `anova()` and `drop1()` ask whether `"boot"` was meant when
+  `nsim`, the number of bootstrap fits, is given with a method or test that
+  does not bootstrap.
+
 # gcTMB 0.2.10
 
 * `viewcurves(output = "jpeg")` gains `rows` and `cols`, which split the graphs

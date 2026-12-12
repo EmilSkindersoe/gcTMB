@@ -1,7 +1,7 @@
 # the number of rows the print methods show: n, or by default the option gcTMB.print.max (100 unless
 # set), at most the total
 printrows <- function(n, total){
-  if (is.null(n)) n <- getOption("gcTMB.print.max", 100)
+  if (is.null(n)) n <- gcTMBoption("gcTMB.print.max", 100)
   if (!is.numeric(n) || length(n) != 1 || is.na(n) || n < 0) stop("n must be a non-negative number, or Inf for all rows.")
   as.integer(min(total, floor(n)))
 }

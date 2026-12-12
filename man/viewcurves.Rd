@@ -17,7 +17,8 @@ viewcurves(
   means = FALSE,
   output = c("html", "jpeg"),
   outliers = 1,
-  file = NULL
+  file = NULL,
+  ...
 )
 }
 \arguments{
@@ -55,6 +56,12 @@ argument of \code{\link{plot.gcTMB}} counts the observations with the largest ab
 \item{file}{Character string or NULL. With \code{output="jpeg"}, the JPEG file to write the two
 graphs to (12 inches wide, 5 inches high plus 2.5 for each row of panels after the first, at 150
 dpi); NULL (default) draws them.}
+
+\item{...}{Only for misspelled argument names: a name within one or two letters of exactly one
+argument is read as that argument, with a message, e.g. \code{covariate} as \code{covariates}, and the
+British or American spelling of an argument (e.g. \code{color} for \code{colour}) without one;
+any other argument is an error, as for a function without \code{...}. The methods of gcTMB
+read misspelled arguments in the same way.}
 }
 \value{
 With \code{output="html"}, a \code{shiny.appobj}. With \code{output="jpeg"}, invisibly, a

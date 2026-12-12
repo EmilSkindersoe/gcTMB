@@ -139,6 +139,7 @@
 #' @method print gcTMB
 #' @export
 print.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
   if (!is.null(x$call)){
     cat("Call:\n")
     print(x$call)
@@ -167,6 +168,7 @@ print.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=NULL, ...
 #' @method summary gcTMB
 #' @export
 summary.gcTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "summary"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "summary")
   dat <- object$obj$env$data
   m <- gcmodel(object$model)
@@ -258,6 +260,7 @@ summary.gcTMB <- function(object, ...){
 #' @method print summary.gcTMB
 #' @export
 print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
   if (!is.null(x$call)){
     cat("Call:\n")
     print(x$call)
@@ -407,6 +410,7 @@ printcoeftable <- function(cf, type, digits, group=sub(":.*", "", rownames(cf)),
 #' @rdname gcTMB-methods
 #' @export
 logLik.gcTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "logLik"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "logLik")
   # degrees of freedom: free coefficients and variance parameters
   structure(-object$opt$objective, df=length(object$opt$par), nobs=nobs(object), class="logLik")
@@ -437,6 +441,7 @@ nobs.gcTMB <- function(object, ...){
 #' @rdname gcTMB-methods
 #' @export
 df.residual.gcTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "df"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "df")
   if (is.null(object$rdf)) Inf else object$rdf
 }
@@ -444,6 +449,7 @@ df.residual.gcTMB <- function(object, ...){
 #' @rdname gcTMB-methods
 #' @export
 fitted.gcTMB <- function(object, random=TRUE, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "fitted"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "fitted")
   predict(object, random=random)
 }
@@ -451,6 +457,7 @@ fitted.gcTMB <- function(object, random=TRUE, ...){
 #' @rdname gcTMB-methods
 #' @export
 residuals.gcTMB <- function(object, type=c("pearson", "response", "quantile", "normalized"), random=TRUE, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "residuals"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "residuals")
   type <- match.arg(type)
   dat <- object$obj$env$data
@@ -524,6 +531,7 @@ residuals.gcTMB <- function(object, type=c("pearson", "response", "quantile", "n
 #' @export
 predict.gcTMB <- function(object, newdata=NULL, random=TRUE, se.fit=FALSE, interval=c("none", "confidence", "prediction"), level=0.95, boot=NULL, nsim=1000, seed=NULL,
                            type=c("response", "parameters"), scale=c("original", "link"), deriv=0, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "predict"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "predict")
   interval <- match.arg(interval)
   type <- match.arg(type)
@@ -1124,6 +1132,7 @@ newgroupvar <- function(object, pd, g=NULL){
 #' @rdname gcTMB-methods
 #' @export
 coef.gcTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "coef"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "coef")
     est <- object$estimates
     names(est) <- parnames(object)
@@ -1133,6 +1142,7 @@ coef.gcTMB <- function(object, ...){
 #' @rdname gcTMB-methods
 #' @export
 vcov.gcTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "vcov"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "vcov")
     vc <- fixedcov(object)
     rownames(vc) <- colnames(vc) <- names(coef(object))
@@ -1146,6 +1156,7 @@ simulate.gcTMB <- function(object, nsim=1, seed=NULL, re=c("new", "fitted", "non
     stop("the argument random of simulate() is replaced by re: re = \"new\" (random = TRUE) draws new random effects, ",
          "re = \"fitted\" (random = FALSE) keeps the fitted ones, and re = \"none\" simulates around the population curve.", call.=FALSE)
   }
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "simulate"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "simulate")
   re <- match.arg(re)
   if (!is.null(seed)) set.seed(seed)

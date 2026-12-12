@@ -67,6 +67,7 @@ NULL
 #' @rdname estimates-summary
 #' @export
 summary.maxrateTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "summary"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "summary")
   summaryestimates(object, names(object$curves)[object$curve], fun="maxrate",
                    "Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction)")
@@ -75,6 +76,7 @@ summary.maxrateTMB <- function(object, ...){
 #' @rdname estimates-summary
 #' @export
 summary.timetoTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "summary"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "summary")
   summaryestimates(object, names(object$curves), fun="timeto",
                    if (identical(object$type, "absolute")) "Times to reach the responses" else "Times to reach the levels of the asymptote")
@@ -83,6 +85,7 @@ summary.timetoTMB <- function(object, ...){
 #' @rdname estimates-summary
 #' @export
 summary.aucTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "summary"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "summary")
   summaryestimates(object, names(object$curves), fun="auc", "Areas under the curves between the times [from,to]")
 }

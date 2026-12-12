@@ -73,8 +73,10 @@
 #'   approximations that can be too liberal, and \code{test="boot"} is more reliable.
 #' @export
 anova.gcTMB <- function(object, ..., test=c("LR", "F", "boot"), nsim=1000, seed=NULL, progress=interactive()){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "anova"))) return(eval.parent(cl))
   if (identical(test, "Chisq")) test <- "LR"
   test <- match.arg(test)
+  nsimunused(match.call(), "test", test)
   fits <- c(list(object), list(...))
   if (!all(vapply(fits, inherits, logical(1), "gcTMB"))) stop("all arguments must be gcTMB objects.")
   if (length(fits) < 2) stop("anova needs at least two models fitted to the same data, e.g. anova(fit0, fit1).")

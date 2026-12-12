@@ -52,12 +52,13 @@ fits to take about as long as the optimisation of the fit they refit (\code{fit$
 and the first fit is then timed first.
 
 \strong{Progress bar.} With \code{progress = TRUE}, in parallel or not:
-\preformatted{[=============>          ] 312/500  62\%  0.8 s per fit (fit: 0.6 s)  ~2 min left  4 failed}
+\preformatted{[=============>          ] 312/500  62\%  0.8 s per fit (original fit took 0.6 s)  ~2 min left  4 failed}
 The bar is green while fewer than 5\\% of the fits failed (did not converge), orange from 5\\% and
 red from 25\\%: many failed refits bias the bootstrap intervals and p-values, so it may be worth
-stopping and checking the model. The time per fit is compared with the fit refitted ("fit:"):
-green below twice its time, yellow below five times, magenta above, as much slower refits point to
-simulated data that are hard to fit. The colours follow those of \code{verbose} and are left out
+stopping and checking the model. The time per fit is compared with the fitting time of the
+original fit, shown as "original fit took": green below twice that time, yellow below five times,
+magenta above, as much slower refits point to simulated data that are hard to fit. The time per
+fit is the elapsed time divided by the fits done, so in parallel it includes starting the workers. The colours follow those of \code{verbose} and are left out
 in the same cases, e.g. in knitr or with \code{options(gcTMB.colour = FALSE)}.
 }
 \examples{

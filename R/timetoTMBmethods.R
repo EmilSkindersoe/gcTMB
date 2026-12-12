@@ -14,6 +14,7 @@ NULL
 #' @method print timetoTMB
 #' @export
 print.timetoTMB <- function(x, n=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
     cat(if (identical(x$type, "absolute")) "Times to reach the responses:\n\n" else "Times to reach the percentages of the asymptote:\n\n")
     est <- x$estimates
     cname <- names(x$curves)
@@ -27,6 +28,7 @@ print.timetoTMB <- function(x, n=NULL, ...){
 #' @rdname timetoTMB-methods
 #' @export
 coef.timetoTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "coef"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "coef")
     return(object$estimates)
 }
@@ -34,6 +36,7 @@ coef.timetoTMB <- function(object, ...){
 #' @rdname timetoTMB-methods
 #' @export
 vcov.timetoTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "vcov"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "vcov")
     return(object$variance)
 }

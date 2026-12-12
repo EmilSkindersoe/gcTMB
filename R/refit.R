@@ -75,6 +75,7 @@ refit.default <- function(object, ...){
 #' @rdname refit
 #' @export
 refit.gcTMB <- function(object, ..., startfrom=c("data", "fit")){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "refit", extra=names(formals(gcTMB))))) return(eval.parent(cl))
   startfrom <- match.arg(startfrom)
   extras <- match.call(expand.dots=FALSE)$...
   eval(refitcall(object, extras, startfrom, parent.frame()), parent.frame())

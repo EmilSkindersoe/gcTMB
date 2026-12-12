@@ -44,7 +44,12 @@
 #' @param gsl Numeric vector, list or NULL. Lower bounds of a grid search for the starting values, in the form of start: the coefficients, or a list with \code{fixef}, \code{VarCorr} (the variances of the random effects) and \code{sigma}, e.g. \code{gsl=list(VarCorr=1, sigma=0.5)}; NA for no bound. If gsl, gsu and gsn are all NULL (default), no grid search is performed and the starting values come from linear models (method "lm" of gcTMBstart); if any of them is given, the grid search runs, with NULL for the others meaning no bounds (the default ranges of b2 and b3) and 10 grid points. A parameter is searched only with a range: both bounds, or the default ranges of b2 and b3. A grid with variances of the random effects or sigma is evaluated on the likelihood of the model with its random effects (much slower), otherwise without random effects. The grid search evaluates the likelihood at every point of the grid, without optimising, and the fit is a single optimisation from the best point. See \code{\link{gcTMBstart}} for how gsl, gsu and gsn combine.
 #' @param gsu Numeric vector, list or NULL. Upper bounds of a grid search, in the same form as gsl, e.g. \code{gsu=list(VarCorr=100, sigma=10)}; see gsl for NULL.
 #' @param gsn Integer or NULL. Number of grid points: a single number for all the searched parameters, a vector for the coefficients in the form of start, or a list with \code{fixef}, \code{VarCorr} and \code{sigma}, e.g. \code{gsn=list(fixef=1, VarCorr=5, sigma=5)}; NA for 10 points, and 1 for a parameter that is not searched. \code{gsn=10} alone runs a grid search over the default ranges of b2 and b3; see gsl for NULL.
-#' @param control List. Control parameters, the arguments of \code{\link{gcTMBcontrol}}, e.g. \code{list(iter.max=2000)}. See \code{\link{gcTMBcontrol}} for details.
+#' @param control List. Control parameters, the arguments of \code{\link{gcTMBcontrol}}, e.g. \code{list(iter.max=2000)}. See \code{\link{gcTMBcontrol}} for details. A misspelled name, e.g. \code{restrat}, is read as the closest argument, with a message.
+#' @param ... Only for misspelled argument names: a name within one or two letters of exactly one
+#'   argument is read as that argument, with a message, e.g. \code{modle} as \code{model}, and the
+#'   British or American spelling of an argument (e.g. \code{optimizer} for \code{optimiser} in \code{control}) without one;
+#'   any other argument is an error, as for a function without \code{...}. The methods of gcTMB
+#'   read misspelled arguments in the same way.
 #' @param verbose Logical or integer. Progress messages to follow a long fit: FALSE (default) for none;
 #'   TRUE for a line at each stage of the fit (starting values, building the TMB objective, fitting,
 #'   the refinement at the threshold b4, the restart of \code{control=list(restart=TRUE)} and the
@@ -254,12 +259,16 @@
 #' coef(fitt)
 #' @export
 
-gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, correlation=NULL, variance=NULL, lower=-Inf, upper=Inf, family="gaussian", model="logistic", truncated=TRUE, link=NULL, b1type=c("asymptote", "rate"), weights=NULL, gsl=NULL, gsu=NULL, gsn=NULL, control=list(), verbose=FALSE){
+gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, correlation=NULL, variance=NULL, lower=-Inf, upper=Inf, family="gaussian", model="logistic", truncated=TRUE, link=NULL, b1type=c("asymptote", "rate"), weights=NULL, gsl=NULL, gsu=NULL, gsn=NULL, control=list(), verbose=FALSE, ...){
+  # misspelled argument names are read as the closest argument (see fixtypos); others are an error
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "gcTMB"))) return(eval.parent(cl))
+  unusedargs(match.call())
   # the runtime of the fit, kept in fit$runtime
   tstart <- proc.time()[["elapsed"]]
   prog <- fitprogress(verbose)
   b1type <- match.arg(b1type)
   # control list
+  if (is.list(control)) names(control) <- fixnames(names(control), names(formals(gcTMBcontrol)), "gcTMB", "control")
   control <- do.call(gcTMBcontrol, control)
   dd <- gcTMBdata(form, fform=fform, rform=rform, data=data, weights=weights, family=family, model=model, truncated=truncated, link=link, b1type=b1type,
                   correlation=correlation, variance=variance)
@@ -605,7 +614,7 @@ fitprogress <- function(verbose, clock=function() proc.time()[["elapsed"]]){
 # gcTMB.colour, and pkgdown turns them into HTML
 usecolour <- function(stream=c("message", "output")){
   stream <- match.arg(stream)
-  o <- getOption("gcTMB.colour")
+  o <- gcTMBoption("gcTMB.colour")
   if (!is.null(o)) return(isTRUE(o))
   if (nzchar(Sys.getenv("NO_COLOR")) || isTRUE(getOption("knitr.in.progress"))) return(FALSE)
   if (identical(Sys.getenv("IN_PKGDOWN"), "true")) return(isTRUE(getOption("cli.num_colors", 1) > 1))

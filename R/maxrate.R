@@ -407,6 +407,7 @@ NULL
 #' @method print maxrateTMB
 #' @export
 print.maxrateTMB <- function(x, n=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
   cat("Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):\n\n")
   printestimates(x, names(x$curves)[x$curve], x$quantity, n)
   invisible(x)
@@ -466,6 +467,7 @@ printestimates <- function(x, cname, qlab, n=NULL, digits=3){
 #' @rdname maxrateTMB-methods
 #' @export
 coef.maxrateTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "coef"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "coef")
   object$estimates
 }
@@ -473,6 +475,7 @@ coef.maxrateTMB <- function(object, ...){
 #' @rdname maxrateTMB-methods
 #' @export
 vcov.maxrateTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "vcov"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "vcov")
   object$variance
 }
@@ -506,7 +509,9 @@ vcov.maxrateTMB <- function(object, ...){
 #' confint(mr, parm=c("tmax", "rate"), method="profile")
 #' @export
 confint.maxrateTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "profile", "boot"), nsim=500, seed=NULL, boot=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "confint", extra=c(names(formals(profile.maxrateTMB)), names(formals(getboot)))))) return(eval.parent(cl))
   method <- if (!is.null(boot)) "boot" else match.arg(method)
+  nsimunused(match.call(), "method", method)
   confintestimates(object, parm, level, method, nsim, seed, boot, ..., what="estimates",
     value=function(i, lpv) maxratevalue(object$fit, lpv)[match(object$quantity[[i]], c("tmax", "rate", "fraction"))],
     curveof=function(i) object$curve[[i]],
@@ -564,6 +569,7 @@ maxrateflag <- function(object, flag="conditional"){
 #' confint(pr)
 #' @export
 profile.maxrateTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=interactive(), ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "profile")
   fit <- fitted$fit
   est <- coef(fitted)

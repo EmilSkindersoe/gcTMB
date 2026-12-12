@@ -27,6 +27,11 @@
 #'   Warnings of the first round that the restart did not give again are named in a last warning,
 #'   "second round of fitting: the restart did not give the warnings of the first round: ...".
 #'   The warnings about the convergence of the final fit have no such prefix. FALSE (default) for no restart.
+#' @param ... Only for misspelled argument names: a name within one or two letters of exactly one
+#'   argument is read as that argument, with a message, e.g. \code{restrat} as \code{restart}, and the
+#'   British or American spelling of an argument (\code{optimizer} for \code{optimiser}) without one;
+#'   any other argument is an error, as for a function without \code{...}. The methods of gcTMB
+#'   read misspelled arguments in the same way.
 #' @param onerror Character string. What a fit does when the fitting itself fails with an error, e.g.
 #'   the optimiser stops at a point where the likelihood cannot be evaluated, or the covariance of the
 #'   estimates (sdreport) cannot be computed: "stop" (default) stops with the error, as before;
@@ -58,7 +63,9 @@
 #'
 
 gcTMBcontrol <- function(optimiser="nlminb", iter.max=1000, eval.max=2000, smallsample=TRUE, sdreport=TRUE,
-                         restart=FALSE, onerror=c("stop", "warning")){
+                         restart=FALSE, onerror=c("stop", "warning"), ...){
+    if (!is.null(cl <- fixtypos(match.call(), sys.function(), "gcTMBcontrol"))) return(eval.parent(cl))
+    unusedargs(match.call())
     if (!identical(optimiser, "nlminb")) stop("the only available optimiser is \"nlminb\".")
     onerror <- match.arg(onerror)
     list(optimiser=optimiser, iter.max=iter.max, eval.max=eval.max, smallsample=smallsample, sdreport=sdreport,

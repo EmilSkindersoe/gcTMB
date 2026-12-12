@@ -128,6 +128,7 @@ hasothermethod <- function(name, object, pkg){
 #' @export
 #' @rawNamespace if (getRversion() >= "3.6.0") S3method(nlme::fixef, gcTMB)
 fixef.gcTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "fixef"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "fixef")
   b <- object$start
   b[!object$fix] <- object$estimates[seq_len(sum(!object$fix))]
@@ -140,6 +141,7 @@ fixef.gcTMB <- function(object, ...){
 #' @export
 #' @rawNamespace if (getRversion() >= "3.6.0") S3method(nlme::ranef, gcTMB)
 ranef.gcTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "ranef"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "ranef")
   u <- object$sdrl$par.random
   uoff <- 0
@@ -157,6 +159,7 @@ ranef.gcTMB <- function(object, ...){
 #' @export
 #' @rawNamespace if (getRversion() >= "3.6.0") S3method(nlme::VarCorr, gcTMB)
 VarCorr.gcTMB <- function(x, sigma=1, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "VarCorr"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "VarCorr")
   rc <- recov(x)
   # linear predictors of b1-b5 of the population curves (without random effects) of the observations
@@ -193,6 +196,7 @@ recv <- function(tm, sds, eta, lnk, g){
 #' @importFrom stats sigma
 #' @export
 sigma.gcTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "sigma"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "sigma")
   s <- residpar(object)
   if (is.null(s)) NA_real_ else s

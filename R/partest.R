@@ -261,6 +261,7 @@ partest <- function(x, ...) UseMethod("partest")
 #' @rdname partest
 #' @export
 partest.gcTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm="b1", ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "partest"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   # the criterion that selects the curves compared, as subset() of base R
   sf <- subsetfun(substitute(subset), parent.frame())
@@ -461,6 +462,7 @@ cldalign <- function(g){
 #' @rdname partest
 #' @export
 partest.timetoTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "partest"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   # the criterion that selects the curves compared, as subset() of base R
   sf <- subsetfun(substitute(subset), parent.frame())
@@ -479,6 +481,7 @@ partest.timetoTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=N
 #' @rdname partest
 #' @export
 partest.maxrateTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "partest"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   # the criterion that selects the curves compared, as subset() of base R
   sf <- subsetfun(substitute(subset), parent.frame())
@@ -500,6 +503,7 @@ partest.maxrateTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=
 #' @rdname partest
 #' @export
 partest.aucTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "partest"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "partest")
   # the criterion that selects the curves compared, as subset() of base R
   sf <- subsetfun(substitute(subset), parent.frame())
@@ -1368,6 +1372,7 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
     if (is.null(list(...)$file)) print(tl)
     return(invisible(x))
   }
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "print")
   # marginal means first, as emmeans
   m <- attr(x, "means")
@@ -1450,6 +1455,7 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
 #' @method toLatex partestTMB
 #' @export
 toLatex.partestTMB <- function(object, digits=3, caption=NULL, label=NULL, sideways=NULL, textwidth=345, placement="htbp", file=NULL, means=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "toLatex"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "toLatex")
   esc <- function(s){
     s <- gsub("\\", "\\textbackslash{}", s, fixed=TRUE)

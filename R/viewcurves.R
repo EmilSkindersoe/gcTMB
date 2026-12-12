@@ -76,6 +76,11 @@
 #'   red for each direction, the largest increase and the largest decrease between successive
 #'   observations, so up to twice as many individuals in all; 0 for none. Default 1. The same
 #'   argument of \code{\link{plot.gcTMB}} counts the observations with the largest absolute residuals.
+#' @param ... Only for misspelled argument names: a name within one or two letters of exactly one
+#'   argument is read as that argument, with a message, e.g. \code{covariate} as \code{covariates}, and the
+#'   British or American spelling of an argument (e.g. \code{color} for \code{colour}) without one;
+#'   any other argument is an error, as for a function without \code{...}. The methods of gcTMB
+#'   read misspelled arguments in the same way.
 #' @param file Character string or NULL. With \code{output="jpeg"}, the JPEG file to write the two
 #'   graphs to (12 inches wide, 5 inches high plus 2.5 for each row of panels after the first, at 150
 #'   dpi); NULL (default) draws them.
@@ -101,7 +106,9 @@
 #'            rows=Treatment, cols=Soil, means=TRUE, output="jpeg", outliers=0)
 #' @export
 viewcurves <- function(data, x, y, id=NULL, covariates=NULL, colour=NULL, linetype=NULL,
-                       rows=NULL, cols=NULL, means=FALSE, output=c("html", "jpeg"), outliers=1, file=NULL){
+                       rows=NULL, cols=NULL, means=FALSE, output=c("html", "jpeg"), outliers=1, file=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "viewcurves"))) return(eval.parent(cl))
+  unusedargs(match.call())
   output <- match.arg(output)
   # the columns, unquoted as in aes() of ggplot2: x=DAS, id=c(Plot, Plant)
   if (!is.data.frame(data)) stop("data must be a data frame.", call.=FALSE)

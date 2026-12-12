@@ -96,8 +96,11 @@
 #' @importFrom stats drop1
 #' @export
 drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NULL, progress=interactive(), ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "drop1"))) return(eval.parent(cl))
+  warnunused(match.call(expand.dots=FALSE)$..., "drop1")
   if (identical(test, "Chisq")) test <- "LR"
   test <- match.arg(test)
+  nsimunused(match.call(), "test", test)
   if (isTRUE(object$modified)) stop("the parameters of this model were set by update(), not estimated; drop1() needs a fitted model.", call.=FALSE)
   env <- parent.frame()
   cands <- drop1candidates(object)
@@ -316,6 +319,7 @@ drop1bootjob <- function(job, smalls, large){
 
 #' @export
 print.gcTMBdrop1 <- function(x, digits=max(getOption("digits") - 2L, 3L), signif.stars=getOption("show.signif.stars"), ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
   cat(attr(x, "heading"), sep="")
   cat("\n")
   out <- data.frame(row.names=rownames(x))

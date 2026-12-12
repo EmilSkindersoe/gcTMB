@@ -48,6 +48,7 @@
 #' @name profile.gcTMB
 #' @aliases profile.gcTMB confint.profile.gcTMB plot.profile.gcTMB
 profile.gcTMB <- function(fitted, parm=NULL, level=0.99, trace=FALSE, progress=interactive(), ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile", extra=names(formals(TMB::tmbprofile))))) return(eval.parent(cl))
   est <- coef(fitted)
   pn <- names(est)
   nb <- sum(!fitted$fix)
@@ -85,6 +86,7 @@ profile.gcTMB <- function(fitted, parm=NULL, level=0.99, trace=FALSE, progress=i
 #' @rdname profile.gcTMB
 #' @export
 confint.profile.gcTMB <- function(object, parm=NULL, level=0.95, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "confint"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "confint")
   if (is.null(parm)) parm <- names(object)
   if (is.numeric(parm)) parm <- names(object)[parm]
@@ -173,6 +175,7 @@ corr2names <- function(fit){
 #' @rdname profile.gcTMB
 #' @export
 plot.profile.gcTMB <- function(x, level=0.95, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "plot"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "plot")
   nm <- names(x)
   d <- do.call(rbind, lapply(nm, function(n) data.frame(parameter=n, par=x[[n]]$par, deviance=x[[n]]$deviance)))
@@ -244,6 +247,7 @@ profcutoffs <- function(object, level){
 #'   \code{\link{profile.gcTMB}}
 #' @export
 profile.timetoTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=interactive(), ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "profile")
   fit <- fitted$fit
   if (is.null(fit)) stop("compute the times again with timeto() to profile them.")
@@ -396,7 +400,9 @@ timevalue <- function(object, i, lpv){
 #' @name confint.gcTMB
 #' @aliases confint.gcTMB confint.timetoTMB
 confint.gcTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "profile", "boot"), nsim=500, seed=NULL, boot=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "confint", extra=c(names(formals(profile.gcTMB)), names(formals(getboot)), names(formals(TMB::tmbprofile)))))) return(eval.parent(cl))
   method <- if (!is.null(boot)) "boot" else match.arg(method)
+  nsimunused(match.call(), "method", method)
   est <- coef(object)
   if (is.null(parm)) parm <- seq_along(est)
   if (is.character(parm)) parm <- match(parm, names(est))
@@ -415,7 +421,9 @@ confint.gcTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "profi
 #' @rdname confint.gcTMB
 #' @export
 confint.timetoTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "profile", "boot"), nsim=500, seed=NULL, boot=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "confint", extra=c(names(formals(profile.timetoTMB)), names(formals(getboot)))))) return(eval.parent(cl))
   method <- if (!is.null(boot)) "boot" else match.arg(method)
+  nsimunused(match.call(), "method", method)
   confintestimates(object, parm, level, method, nsim, seed, boot, ..., what="times",
     value=function(i, lpv) timevalue(object, i, lpv),
     precheck=function(method, parm){

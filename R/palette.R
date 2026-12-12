@@ -73,7 +73,7 @@ theme_gcTMB <- function(base_size=11){
 
 # the colours of the groups: option gcTMB.palette, or Bloom
 discretecolours <- function(){
-  o <- getOption("gcTMB.palette")
+  o <- gcTMBoption("gcTMB.palette")
   if (!is.null(o)) return(o)
   c(lake="#1F78B4", berry="#A3304D", amber="#F29E1F", moss="#4C9A5B", iris="#7B5EA7", rose="#E37C9B",
     clay="#B5653A", sky="#8CC8EC", ash="#7F8A8C", navy="#23395D")
@@ -81,7 +81,7 @@ discretecolours <- function(){
 
 # the colours the numeric gradient runs through: option gcTMB.palette.numeric, or Ember
 numericcolours <- function(){
-  o <- getOption("gcTMB.palette.numeric")
+  o <- gcTMBoption("gcTMB.palette.numeric")
   if (!is.null(o)) return(o)
   c("#EBCB8B", "#D98C4A", "#B5523B", "#7E2F45", "#3F1E3A")
 }

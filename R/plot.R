@@ -193,6 +193,7 @@
 #' @export
 plot.gcTMB <- function(x, type=c("validation1", "validation2", "curves", "variance", "correlation"), which=1:3, outliers=1, residuals=NULL, random=TRUE,
                        xgrid=NULL, form=NULL, ncol=NULL, seed=NULL, draw=TRUE, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "plot", protect="times"))) return(eval.parent(cl))
   dots <- match.call(expand.dots=FALSE)$...
   # the former name of xgrid
   if ("times" %in% names(dots)){

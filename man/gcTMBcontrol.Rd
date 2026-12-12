@@ -11,7 +11,8 @@ gcTMBcontrol(
   smallsample = TRUE,
   sdreport = TRUE,
   restart = FALSE,
-  onerror = c("stop", "warning")
+  onerror = c("stop", "warning"),
+  ...
 )
 }
 \arguments{
@@ -58,6 +59,12 @@ if only sdreport fails, it has the estimates without standard errors, as with
 \code{sdreport=FALSE}. The error message is kept in \code{fit$fiterror}, printed by print and
 summary, and \code{\link{converged}} reports the fit as not converged. Errors in the
 specification of the model (formulas, data, links, starting values) stop in either case.}
+
+\item{...}{Only for misspelled argument names: a name within one or two letters of exactly one
+argument is read as that argument, with a message, e.g. \code{restrat} as \code{restart}, and the
+British or American spelling of an argument (\code{optimizer} for \code{optimiser}) without one;
+any other argument is an error, as for a function without \code{...}. The methods of gcTMB
+read misspelled arguments in the same way.}
 }
 \value{
 A list with the control parameters.

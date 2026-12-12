@@ -249,6 +249,7 @@ NULL
 #' @method print aucTMB
 #' @export
 print.aucTMB <- function(x, n=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
   cat("Areas under the curves between the times [from,to]:\n\n")
   cname <- names(x$curves)
   if (is.null(cname)) cname <- rep("", length(x$estimates))
@@ -259,6 +260,7 @@ print.aucTMB <- function(x, n=NULL, ...){
 #' @rdname aucTMB-methods
 #' @export
 coef.aucTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "coef"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "coef")
   object$estimates
 }
@@ -266,6 +268,7 @@ coef.aucTMB <- function(object, ...){
 #' @rdname aucTMB-methods
 #' @export
 vcov.aucTMB <- function(object, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "vcov"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "vcov")
   object$variance
 }
@@ -299,7 +302,9 @@ vcov.aucTMB <- function(object, ...){
 #' confint(a, method="profile")
 #' @export
 confint.aucTMB <- function(object, parm=NULL, level=0.95, method=c("wald", "profile", "boot"), nsim=500, seed=NULL, boot=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "confint", extra=c(names(formals(profile.aucTMB)), names(formals(getboot)))))) return(eval.parent(cl))
   method <- if (!is.null(boot)) "boot" else match.arg(method)
+  nsimunused(match.call(), "method", method)
   confintestimates(object, parm, level, method, nsim, seed, boot, ..., what="areas",
     value=function(i, lpv) aucvalue(object$fit, lpv, object$lower[[i]], object$upper[[i]]),
     precheck=function(method, parm){
@@ -366,6 +371,7 @@ auclinear <- function(fit, lpv, from, to){
 #' confint(pr)
 #' @export
 profile.aucTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=interactive(), ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "profile")
   fit <- fitted$fit
   est <- coef(fitted)

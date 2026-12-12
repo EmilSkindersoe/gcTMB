@@ -90,6 +90,8 @@
 #' @export
 createmodel <- function(fit, method=c("drop", "scm", "scm+", "samba", "cossac"), criterion=c("p", "AIC", "BIC", "BICc"),
                         p.drop=0.05, mechanistic=NULL, maxsteps=Inf, progress=interactive(), trace=interactive(), ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "createmodel"))) return(eval.parent(cl))
+  warnunused(match.call(expand.dots=FALSE)$..., "createmodel")
   method <- match.arg(method)
   if (method != "drop")
     stop("method = \"", method, "\" is not implemented yet; only method = \"drop\" is available.", call.=FALSE)
@@ -225,6 +227,7 @@ termkey <- function(x){
 #' @rdname createmodel
 #' @export
 print.gcTMBcreatemodel <- function(x, digits=max(getOption("digits") - 2L, 3L), ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
   cat("Model building by createmodel(), method = \"", x$method, "\": backward elimination\n", sep="")
   cat(if (x$criterion == "p") paste0("Dropping the term with the largest likelihood ratio p-value above ", x$p.drop)
       else paste0("Dropping the term whose removal lowers ", x$criterion, " the most"), "\n", sep="")

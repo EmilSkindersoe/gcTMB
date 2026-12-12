@@ -148,7 +148,7 @@ test_that("the progress bar shows failures, time per fit and time left, coloured
   out <- strsplit(paste(out, collapse=""), "\r", fixed=TRUE)[[1]][-1]
   green <- "\033[32m"; orange <- "\033[38;5;208m"; red <- "\033[31m"; yellow <- "\033[33m"
   expect_match(out[1], paste0("[", green, "==>     \033[0m] 1/4  25%"), fixed=TRUE)
-  expect_match(out[1], paste0(green, "1.0 s per fit\033[0m (fit: 1.0 s)"), fixed=TRUE)
+  expect_match(out[1], paste0(green, "1.0 s per fit\033[0m (original fit took 1.0 s)"), fixed=TRUE)
   expect_match(out[1], "~30 s left", fixed=TRUE)
   # one of two failed: red, and named
   expect_match(out[2], paste0("[", red, "====>   \033[0m] 2/4  50%"), fixed=TRUE)
@@ -161,6 +161,6 @@ test_that("the progress bar shows failures, time per fit and time left, coloured
   out <- paste(capture.output({ pb$update(0.5); pb$close() }), collapse="")
   expect_no_match(out, "\033[", fixed=TRUE)
   expect_match(out, "0.50 s per fit", fixed=TRUE)
-  expect_no_match(out, "(fit:", fixed=TRUE)
+  expect_no_match(out, "(original fit took", fixed=TRUE)
   expect_silent(fitbar(3, FALSE)$update(1))
 })

@@ -55,6 +55,7 @@ bootstrap <- function(object, nsim=500, seed=NULL, progress=interactive()){
 #' @method print bootstrap.gcTMB
 #' @export
 print.bootstrap.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=NULL, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
   est <- x$estimates
   ok <- !is.na(est[, 1])
   cat("Parametric bootstrap: ", sum(ok), " of ", x$nsim, " fits converged\n\n", sep="")
@@ -70,6 +71,7 @@ print.bootstrap.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n
 #' @rdname bootstrap
 #' @export
 confint.bootstrap.gcTMB <- function(object, parm=NULL, level=0.95, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "confint"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "confint")
   est <- coef(object$fit)
   if (is.null(parm)) parm <- seq_along(est)

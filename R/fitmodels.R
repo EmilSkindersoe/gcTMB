@@ -72,6 +72,7 @@
 #' @export
 fitmodels <- function(form, data, models=c("logistic", "gompertz", "hill", "weibull", "normal", "gamma"),
                       fform=NULL, fix=NULL, link=NULL, start=NULL, ..., rank="AIC", parallel=TRUE, progress=interactive()){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "fitmodels", extra=names(formals(gcTMB))))) return(eval.parent(cl))
   if (!is.character(models) || length(models) == 0) stop("models must be a character vector of growth models.")
   labels <- if (is.null(names(models))) models else ifelse(names(models) == "", models, names(models))
   labels <- make.unique(labels)
@@ -221,6 +222,7 @@ specline <- function(sp){
 #' @param digits Integer. Number of significant digits
 #' @export
 print.gcTMBmodels <- function(x, digits=4, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "print")
   tab <- attr(x, "criteria")
   rk <- attr(x, "rank")
@@ -309,6 +311,7 @@ selectedmodels <- function(x){
 #' plot(fits)
 #' @export
 plot.gcTMBmodels <- function(x, models=NULL, npoints=200, ...){
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "plot"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "plot")
   if (!requireNamespace("ggplot2", quietly=TRUE)) stop("plot needs the package ggplot2.")
   # the columns of the data of the plot, for R CMD check
