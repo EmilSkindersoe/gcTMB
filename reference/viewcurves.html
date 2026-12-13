@@ -15,7 +15,7 @@ of the largest increase and decrease between successive observations in red (out
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.12</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.13</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,7 @@ of the largest increase and decrease between successive observations in red (out
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
+    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -97,7 +98,8 @@ of the largest increase and decrease between successive observations in red (<co
 
 <dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
 <dd><p>Columns, unquoted, with <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> for several, or NULL. The columns that together identify an individual; NULL (default)
-for a single curve of all observations.</p></dd>
+for a single curve of all observations. In the app, the individuals can also be stepped through
+by the values of one of several columns, e.g. by plot, see Details.</p></dd>
 
 
 <dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
@@ -165,6 +167,12 @@ several with <code><a href="https://rdrr.io/r/base/c.html" class="external-link"
 for plants numbered within plots, and are labelled by their values joined by ":". Without
 <code>id</code>, all observations are one curve. The rows are sorted by <code>x</code> within each individual,
 and rows with a missing <code>x</code> or <code>y</code> are left out.</p>
+<p>With several <code>id</code> columns, the app can also step through the values of each column that has
+fewer values than there are individuals, e.g. the plots of <code>id=c(Plot_ID, Plant_ID)</code>: "Step
+through" chooses the level, from the individuals (the default) to the coarsest column, and the
+selected unit shows all its individuals together, each still a curve of its own, in both graphs.
+The order of the <code>id</code> columns does not matter for this. Changing the level keeps the place: a
+plant moves to its plot, and a plot to its first plant.</p>
 <p>Each covariate gets a filter: a choice of one value for a character, factor or logical covariate,
 or a numeric one with at most 12 distinct values, and a range for the other numeric covariates.
 The filters select observations, and the previous and next buttons (or the left and right arrow
@@ -206,6 +214,9 @@ covariate on a continuous scale, the means are those of all the individuals of a
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"shiny"</span>, quietly<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu">viewcurves</span><span class="op">(</span><span class="va">FabaHeights26</span>, x<span class="op">=</span><span class="va">DAS</span>, y<span class="op">=</span><span class="va">Height</span>, id<span class="op">=</span><span class="va">Plant_ID</span>,</span></span>
+<span class="r-in"><span>             covariates<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">Genotype</span>, <span class="va">Treatment</span>, <span class="va">Soil</span><span class="op">)</span>, colour<span class="op">=</span><span class="va">Genotype</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="co"># step through the plots, with all the plants of a plot together ("Step through" in the app)</span></span></span>
+<span class="r-in"><span>  <span class="fu">viewcurves</span><span class="op">(</span><span class="va">FabaHeights26</span>, x<span class="op">=</span><span class="va">DAS</span>, y<span class="op">=</span><span class="va">Height</span>, id<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">Plot_ID</span>, <span class="va">Plant_ID</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>             covariates<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">Genotype</span>, <span class="va">Treatment</span>, <span class="va">Soil</span><span class="op">)</span>, colour<span class="op">=</span><span class="va">Genotype</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-in"><span><span class="co"># the curves and growth rates of all plants, coloured by genotype, line type by treatment, with</span></span></span>

@@ -1,5 +1,67 @@
 # Changelog
 
+## gcTMB 0.2.13
+
+- [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  gains `method = "cossac"` (Ayral et al. 2021) and `method = "samba"`
+  (Prague & Lavielle 2022), for models with random effects. Both draw
+  the random effects from their conditional distribution (averaged over
+  `nsamples` draws, default 10), which takes no refit. The draws are
+  random: use [`set.seed()`](https://rdrr.io/r/base/Random.html) for a
+  reproducible path.
+  - COSSAC alternates backward and forward steps, trying the relations
+    of `covariates` one at a time in the order of their tests on the
+    random effects (thresholds `p.screen`, default 0.3 forward and 0.01
+    backward), and accepting the first that passes the likelihood ratio
+    test or lowers `criterion`.
+  - SAMBA selects in each iteration, from the draws, the covariates of
+    each parameter with random effects (by a linear regression of the
+    drawn individual parameters, with the hierarchy of interactions),
+    the blocks of correlated random effects, and the variance function
+    (constant, `varPower`, `varConstPower`, lognormal) with the
+    correlation of the residuals (none, `corCAR1`, `corExp` or `corGaus`
+    with or without a nugget); the best residual models are confirmed by
+    refits. It stops when the selection repeats. The new argument
+    `components` chooses what it selects.
+  - Both are as conservative as SCM: relations enter at p \< 0.01 (for
+    SAMBA, the penalty of the regression is the quantile of that test)
+    and a final backward elimination by refits removes those with p \>
+    0.001; the structures, not all nested, are chosen by BICc.
+  - The relations on parameters without random effects cannot be
+    informed by the draws and are left out, with a warning;
+    `followup = "scm+"` (or `"scm"`) searches them by SCM+ from the
+    model that COSSAC or SAMBA identified. `$identified` keeps that
+    model, and `verbose` reports it.
+- The argument `trace` of
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  is now called `verbose`; `trace` still works, with a warning.
+- The print of a SAMBA result lists the changes of each iteration below
+  the path, which no longer becomes too wide for the console. The long
+  lines of the print of
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  and the messages of `verbose` for COSSAC and SAMBA are wrapped to the
+  width of the console.
+- A variance function that is 0 at some observations, or can become 0
+  there (e.g. `varPower(form = ~ fitted(.))` where a truncated curve is
+  0, at its start `b4`), gives a warning at the starting values or at
+  the estimates. The fit is not stopped: the optimiser is left to try,
+  and may still find an informative fit. `varPower` and `varConstPower`
+  now give `|v|^power` of 0 (1 for the power 0) where `v = 0`, with
+  finite derivatives, instead of NaN. SAMBA no longer leaves out
+  `varPower` when the curve is 0 at some observations.
+- New vignette *Building a model: SCM and SAMBA*
+  ([`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md)):
+  SCM and SCM+ for a model with fixed effects (`SorghumMaize`) and SAMBA
+  for a mixed model (a subset of `FabaHeights26`).
+- The app of
+  [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md)
+  can step through the values of an `id` column with fewer values than
+  there are individuals, e.g. the plots of `id = c(Plot_ID, Plant_ID)`:
+  “Step through” chooses the level, and the selected plot shows all its
+  plants together, each still a curve of its own, with their growth
+  rates. Changing the level keeps the place (a plant moves to its plot,
+  a plot to its first plant). The default stays the individuals.
+
 ## gcTMB 0.2.12
 
 - [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)

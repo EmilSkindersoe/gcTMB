@@ -4,16 +4,19 @@
 model by a selection algorithm, chosen by `method`: `"drop"`, backward
 elimination of the terms of `fform`; `"scm"`, stepwise covariate
 modelling, forward inclusion and backward elimination of candidate
-parameter-covariate relations; and `"scm+"`, the faster variant SCM+ of
-it. The methods `"samba"` and `"cossac"` are planned and stop with an
-error for now.
+parameter-covariate relations; `"scm+"`, the faster variant SCM+ of it;
+`"cossac"`, which chooses the relations to try from the random effects
+drawn from their conditional distribution, and needs far fewer refits;
+and `"samba"`, which selects from such draws the covariates, the
+correlations of the random effects, the variance function and the
+correlation of the residuals.
 
 ## Usage
 
 ``` r
 createmodel(
   fit,
-  method = c("drop", "scm", "scm+", "samba", "cossac"),
+  method = c("drop", "scm", "scm+", "cossac", "samba"),
   criterion = c("p", "AIC", "BIC", "BICc"),
   p.drop = 0.05,
   mechanistic = NULL,
@@ -21,9 +24,13 @@ createmodel(
   exploratory = NULL,
   p.forward = NULL,
   p.backward = NULL,
+  p.screen = NULL,
+  nsamples = NULL,
+  components = NULL,
+  followup = NULL,
   maxsteps = Inf,
   progress = interactive(),
-  trace = interactive(),
+  verbose = interactive(),
   ...
 )
 
@@ -38,22 +45,27 @@ print(x, digits = max(getOption("digits") - 2L, 3L), ...)
   A gcTMB object, the result of
   [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md):
   the starting model. For `"drop"`, with all candidate terms in `fform`;
-  for `"scm"` and `"scm+"`, the base model.
+  for the other methods, the base model, with random effects for
+  `"cossac"` and `"samba"`.
 
 - method:
 
   Character string. The algorithm: "drop" (default), backward
-  elimination; "scm", stepwise covariate modelling; "scm+", SCM+.
-  "samba" and "cossac" are not implemented yet.
+  elimination; "scm", stepwise covariate modelling; "scm+", SCM+;
+  "cossac", COSSAC; "samba", SAMBA.
 
 - criterion:
 
-  Character string. The rule of `method = "drop"`: "p" (default) drops
-  the term with the largest likelihood ratio p-value above `p.drop`;
-  "AIC", "BIC" or "BICc" (see
+  Character string. For `method = "drop"`: "p" (default) drops the term
+  with the largest likelihood ratio p-value above `p.drop`; "AIC", "BIC"
+  or "BICc" (see
   [`criteria`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md))
-  the term whose removal lowers the criterion the most. `"scm"` and
-  `"scm+"` use the p-values.
+  the term whose removal lowers the criterion the most. For `"cossac"`:
+  "p" (default) accepts by likelihood ratio tests, the others if the
+  criterion decreases. For `"samba"`: "p" (default) selects the
+  covariates at the thresholds of the likelihood ratio tests and the
+  structures by BICc; "AIC", "BIC" or "BICc" selects all by that
+  criterion. `"scm"` and `"scm+"` use the p-values.
 
 - p.drop:
 
@@ -70,11 +82,12 @@ print(x, digits = max(getOption("digits") - 2L, 3L), ...)
 
 - covariates:
 
-  Formula or list of formulas. For `"scm"` and `"scm+"`, the candidate
-  relations: `~ Soil + Irrigation` for each covariate on every estimated
-  parameter, `b1 + b2 ~ Soil` on the parameters named, or a list of such
-  formulas, e.g. `list(b1 ~ Soil, b2 ~ Soil * Irrigation)`. Interactions
-  are candidates only when listed, as `Soil:Irrigation` or by `*`.
+  Formula, list of formulas or NULL. For all methods but `"drop"`, the
+  candidate relations: `~ Soil + Irrigation` for each covariate on every
+  estimated parameter, `b1 + b2 ~ Soil` on the parameters named, or a
+  list of such formulas, e.g. `list(b1 ~ Soil, b2 ~ Soil * Irrigation)`.
+  Interactions are candidates only when listed, as `Soil:Irrigation` or
+  by `*`.
 
 - exploratory:
 
@@ -84,23 +97,57 @@ print(x, digits = max(getOption("digits") - 2L, 3L), ...)
 
 - p.forward, p.backward:
 
-  Numeric or NULL. For `"scm"` and `"scm+"`, the thresholds of the
-  likelihood ratio tests: a relation is added if its p-value is below
-  `p.forward` and removed if it is above `p.backward`. NULL (default):
-  0.01 and 0.001.
+  Numeric or NULL. The thresholds of the likelihood ratio tests: a
+  relation is added if its p-value is below `p.forward` and removed if
+  it is above `p.backward` (for `"samba"`, the regression of the
+  covariates and the final backward elimination; also those of
+  `followup`). NULL (default): 0.01 and 0.001.
+
+- p.screen:
+
+  Numeric vector of length 2 or NULL. For `"cossac"`, the thresholds of
+  the tests on the random effects: a relation is tried in the forward
+  step if its p-value is below `p.screen[1]`, in the backward step if it
+  is above `p.screen[2]`. NULL (default): c(0.3, 0.01).
+
+- nsamples:
+
+  Integer or NULL. For `"cossac"` and `"samba"`, the number of draws of
+  the random effects from their conditional distribution, averaged for
+  the tests and the selection. NULL (default): 10.
+
+- components:
+
+  Character vector or NULL. For `"samba"`, the components to select,
+  some of "covariates", "ranef" (the correlations of the random
+  effects), "variance" (the variance function) and "autocorrelation"
+  (the correlation of the residuals). NULL (default): all four, without
+  "covariates" when `covariates` is NULL.
+
+- followup:
+
+  Character string or NULL. For `"cossac"` and `"samba"`: "scm+" (or
+  "scm") searches the candidate relations on the parameters without
+  random effects by SCM+ (or SCM) from the model they identified, to
+  examine covariate effects outside the parameters with random effects;
+  NULL or "none" (default): none, and those relations are left out.
 
 - maxsteps:
 
-  Integer. The largest number of terms to drop (`"drop"`) or to add in
-  the forward search (`"scm"`, `"scm+"`); default no limit.
+  Integer. The largest number of terms to drop (`"drop"`), to add in the
+  forward search (`"scm"`, `"scm+"`), of relations accepted (`"cossac"`)
+  or of iterations (`"samba"`); default no limit.
 
 - progress:
 
   Logical. Show a progress bar for the refits of each round.
 
-- trace:
+- verbose:
 
-  Logical. Report each round by a message.
+  Logical. Report each round, step or iteration by a message: what was
+  tried, its test or criterion, and what was dropped, added or kept
+  (default in interactive sessions). It was called `trace` up to version
+  0.2.12, which still works, with a warning.
 
 - x, digits, ...:
 
@@ -128,8 +175,23 @@ added one at a time, with the same columns (Df and LR of the added term)
 and the refits in its attribute `"fits"`. Also `notes`, the refits that
 failed or did not converge in each step; `method`, `criterion`, `p.drop`
 or `p.forward` and `p.backward`, `mechanistic`, the candidate relations
-`covariates` and `exploratory`, and `stop`, why the search stopped.
-`print` shows the path as a table.
+`covariates` and `exploratory`, and `stop`, why the search stopped. For
+`"cossac"`, the path has the accepted relations (`Step` `"forward"` or
+`"backward"`, `"final backward"`, and e.g. `"SCM+ forward"` for
+`followup`); `steps` holds, for each iteration, the relations tried in
+order, with the p-value of their test on the random effects
+(`p.screen`), their likelihood ratio test and criteria, and whether the
+fit was new or fitted before, and the tests of all relations in its
+attribute `"screen"`; also `runs`, the number of refits. For `"samba"`,
+the path has a row for each iteration with what it changed (`Term`), and
+the columns `ranef` (the blocks of correlated random effects),
+`variance` and `correlation`; `steps` holds for each iteration the
+covariate models evaluated for each parameter, the blocks, and the
+residual models, by criterion; `selected` is the row of the path of the
+model SAMBA chose; `components`. For both, `identified` is the model
+identified by COSSAC or SAMBA alone (before `followup`), `scm` the
+relations on parameters without random effects, and `followup`. `print`
+shows the path as a table.
 
 ## Details
 
@@ -186,16 +248,102 @@ refits start from the estimates of the current model instead. Most steps
 then refit far fewer candidates than SCM, which retries all of them in
 every step, with usually the same selection.
 
+`method = "cossac"` is COSSAC (Ayral et al. 2021). It alternates
+backward and forward steps, and tries the relations one at a time, in
+the order of tests on the random effects of the current model, which
+take no refit: the random effects are drawn `nsamples` times from their
+conditional distribution given the data and averaged. A forward step
+tries the relations not in the model whose test p-value is below
+`p.screen[1]` (default 0.3), the smallest first: a Pearson correlation
+test between the random effects of the parameter and a numeric
+covariate, a one-way ANOVA for a factor (for an interaction, the F test
+of the interaction over the terms it contains). A backward step tries
+the candidate relations in the model whose p-value is above
+`p.screen[2]` (default 0.01), the largest first: the t or F test of the
+relation in the linear regression of the individual parameters (on the
+scale of the link) on all the terms of their parameter. Each relation
+tried is refitted, and the first one that passes the likelihood ratio
+test (added at p \< `p.forward`, removed at p \> `p.backward`) or, with
+`criterion = "AIC"`, `"BIC"` or `"BICc"`, lowers the criterion, is
+accepted, and the next iteration starts from the new model with the step
+opposite to the one accepted (the first with the backward step). A model
+fitted before is not fitted again, and a move back to a model of the
+path is not tried (as in the example of the paper). The search stops
+when neither step accepts a relation. The thresholds are those of SCM,
+0.01 and 0.001, stricter than the paper's 0.05 and 0.01, to guard
+against relations that enter by chance; for the same reason, a final
+backward elimination by refits, as in SCM, removes the relations whose
+p-value is then above `p.backward`.
+
+`method = "samba"` is SAMBA (Prague & Lavielle 2022). In each iteration,
+the random effects are drawn `nsamples` times from their conditional
+distribution under the current model, and four components of the model
+are selected from the draws, without refits (`components`, all by
+default): the covariates, by a linear regression of the averaged
+individual parameters (on the scale of the link) of each parameter with
+a random intercept on the candidate relations, among all hierarchical
+subsets (an interaction only with the terms it contains) for at most 10
+candidates on a parameter, a stepwise search otherwise; the correlations
+of the random effects, as the blocks of correlated random effects
+(`rform = b1 + b2 ~ 1 | ID` for a block, separate terms for uncorrelated
+ones) that fit the random effects of these regressions best, blocks of
+up to k + 1 random effects in iteration k; and the variance function
+(constant, `varPower` or `varConstPower` of the fitted curve, or the
+lognormal family) together with the correlation of the residuals (none,
+`corCAR1`, `corExp` with a nugget, `corGaus` with or without a nugget,
+in the time within the levels of the random effect), fitted to the
+residuals of the drawn curves. The model with the selected components is
+fitted, from the estimates of the current model (and of the residual
+fits), and the next iteration starts from it; the search stops when the
+selection gives the current model again, or one fitted before. The
+result is the model of the path with the smallest BICc (usually the
+last). With `criterion = "p"` (default), a covariate enters the
+regression as a likelihood ratio test at p \< `p.forward` would (its
+penalty is the quantile of that test), and a final backward elimination
+by refits, as in SCM, removes the relations whose p-value is above
+`p.backward`: as conservative as SCM. The structures, which are not all
+nested (e.g. `varPower` against the lognormal family), are chosen by
+BICc, with the penalty log N per covariance of the random effects (N
+levels) and log n per parameter of the residuals (n observations), as in
+the paper. With `criterion = "AIC"`, `"BIC"` or `"BICc"`, all components
+are chosen by that criterion, as in the paper (log N per coefficient of
+a covariate, for BIC and BICc), without the backward elimination. The
+variance function and the correlation of the residuals are selected for
+the gaussian and lognormal families only, and the blocks only for random
+intercepts on one grouping factor; the other structures of the starting
+model are kept.
+
+For `"cossac"` and `"samba"`, the starting model needs random effects
+(`rform`). The random effects of a parameter are those of its random
+intercept (of several terms, the one with the most levels); the
+covariates are taken at the levels of its grouping factor (their mean,
+or the most frequent level of a factor, if they vary within a level,
+with a warning). The draws use the Laplace approximation of the
+conditional distribution (normal, at the conditional modes), and are
+random: use [`set.seed()`](https://rdrr.io/r/base/Random.html) for a
+reproducible path. The refits run one at a time, as each depends on the
+one before.
+
+The relations on parameters without random effects (e.g. b3 of most
+models) cannot be informed by the draws, and COSSAC and SAMBA leave them
+out, with a warning. To examine covariate effects on these parameters as
+well, set `followup = "scm+"` (or `"scm"`): from the model that COSSAC
+or SAMBA identified, SCM+ then searches the candidate relations on the
+parameters without random effects by refits, with `p.forward` and
+`p.backward`, as in the Monolix implementation of COSSAC. The result
+keeps the model identified by COSSAC or SAMBA alone in `identified`, and
+`verbose` reports both.
+
 The terms of `mechanistic` are never removed, e.g.
 `mechanistic = list(b1 ~ Genotype)` keeps the genotype on the asymptote,
 whatever its test; a term given there keeps also the terms it contains,
 by marginality (`b1 ~ Genotype:Soil` keeps `Genotype` and `Soil` on b1).
-The terms must be in `fform` of the fit. With `"scm"` and `"scm+"` it
+The terms must be in `fform` of the fit. With the other methods it
 matters only for candidates already in `fform`, as the other terms of
 `fform` are never removed anyway.
 
-The refits of each round or step run in parallel after
-`future::plan(future::multisession)` (see
+The refits of each round or step of `"drop"`, `"scm"` and `"scm+"` run
+in parallel after `future::plan(future::multisession)` (see
 [gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md)),
 as in `drop1`, and start from the estimates of the current model. A
 refit that fails, or does not pass
@@ -237,6 +385,15 @@ within NONMEM. Pharmaceutical Research 15:1463-1468.
 Svensson RJ, Jonsson EN (2022). Efficient and relevant stepwise
 covariate model building for pharmacometrics. CPT: Pharmacometrics &
 Systems Pharmacology 11:1210-1222.
+
+Ayral G, Si Abdallah J-F, Magnard C, Chauvin J (2021). A novel method
+based on unbiased correlations tests for covariate selection in
+nonlinear mixed effects models: the COSSAC approach. CPT:
+Pharmacometrics & Systems Pharmacology 10:318-329.
+
+Prague M, Lavielle M (2022). SAMBA: a novel method for fast automatic
+model building in nonlinear mixed-effects models. CPT: Pharmacometrics &
+Systems Pharmacology 11:161-172.
 
 Ribbing J, Jonsson EN (2004). Power, selection bias and predictive
 performance of the population pharmacokinetic covariate model. Journal
@@ -311,8 +468,10 @@ createmodel(fit, criterion = "BIC", mechanistic = b1 ~ trt)
 # stepwise covariate modelling from the model without covariates
 fit0 <- gcTMB(Height ~ DAS, data = FabaHeights25)
 createmodel(fit0, method = "scm+", covariates = ~ trt)
-#> Model building by createmodel(), method = "scm+": stepwise covariate modelling (SCM+, with adaptive scope reduction)
-#> Forward inclusion at p < 0.01, backward elimination at p > 0.001 (likelihood ratio tests)
+#> Model building by createmodel(), method = "scm+": stepwise covariate
+#>   modelling (SCM+, with adaptive scope reduction)
+#> Forward inclusion at p < 0.01, backward elimination at p > 0.001
+#>   (likelihood ratio tests)
 #> Candidate relations: b1: trt, b2: trt, b3: trt
 #> 
 #> Path:
@@ -343,5 +502,11 @@ fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype,
               rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights26)
 createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
 future::plan(future::sequential)
+# from the random effects: COSSAC and SAMBA
+set.seed(1)
+createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment)
+createmodel(fitg, method = "samba", covariates = b1 + b2 ~ Soil * Treatment)
+# covariates on b3 (no random effects) as well, by SCM+ from the model of COSSAC
+createmodel(fitg, method = "cossac", covariates = ~ Soil * Treatment, followup = "scm+")
 } # }
 ```

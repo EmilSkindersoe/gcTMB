@@ -39,7 +39,13 @@ go into each topic in depth:
 6.  *Simulation*
     ([`vignette("simulation")`](https://emilskindersoe.github.io/gcTMB/articles/simulation.md)):
     simulation studies, including the recovery of the autocorrelation
-    parameter and of a variance function.
+    parameter and of a variance function;
+7.  *Building a model: SCM and SAMBA*
+    ([`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md)):
+    automatic model building with
+    [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md),
+    by stepwise covariate modelling for a model with fixed effects and
+    by SAMBA for a mixed model.
 
 ## Growth models
 
@@ -98,6 +104,16 @@ viewcurves(FabaHeights26, x = DAS, y = Height, id = Plant_ID, covariates = Genot
 ```
 
 ![](gcTMB_files/figure-html/unnamed-chunk-1-1.png)
+
+With several `id` columns, the app can also step through whole plots:
+“Step through” switches between the plants and the plots, and a plot
+shows all its plants together, each still a curve of its own:
+
+``` r
+
+viewcurves(FabaHeights26, x = DAS, y = Height, id = c(Plot_ID, Plant_ID),
+           covariates = c(Genotype, Treatment, Soil), colour = Genotype)
+```
 
 ## Fitting a growth curve
 
@@ -209,7 +225,7 @@ fits
 plot(fits, models = c("logistic", "richards", "gompertz", "beta_capped", "linear"))
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-3-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-4-1.png)
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) gives confidence
 intervals of the mean by the delta method and prediction intervals of
@@ -233,7 +249,7 @@ ggplot(FabaHeights26, aes(x = DAS, y = Height)) +
   theme_gcTMB()
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-4-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-5-1.png)
 
 ``` r
 
@@ -265,7 +281,7 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   theme_gcTMB()
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-5-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-6-1.png)
 
 ## Fixed and random effects
 
@@ -395,6 +411,23 @@ fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 + b2 ~ 1 | Pl
 createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
 ```
 
+`method = "cossac"` and `"samba"` work from the random effects drawn
+from their conditional distribution, and need far fewer refits; SAMBA
+also selects the correlations of the random effects, the variance
+function and the correlation of the residuals. `verbose = TRUE` reports
+each step and the model they identified:
+
+``` r
+
+set.seed(1)
+createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment, verbose = TRUE)
+```
+
+The vignette *Building a model: SCM and SAMBA*
+([`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md))
+runs SCM and SCM+ on a model with fixed effects and SAMBA on a mixed
+model.
+
 `plot(type = "curves")` draws the curves of the plants and, next to
 them, the population curves of each soil type and genotype and their
 growth rates, with their 95% confidence intervals:
@@ -406,7 +439,7 @@ p$curves_plot + labs(x = "Days after sowing", colour = "Genotype", linetype = "S
                 title = "Curve of each plant (thin) and of each soil and genotype (thick)")
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-11-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-13-1.png)
 
 [`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md)
 gives the fit with the sandwich (cluster-robust) covariance of the
@@ -859,7 +892,7 @@ between them, with that of the fitted structure; the vignette
 plot(fitrec, type = "correlation")
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-25-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-27-1.png)
 
 In space,
 [`corExp()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
@@ -926,7 +959,7 @@ deviation of the residuals of each day as points:
 plot(fitrev, type = "variance", xgrid = seq(0, 125, by = 0.5))
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-27-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-29-1.png)
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) gives confidence
 intervals of the population curves by the delta method, here of the soil
@@ -946,7 +979,7 @@ ggplot(ci, aes(x = DAS, y = fit, colour = trt, fill = trt)) +
   theme_gcTMB()
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-28-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-30-1.png)
 
 The vignette *Variance functions* shows how variance functions change
 the confidence intervals of a curve, and how they trade off against

@@ -347,6 +347,67 @@ holds the table of every step. The relations were selected on the same
 data, the added ones for their large effects, so their tests in the
 final model are optimistic.
 
+### COSSAC and SAMBA: building the model from the random effects
+
+With random effects, the random effects themselves tell which covariates
+may be missing: a covariate that acts on the asymptote shows up as a
+correlation between the random effects of `b1` and the covariate.
+`method = "cossac"` and `method = "samba"` use this to refit far fewer
+models than SCM. Both draw the random effects from their conditional
+distribution given the data (`nsamples` draws, averaged; 10 by default),
+which takes no refit.
+
+COSSAC (Ayral et al., 2021) alternates backward and forward steps and
+tries the relations one at a time. The forward step tries the relations
+not in the model, in the order of the p-values of their correlation (or
+one-way ANOVA) with the random effects, only those below 0.3, and
+accepts the first that passes the likelihood ratio test. The backward
+step tries the relations in the model, in the order of their p-values in
+a regression of the individual parameters, only those above 0.01, and
+removes the first that fails it. The next iteration starts from the new
+model with the other step, and a model on the path is not visited again.
+
+SAMBA (Prague & Lavielle, 2022) selects, in each iteration and from the
+draws alone, the covariates of each parameter (by a linear regression of
+the drawn individual parameters on the candidates), the blocks of
+correlated random effects, and the variance function together with the
+correlation of the residuals (fitted to the residuals of the drawn
+curves). The best residual models are confirmed by refits, the model
+with the lowest BICc goes on to the next iteration, and the search stops
+when the selection gives the same model again.
+
+Both are as conservative as SCM, to avoid relations that enter by
+chance: a relation enters at p \< 0.01, and a final backward elimination
+by refits removes those whose p-value is then above 0.001. The
+structures of SAMBA, which are not all nested (e.g. `varPower` against
+the lognormal family), are chosen by BICc.
+
+The draws cannot inform the relations on parameters without random
+effects (here `b3`), so both methods leave them out, with a warning.
+`followup = "scm+"` searches them by SCM+ from the model that COSSAC or
+SAMBA identified. `verbose = TRUE` reports each step and the model
+identified by COSSAC or SAMBA alone, which the result keeps in
+`$identified`. The draws are random:
+[`set.seed()`](https://rdrr.io/r/base/Random.html) makes the path
+reproducible.
+
+``` r
+
+set.seed(1)
+cc <- createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment, verbose = TRUE)
+cc$steps[["iteration 1"]]   # the relations tried, with their screening p-values
+sa <- createmodel(fitg, method = "samba", covariates = ~ Soil * Treatment, followup = "scm+",
+                  verbose = TRUE)
+sa$identified               # the model of SAMBA alone, before SCM+ on b3
+```
+
+The methods need not agree: they search different paths, and SAMBA also
+changes the structure of the random effects and of the residuals.
+Compare the final models by
+[`anova()`](https://rdrr.io/r/stats/anova.html) or
+[`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md)
+before choosing.
+
 ### Comparing the levels of a factor
 
 [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
@@ -720,7 +781,7 @@ p$curves_plot + labs(x = "Diameter at breast height (cm)", colour = "Mean diamet
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-19-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-20-1.png)
 
 ``` r
 
@@ -737,7 +798,7 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-20-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-21-1.png)
 
 ### Nested random effects: the curves of each level
 
@@ -864,7 +925,7 @@ ggplot(cbind(nd, pb1), aes(x = Treatment, y = fit)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-23-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-24-1.png)
 
 ## Non-normal responses
 
@@ -960,7 +1021,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods, colour = Genotype)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-25-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-26-1.png)
 
 By genotype, the curves of the plants together with the population
 curves of the genotypes (`random = FALSE`), the fixed effects, with 95%
@@ -982,7 +1043,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-26-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-27-1.png)
 
 The estimated threshold improves the fit over the default threshold at
 sowing:
@@ -1014,7 +1075,7 @@ draws are random, and `seed` makes the plots reproducible.
 plot(fitp, seed = 1)
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-28-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-29-1.png)
 
 The observation with the largest residual is labelled by its individual,
 here its tube; `outliers` sets how many are labelled, and

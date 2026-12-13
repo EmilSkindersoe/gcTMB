@@ -13,6 +13,8 @@
 - [Variance
   functions](https://emilskindersoe.github.io/gcTMB/articles/variance.md):
 - [Simulation](https://emilskindersoe.github.io/gcTMB/articles/simulation.md):
+- [Building a model: SCM and
+  SAMBA](https://emilskindersoe.github.io/gcTMB/articles/model-building.md):
 
 ### Exploring data
 

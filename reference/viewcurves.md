@@ -47,7 +47,9 @@ viewcurves(
 
   Columns, unquoted, with [`c()`](https://rdrr.io/r/base/c.html) for
   several, or NULL. The columns that together identify an individual;
-  NULL (default) for a single curve of all observations.
+  NULL (default) for a single curve of all observations. In the app, the
+  individuals can also be stepped through by the values of one of
+  several columns, e.g. by plot, see Details.
 
 - covariates:
 
@@ -127,6 +129,15 @@ by their values joined by ":". Without `id`, all observations are one
 curve. The rows are sorted by `x` within each individual, and rows with
 a missing `x` or `y` are left out.
 
+With several `id` columns, the app can also step through the values of
+each column that has fewer values than there are individuals, e.g. the
+plots of `id=c(Plot_ID, Plant_ID)`: "Step through" chooses the level,
+from the individuals (the default) to the coarsest column, and the
+selected unit shows all its individuals together, each still a curve of
+its own, in both graphs. The order of the `id` columns does not matter
+for this. Changing the level keeps the place: a plant moves to its plot,
+and a plot to its first plant.
+
 Each covariate gets a filter: a choice of one value for a character,
 factor or logical covariate, or a numeric one with at most 12 distinct
 values, and a range for the other numeric covariates. The filters select
@@ -186,6 +197,9 @@ individuals of a panel, in black.
 ``` r
 if (interactive() && requireNamespace("shiny", quietly=TRUE)) {
   viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID,
+             covariates=c(Genotype, Treatment, Soil), colour=Genotype)
+  # step through the plots, with all the plants of a plot together ("Step through" in the app)
+  viewcurves(FabaHeights26, x=DAS, y=Height, id=c(Plot_ID, Plant_ID),
              covariates=c(Genotype, Treatment, Soil), colour=Genotype)
 }
 # the curves and growth rates of all plants, coloured by genotype, line type by treatment, with

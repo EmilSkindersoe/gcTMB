@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.12</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.13</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,6 +49,7 @@
     <li><a class="dropdown-item" href="articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="articles/simulation.html">Simulation</a></li>
+    <li><a class="dropdown-item" href="articles/model-building.html">Building a model: SCM and SAMBA</a></li>
     <li><a class="dropdown-item" href="articles/viewcurves.html">Exploring observed curves</a></li>
   </ul>
 </li>
@@ -108,7 +109,7 @@
 <li>
 <strong>Inference</strong>: profile likelihood, Wald and parametric bootstrap confidence intervals; likelihood ratio tests with chi-square, F or parametric bootstrap p-values; information criteria; tests of the differences between curves (<code><a href="reference/partest.html">partest()</a></code>), against a reference or between all pairs, with simultaneous confidence intervals; small-sample t and F inference for gaussian models without random effects.</li>
 <li>
-<strong>Model choice</strong>: <code><a href="reference/fitmodels.html">fitmodels()</a></code> fits several growth models to the same data and formulas and ranks them by an information criterion (AIC, BIC or BICc), with a plot of the fitted curves; <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> tests the removal of each fixed-effect term; <code><a href="reference/createmodel.html">createmodel()</a></code> builds the fixed effects by backward elimination (<code>method = "drop"</code>) or by stepwise covariate modelling of candidate covariates (<code>method = "scm"</code> and <code>"scm+"</code>).</li>
+<strong>Model choice</strong>: <code><a href="reference/fitmodels.html">fitmodels()</a></code> fits several growth models to the same data and formulas and ranks them by an information criterion (AIC, BIC or BICc), with a plot of the fitted curves; <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> tests the removal of each fixed-effect term; <code><a href="reference/createmodel.html">createmodel()</a></code> builds the fixed effects by backward elimination (<code>method = "drop"</code>) or by stepwise covariate modelling of candidate covariates (<code>method = "scm"</code> and <code>"scm+"</code>, or from the random effects, <code>"cossac"</code> and <code>"samba"</code>).</li>
 <li>
 <strong>Derived quantities</strong>: times to reach a percentage of the asymptote or a given response (<code><a href="reference/timeto.html">timeto()</a></code>), the maximum growth rate, its timing and the fraction of the asymptote reached then (<code><a href="reference/maxrate.html">maxrate()</a></code>), and the area under the curve between two times (<code><a href="reference/auc.html">auc()</a></code>), with standard errors and confidence intervals.</li>
 <li>
@@ -135,6 +136,8 @@
 <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/variance.pdf" class="external-link">Variance functions</a>: heteroscedastic residuals, with a variance for each stratum, or a power of the fitted curve, its growth rate or a covariate, and how they trade off against random effects and autocorrelation.</li>
 <li>
 <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/simulation.pdf" class="external-link">Simulation</a>: simulation studies, including the recovery of the autocorrelation parameter and of a variance function.</li>
+<li>
+<a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/model-building.pdf" class="external-link">Building a model: SCM and SAMBA</a>: automatic model building with <code><a href="reference/createmodel.html">createmodel()</a></code>, by stepwise covariate modelling for a model with fixed effects and by SAMBA for a mixed model, which also selects the correlations of the random effects, the variance function and the residual correlation.</li>
 </ol>
 <p><a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/gcTMB.pdf" class="external-link">The overview</a> shows most of the features in one document. Each function has a help page, and <code><a href="reference/gcTMB.html">?gcTMB</a></code> describes the models in detail.</p>
 </div>
@@ -502,8 +505,7 @@
 <td>Heights of 320 faba bean plants in a 2026 field trial: four genotypes on two soil types, irrigated or not, 14 days between 28 and 122 days after sowing</td>
 <td>Height (cm)</td>
 <td>
-<code><a href="articles/gcTMB.html">vignette("gcTMB")</a></code>; <code><a href="articles/correlation.html">vignette("correlation")</a></code>, with autocorrelation; <code><a href="articles/variance.html">vignette("variance")</a></code>
-</td>
+<code><a href="articles/gcTMB.html">vignette("gcTMB")</a></code>; <code><a href="articles/correlation.html">vignette("correlation")</a></code>, with autocorrelation; <code><a href="articles/variance.html">vignette("variance")</a></code>; <code><a href="articles/model-building.html">vignette("model-building")</a></code>, with SAMBA</td>
 </tr>
 <tr>
 <td><code>FabaFlowers26</code></td>
@@ -553,7 +555,7 @@
 <td>Above-ground biomass of fiber sorghum, sweet sorghum and maize at two input levels in four blocks, central Greece (from the package nlraa)</td>
 <td>Biomass</td>
 <td>
-<code><a href="articles/simulation.html">vignette("simulation")</a></code>, with the beta curve and a simulated autocorrelation</td>
+<code><a href="articles/simulation.html">vignette("simulation")</a></code>, with the beta curve and a simulated autocorrelation; <code><a href="articles/model-building.html">vignette("model-building")</a></code>, with SCM</td>
 </tr>
 <tr>
 <td><code>TumourGrowth</code></td>
