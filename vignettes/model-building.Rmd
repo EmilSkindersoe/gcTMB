@@ -1,0 +1,137 @@
+---
+title: "Building a model: SCM and SAMBA"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::pdf_document:
+    fig_crop: false
+vignette: >
+  %\VignetteIndexEntry{7. Building a model: SCM and SAMBA}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  dpi = 150,
+  fig.retina = 2,
+  fig.align = "center",
+  out.width = "100%"
+)
+# on the pkgdown website the printed output keeps the colours of gcTMB, which pkgdown turns into
+# HTML; the PDF vignettes and the vignettes built by R CMD build are printed without colours
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) options(gcTMB.colour = TRUE)
+```
+
+```{r packages, message = FALSE}
+library(gcTMB)
+```
+
+`createmodel()` builds a model from a fitted gcTMB model by a selection algorithm. This vignette shows two of them on small data sets: stepwise covariate modelling (SCM, and its faster variant SCM+) for a model with fixed effects only, and SAMBA for a mixed model, where it also chooses the correlations of the random effects, the variance function and the correlation of the residuals. The methods of `createmodel()`:
+
+| `method` | what it selects | how | for |
+|---|---|---|---|
+| `"drop"` | the terms of `fform` | backward elimination by `drop1()` | a pre-specified design, e.g. `b1 + b2 ~ Genotype * Soil` |
+| `"scm"`, `"scm+"` | candidate relations of `covariates` | forward inclusion and backward elimination by likelihood ratio tests of refits | any model, also without random effects |
+| `"cossac"` | candidate relations of `covariates` | one refit at a time, in the order of tests on the random effects | models with random effects |
+| `"samba"` | relations, blocks of correlated random effects, variance function, residual correlation | selection from draws of the random effects, confirmed by refits | models with random effects |
+
+All of them refit the model many times, and the tests and intervals of the final model are optimistic: its terms were selected on the same data, the added ones for their large effects (Ribbing & Jonsson, 2004). Effects of interest, e.g. the treatments of an experiment, belong in `fform`, pre-specified, and the methods here are for the covariates whose role is not known in advance. The *Fixed and random effects* vignette describes the methods in more detail, and COSSAC.
+
+## Stepwise covariate modelling for a model with fixed effects
+
+`SorghumMaize` holds the biomass of three crops at two input levels (water and nitrogen) in four blocks, from sowing on day 141 to the end of the season, with one plot per crop, input and block: too few curves for random effects, so the model has fixed effects only. The beta growth function rises from zero at sowing, $b_4 = 141$, fixed, to its maximum $b_1$ at the end of growth $b_3$, with the fastest growth at $b_2$. The base model has the same curve for all plots:
+
+```{r sm-base}
+fit0 <- gcTMB(Biomass ~ DOY, data = SorghumMaize, model = "beta", start = c(b4 = 141))
+```
+
+The candidates are the crop, the input level, their interaction and the block, on each of the three estimated parameters: `covariates = ~ Crop * Input + Block` (a formula without a left-hand side puts the terms on every estimated parameter; `b1 + b2 ~ Crop` would name them). SCM adds, in each forward step, the relation with the smallest likelihood ratio p-value against the current model if it is below `p.forward` (0.01), until none is; the backward elimination then removes those whose p-value has risen above `p.backward` (0.001) once the others are in. The thresholds are those of Svensson & Jonsson (2022): conservative, so that what enters is likely real and some modelling is left to do. An interaction is tried only once the terms it contains are in the model on its parameter. SCM+ adds the adaptive scope reduction of Svensson & Jonsson: from the second forward step on, the candidates not significant in an earlier step are set aside and tried again together at the end.
+
+```{r sm-scm}
+scm <- createmodel(fit0, method = "scm", covariates = ~ Crop * Input + Block, progress = FALSE, verbose = FALSE)
+scmplus <- createmodel(fit0, method = "scm+", covariates = ~ Crop * Input + Block, progress = FALSE, verbose = FALSE)
+scmplus
+```
+
+The path lists each step: `forward`, `retest` for the step that tried the set-aside candidates again, and `backward`, which removes a relation that entered at p < 0.01 but does not hold up at the stricter p < 0.001 once the others are in. The final model is `r scmplus$path$fform[nrow(scmplus$path)]`. SCM and SCM+ end at the same model here, and SCM+ needed fewer refits:
+
+```{r sm-compare}
+refits <- function(cm) sum(vapply(cm$steps, nrow, numeric(1)) - 1)
+c(SCM = refits(scm), "SCM+" = refits(scmplus))
+identical(scm$path$fform[nrow(scm$path)], scmplus$path$fform[nrow(scmplus$path)])
+```
+
+`scmplus$steps` holds the table of every step, the candidates added one at a time with their tests, and `scmplus$fit` the final model. `verbose = TRUE` (the default in interactive sessions) reports each step as it happens. `mechanistic` names terms that are never removed, and `exploratory` relations that are searched only after the others.
+
+## SAMBA for a mixed model
+
+`FabaHeights26` holds the heights of 320 faba bean plants in 64 plots, with four genotypes on two soil types, irrigated or not. To keep this vignette fast, we take one plant per plot and five of the fourteen days of measurement: 64 curves of five heights.
+
+```{r faba-data}
+first <- tapply(as.character(FabaHeights26$Plant_ID), FabaHeights26$Plot_ID, function(x) sort(unique(x))[1])
+faba <- subset(FabaHeights26, Plant_ID %in% first & DAS %in% c(28, 49, 69, 90, 114))
+c(rows = nrow(faba), plants = length(unique(faba$Plant_ID)))
+```
+
+The base model is deliberately plain: a logistic curve with uncorrelated random effects of each plant on the asymptote $b_1$ and on the time of the fastest growth $b_2$, a constant residual variance and no residual correlation. `control = list(sdreport = FALSE)` skips the covariance matrix of the estimates, which the selection does not need, in this fit and all the refits.
+
+```{r faba-base}
+fitm <- gcTMB(Height ~ DAS, rform = list(b1 ~ 1 | Plant_ID, b2 ~ 1 | Plant_ID), data = faba,
+              control = list(sdreport = FALSE))
+```
+
+SAMBA (Prague & Lavielle, 2022) learns about the right model from a wrong one. In each iteration it draws the random effects of the plants from their conditional distribution given the data (`nsamples` draws, 10 by default) and, from the draws alone, without refits, selects four components of the model:
+
+- the covariates of each parameter with random effects, by a linear regression of the drawn individual parameters on the candidates, with the hierarchy of interactions;
+- the blocks of correlated random effects, e.g. `b1 + b2 ~ 1 | Plant_ID` for a correlated pair;
+- the variance function (constant, `varPower` or `varConstPower` of the fitted curve, or the lognormal family) together with the correlation of the residuals (none, `corCAR1`, `corExp` with a nugget, `corGaus` with or without one), fitted to the residuals of the drawn curves.
+
+The best three residual models are then confirmed by refits, together with the current one, and the next iteration starts from the model with the smallest BICc. The search stops when the selection gives the current model again. As in SCM, a covariate enters only as a likelihood ratio test at p < 0.01 would, and a final backward elimination by refits removes the relations whose p-value is above 0.001; the structures, which are not all nested (e.g. `varPower` against the lognormal family), are chosen by BICc, whose penalty is larger than that of AIC. `components` chooses what SAMBA selects, e.g. `components = c("covariates", "variance")`. The draws are random, so `set.seed()` makes the result reproducible, and `verbose = TRUE` reports each iteration:
+
+```{r faba-samba}
+set.seed(1)
+sa <- createmodel(fitm, method = "samba", covariates = b1 + b2 ~ Genotype + Soil * Treatment,
+                  progress = FALSE, verbose = TRUE)
+```
+
+The messages say what the draws selected in each iteration, which refits confirmed it, what the final backward elimination removed, and at the end the model identified by SAMBA alone, which the result keeps in `sa$identified` (and, without `followup`, in `sa$fit`). The print shows the path, with the blocks of random effects (`ranef`), the variance function and the correlation of the residuals of each model:
+
+```{r faba-print}
+sa
+```
+
+`sa$steps` holds what each iteration evaluated: the covariate models of each parameter, the blocks and the residual models, by criterion, and the refits:
+
+```{r faba-steps}
+st <- sa$steps[["iteration 1"]]
+head(st$b2, 4)
+st[["random effects"]]
+head(st$residuals, 5)
+st$refits
+```
+
+The residual models ranked from the draws are only a first guess: the residuals of drawn curves also carry the deviations of each drawn curve, which can look like a smooth correlation, so the refits decide. A model chosen by SAMBA is a starting point for further modelling, e.g. a check of the relations with `drop1()` and of the residuals with `plot(type = "residuals")`.
+
+### Parameters without random effects
+
+The draws say nothing about the parameters without random effects, here the scale $b_3$, so SAMBA (and COSSAC) leave relations on them out, with a warning. `followup = "scm+"` searches them by SCM+ from the model SAMBA identified, which stays in `$identified`:
+
+```{r faba-followup, eval = FALSE}
+sa3 <- createmodel(fitm, method = "samba", covariates = ~ Genotype + Soil * Treatment, followup = "scm+")
+sa3$identified   # the model of SAMBA alone
+sa3$fit          # after SCM+ for b3
+```
+
+### A variance function of zero
+
+A power of the fitted curve, `varPower(form = ~ fitted(.))`, is zero where the curve is zero, and so is the standard deviation of an observation there: the likelihood is not finite. With the default `truncated = TRUE`, the curve is exactly zero at its start $b_4$ (0 by default), so data with observations at time 0 cannot have it. `gcTMB()` then warns, and leaves the optimiser to try; `varConstPower()`, whose constant keeps the standard deviation above zero, is the alternative. The faba beans were first measured 28 days after sowing, where the curves are well above zero.
+
+## References
+
+Prague, M. and Lavielle, M. (2022). SAMBA: a novel method for fast automatic model building in nonlinear mixed-effects models. *CPT: Pharmacometrics & Systems Pharmacology*, 11, 161-172.
+
+Ribbing, J. and Jonsson, E.N. (2004). Power, selection bias and predictive performance of the population pharmacokinetic covariate model. *Journal of Pharmacokinetics and Pharmacodynamics*, 31, 109-134.
+
+Svensson, R.J. and Jonsson, E.N. (2022). Efficient and relevant stepwise covariate model building for pharmacometrics. *CPT: Pharmacometrics & Systems Pharmacology*, 11, 1210-1222.

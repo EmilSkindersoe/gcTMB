@@ -7,7 +7,7 @@
 \usage{
 createmodel(
   fit,
-  method = c("drop", "scm", "scm+", "samba", "cossac"),
+  method = c("drop", "scm", "scm+", "cossac", "samba"),
   criterion = c("p", "AIC", "BIC", "BICc"),
   p.drop = 0.05,
   mechanistic = NULL,
@@ -15,9 +15,13 @@ createmodel(
   exploratory = NULL,
   p.forward = NULL,
   p.backward = NULL,
+  p.screen = NULL,
+  nsamples = NULL,
+  components = NULL,
+  followup = NULL,
   maxsteps = Inf,
   progress = interactive(),
-  trace = interactive(),
+  verbose = interactive(),
   ...
 )
 
@@ -25,14 +29,18 @@ createmodel(
 }
 \arguments{
 \item{fit}{A gcTMB object, the result of \code{\link{gcTMB}}: the starting model. For \code{"drop"},
-with all candidate terms in \code{fform}; for \code{"scm"} and \code{"scm+"}, the base model.}
+with all candidate terms in \code{fform}; for the other methods, the base model, with random effects
+for \code{"cossac"} and \code{"samba"}.}
 
 \item{method}{Character string. The algorithm: "drop" (default), backward elimination; "scm",
-stepwise covariate modelling; "scm+", SCM+. "samba" and "cossac" are not implemented yet.}
+stepwise covariate modelling; "scm+", SCM+; "cossac", COSSAC; "samba", SAMBA.}
 
-\item{criterion}{Character string. The rule of \code{method = "drop"}: "p" (default) drops the term with
+\item{criterion}{Character string. For \code{method = "drop"}: "p" (default) drops the term with
 the largest likelihood ratio p-value above \code{p.drop}; "AIC", "BIC" or "BICc" (see
-\code{\link{criteria}}) the term whose removal lowers the criterion the most. \code{"scm"} and
+\code{\link{criteria}}) the term whose removal lowers the criterion the most. For \code{"cossac"}:
+"p" (default) accepts by likelihood ratio tests, the others if the criterion decreases. For
+\code{"samba"}: "p" (default) selects the covariates at the thresholds of the likelihood ratio tests
+and the structures by BICc; "AIC", "BIC" or "BICc" selects all by that criterion. \code{"scm"} and
 \code{"scm+"} use the p-values.}
 
 \item{p.drop}{Numeric. With \code{method = "drop"} and \code{criterion = "p"}, a term is dropped only
@@ -43,7 +51,7 @@ if its p-value is above \code{p.drop} (default 0.05).}
 NULL (default): all terms of \code{fform} may be removed (with \code{"drop"}), all candidates in
 \code{fform} (with \code{"scm"} and \code{"scm+"}).}
 
-\item{covariates}{Formula or list of formulas. For \code{"scm"} and \code{"scm+"}, the candidate
+\item{covariates}{Formula, list of formulas or NULL. For all methods but \code{"drop"}, the candidate
 relations: \code{~ Soil + Irrigation} for each covariate on every estimated parameter,
 \code{b1 + b2 ~ Soil} on the parameters named, or a list of such formulas, e.g.
 \code{list(b1 ~ Soil, b2 ~ Soil * Irrigation)}. Interactions are candidates only when listed, as
@@ -53,16 +61,38 @@ relations: \code{~ Soil + Irrigation} for each covariate on every estimated para
 of \code{covariates} searched only after the others, in the same form, e.g. \code{b2 ~ Soil}.
 NULL (default): all are searched together.}
 
-\item{p.forward, p.backward}{Numeric or NULL. For \code{"scm"} and \code{"scm+"}, the thresholds of the
-likelihood ratio tests: a relation is added if its p-value is below \code{p.forward} and removed if
-it is above \code{p.backward}. NULL (default): 0.01 and 0.001.}
+\item{p.forward, p.backward}{Numeric or NULL. The thresholds of the likelihood ratio tests: a relation
+is added if its p-value is below \code{p.forward} and removed if it is above \code{p.backward}
+(for \code{"samba"}, the regression of the covariates and the final backward elimination; also those
+of \code{followup}). NULL (default): 0.01 and 0.001.}
 
-\item{maxsteps}{Integer. The largest number of terms to drop (\code{"drop"}) or to add in the forward
-search (\code{"scm"}, \code{"scm+"}); default no limit.}
+\item{p.screen}{Numeric vector of length 2 or NULL. For \code{"cossac"}, the thresholds of the tests on
+the random effects: a relation is tried in the forward step if its p-value is below
+\code{p.screen[1]}, in the backward step if it is above \code{p.screen[2]}. NULL (default): c(0.3, 0.01).}
+
+\item{nsamples}{Integer or NULL. For \code{"cossac"} and \code{"samba"}, the number of draws of the
+random effects from their conditional distribution, averaged for the tests and the selection.
+NULL (default): 10.}
+
+\item{components}{Character vector or NULL. For \code{"samba"}, the components to select, some of
+"covariates", "ranef" (the correlations of the random effects), "variance" (the variance function)
+and "autocorrelation" (the correlation of the residuals). NULL (default): all four, without
+"covariates" when \code{covariates} is NULL.}
+
+\item{followup}{Character string or NULL. For \code{"cossac"} and \code{"samba"}: "scm+" (or "scm")
+searches the candidate relations on the parameters without random effects by SCM+ (or SCM) from the
+model they identified, to examine covariate effects outside the parameters with random effects;
+NULL or "none" (default): none, and those relations are left out.}
+
+\item{maxsteps}{Integer. The largest number of terms to drop (\code{"drop"}), to add in the forward
+search (\code{"scm"}, \code{"scm+"}), of relations accepted (\code{"cossac"}) or of iterations
+(\code{"samba"}); default no limit.}
 
 \item{progress}{Logical. Show a progress bar for the refits of each round.}
 
-\item{trace}{Logical. Report each round by a message.}
+\item{verbose}{Logical. Report each round, step or iteration by a message: what was tried, its test
+or criterion, and what was dropped, added or kept (default in interactive sessions). It was called
+\code{trace} up to version 0.2.12, which still works, with a warning.}
 
 \item{x, digits, ...}{For \code{print}: the result and the number of significant digits; \code{...} is
 not used.}
@@ -84,14 +114,28 @@ added one at a time, with the same columns (Df and LR of the added term) and the
 attribute \code{"fits"}. Also \code{notes}, the refits that failed or did not converge in each step;
 \code{method}, \code{criterion}, \code{p.drop} or \code{p.forward} and \code{p.backward},
 \code{mechanistic}, the candidate relations \code{covariates} and \code{exploratory}, and
-\code{stop}, why the search stopped. \code{print} shows the path as a table.
+\code{stop}, why the search stopped. For \code{"cossac"}, the path has the accepted relations
+(\code{Step} \code{"forward"} or \code{"backward"}, \code{"final backward"}, and e.g.
+\code{"SCM+ forward"} for \code{followup}); \code{steps} holds, for each iteration, the relations
+tried in order, with the p-value of their test on the random effects (\code{p.screen}), their
+likelihood ratio test and criteria, and whether the fit was new or fitted before, and the tests of
+all relations in its attribute \code{"screen"}; also \code{runs}, the number of refits. For
+\code{"samba"}, the path has a row for each iteration with what it changed (\code{Term}), and the
+columns \code{ranef} (the blocks of correlated random effects), \code{variance} and
+\code{correlation}; \code{steps} holds for each iteration the covariate models evaluated for each
+parameter, the blocks, and the residual models, by criterion; \code{selected} is the row of the path
+of the model SAMBA chose; \code{components}. For both, \code{identified} is the model identified by
+COSSAC or SAMBA alone (before \code{followup}), \code{scm} the relations on parameters without
+random effects, and \code{followup}. \code{print} shows the path as a table.
 }
 \description{
 \code{createmodel} builds the fixed effects of a model from a fitted gcTMB model by a selection
 algorithm, chosen by \code{method}: \code{"drop"}, backward elimination of the terms of \code{fform};
 \code{"scm"}, stepwise covariate modelling, forward inclusion and backward elimination of candidate
-parameter-covariate relations; and \code{"scm+"}, the faster variant SCM+ of it. The methods
-\code{"samba"} and \code{"cossac"} are planned and stop with an error for now.
+parameter-covariate relations; \code{"scm+"}, the faster variant SCM+ of it; \code{"cossac"}, which
+chooses the relations to try from the random effects drawn from their conditional distribution, and
+needs far fewer refits; and \code{"samba"}, which selects from such draws the covariates, the
+correlations of the random effects, the variance function and the correlation of the residuals.
 }
 \details{
 \code{method = "drop"} is backward elimination by \code{\link{drop1.gcTMB}}: in each round, the model
@@ -133,13 +177,77 @@ function evaluations relative to the base model) are not used: the refits start 
 of the current model instead. Most steps then refit far fewer
 candidates than SCM, which retries all of them in every step, with usually the same selection.
 
+\code{method = "cossac"} is COSSAC (Ayral et al. 2021). It alternates backward and forward steps,
+and tries the relations one at a time, in the order of tests on the random effects of the current
+model, which take no refit: the random effects are drawn \code{nsamples} times from their conditional
+distribution given the data and averaged. A forward step tries the relations not in the model whose
+test p-value is below \code{p.screen[1]} (default 0.3), the smallest first: a Pearson correlation test
+between the random effects of the parameter and a numeric covariate, a one-way ANOVA for a factor
+(for an interaction, the F test of the interaction over the terms it contains). A backward step tries
+the candidate relations in the model whose p-value is above \code{p.screen[2]} (default 0.01), the
+largest first: the t or F test of the relation in the linear regression of the individual parameters
+(on the scale of the link) on all the terms of their parameter. Each relation tried is refitted, and
+the first one that passes the likelihood ratio test (added at p < \code{p.forward}, removed at p >
+\code{p.backward}) or, with \code{criterion = "AIC"}, \code{"BIC"} or \code{"BICc"}, lowers the
+criterion, is accepted, and the next iteration starts from the new model with the step opposite to
+the one accepted (the first with the backward step). A model fitted before is not fitted again, and a
+move back to a model of the path is not tried (as in the example of the paper). The search stops when
+neither step accepts a relation. The thresholds are those of SCM, 0.01 and 0.001, stricter than the
+paper's 0.05 and 0.01, to guard against relations that enter by chance; for the same reason, a final
+backward elimination by refits, as in SCM, removes the relations whose p-value is then above
+\code{p.backward}.
+
+\code{method = "samba"} is SAMBA (Prague & Lavielle 2022). In each iteration, the random effects are
+drawn \code{nsamples} times from their conditional distribution under the current model, and four
+components of the model are selected from the draws, without refits (\code{components}, all by
+default): the covariates, by a linear regression of the averaged individual parameters (on the scale
+of the link) of each parameter with a random intercept on the candidate relations, among all
+hierarchical subsets (an interaction only with the terms it contains) for at most 10 candidates on a
+parameter, a stepwise search otherwise; the correlations of the random effects, as the blocks of
+correlated random effects (\code{rform = b1 + b2 ~ 1 | ID} for a block, separate terms for
+uncorrelated ones) that fit the random effects of these regressions best, blocks of up to k + 1
+random effects in iteration k; and the variance function (constant, \code{varPower} or
+\code{varConstPower} of the fitted curve, or the lognormal family) together with the correlation of
+the residuals (none, \code{corCAR1}, \code{corExp} with a nugget, \code{corGaus} with or without a
+nugget, in the time within the levels of the random effect), fitted to the residuals of the drawn
+curves. The model with the selected components is fitted, from the estimates of the current model
+(and of the residual fits), and the next iteration starts from it; the search stops when the
+selection gives the current model again, or one fitted before. The result is the model of the path
+with the smallest BICc (usually the last). With \code{criterion = "p"} (default), a covariate enters
+the regression as a likelihood ratio test at p < \code{p.forward} would (its penalty is the quantile
+of that test), and a final backward elimination by refits, as in SCM, removes the relations whose
+p-value is above \code{p.backward}: as conservative as SCM. The structures, which are not all nested
+(e.g. \code{varPower} against the lognormal family), are chosen by BICc, with the penalty log N per
+covariance of the random effects (N levels) and log n per parameter of the residuals (n
+observations), as in the paper. With \code{criterion = "AIC"}, \code{"BIC"} or \code{"BICc"}, all
+components are chosen by that criterion, as in the paper (log N per coefficient of a covariate, for
+BIC and BICc), without the backward elimination. The variance function and the correlation of the
+residuals are selected for the gaussian and lognormal families only, and the blocks only for random
+intercepts on one grouping factor; the other structures of the starting model are kept.
+
+For \code{"cossac"} and \code{"samba"}, the starting model needs random effects (\code{rform}). The
+random effects of a parameter are those of its random intercept (of several terms, the one with the
+most levels); the covariates are taken at the levels of its grouping factor (their mean, or the most
+frequent level of a factor, if they vary within a level, with a warning). The draws use the
+Laplace approximation of the conditional distribution (normal, at the conditional modes), and are
+random: use \code{set.seed()} for a reproducible path. The refits run one at a time, as each depends on
+the one before.
+
+The relations on parameters without random effects (e.g. b3 of most models) cannot be informed by the
+draws, and COSSAC and SAMBA leave them out, with a warning. To examine covariate effects on these
+parameters as well, set \code{followup = "scm+"} (or \code{"scm"}): from the model that COSSAC or
+SAMBA identified, SCM+ then searches the candidate relations on the parameters without random effects
+by refits, with \code{p.forward} and \code{p.backward}, as in the Monolix implementation of COSSAC.
+The result keeps the model identified by COSSAC or SAMBA alone in \code{identified}, and
+\code{verbose} reports both.
+
 The terms of \code{mechanistic} are never removed, e.g. \code{mechanistic = list(b1 ~ Genotype)}
 keeps the genotype on the asymptote, whatever its test; a term given there keeps also the terms it
 contains, by marginality (\code{b1 ~ Genotype:Soil} keeps \code{Genotype} and \code{Soil} on b1). The
-terms must be in \code{fform} of the fit. With \code{"scm"} and \code{"scm+"} it matters only for
-candidates already in \code{fform}, as the other terms of \code{fform} are never removed anyway.
+terms must be in \code{fform} of the fit. With the other methods it matters only for candidates
+already in \code{fform}, as the other terms of \code{fform} are never removed anyway.
 
-The refits of each round or step run in parallel after \code{future::plan(future::multisession)} (see
+The refits of each round or step of \code{"drop"}, \code{"scm"} and \code{"scm+"} run in parallel after \code{future::plan(future::multisession)} (see
 \link{gcTMB_parallel}), as in \code{drop1}, and start from the estimates of the current model. A refit
 that fails, or does not pass \code{\link{converged}}, is not considered in its step: its term is not
 dropped or added in that step (it may be in a later one, from another starting point), and the path
@@ -182,6 +290,12 @@ fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype,
               rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights26)
 createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
 future::plan(future::sequential)
+# from the random effects: COSSAC and SAMBA
+set.seed(1)
+createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment)
+createmodel(fitg, method = "samba", covariates = b1 + b2 ~ Soil * Treatment)
+# covariates on b3 (no random effects) as well, by SCM+ from the model of COSSAC
+createmodel(fitg, method = "cossac", covariates = ~ Soil * Treatment, followup = "scm+")
 }
 }
 \references{
@@ -190,6 +304,13 @@ Pharmaceutical Research 15:1463-1468.
 
 Svensson RJ, Jonsson EN (2022). Efficient and relevant stepwise covariate model building for
 pharmacometrics. CPT: Pharmacometrics & Systems Pharmacology 11:1210-1222.
+
+Ayral G, Si Abdallah J-F, Magnard C, Chauvin J (2021). A novel method based on unbiased correlations
+tests for covariate selection in nonlinear mixed effects models: the COSSAC approach. CPT:
+Pharmacometrics & Systems Pharmacology 10:318-329.
+
+Prague M, Lavielle M (2022). SAMBA: a novel method for fast automatic model building in nonlinear
+mixed-effects models. CPT: Pharmacometrics & Systems Pharmacology 11:161-172.
 
 Ribbing J, Jonsson EN (2004). Power, selection bias and predictive performance of the population
 pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamics 31:109-134.

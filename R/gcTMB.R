@@ -318,6 +318,8 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
     }
     if (!is.null(prog)) prog$stepdone()
   }
+  # a variance function of 0 at some observations: a warning, and the optimiser is left to try
+  zerovar <- !is.null(variance) && zerovarwarn(obj, obj$par, variance)
   # the object the optimiser uses: with verbose, a copy that reports the iterations
   tobj <- if (is.null(prog)) obj else prog$wrap(obj)
 
@@ -418,6 +420,7 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
     }
   }
   tfit <- proc.time()[["elapsed"]] - tfit
+  if (!is.null(variance) && !zerovar) zerovarwarn(obj, opt$par, variance, "estimates")
   if (!is.null(fiterror)){
     warning("the fit failed: ", fiterror[1], if (is.null(opt$iterations) || opt$iterations == 0)
       "; the object is returned at the starting values" else "; the object is returned at the last optimum", call.=FALSE)
@@ -678,6 +681,39 @@ thresholdopt <- function(obj, opt, i4, lower, upper, ctrl, dd, start, fix){
   best
 }
 
+
+# a warning when the variance function is 0 (or below) at some observations, at the parameters par
+# (the fixed ones) of obj: their standard deviation is 0 and the likelihood not finite there, e.g.
+# varPower of a fitted curve of 0, as a truncated curve at its start (t = b4). For varPower, whose
+# starting power 0 gives 1 even where its covariate is 0, also at the power 1: the variance function
+# can become 0 as soon as the power moves. The fit goes on: the optimiser may still find an informative
+# fit, or fail. TRUE if it warned
+zerovarwarn <- function(obj, par, variance, at="starting values"){
+  gvat <- function(p) tryCatch({
+    suppressWarnings(obj$fn(p))
+    obj$report(obj$env$last.par)$gv
+  }, error=function(e) NULL)
+  gv <- gvat(par)
+  bad <- sum(!is.na(gv) & gv <= 0)
+  can <- FALSE
+  if (bad == 0 && vartypeindex(variance) == 2){
+    i <- names(par) == "var_par"
+    if (any(i)){
+      p1 <- par
+      p1[i] <- 1
+      g1 <- gvat(p1)
+      bad <- sum(!is.na(g1) & g1 <= 0)
+      can <- bad > 0
+      gvat(par)
+    }
+  }
+  if (bad == 0) return(FALSE)
+  warning("the variance function ", if (can) "can be 0" else "is 0", " at ", bad, " observation", if (bad > 1) "s", " at the ", at,
+          ": a power of a fitted curve that is 0, as a truncated curve at its start (t = b4), gives a standard deviation of 0 ",
+          "there and a likelihood that is not finite, so the fit may fail; the optimiser is left to try. Fix: varConstPower(), ",
+          "whose constant keeps the standard deviation above 0, or leave out the observations where the curve is 0.", call.=FALSE)
+  TRUE
+}
 
 # the parts of sdreport used by the methods, without the covariance matrix of the estimates
 # (control sdreport=FALSE): the estimates, the random effects at their conditional modes, and the

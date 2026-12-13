@@ -219,8 +219,20 @@ Type gcTMB(objective_function<Type>* obj) {
             Type h = Type(1e-5) * (Type(1) + fabs(x(i)));
             v = (gcmean(mod, trunc, Type(x(i) + h), f1, f2, f3, f4, f5) - gcmean(mod, trunc, Type(x(i) - h), f1, f2, f3, f4, f5)) / (Type(2) * h);
           }
-          if (vt == 2) gc = exp(var_par(o + k) * log(fabs(v)));
-          if (vt == 3) gc = exp(var_par(o + k)) + exp(var_par(o + G + k) * log(fabs(v)));
+          // |v|^power where v = 0 (e.g. a truncated curve at its start): 0 for a power other than 0,
+          // 1 for the power 0 (0^0), with finite derivatives; exp(power log|v|) would give NaN there
+          // (0 * log 0)
+          Type av = fabs(v);
+          Type pos = CppAD::CondExpGt(av, Type(0), Type(1), Type(0));
+          Type lav = log(CppAD::CondExpGt(av, Type(0), av, Type(1)));
+          if (vt == 2){
+            Type pw = var_par(o + k);
+            gc = pos * exp(pw * lav) + (Type(1) - pos) * CppAD::CondExpEq(pw, Type(0), Type(1), Type(0));
+          }
+          if (vt == 3){
+            Type pw = var_par(o + G + k);
+            gc = exp(var_par(o + k)) + pos * exp(pw * lav) + (Type(1) - pos) * CppAD::CondExpEq(pw, Type(0), Type(1), Type(0));
+          }
           if (vt == 4) gc = exp(var_par(o + k) * v);
           if (vt == 5){
             Type pv = Type(1);

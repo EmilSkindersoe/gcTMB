@@ -198,7 +198,14 @@ drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NUL
 # plan of future: a list named as fforms of the fits, or the error message of a fit that failed. env is
 # where the call of object and its data are evaluated
 refitfforms <- function(object, fforms, env, progress=interactive(), what="refits"){
-  calls <- lapply(fforms, function(ff) refitcall(object, list(fform=ff), "fit", env))
+  refitextras(object, lapply(fforms, function(ff) list(fform=ff)), env, progress, what)
+}
+
+# the refits of object with each list of changed arguments of extras (a named list of lists, e.g.
+# list(fform = <call>, variance = <call>), as refit() takes them), started from its estimates, in
+# parallel under the plan of future; see refitfforms
+refitextras <- function(object, extras, env, progress=interactive(), what="refits", startfrom="fit"){
+  calls <- lapply(extras, function(ex) refitcall(object, ex, startfrom, env))
   data <- eval(stats::getCall(object)$data, env)
   args <- lapply(calls, function(cl){
     a <- as.list(cl)[-1]
@@ -217,7 +224,7 @@ refitfforms <- function(object, fforms, env, progress=interactive(), what="refit
     attr(fit, "fitwarnings") <- r$warn
     fit
   })
-  names(fits) <- names(fforms)
+  names(fits) <- names(extras)
   fits
 }
 

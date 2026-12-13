@@ -129,6 +129,28 @@ sc
 
 The path lists each step (`forward`, `retest` for a step that tried the set-aside candidates again, or `backward`) with its test, and `sc$steps` holds the table of every step. The relations were selected on the same data, the added ones for their large effects, so their tests in the final model are optimistic.
 
+### COSSAC and SAMBA: building the model from the random effects
+
+With random effects, the random effects themselves tell which covariates may be missing: a covariate that acts on the asymptote shows up as a correlation between the random effects of `b1` and the covariate. `method = "cossac"` and `method = "samba"` use this to refit far fewer models than SCM. Both draw the random effects from their conditional distribution given the data (`nsamples` draws, averaged; 10 by default), which takes no refit.
+
+COSSAC (Ayral et al., 2021) alternates backward and forward steps and tries the relations one at a time. The forward step tries the relations not in the model, in the order of the p-values of their correlation (or one-way ANOVA) with the random effects, only those below 0.3, and accepts the first that passes the likelihood ratio test. The backward step tries the relations in the model, in the order of their p-values in a regression of the individual parameters, only those above 0.01, and removes the first that fails it. The next iteration starts from the new model with the other step, and a model on the path is not visited again.
+
+SAMBA (Prague & Lavielle, 2022) selects, in each iteration and from the draws alone, the covariates of each parameter (by a linear regression of the drawn individual parameters on the candidates), the blocks of correlated random effects, and the variance function together with the correlation of the residuals (fitted to the residuals of the drawn curves). The best residual models are confirmed by refits, the model with the lowest BICc goes on to the next iteration, and the search stops when the selection gives the same model again.
+
+Both are as conservative as SCM, to avoid relations that enter by chance: a relation enters at p < 0.01, and a final backward elimination by refits removes those whose p-value is then above 0.001. The structures of SAMBA, which are not all nested (e.g. `varPower` against the lognormal family), are chosen by BICc.
+
+The draws cannot inform the relations on parameters without random effects (here `b3`), so both methods leave them out, with a warning. `followup = "scm+"` searches them by SCM+ from the model that COSSAC or SAMBA identified. `verbose = TRUE` reports each step and the model identified by COSSAC or SAMBA alone, which the result keeps in `$identified`. The draws are random: `set.seed()` makes the path reproducible.
+
+```{r, eval = FALSE}
+set.seed(1)
+cc <- createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment, verbose = TRUE)
+cc$steps[["iteration 1"]]   # the relations tried, with their screening p-values
+sa <- createmodel(fitg, method = "samba", covariates = ~ Soil * Treatment, followup = "scm+", verbose = TRUE)
+sa$identified               # the model of SAMBA alone, before SCM+ on b3
+```
+
+The methods need not agree: they search different paths, and SAMBA also changes the structure of the random effects and of the residuals. Compare the final models by `anova()` or `criteria()` before choosing.
+
 ### Comparing the levels of a factor
 
 `partest()` compares a parameter between the levels of the covariates of `fform`: all the pairs with `contrasts = "tukey"`, with Tukey's single-step adjustment for the number of pairs, within each group of `by` (each a family of its own for the adjustment), and with the curves first averaged over the covariates of `average` with equal weights, as the marginal means of emmeans. `cld = TRUE` adds a compact letter display (Piepho, 2004): the estimates of the curves, here the asymptotes of the genotypes on each soil averaged over the irrigations, with letters such that two genotypes share a letter when their difference is not significant at the level `1 - level`, by the same p-values, and with "a" for the largest asymptote. It needs all the pairs, so `contrasts = "tukey"` is its default:

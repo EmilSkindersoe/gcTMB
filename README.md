@@ -107,7 +107,8 @@ options(gcTMB.colour = FALSE)
   the removal of each fixed-effect term; `createmodel()` builds the
   fixed effects by backward elimination (`method = "drop"`) or by
   stepwise covariate modelling of candidate covariates
-  (`method = "scm"` and `"scm+"`).
+  (`method = "scm"` and `"scm+"`, or from the random effects,
+  `"cossac"` and `"samba"`).
 - **Derived quantities**: times to reach a percentage of the asymptote
   or a given response (`timeto()`), the maximum growth rate, its timing
   and the fraction of the asymptote reached then (`maxrate()`), and the
@@ -159,6 +160,12 @@ data:
 6.  [Simulation](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/simulation.pdf):
     simulation studies, including the recovery of the autocorrelation
     parameter and of a variance function.
+7.  [Building a model: SCM and
+    SAMBA](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/model-building.pdf):
+    automatic model building with `createmodel()`, by stepwise covariate
+    modelling for a model with fixed effects and by SAMBA for a mixed
+    model, which also selects the correlations of the random effects, the
+    variance function and the residual correlation.
 
 [The
 overview](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/gcTMB.pdf)
@@ -462,14 +469,14 @@ e.g. `?FabaHeights26`, and used in the vignettes:
 
 | Data set | Content | Response | Used in |
 |----|----|----|----|
-| `FabaHeights26` | Heights of 320 faba bean plants in a 2026 field trial: four genotypes on two soil types, irrigated or not, 14 days between 28 and 122 days after sowing | Height (cm) | `vignette("gcTMB")`; `vignette("correlation")`, with autocorrelation; `vignette("variance")` |
+| `FabaHeights26` | Heights of 320 faba bean plants in a 2026 field trial: four genotypes on two soil types, irrigated or not, 14 days between 28 and 122 days after sowing | Height (cm) | `vignette("gcTMB")`; `vignette("correlation")`, with autocorrelation; `vignette("variance")`; `vignette("model-building")`, with SAMBA |
 | `FabaFlowers26` | Flowers and pods of 96 plants of the same field trial: two genotypes on two soil types, irrigated or not, eight days between 59 and 84 days after sowing; new and running totals per plant | Counts | the example in `?FabaFlowers26` |
 | `FabaNodes26` | The flowers and pods of `FabaFlowers26` per node: date and number of the flowers and of the pods of each of 879 nodes of the same field trial. Not a growth curve: for the pod set per node, to combine with `FabaHeights26` and `FabaFlowers26` | Pods per flower | the example in `?FabaNodes26` |
 | `FabaHeights25` | Heights of 25 faba bean plants, five at each of five treatment levels, eight days between 14 and 61 days after sowing (2025) | Height | `vignette("growth-models")`, the examples above |
 | `FabaCounts23` | Counts of flowers and pods of 22 faba bean plants of six genotypes, twelve days between 61 and 79 days after sowing (2023) | Counts | `vignette("fixed-random-effects")`, the example above |
 | `BerkeleyGrowth` | Heights and weights of 66 boys and 70 girls of the Berkeley Child Guidance Study, from birth to 21 years (from the package sitar) | Height, weight | `vignette("timing-rates")`, with the Preece-Baines curve |
 | `PineHeightDiameter` | Heights and diameters at breast height of 1678 Scots pine trees on 56 sample plots in eastern Finland, with their positions (from the package lmfor) | Height against diameter | `vignette("fixed-random-effects")`, with the Chapman-Richards curve; `vignette("correlation")`, with spatial correlation between the trees |
-| `SorghumMaize` | Above-ground biomass of fiber sorghum, sweet sorghum and maize at two input levels in four blocks, central Greece (from the package nlraa) | Biomass | `vignette("simulation")`, with the beta curve and a simulated autocorrelation |
+| `SorghumMaize` | Above-ground biomass of fiber sorghum, sweet sorghum and maize at two input levels in four blocks, central Greece (from the package nlraa) | Biomass | `vignette("simulation")`, with the beta curve and a simulated autocorrelation; `vignette("model-building")`, with SCM |
 | `TumourGrowth` | Volumes of human breast tumours (LM2-4LUC+) in 66 mice, 7 to 38 days after implantation (Mastri, Tracz and Ebos, 2019, CC BY 4.0) | Tumour volume (mm<sup>3</sup>) | `vignette("simulation")`, with the lognormal Gompertz curve |
 
 The raw faba bean data and the scripts that prepare all nine data sets

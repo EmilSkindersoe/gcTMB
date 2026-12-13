@@ -149,6 +149,51 @@ test_that("numbers are shown with the decimals of the whole data, the same for e
   })
 })
 
+test_that("the app steps through the plots of id=c(Plot_ID, Plant_ID), each plant a curve of its own", {
+  skip_if_not_installed("shiny")
+  # the levels the app offers, from the environment of its server function
+  levels_of <- function(app) unname(environment(app$serverFuncSource())$levelchoices)
+  # the order of the id columns does not matter for the levels
+  for (app in list(viewcurves(FabaHeights26, x=DAS, y=Height, id=c(Plot_ID, Plant_ID), covariates=Genotype),
+                   viewcurves(FabaHeights26, x=DAS, y=Height, id=c(Plant_ID, Plot_ID), covariates=Genotype))){
+    # Plant_ID alone identifies the plants, so only the plots are a coarser level
+    expect_equal(levels_of(app), c(".individual", "Plot_ID"))
+    shiny::testServer(app, {
+      session$setInputs(filter1="All", others=TRUE, fixy=TRUE)
+      # the individuals by default, as with a single id column
+      expect_equal(length(shown()), length(unique(FabaHeights26$Plant_ID)))
+      session$setInputs(level="Plot_ID", ind="1")
+      expect_equal(shown(), unique(as.character(FabaHeights26$Plot_ID)))
+      # the plot shows all its plants, each sorted by DAS
+      p1 <- ind()
+      plants <- unique(as.character(FabaHeights26$Plant_ID[FabaHeights26$Plot_ID == 1]))
+      expect_equal(length(unique(p1$id)), length(plants))
+      expect_true(all(tapply(p1$x, p1$id, function(v) !is.unsorted(v))))
+      # the growth rates are those of each plant between its own measurements, none across two plants
+      r <- indrates()
+      for (i in unique(p1$id)){
+        expect_equal(r[r$id == i, c("mid", "rate")], gcTMB:::growthrate(p1[p1$id == i, ])[, c("mid", "rate")],
+                     ignore_attr=TRUE)
+      }
+      expect_equal(nrow(r), sum(tapply(p1$x, p1$id, length) - 1))
+      expect_match(output$curve$src, "^data:image/png")
+      expect_match(output$growth$src, "^data:image/png")
+      # the table: a row of x, then a row of heights for each plant
+      expect_equal(lengths(regmatches(output$obs, gregexpr("<tr>", output$obs))), length(plants) + 1)
+      expect_match(output$info, "Individuals")
+      expect_match(output$position, "Plot_ID 1 of 64")
+      # the filters apply to the plots as to the plants
+      g1 <- as.character(FabaHeights26$Genotype[1])
+      session$setInputs(filter1=g1)
+      expect_setequal(shown(), unique(as.character(FabaHeights26$Plot_ID[FabaHeights26$Genotype == g1])))
+    })
+  }
+  # one id column, or several that each identify the individuals: no coarser level
+  expect_equal(levels_of(viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID)), ".individual")
+  d <- data.frame(t=rep(1:3, 4), a=rep(c("p", "q", "r", "s"), each=3), b=rep(1:4, each=3), h=1:12)
+  expect_equal(levels_of(viewcurves(d, x=t, y=h, id=c(a, b))), ".individual")
+})
+
 test_that("viewcurves takes the columns unquoted, as aes() of ggplot2, and not as character strings", {
   vc <- viewcurves(FabaHeights26, x=DAS, y=Height, id=Plant_ID, covariates=c(Genotype, Treatment),
                    output="jpeg", file=tempfile(fileext=".jpeg"))

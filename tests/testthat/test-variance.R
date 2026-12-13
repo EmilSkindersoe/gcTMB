@@ -187,3 +187,31 @@ test_that("predict without newdata works with integer times", {
   expect_equal(nrow(p), nrow(d))
   expect_equal(p$fit, predict(fit, newdata=transform(d, DAS=as.numeric(DAS)), interval="prediction")$fit)
 })
+
+test_that("a variance function that is or can become 0 at some observations gives a warning, and the fit goes on", {
+  # the warnings of a fit, and the fit or its error
+  warns <- function(expr){
+    w <- character()
+    r <- tryCatch(withCallingHandlers(expr, warning=function(x){ w <<- c(w, conditionMessage(x)); invokeRestart("muffleWarning") }),
+                  error=function(e) e)
+    list(result=r, warnings=w)
+  }
+  # the truncated curve is 0 at its start, DAS0 = 0: a power of it is 0 there once the power moves from 0
+  d <- FabaHeights25
+  d$DAS0 <- d$DAS - 14
+  w1 <- warns(gcTMB(Height ~ DAS0, data=d, variance=varPower(form=~ fitted(.))))
+  expect_true(any(grepl("variance function can be 0 at 25 observations at the starting values", w1$warnings)))
+  # the fit is not stopped: it returns, or fails in the optimiser itself
+  expect_true(inherits(w1$result, "gcTMB") || !grepl("variance function", conditionMessage(w1$result)))
+  # varConstPower keeps the standard deviation above 0: no warning, and the power of 0 has finite derivatives
+  w2 <- warns(gcTMB(Height ~ DAS0, data=d, variance=varConstPower(form=~ fitted(.))))
+  expect_s3_class(w2$result, "gcTMB")
+  expect_false(any(grepl("variance function", w2$warnings)))
+  expect_true(is.finite(w2$result$opt$objective))
+  # data that start after the curve: no warning
+  w3 <- warns(gcTMB(Height ~ DAS, data=d, variance=varPower(form=~ fitted(.))))
+  expect_false(any(grepl("variance function", w3$warnings)))
+  # varPower of a covariate that is 0, with a power that is not 0 at the start
+  w4 <- warns(gcTMB(Height ~ DAS, data=d, variance=varPower(1, form=~ DAS0)))
+  expect_true(any(grepl("variance function is 0 at 25 observations", w4$warnings)))
+})

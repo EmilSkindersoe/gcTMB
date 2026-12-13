@@ -8,7 +8,7 @@ fd$A <- factor(fd$Tube_ID %% 2)
 fd$B <- factor((fd$Tube_ID %/% 2) %% 2)
 
 fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ A*B + trt, data=fd)
-cm <- createmodel(fit, progress=FALSE, trace=FALSE)
+cm <- createmodel(fit, progress=FALSE, verbose=FALSE)
 
 test_that("backward elimination by p-value drops the made-up interaction and keeps the treatment on b1", {
   expect_s3_class(cm, "gcTMBcreatemodel")
@@ -38,7 +38,7 @@ test_that("backward elimination by p-value drops the made-up interaction and kee
     for (m in paste0(pp, c(": A", ": B"))) if (m %in% p$Dropped) expect_true(match(m, p$Dropped) > j)
   }
   # a stricter threshold drops no more terms
-  cm0 <- createmodel(fit, p.drop=0.999, progress=FALSE, trace=FALSE)
+  cm0 <- createmodel(fit, p.drop=0.999, progress=FALSE, verbose=FALSE)
   expect_equal(nrow(cm0$path), 1)
   expect_identical(cm0$fit, fit)
   out <- paste(capture.output(print(cm)), collapse="\n")
@@ -49,14 +49,14 @@ test_that("backward elimination by p-value drops the made-up interaction and kee
 })
 
 test_that("with a criterion, each round drops the term that lowers it the most, until none does", {
-  cb <- createmodel(fit, criterion="BIC", maxsteps=2, progress=FALSE, trace=FALSE)
+  cb <- createmodel(fit, criterion="BIC", maxsteps=2, progress=FALSE, verbose=FALSE)
   d <- drop1(fit, progress=FALSE)
   expect_identical(cb$path$Dropped[2], rownames(d)[-1][which.min(d$BIC[-1])])
   expect_equal(cb$path$BIC[2], min(d$BIC[-1]), tolerance=1e-8)
   expect_true(all(diff(cb$path$BIC) < 0))
   expect_equal(nrow(cb$path), 3)
   expect_match(cb$stop, "maxsteps")
-  ca <- createmodel(fit, criterion="AIC", progress=FALSE, trace=FALSE)
+  ca <- createmodel(fit, criterion="AIC", progress=FALSE, verbose=FALSE)
   expect_true(all(diff(ca$path$AIC) < 0))
   last <- ca$drop1[[length(ca$drop1)]]
   expect_true(all(last$AIC[-1] >= last$AIC[1]))
@@ -65,18 +65,18 @@ test_that("with a criterion, each round drops the term that lowers it the most, 
 })
 
 test_that("mechanistic terms, and the terms they contain, are never dropped", {
-  cm2 <- createmodel(fit, criterion="BIC", mechanistic=list(b1 ~ B:A), progress=FALSE, trace=FALSE)
+  cm2 <- createmodel(fit, criterion="BIC", mechanistic=list(b1 ~ B:A), progress=FALSE, verbose=FALSE)
   # given in the other order of the variables; A and B on b1 stay by marginality
   expect_setequal(intersect(attr(terms(cm2$fit$fform$X1), "term.labels"), c("A", "B", "A:B")), c("A", "B", "A:B"))
   expect_false(any(c("b1: A:B", "b1: A", "b1: B") %in% cm2$path$Dropped))
   for (d in cm2$drop1) expect_false(any(c("b1: A:B", "b1: A", "b1: B") %in% rownames(d)))
   # both parameters by one formula
-  cm3 <- createmodel(fit, mechanistic=b1 + b2 ~ trt, progress=FALSE, trace=FALSE)
+  cm3 <- createmodel(fit, mechanistic=b1 + b2 ~ trt, progress=FALSE, verbose=FALSE)
   for (d in cm3$drop1) expect_false(any(c("b1: trt", "b2: trt") %in% rownames(d)))
   expect_true("trt" %in% attr(terms(cm3$fit$fform$X2), "term.labels"))
   expect_output(print(cm3), "Mechanistic terms, never dropped: b1 + b2 ~ trt", fixed=TRUE)
   # all terms mechanistic: nothing to do
-  cm4 <- createmodel(fit, mechanistic=b1 + b2 ~ A*B + trt, progress=FALSE, trace=FALSE)
+  cm4 <- createmodel(fit, mechanistic=b1 + b2 ~ A*B + trt, progress=FALSE, verbose=FALSE)
   expect_equal(nrow(cm4$path), 1)
   expect_length(cm4$drop1, 0)
   expect_match(cm4$stop, "mechanistic")
@@ -87,31 +87,31 @@ test_that("mechanistic terms, and the terms they contain, are never dropped", {
 
 test_that("refits that do not converge are not dropped, with a note", {
   expect_warning(fb <- gcTMB(Height ~ DAS, fform=b1 ~ trt, data=fd, control=list(iter.max=2)), "did not converge")
-  expect_warning(cb <- createmodel(fb, p.drop=0, progress=FALSE, trace=FALSE), "starting model does not pass converged")
+  expect_warning(cb <- createmodel(fb, p.drop=0, progress=FALSE, verbose=FALSE), "starting model does not pass converged")
   expect_equal(nrow(cb$path), 1)
   expect_identical(cb$notes, list("round 1"="b1: trt"))
   expect_match(cb$stop, "no refit of the last round converged")
   expect_output(print(cb), "did not converge")
 })
 
-test_that("the other methods are not implemented yet, and the arguments are checked", {
+test_that("the arguments are checked, and COSSAC and SAMBA need random effects", {
   for (m in c("samba", "cossac"))
-    expect_error(createmodel(fit, method=m), "not implemented yet")
+    expect_error(createmodel(fit, method=m, covariates=~ trt, verbose=FALSE), "no random intercept")
   expect_error(createmodel(fit, method="forward"), "should be one of")
   expect_error(createmodel(fit, p.drop=1), "p.drop")
   expect_error(createmodel(fit, criterion="Cp"), "should be one of")
   expect_error(createmodel(list()), "gcTMB object")
   # nothing in fform: nothing to drop
   f0 <- gcTMB(Height ~ DAS, data=fd)
-  c0 <- createmodel(f0, progress=FALSE, trace=FALSE)
+  c0 <- createmodel(f0, progress=FALSE, verbose=FALSE)
   expect_equal(nrow(c0$path), 1)
   expect_match(c0$stop, "no term of fform")
 })
 
 # stepwise covariate modelling from the model without covariates
 f0 <- gcTMB(Height ~ DAS, data=fd)
-s1 <- createmodel(f0, method="scm", covariates=~ trt + A*B, progress=FALSE, trace=FALSE)
-s2 <- createmodel(f0, method="scm+", covariates=~ trt + A*B, progress=FALSE, trace=FALSE)
+s1 <- createmodel(f0, method="scm", covariates=~ trt + A*B, progress=FALSE, verbose=FALSE)
+s2 <- createmodel(f0, method="scm+", covariates=~ trt + A*B, progress=FALSE, verbose=FALSE)
 
 test_that("SCM adds the relation with the smallest p-value in each forward step, then eliminates backwards", {
   expect_s3_class(s1, "gcTMBcreatemodel")
@@ -153,7 +153,7 @@ test_that("an interaction is a candidate only once the terms it contains are in 
   }
   # with A and B on b1 in fform, A:B on b1 is tried from the first step; on b2 it can never enter
   fAB <- gcTMB(Height ~ DAS, fform=b1 ~ A + B, data=fd)
-  expect_warning(sab <- createmodel(fAB, method="scm", covariates=b1 + b2 ~ A:B, progress=FALSE, trace=FALSE),
+  expect_warning(sab <- createmodel(fAB, method="scm", covariates=b1 + b2 ~ A:B, progress=FALSE, verbose=FALSE),
                  "can never enter.*b2: A:B")
   expect_identical(rownames(sab$steps[["forward 1"]])[-1], "b1: A:B")
 })
@@ -178,7 +178,7 @@ test_that("SCM+ sets aside the candidates not significant at p.forward and tries
 })
 
 test_that("exploratory relations are searched after the others, candidates in fform can be removed, base terms stay", {
-  se <- createmodel(f0, method="scm+", covariates=~ trt + A, exploratory=b2 ~ A, progress=FALSE, trace=FALSE)
+  se <- createmodel(f0, method="scm+", covariates=~ trt + A, exploratory=b2 ~ A, progress=FALSE, verbose=FALSE)
   fsteps <- grep("^forward", names(se$steps), value=TRUE)
   has <- vapply(fsteps, function(nm) "b2: A" %in% rownames(se$steps[[nm]]), logical(1))
   expect_true(any(has))
@@ -190,13 +190,13 @@ test_that("exploratory relations are searched after the others, candidates in ff
   expect_output(print(se), "Exploratory, searched after them: b2: A", fixed=TRUE)
   # B on b1 in fform and among the candidates: removed backwards; on b2 in fform only: the base model
   fB <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ B, data=fd)
-  sb <- createmodel(fB, method="scm", covariates=b1 ~ B + trt, progress=FALSE, trace=FALSE)
+  sb <- createmodel(fB, method="scm", covariates=b1 ~ B + trt, progress=FALSE, verbose=FALSE)
   expect_true("b1: B" %in% sb$path$Term[sb$path$Step == "backward"])
   expect_false("B" %in% attr(terms(sb$fit$fform$X1), "term.labels"))
   expect_true("B" %in% attr(terms(sb$fit$fform$X2), "term.labels"))
   for (nm in grep("^backward", names(sb$steps), value=TRUE)) expect_false("b2: B" %in% rownames(sb$steps[[nm]]))
   # mechanistic: never removed
-  sm <- createmodel(fB, method="scm", covariates=b1 ~ B, mechanistic=b1 ~ B, progress=FALSE, trace=FALSE)
+  sm <- createmodel(fB, method="scm", covariates=b1 ~ B, mechanistic=b1 ~ B, progress=FALSE, verbose=FALSE)
   expect_true("B" %in% attr(terms(sm$fit$fform$X1), "term.labels"))
   expect_match(sm$stop[["backward"]], "can be removed")
 })
@@ -209,12 +209,209 @@ test_that("the arguments of SCM are checked", {
   expect_error(createmodel(f0, method="scm", covariates=b6 ~ trt), "b1-b5")
   expect_error(createmodel(f0, method="scm", covariates="trt"), "formula")
   expect_error(createmodel(f0, method="scm", covariates=~ trt, criterion="BIC"), "criterion is an argument")
-  expect_error(createmodel(f0, method="scm", covariates=~ trt, p.drop=0.1), "p.backward")
+  expect_error(createmodel(f0, method="scm", covariates=~ trt, p.drop=0.1), "p.drop \\(an argument of method = \"drop\"\\) is not used by method = \"scm\"")
   expect_error(createmodel(f0, method="scm+", covariates=~ trt, p.forward=1), "p.forward")
-  expect_error(createmodel(fit, covariates=~ trt), "not of method = \"drop\"")
-  expect_warning(createmodel(f0, method="scm", covariates=~ trt + A:B, maxsteps=0, progress=FALSE, trace=FALSE),
+  expect_error(createmodel(fit, covariates=~ trt), "not used by method = \"drop\"")
+  expect_warning(createmodel(f0, method="scm", covariates=~ trt + A:B, maxsteps=0, progress=FALSE, verbose=FALSE),
                  "can never enter")
-  s0 <- createmodel(f0, method="scm", covariates=~ trt, maxsteps=0, progress=FALSE, trace=FALSE)
+  s0 <- createmodel(f0, method="scm", covariates=~ trt, maxsteps=0, progress=FALSE, verbose=FALSE)
   expect_equal(nrow(s0$path), 1)
   expect_match(s0$stop[["forward"]], "maxsteps")
+})
+
+# ---- COSSAC and SAMBA: from the random effects drawn from their conditional distribution ----
+
+test_that("the screening tests are the Pearson correlation and the one-way ANOVA, and the selection is hierarchical", {
+  set.seed(3)
+  d <- data.frame(f=factor(rep(1:3, 8)), g=factor(rep(1:2, each=12)), x=rnorm(24))
+  d$y <- d$x + rnorm(24)
+  expect_equal(lmftest(d, "y", character(), "x"), cor.test(d$x, d$y)$p.value, tolerance=1e-10)
+  expect_equal(lmftest(d, "y", character(), "f"), anova(lm(y ~ f, d))[["Pr(>F)"]][1], tolerance=1e-10)
+  # an interaction over the terms it contains
+  expect_equal(lmftest(d, "y", c("f", "g"), "f:g"), anova(lm(y ~ f + g, d), lm(y ~ f*g, d))[["Pr(>F)"]][2], tolerance=1e-10)
+  s <- lmselect(d, "y", character(), c("x", "f", "g", "f:g"), log(24))
+  # all hierarchical subsets: 2^3 without the interaction, and those with f and g
+  expect_equal(nrow(s$table), 8 + 2)
+  expect_false(any(grepl("f:g", s$table$terms) & !(grepl("\\bf\\b", sub("f:g", "", s$table$terms)) & grepl("\\bg\\b", sub("f:g", "", s$table$terms)))))
+  expect_true("x" %in% s$best)
+  expect_true(all(diff(s$table$criterion) >= 0))
+  # the penalty is per coefficient of the candidates
+  m0 <- lm(y ~ 1, d); m1 <- lm(y ~ x + f, d)
+  expect_equal(s$table$criterion[s$table$terms == "x + f"], -2*as.numeric(logLik(m1)) + log(24)*3, tolerance=1e-10)
+  # forced terms stay in every model
+  s2 <- lmselect(d, "y", "g", c("x", "f:g"), 2)
+  expect_true(all(!grepl("f:g", s2$table$terms)))
+  # the models are keyed whatever the order of their terms
+  expect_identical(modelkey(list(~ x + A, ~ 1, ~ 1, ~ 1, ~ 1)), modelkey(list(~ A + x, ~ 1, ~ 1, ~ 1, ~ 1)))
+  expect_identical(modelkey(rep(list(~ 1), 5)), "none")
+  expect_identical(relkeys("b1", character()), character())
+})
+
+fr <- gcTMB(Height ~ DAS, rform=b1 + b2 ~ 1 | Tube_ID, data=fd, control=list(sdreport=FALSE))
+
+test_that("the random effects are drawn from their conditional distribution, with the covariates at the levels", {
+  rp <- reparams(fr)
+  expect_named(rp, c("b1", "b2"))
+  expect_identical(rp$b1$group, "Tube_ID")
+  # many draws average to the conditional modes
+  set.seed(1)
+  u <- condmeansample(fr, 4000)
+  re <- ranef(fr)$Tube_ID
+  expect_equal(u[rp$b1$idx], re$b1, tolerance=0.05, ignore_attr=TRUE)
+  expect_equal(u[rp$b2$idx], re$b2, tolerance=0.05, ignore_attr=TRUE)
+  pd <- paramdata(fr, rp, c("trt", "A"), 10)
+  expect_equal(nrow(pd$b1), length(unique(fd$Tube_ID)))
+  # the treatment and A are constant within a tube
+  expect_identical(attr(groupdata(fr, 1, rp$b1$levels, c("trt", "A")), "varying"), character())
+  expect_identical(as.character(pd$b1$trt), as.character(fd$trt[match(rp$b1$levels, fd$Tube_ID)]))
+  # the individual parameter is the fixed part plus the random effect
+  expect_equal(pd$b1$.psi - pd$b1$.eta, rep(fixef(fr)[["b1:(Intercept)"]], nrow(pd$b1)), tolerance=1e-8, ignore_attr=TRUE)
+  # a numeric covariate that varies within a tube is averaged, with a warning
+  expect_warning(varyingwarn(fr, rp, "DAS"), "vary within the levels")
+})
+
+test_that("COSSAC alternates the steps, never returns to a model of its path, and SCM+ follows on request", {
+  set.seed(2)
+  msgs <- character()
+  cc <- withCallingHandlers(createmodel(fr, method="cossac", covariates=list(b1 ~ trt + A, b3 ~ trt), followup="scm+", progress=FALSE, verbose=TRUE),
+                            message=function(m){ msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
+  expect_s3_class(cc, "gcTMBcreatemodel")
+  p <- cc$path
+  expect_identical(p$Step[1], "<start>")
+  expect_true(all(p$Step %in% c("<start>", "forward", "backward", "final backward", "SCM+ forward", "SCM+ retest", "SCM+ backward")))
+  # as conservative as SCM: added at p < 0.01, removed at p > 0.001
+  expect_identical(c(cc$p.forward, cc$p.backward), c(0.01, 0.001))
+  expect_true(all(p[["Pr(>LR)"]][p$Step == "forward"] < 0.01))
+  expect_true(all(p[["Pr(>LR)"]][grepl("backward", p$Step)] > 0.001))
+  # the first iteration starts with the backward step, which has nothing to remove
+  expect_match(msgs[2], "Iteration 1, backward: no relation to try")
+  expect_true(any(grepl("^Iteration [0-9]+, forward: ", msgs)))
+  # each model on the path is there once
+  keys <- vapply(p$fform, function(t) modelkey(fforms(if (t == "none") NULL else eval(str2lang(t)))), character(1))
+  expect_false(anyDuplicated(keys) > 0)
+  # the steps: the relations tried in each iteration, and the screening tests of all
+  sc <- attr(cc$steps[["iteration 1"]], "screen")
+  expect_setequal(sc$Term, c("b1: trt", "b1: A"))
+  tr <- cc$steps[["iteration 1"]]
+  expect_true(all(tr$p.screen < 0.3))
+  expect_true(all(diff(tr$p.screen[tr$Step == "forward"]) >= 0))
+  expect_lte(sum(tr$accepted), 1)
+  # b3 has no random effects: the model of COSSAC alone has nothing on b3, SCM+ adds the treatment
+  expect_identical(cc$scm, "b3: trt")
+  expect_identical(attr(terms(cc$identified$fform$X3), "term.labels"), character())
+  expect_true("SCM+ forward" %in% p$Step)
+  expect_true("trt" %in% attr(terms(cc$fit$fform$X3), "term.labels"))
+  expect_true(any(grepl("^Model identified by COSSAC alone: fform = ", msgs)))
+  expect_true(any(grepl("^Model after SCM\\+: fform = ", msgs)))
+  expect_output(print(cc), "Identified by COSSAC alone")
+  expect_output(print(cc), "After SCM\\+")
+})
+
+test_that("COSSAC and SAMBA leave the relations on parameters without random effects out by default", {
+  expect_warning(c1 <- createmodel(fr, method="cossac", covariates=list(b1 ~ A, b3 ~ trt), maxsteps=0, progress=FALSE, verbose=FALSE),
+                 "left out; followup = \"scm\\+\"")
+  expect_null(c1$followup)
+  expect_identical(c1$fit, c1$identified)
+  expect_output(print(c1), "Left out, as on parameters without random effects")
+  expect_warning(s1 <- createmodel(fr, method="samba", covariates=list(b1 ~ A, b3 ~ trt), components="covariates", maxsteps=0,
+                                   progress=FALSE, verbose=FALSE), "left out; followup = \"scm\\+\"")
+  expect_identical(nrow(s1$path), 1L)
+})
+
+test_that("the helpers of SAMBA: blocks of correlated random effects and residual models are identified", {
+  # Bell numbers of set partitions
+  expect_length(setpartitions(paste0("b", 1:3)), 5)
+  expect_length(setpartitions(paste0("b", 1:5)), 52)
+  set.seed(4)
+  N <- 200
+  z <- matrix(rnorm(3*N), N)
+  eta <- cbind(b1=z[, 1], b2=0.7*z[, 1] + sqrt(1 - 0.49)*z[, 2], b3=z[, 3])
+  b <- blockselect(eta, log(N), 3)
+  expect_identical(blockstext(b$best), "(b1, b2) (b3)")
+  # blocks of at most 1: the diagonal
+  expect_identical(blockstext(blockselect(eta, log(N), 1)$best), "(b1) (b2) (b3)")
+  expect_identical(blockstext(list("b2", c("b2", "b1"))), "(b1, b2) (b2)")
+  # residuals with sd 0.4 mu^0.5 and continuous-time AR(1) 0.9 per day
+  ng <- 80
+  tt <- rep(seq(0, 45, by=5), ng)
+  g <- rep(seq_len(ng), each=10)
+  mu <- 120/(1 + exp(-(tt - 20)/4))
+  e <- unlist(lapply(seq_len(ng), function(k){
+    z <- numeric(10); z[1] <- rnorm(1)
+    for (j in 2:10) z[j] <- 0.9^5*z[j - 1] + sqrt(1 - 0.9^10)*rnorm(1)
+    z
+  }))
+  E <- matrix(0.4*sqrt(mu)*e)
+  M <- matrix(mu)
+  grid <- expand.grid(var=c("constant", "varPower", "varConstPower"), cor=sambacors, stringsAsFactors=FALSE)
+  fits <- lapply(seq_len(nrow(grid)), function(k) errfit(E, M, tt, g, grid$var[k], grid$cor[k]))
+  cr <- vapply(fits, function(f) f$m2ll + log(length(tt))*f$npar, numeric(1))
+  best <- which.min(cr)
+  expect_identical(grid$var[best], "varPower")
+  expect_identical(grid$cor[best], "corCAR1")
+  expect_equal(fits[[best]]$var, 0.5, tolerance=0.15)
+  expect_equal(plogis(fits[[best]]$cor), 0.9, tolerance=0.05)
+  # the calls of the refit
+  st <- list(blocks=list("b1", "b2"), group="Plant", var="constant", cor="none")
+  ns <- list(blocks=list(c("b1", "b2")), group="Plant", var="varPower", cor="corCAR1", varstart=0.5, corstart=qlogis(0.9))
+  ex <- sambaextras(list(fform=fforms(NULL)), fforms(NULL), st, ns, "Day")
+  expect_identical(deparse1(ex$rform), "b1 + b2 ~ 1 | Plant")
+  expect_identical(deparse1(ex$variance), "varPower(value = 0.5, form = ~fitted(.))")
+  expect_identical(deparse1(ex$correlation), "corCAR1(value = 0.9, form = ~Day | Plant)")
+  expect_null(ex$fform)
+  # the penalty of a covariate as a likelihood ratio test at p < 0.01
+  set.seed(5)
+  d <- data.frame(x=rnorm(30), f=factor(rep(1:3, 10)))
+  d$y <- 0.3*d$x + rnorm(30)
+  s <- lmselect(d, "y", character(), c("x", "f"), function(df) qchisq(0.99, df))
+  m0 <- lm(y ~ 1, d); m1 <- lm(y ~ f, d)
+  expect_equal(s$table$criterion[s$table$terms == "f"], -2*as.numeric(logLik(m1)) + qchisq(0.99, 2), tolerance=1e-10)
+})
+
+test_that("SAMBA selects the covariates, the blocks and the residual model, and reports the model it identified", {
+  set.seed(2)
+  msgs <- character()
+  sa <- withCallingHandlers(createmodel(fr, method="samba", covariates=b1 ~ trt + A, progress=FALSE, verbose=TRUE),
+                            message=function(m){ msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
+  p <- sa$path
+  expect_identical(sa$components, c("covariates", "ranef", "variance", "autocorrelation"))
+  expect_true(all(c("ranef", "variance", "correlation") %in% names(p)))
+  it <- p$Step == "<start>" | grepl("^iteration", p$Step)
+  expect_identical(sa$selected, which.min(p$BICc[it]))
+  expect_match(sa$stop$samba, "current model again|fitted before|maxsteps|failed")
+  expect_true(any(grepl("^Iteration 1: the draws select", msgs)))
+  st <- sa$steps[["iteration 1"]]
+  expect_true(all(c("b1", "random effects", "residuals", "refits") %in% names(st)))
+  expect_setequal(st$b1$terms, c("none", "trt", "A", "trt + A"))
+  expect_true(all(diff(st$residuals$criterion) >= 0))
+  expect_true(all(diff(st[["random effects"]]$criterion) >= 0))
+  # the refits: the three best residual models and the current one
+  expect_lte(nrow(st$refits), 4)
+  # the final model has the structure of its row of the path
+  fs <- sambastate(sa$identified)
+  last <- p[it, ][sa$selected, ]
+  expect_identical(fs$var, last$variance)
+  expect_identical(fs$cor, last$correlation)
+  expect_true(any(grepl("^Model identified by SAMBA alone: fform = ", msgs)))
+  expect_output(print(sa), "Identified by SAMBA alone")
+  # maxsteps = 0: no iteration, the starting model
+  s0 <- createmodel(fr, method="samba", covariates=b1 ~ A, maxsteps=0, progress=FALSE, verbose=FALSE)
+  expect_identical(nrow(s0$path), 1L)
+})
+
+test_that("the arguments of COSSAC and SAMBA are checked, and trace still works", {
+  expect_error(createmodel(fr, method="samba", covariates=~ trt, p.screen=c(0.3, 0.01)), "p.screen .*not used by method = \"samba\"")
+  expect_error(createmodel(fr, method="samba", components="nothing"), "components must be")
+  expect_error(createmodel(fr, method="samba", components="covariates"), "needs the candidate relations")
+  expect_error(createmodel(fr, method="cossac", covariates=~ trt, exploratory=~ trt), "exploratory .*not used by method = \"cossac\"")
+  expect_error(createmodel(fr, method="cossac", covariates=~ trt, components="ranef"), "components .*not used by method = \"cossac\"")
+  expect_error(createmodel(fr, method="cossac", covariates=~ trt, followup="yes"), "followup must be")
+  expect_error(createmodel(fit, followup="scm+"), "followup .*not used by method = \"drop\"")
+  expect_error(createmodel(fr, method="cossac", covariates=~ trt, p.screen=0.3), "p.screen must be two numbers")
+  expect_error(createmodel(fr, method="cossac", covariates=~ trt, nsamples=0), "nsamples must be")
+  expect_error(createmodel(fr, method="cossac", covariates=b3 ~ trt), "none of the candidate relations")
+  expect_error(createmodel(fr, method="cossac"), "needs the candidate relations")
+  expect_error(createmodel(fit, nsamples=5), "nsamples .*not used by method = \"drop\"")
+  expect_warning(ct <- createmodel(fit, maxsteps=0, progress=FALSE, trace=FALSE), "trace is now called verbose")
+  expect_identical(nrow(ct$path), 1L)
 })
