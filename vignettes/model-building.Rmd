@@ -50,8 +50,10 @@ fit0 <- gcTMB(Biomass ~ DOY, data = SorghumMaize, model = "beta", start = c(b4 =
 The candidates are the crop, the input level, their interaction and the block, on each of the three estimated parameters: `covariates = ~ Crop * Input + Block` (a formula without a left-hand side puts the terms on every estimated parameter; `b1 + b2 ~ Crop` would name them). SCM adds, in each forward step, the relation with the smallest likelihood ratio p-value against the current model if it is below `p.forward` (0.01), until none is; the backward elimination then removes those whose p-value has risen above `p.backward` (0.001) once the others are in. The thresholds are those of Svensson & Jonsson (2022): conservative, so that what enters is likely real and some modelling is left to do. An interaction is tried only once the terms it contains are in the model on its parameter. SCM+ adds the adaptive scope reduction of Svensson & Jonsson: from the second forward step on, the candidates not significant in an earlier step are set aside and tried again together at the end.
 
 ```{r sm-scm}
-scm <- createmodel(fit0, method = "scm", covariates = ~ Crop * Input + Block, progress = FALSE, verbose = FALSE)
-scmplus <- createmodel(fit0, method = "scm+", covariates = ~ Crop * Input + Block, progress = FALSE, verbose = FALSE)
+scm <- createmodel(fit0, method = "scm", covariates = ~ Crop * Input + Block,
+                   progress = FALSE, verbose = FALSE)
+scmplus <- createmodel(fit0, method = "scm+", covariates = ~ Crop * Input + Block,
+                       progress = FALSE, verbose = FALSE)
 scmplus
 ```
 
@@ -60,7 +62,7 @@ The path lists each step: `forward`, `retest` for the step that tried the set-as
 ```{r sm-compare}
 refits <- function(cm) sum(vapply(cm$steps, nrow, numeric(1)) - 1)
 c(SCM = refits(scm), "SCM+" = refits(scmplus))
-identical(scm$path$fform[nrow(scm$path)], scmplus$path$fform[nrow(scmplus$path)])
+identical(tail(scm$path$fform, 1), tail(scmplus$path$fform, 1))
 ```
 
 `scmplus$steps` holds the table of every step, the candidates added one at a time with their tests, and `scmplus$fit` the final model. `verbose = TRUE` (the default in interactive sessions) reports each step as it happens. `mechanistic` names terms that are never removed, and `exploratory` relations that are searched only after the others.
@@ -70,7 +72,8 @@ identical(scm$path$fform[nrow(scm$path)], scmplus$path$fform[nrow(scmplus$path)]
 `FabaHeights26` holds the heights of 320 faba bean plants in 64 plots, with four genotypes on two soil types, irrigated or not. To keep this vignette fast, we take one plant per plot and five of the fourteen days of measurement: 64 curves of five heights.
 
 ```{r faba-data}
-first <- tapply(as.character(FabaHeights26$Plant_ID), FabaHeights26$Plot_ID, function(x) sort(unique(x))[1])
+first <- tapply(as.character(FabaHeights26$Plant_ID), FabaHeights26$Plot_ID,
+                function(x) sort(unique(x))[1])
 faba <- subset(FabaHeights26, Plant_ID %in% first & DAS %in% c(28, 49, 69, 90, 114))
 c(rows = nrow(faba), plants = length(unique(faba$Plant_ID)))
 ```
@@ -119,7 +122,8 @@ The residual models ranked from the draws are only a first guess: the residuals 
 The draws say nothing about the parameters without random effects, here the scale $b_3$, so SAMBA (and COSSAC) leave relations on them out, with a warning. `followup = "scm+"` searches them by SCM+ from the model SAMBA identified, which stays in `$identified`:
 
 ```{r faba-followup, eval = FALSE}
-sa3 <- createmodel(fitm, method = "samba", covariates = ~ Genotype + Soil * Treatment, followup = "scm+")
+sa3 <- createmodel(fitm, method = "samba", covariates = ~ Genotype + Soil * Treatment,
+                   followup = "scm+")
 sa3$identified   # the model of SAMBA alone
 sa3$fit          # after SCM+ for b3
 ```

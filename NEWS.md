@@ -30,7 +30,9 @@
 * The argument `trace` of `createmodel()` is now called `verbose`; `trace`
   still works, with a warning.
 * The print of a SAMBA result lists the changes of each iteration below the
-  path, which no longer becomes too wide for the console.
+  path, which no longer becomes too wide for the console. The long lines of
+  the print of `createmodel()` and the messages of `verbose` for COSSAC and
+  SAMBA are wrapped to the width of the console.
 * A variance function that is 0 at some observations, or can become 0 there
   (e.g. `varPower(form = ~ fitted(.))` where a truncated curve is 0, at its
   start `b4`), gives a warning at the starting values or at the estimates.

@@ -3,6 +3,9 @@
 
 # ---- shared by COSSAC and SAMBA ----
 
+# a message of verbose, wrapped to the width of the console
+vmessage <- function(...) message(paste(strwrap(paste0(...), exdent=2), collapse="\n"))
+
 # the random effects of fit drawn nsamples times from the Laplace approximation of their conditional
 # distribution given the data at the estimates (normal, with the conditional modes as the mean and the
 # Hessian of the negative log-likelihood in the random effects as the precision, as conddraw), and
@@ -233,10 +236,10 @@ scmrest <- function(current, other, mechanistic, p.forward, p.backward, followup
   if (is.null(followup)) return(none)
   lab <- toupper(followup)
   if (length(other) == 0){
-    if (verbose) message(lab, ": no candidate relation on parameters without random effects.")
+    if (verbose) vmessage(lab, ": no candidate relation on parameters without random effects.")
     return(none)
   }
-  if (verbose) message(lab, " for the relations on parameters without random effects: ", paste(other, collapse=", "), ".")
+  if (verbose) vmessage(lab, " for the relations on parameters without random effects: ", paste(other, collapse=", "), ".")
   forms <- lapply(names(other), function(k) stats::as.formula(paste(keyparam(k), "~", keylabel(k)), env=environment(current$fform[[1]])))
   s <- createscm(current, followup, forms, NULL, mechanistic, p.forward, p.backward, Inf, progress, verbose, env, call, check=FALSE)
   sr <- s$path[-1, , drop=FALSE]
@@ -285,7 +288,7 @@ createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.b
   varyingwarn(fit, rp, vars)
   startcheck(fit)
   if (verbose){
-    message("COSSAC: ", length(sp$re), " candidate relation", if (length(sp$re) != 1) "s", " on ", paste(unique(keyparam(sp$re)), collapse=", "),
+    vmessage("COSSAC: ", length(sp$re), " candidate relation", if (length(sp$re) != 1) "s", " on ", paste(unique(keyparam(sp$re)), collapse=", "),
             " (random effects of ", paste(unique(vapply(rp, function(r) r$group, character(1))), collapse=", "), ")",
             if (length(sp$other) > 0 && !is.null(followup)) paste0("; the ", length(sp$other), " on parameters without random effects are searched by ",
                                                                    toupper(followup), " afterwards"), ".")
@@ -345,12 +348,12 @@ createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.b
       if (dir == "backward"){
         ok <- is.finite(bp) & bp > p.screen[2]
         ord <- which(ok)[order(bp[ok], decreasing=TRUE)]
-        if (verbose && length(ord) == 0) message("Iteration ", iter, ", backward: no relation to try",
+        if (verbose && length(ord) == 0) vmessage("Iteration ", iter, ", backward: no relation to try",
                                                  if (length(bk) > 0) paste0(" (all screening p-values at most ", p.screen[2], ")"), ".")
       } else {
         ok <- is.finite(fp) & fp < p.screen[1]
         ord <- which(ok)[order(fp[ok])]
-        if (verbose && length(ord) == 0) message("Iteration ", iter, ", forward: no relation to try",
+        if (verbose && length(ord) == 0) vmessage("Iteration ", iter, ", forward: no relation to try",
                                                  if (length(fk) > 0) paste0(" (all screening p-values at least ", p.screen[1], ")"), ".")
       }
       for (i in ord){
@@ -369,7 +372,7 @@ createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.b
           tries[[length(tries) + 1]] <- data.frame(Step=dir, Term=term, p.screen=ps, Df=NA_real_, LR=NA_real_, "Pr(>LR)"=NA_real_,
                                                    logLik=NA_real_, AIC=NA_real_, BIC=NA_real_, BICc=NA_real_, converged="",
                                                    run="on the path", accepted=FALSE, check.names=FALSE, stringsAsFactors=FALSE)
-          if (verbose) message("Iteration ", iter, ", ", dir, ": ", term, " not tried, as its model is already on the path.")
+          if (verbose) vmessage("Iteration ", iter, ", ", dir, ": ", term, " not tried, as its model is already on the path.")
           next
         }
         r <- cachedrefit(current, rhs, cache, env, progress)
@@ -386,11 +389,11 @@ createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.b
                                                  accepted=acc, check.names=FALSE, stringsAsFactors=FALSE)
         if (!conv){
           notes[[paste("iteration", iter)]] <- c(notes[[paste("iteration", iter)]], term)
-          if (verbose) message("Iteration ", iter, ", ", dir, ": ", term, " not considered (refit failed or did not converge).")
+          if (verbose) vmessage("Iteration ", iter, ", ", dir, ": ", term, " not considered (refit failed or did not converge).")
           next
         }
         res <- if (criterion == "p") paste0("p = ", format.pval(t[["p"]], digits=3)) else paste0(criterion, " ", format(cr[[criterion]], digits=6))
-        if (verbose) message("Iteration ", iter, ", ", dir, ": ", term, if (acc) (if (dir == "forward") " added" else " removed")
+        if (verbose) vmessage("Iteration ", iter, ", ", dir, ": ", term, if (acc) (if (dir == "forward") " added" else " removed")
                              else (if (dir == "forward") " not added" else " kept"),
                              " (", res, "; screening p = ", format.pval(ps, digits=3), if (r$cached) "; fitted before", ").")
         if (acc){
@@ -415,7 +418,7 @@ createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.b
                                            check.names=FALSE, stringsAsFactors=FALSE)
     first <- if (accepted$dir == "forward") "backward" else "forward"
   }
-  if (verbose) message("COSSAC stopped after ", iter, " iteration", if (iter != 1) "s", " and ", nruns, " refit", if (nruns != 1) "s", ": ", why, ".")
+  if (verbose) vmessage("COSSAC stopped after ", iter, " iteration", if (iter != 1) "s", " and ", nruns, " refit", if (nruns != 1) "s", ": ", why, ".")
   stopwhy <- c(cossac=why)
 
   # the relations kept only if they hold up in likelihood ratio tests of refits, as in SCM (the moves
@@ -429,14 +432,14 @@ createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.b
     current <- fb$fit
   }
   identified <- current
-  if (verbose) message("Model identified by COSSAC alone: ", modeltext(identified), ".")
+  if (verbose) vmessage("Model identified by COSSAC alone: ", modeltext(identified), ".")
   sc <- scmrest(current, cov[sp$other], mechanistic, p.forward, p.backward, followup, progress, verbose, env, call)
   rows <- c(rows, sc$rows)
   steps <- c(steps, sc$steps)
   notes <- c(notes, sc$notes)
   stopwhy <- c(stopwhy, sc$stop)
   current <- sc$fit
-  if (verbose && !is.null(followup)) message("Model after ", toupper(followup), ": ", modeltext(current), ".")
+  if (verbose && !is.null(followup)) vmessage("Model after ", toupper(followup), ": ", modeltext(current), ".")
   path <- do.call(rbind, rows)
   rownames(path) <- NULL
   structure(list(fit=current, identified=identified, path=path, steps=steps, notes=notes, method="cossac", criterion=criterion, followup=followup,
@@ -749,12 +752,12 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
   st0 <- sambastate(fit)
   if ("ranef" %in% components && is.null(st0$blocks)){
     components <- setdiff(components, "ranef")
-    if (verbose) message("SAMBA: the correlations of the random effects are kept, as they are not random intercepts on one grouping factor.")
+    if (verbose) vmessage("SAMBA: the correlations of the random effects are kept, as they are not random intercepts on one grouping factor.")
   }
   resid <- intersect(c("variance", "autocorrelation"), components)
   if (length(resid) > 0 && !(fit$family %in% c("gaussian", "lognormal"))){
     components <- setdiff(components, resid)
-    if (verbose) message("SAMBA: the variance function and the correlation of the residuals are selected only for the gaussian and lognormal families.")
+    if (verbose) vmessage("SAMBA: the variance function and the correlation of the residuals are selected only for the gaussian and lognormal families.")
   }
   ps <- unique(keyparam(names(cov)))
   vars <- relationvars(cov, fit, names(rp))
@@ -762,7 +765,7 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
   startcheck(fit)
   tvar <- deparse1(fit$formula[[3]])
   if (verbose)
-    message("SAMBA: selecting ", paste(c(covariates="the covariates", ranef="the correlations of the random effects", variance="the variance function",
+    vmessage("SAMBA: selecting ", paste(c(covariates="the covariates", ranef="the correlations of the random effects", variance="the variance function",
                                          autocorrelation="the correlation of the residuals")[components], collapse=", "),
             if ("covariates" %in% components) paste0(" (", length(cov), " candidate relation", if (length(cov) != 1) "s", " on ", paste(ps, collapse=", "),
                                                      ", at p < ", p.forward, ")"),
@@ -860,7 +863,7 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
       prop <- c(if (length(setdiff(a0, b0)) > 0) paste("+", setdiff(a0, b0)), if (length(setdiff(b0, a0)) > 0) paste("-", setdiff(b0, a0)),
                 if (!is.null(newst$blocks)) paste("random effects", blockstext(newst$blocks)),
                 if (length(rcands) > 1) paste0("residuals ", rcands[[1]]$var, ", ", rcands[[1]]$cor))
-      message("Iteration ", iter, ": the draws select ", if (length(prop) > 0) paste(prop, collapse=", ") else "no change", ".")
+      vmessage("Iteration ", iter, ": the draws select ", if (length(prop) > 0) paste(prop, collapse=", ") else "no change", ".")
     }
     # the candidate models: the selected covariates and blocks with each residual model
     cst <- lapply(rcands, function(rc){ ns <- newst; ns[names(rc)] <- rc; ns })
@@ -873,7 +876,7 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
     if (length(new) > 0){
       exs <- lapply(cst[new], function(ns) sambaextras(current, rhs, curst, ns, tvar))
       names(exs) <- ckey[new]
-      if (verbose) message("Iteration ", iter, ": refitting ", length(new), " candidate model", if (length(new) != 1) "s", ".")
+      if (verbose) vmessage("Iteration ", iter, ": refitting ", length(new), " candidate model", if (length(new) != 1) "s", ".")
       rf <- refitretry(current, exs, env, progress, what="refits")
       for (k in seq_along(new)) assign(ckey[new[k]], rf[[k]], envir=cache)
     }
@@ -886,7 +889,7 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
     if (!any(ok)){
       notes[[paste("iteration", iter)]] <- "all candidate refits"
       why <- "the refits of the selected models failed or did not converge"
-      if (verbose) message("Iteration ", iter, ": the refits failed or did not converge; SAMBA stops at the model before.")
+      if (verbose) vmessage("Iteration ", iter, ": the refits failed or did not converge; SAMBA stops at the model before.")
       break
     }
     kb <- which(ok)[which.min(ccr[ok])]
@@ -903,16 +906,16 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
     if (length(ch) == 0){
       # the blocks may still grow in the next iterations
       if ("ranef" %in% components && iter + 1 < length(rp)){
-        if (verbose) message("Iteration ", iter, ": no change; blocks of up to ", iter + 2, " random effects are allowed next.")
+        if (verbose) vmessage("Iteration ", iter, ": no change; blocks of up to ", iter + 2, " random effects are allowed next.")
         next
       }
       why <- "the selection gave the current model again"
-      if (verbose) message("Iteration ", iter, ": the selection gives the current model again.")
+      if (verbose) vmessage("Iteration ", iter, ": the selection gives the current model again.")
       break
     }
     if (key %in% visited){
       why <- "the selection returned to a model fitted before"
-      if (verbose) message("Iteration ", iter, ": the selection (", paste(ch, collapse=", "), ") returns to a model fitted before.")
+      if (verbose) vmessage("Iteration ", iter, ": the selection (", paste(ch, collapse=", "), ") returns to a model fitted before.")
       break
     }
     visited <- c(visited, key)
@@ -922,14 +925,14 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
                                                  Df=attr(logLik(f), "df") - attr(logLik(current), "df"), LR=NA_real_, "Pr(>LR)"=NA_real_,
                                                  logLik=cr[["logLik"]], AIC=cr[["AIC"]], BIC=cr[["BIC"]], BICc=cr[["BICc"]],
                                                  fform=fformcompact(f$fform), check.names=FALSE, stringsAsFactors=FALSE), structuretext(newst))
-    if (verbose) message("Iteration ", iter, ": ", paste(ch, collapse=", "), "; ", scrit, " ", format(cr[[scrit]], digits=6), ".")
+    if (verbose) vmessage("Iteration ", iter, ": ", paste(ch, collapse=", "), "; ", scrit, " ", format(cr[[scrit]], digits=6), ".")
     current <- f
     curst <- sambastate(f)
   }
   # the model of the path with the smallest criterion (usually the last)
   crs <- vapply(rows, function(r) r[[scrit]], numeric(1))
   best <- which.min(crs)
-  if (verbose) message("SAMBA stopped after ", iter, " iteration", if (iter != 1) "s", ": ", why, "; the model with the smallest ",
+  if (verbose) vmessage("SAMBA stopped after ", iter, " iteration", if (iter != 1) "s", ": ", why, "; the model with the smallest ",
                        scrit, " is ", if (best == 1) "the starting model" else rows[[best]]$Step, ".")
   identified <- fits[[best]]
   stopwhy <- c(samba=why)
@@ -942,10 +945,10 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
     stopwhy <- c(stopwhy, fb$stop)
     identified <- fb$fit
   }
-  if (verbose) message("Model identified by SAMBA alone: ", modeltext(identified), ".")
+  if (verbose) vmessage("Model identified by SAMBA alone: ", modeltext(identified), ".")
   sc <- scmrest(identified, other, mechanistic, p.forward, p.backward, followup, progress, verbose, env, call)
   rows <- c(rows, lapply(sc$rows, function(r) cbind(r, structuretext(sambastate(identified)))))
-  if (verbose && !is.null(followup)) message("Model after ", toupper(followup), ": ", modeltext(sc$fit), ".")
+  if (verbose && !is.null(followup)) vmessage("Model after ", toupper(followup), ": ", modeltext(sc$fit), ".")
   path <- do.call(rbind, rows)
   rownames(path) <- NULL
   structure(list(fit=sc$fit, identified=identified, path=path, steps=c(steps, sc$steps), notes=c(notes, sc$notes), method="samba",
@@ -989,13 +992,13 @@ finalbackward <- function(current, removable, p.backward, progress, verbose, env
     tables[[paste("final backward", round)]] <- structure(tab, fits=fits)
     if (any(!ok)){
       notes[[paste("final backward", round)]] <- names(dc)[!ok]
-      if (verbose) message("Final backward step ", round, ": not considered (refit failed or did not converge): ", paste(names(dc)[!ok], collapse=", "))
+      if (verbose) vmessage("Final backward step ", round, ": not considered (refit failed or did not converge): ", paste(names(dc)[!ok], collapse=", "))
     }
     p <- tab[["Pr(>LR)"]]
     cand <- which(ok & is.finite(p))
     if (length(cand) == 0 || max(p[cand]) <= p.backward){
       stopwhy <- if (length(cand) == 0) "no refit of the last final backward step converged" else paste("all p-values are at most p.backward =", p.backward)
-      if (verbose) message("Final backward step ", round, ": nothing removed (", stopwhy, ").")
+      if (verbose) vmessage("Final backward step ", round, ": nothing removed (", stopwhy, ").")
       break
     }
     i <- cand[which.max(p[cand])]
@@ -1004,7 +1007,7 @@ finalbackward <- function(current, removable, p.backward, progress, verbose, env
     rows[[length(rows) + 1]] <- data.frame(Step="final backward", Term=names(dc)[i], Df=tst[[i]][["Df"]], LR=tst[[i]][["LR"]],
                                            "Pr(>LR)"=tst[[i]][["p"]], logLik=c2[["logLik"]], AIC=c2[["AIC"]], BIC=c2[["BIC"]], BICc=c2[["BICc"]],
                                            fform=dc[[i]]$text, check.names=FALSE, stringsAsFactors=FALSE)
-    if (verbose) message("Final backward step ", round, ": removed ", names(dc)[i], " (p = ", format.pval(p[i], digits=3), ").")
+    if (verbose) vmessage("Final backward step ", round, ": removed ", names(dc)[i], " (p = ", format.pval(p[i], digits=3), ").")
     current <- f
   }
   list(fit=current, rows=rows, steps=tables, notes=notes, stop=c("final backward"=stopwhy))

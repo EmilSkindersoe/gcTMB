@@ -145,7 +145,8 @@ The draws cannot inform the relations on parameters without random effects (here
 set.seed(1)
 cc <- createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment, verbose = TRUE)
 cc$steps[["iteration 1"]]   # the relations tried, with their screening p-values
-sa <- createmodel(fitg, method = "samba", covariates = ~ Soil * Treatment, followup = "scm+", verbose = TRUE)
+sa <- createmodel(fitg, method = "samba", covariates = ~ Soil * Treatment, followup = "scm+",
+                  verbose = TRUE)
 sa$identified               # the model of SAMBA alone, before SCM+ on b3
 ```
 

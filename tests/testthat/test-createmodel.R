@@ -138,7 +138,8 @@ test_that("SCM adds the relation with the smallest p-value in each forward step,
   expect_true(all(b1[["Pr(>LR)"]][-1] <= 0.001))
   expect_equal(as.numeric(logLik(s1$fit)), p$logLik[nrow(p)], tolerance=1e-8)
   expect_identical(p$fform[nrow(p)], fformcompact(s1$fit$fform))
-  out <- paste(capture.output(print(s1)), collapse="\n")
+  # the printout, its lines (wrapped to the console width) joined and the spaces collapsed
+  out <- gsub("[[:space:]]+", " ", paste(capture.output(print(s1)), collapse=" "))
   expect_match(out, "stepwise covariate modelling", fixed=TRUE)
   expect_match(out, paste("+", p$Term[2]), fixed=TRUE)
   expect_match(out, "optimistic", fixed=TRUE)

@@ -706,25 +706,27 @@ print.gcTMBcreatemodel <- function(x, digits=max(getOption("digits") - 2L, 3L), 
   scm <- x$method %in% c("scm", "scm+", "cossac", "samba")
   # wrapped between the relations, not within them
   wrap <- function(head, r) cat(gsub("\001", " ", strwrap(paste0(head, paste(gsub(" ", "\001", r), collapse=", ")), exdent=2), fixed=TRUE), sep="\n")
+  # a line wrapped to the width of the console
+  wcat <- function(...) cat(strwrap(paste0(...), exdent=2), sep="\n")
   if (x$method %in% c("scm", "scm+")){
-    cat("Model building by createmodel(), method = \"", x$method, "\": stepwise covariate modelling",
-        if (x$method == "scm+") " (SCM+, with adaptive scope reduction)", "\n", sep="")
-    cat("Forward inclusion at p < ", x$p.forward, ", backward elimination at p > ", x$p.backward,
-        " (likelihood ratio tests)\n", sep="")
+    wcat("Model building by createmodel(), method = \"", x$method, "\": stepwise covariate modelling",
+         if (x$method == "scm+") " (SCM+, with adaptive scope reduction)")
+    wcat("Forward inclusion at p < ", x$p.forward, ", backward elimination at p > ", x$p.backward,
+         " (likelihood ratio tests)")
     ex <- x$exploratory
     st <- setdiff(x$covariates, ex)
     wrap(paste0("Candidate relations", if (length(ex) > 0) " (structural)", ": "), st)
     if (length(ex) > 0) wrap("Exploratory, searched after them: ", ex)
   } else if (x$method == "cossac"){
-    cat("Model building by createmodel(), method = \"cossac\": COSSAC, stepwise by tests on the random effects\n")
-    cat("Screening of the relations on ", x$nsamples, " draws of the random effects: forward p < ", x$p.screen[1],
-        ", backward p > ", x$p.screen[2], "\n", sep="")
-    cat(if (x$criterion == "p") paste0("Accepted at likelihood ratio p < ", x$p.forward, " (forward), p > ", x$p.backward, " (backward)")
-        else paste0("Accepted if ", x$criterion, " decreases"), "; ", x$runs, " refit", if (x$runs != 1) "s", "\n", sep="")
+    wcat("Model building by createmodel(), method = \"cossac\": COSSAC, stepwise by tests on the random effects")
+    wcat("Screening of the relations on ", x$nsamples, " draws of the random effects: forward p < ", x$p.screen[1],
+         ", backward p > ", x$p.screen[2])
+    wcat(if (x$criterion == "p") paste0("Accepted at likelihood ratio p < ", x$p.forward, " (forward), p > ", x$p.backward, " (backward)")
+         else paste0("Accepted if ", x$criterion, " decreases"), "; ", x$runs, " refit", if (x$runs != 1) "s")
     wrap("Candidate relations: ", setdiff(x$covariates, x$scm))
     followtext(x)
   } else if (x$method == "samba"){
-    cat("Model building by createmodel(), method = \"samba\": SAMBA, selection on ", x$nsamples, " draws of the random effects\n", sep="")
+    wcat("Model building by createmodel(), method = \"samba\": SAMBA, selection on ", x$nsamples, " draws of the random effects")
     comp <- c(covariates=paste0("covariates (", if (x$criterion == "p") paste0("regression at p < ", x$p.forward, ", refits removed at p > ", x$p.backward)
                                 else x$criterion, ")"), ranef="correlations of the random effects", variance="variance function",
               autocorrelation="correlation of the residuals")
@@ -779,12 +781,12 @@ print.gcTMBcreatemodel <- function(x, digits=max(getOption("digits") - 2L, 3L), 
   fin <- nrow(p)
   nit <- sum(p$Step == "<start>" | grepl("^iteration", p$Step))
   if (x$method == "samba" && x$selected != nit)
-    cat("SAMBA chose the model of ", if (x$selected == 1) "the start" else p$Step[x$selected], ", with the smallest ",
-        if (x$criterion == "p") "BICc" else x$criterion, ".\n", sep="")
+    wcat("SAMBA chose the model of ", if (x$selected == 1) "the start" else p$Step[x$selected], ", with the smallest ",
+         if (x$criterion == "p") "BICc" else x$criterion, ".")
   if (x$method %in% c("cossac", "samba")){
-    cat("Identified by ", toupper(x$method), " alone: ", modeltext(x$identified), if (is.null(x$followup)) " (in $fit)", ".\n", sep="")
-    if (!is.null(x$followup)) cat("After ", toupper(x$followup), ": ", modeltext(x$fit), " (in $fit).\n", sep="")
-  } else cat("Final model: fform = ", p$fform[fin], " (in $fit).\n", sep="")
+    wcat("Identified by ", toupper(x$method), " alone: ", modeltext(x$identified), if (is.null(x$followup)) " (in $fit)", ".")
+    if (!is.null(x$followup)) wcat("After ", toupper(x$followup), ": ", modeltext(x$fit), " (in $fit).")
+  } else wcat("Final model: fform = ", p$fform[fin], " (in $fit).")
   cat(strwrap("Tests and intervals of the final model are optimistic, as its terms were selected on the same data."), sep="\n")
   invisible(x)
 }
