@@ -110,6 +110,7 @@ articles:
   - correlation
   - variance
   - simulation
+  - model-building
 - title: Exploring data
   contents:
   - articles/viewcurves
