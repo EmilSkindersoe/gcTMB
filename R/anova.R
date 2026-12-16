@@ -50,6 +50,9 @@
 #' @param nsim Integer. Number of simulations for \code{test="boot"}; the refits run in parallel after \code{future::plan(future::multisession)}, see \link{gcTMB_parallel}
 #' @param seed Integer or NULL. Seed for the random number generator, for \code{test="boot"}; NULL (default) sets no seed: the draws continue from the current state of the random number generator
 #' @param progress Logical. Show a progress bar for \code{test="boot"}
+#' @param ncores Whole number or NULL. The number of background workers for the bootstrap fits of
+#'   \code{test="boot"}: 1 runs them one after another without asking, NULL (default) leaves it to the
+#'   plan of future, the option \code{gcTMB.parallel} or the question; see \link{gcTMB_parallel}.
 #'
 #' @examples
 #' FabaHeights25$trt <- factor(FabaHeights25$Treatment)
@@ -72,16 +75,19 @@
 #'   effects, fewer than 10 observations per parameter: the chi-square p-values are then asymptotic
 #'   approximations that can be too liberal, and \code{test="boot"} is more reliable.
 #' @export
-anova.gcTMB <- function(object, ..., test=c("LR", "F", "boot"), nsim=1000, seed=NULL, progress=interactive()){
+anova.gcTMB <- function(object, ..., test=c("LR", "F", "boot"), nsim=1000, seed=NULL, progress=TRUE, ncores=NULL){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "anova"))) return(eval.parent(cl))
   if (identical(test, "Chisq")) test <- "LR"
   test <- match.arg(test)
   nsimunused(match.call(), "test", test)
+  # the workers of the call (ncores), restored at its end
+  restoreplan <- usencores(ncores)
+  on.exit(restoreplan(), add=TRUE)
   fits <- c(list(object), list(...))
   if (!all(vapply(fits, inherits, logical(1), "gcTMB"))) stop("all arguments must be gcTMB objects.")
   if (length(fits) < 2) stop("anova needs at least two models fitted to the same data, e.g. anova(fit0, fit1).")
   mc <- as.list(match.call())[-1]
-  nm <- vapply(mc[!(names(mc) %in% c("test", "nsim", "seed", "progress"))], deparse1, character(1))
+  nm <- vapply(mc[!(names(mc) %in% c("test", "nsim", "seed", "progress", "ncores"))], deparse1, character(1))
 
   # the same observations, trials and weights
   dat <- lapply(fits, function(f) f$obj$env$data[c("y", "bn", "w")])

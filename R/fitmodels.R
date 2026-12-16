@@ -71,7 +71,7 @@
 #' fits4
 #' @export
 fitmodels <- function(form, data, models=c("logistic", "gompertz", "hill", "weibull", "normal", "gamma"),
-                      fform=NULL, fix=NULL, link=NULL, start=NULL, ..., rank="AIC", parallel=TRUE, progress=interactive()){
+                      fform=NULL, fix=NULL, link=NULL, start=NULL, ..., rank="AIC", parallel=TRUE, progress=TRUE){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "fitmodels", extra=names(formals(gcTMB))))) return(eval.parent(cl))
   if (!is.character(models) || length(models) == 0) stop("models must be a character vector of growth models.")
   labels <- if (is.null(names(models))) models else ifelse(names(models) == "", models, names(models))

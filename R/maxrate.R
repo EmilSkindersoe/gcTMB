@@ -568,7 +568,7 @@ maxrateflag <- function(object, flag="conditional"){
 #' pr <- profile(maxrate(fit), parm="rate")
 #' confint(pr)
 #' @export
-profile.maxrateTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=interactive(), ...){
+profile.maxrateTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=TRUE, ...){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "profile")
   fit <- fitted$fit

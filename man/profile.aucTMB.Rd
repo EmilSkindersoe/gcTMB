@@ -4,14 +4,7 @@
 \alias{profile.aucTMB}
 \title{Profile likelihood of the area under the curve}
 \usage{
-\method{profile}{aucTMB}(
-  fitted,
-  parm = NULL,
-  level = 0.99,
-  maxit = 100,
-  progress = interactive(),
-  ...
-)
+\method{profile}{aucTMB}(fitted, parm = NULL, level = 0.99, maxit = 100, progress = TRUE, ...)
 }
 \arguments{
 \item{fitted}{An aucTMB object, the result of \code{\link{auc}}.}

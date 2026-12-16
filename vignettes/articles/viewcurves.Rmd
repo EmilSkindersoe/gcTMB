@@ -42,7 +42,7 @@ The validation plots of a fitted model draw the `outliers` observations with the
 residuals in red, labelled by their plant, here for a logistic curve with random effects of the plants on the asymptote
 b1 and the inflection point b2:
 
-```{r, fig.width = 9, fig.height = 7}
+```{r, fig.width = 9, fig.height = 3.2}
 fit <- gcTMB(Height ~ DAS, rform = b1 + b2 ~ 1 | Plant_ID, truncated = FALSE, data = FabaHeights26)
 plot(fit, outliers = 3)
 ```

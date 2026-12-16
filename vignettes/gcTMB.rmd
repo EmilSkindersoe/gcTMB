@@ -32,7 +32,7 @@ The package gcTMB fits growth curves over time by maximum likelihood with the Te
 4. *Correlation structures* (`vignette("correlation")`): temporal correlation of the residuals within individuals over time, and spatial correlation between neighbouring trees, with a nugget for measurement error;
 5. *Variance functions* (`vignette("variance")`): a variance for each stratum, or a power, exponential or polynomial of the fitted curve, its growth rate or a covariate, products of these, and how variance functions trade off against random effects and autocorrelation;
 6. *Simulation* (`vignette("simulation")`): simulation studies, including the recovery of the autocorrelation parameter and of a variance function;
-7. *Building a model: SCM and SAMBA* (`vignette("model-building")`): automatic model building with `createmodel()`, by stepwise covariate modelling for a model with fixed effects and by SAMBA for a mixed model.
+7. *Building a model: SCM and SAMBA* (`vignette("model-building")`): automatic model building with `createmodel()`, SCM+ and SAMBA compared on the same data, and how SAMBA builds the random effects and the residual structure.
 
 ## Growth models
 
@@ -95,7 +95,7 @@ fits
 plot(fits, models = c("logistic", "richards", "gompertz", "beta_capped", "linear"))
 ```
 
-`predict()` gives confidence intervals of the mean by the delta method and prediction intervals of new observations; `confint()` gives Wald (default), profile likelihood (`method = "profile"`) or parametric bootstrap intervals of the parameters, and `bootstrap()` a bootstrap sample to reuse. `plot()` draws validation plots of the residuals and the fitted curves; it labels the observation with the largest residual, or with `outliers = TRUE` those that a Bonferroni outlier test flags.
+`predict()` gives confidence intervals of the mean by the delta method and prediction intervals of new observations; `confint()` gives Wald (default), profile likelihood (`method = "profile"`) or parametric bootstrap intervals of the parameters, and `bootstrap()` a bootstrap sample to reuse. `plot()` draws validation plots of the residuals (and with `type = "curves"` the fitted curves); it labels the observation with the largest residual, or with `outliers = TRUE` those that a Bonferroni outlier test flags.
 
 ```{r, fig.width = 6, fig.height = 4}
 nd <- data.frame(DAS = seq(0, 125, by = 0.5))
@@ -162,6 +162,8 @@ For covariates outside the design, `method = "scm+"` searches candidate relation
 fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 + b2 ~ 1 | Plant_ID,
               data = FabaHeights26)
 createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
+# or as terms on every estimated parameter, with only the interactions listed
+createmodel(fitg, method = "scm+", covariates = c("Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment"))
 ```
 
 `method = "cossac"` and `"samba"` work from the random effects drawn from their conditional distribution, and need far fewer refits; SAMBA also selects the correlations of the random effects, the variance function and the correlation of the residuals. `verbose = TRUE` reports each step and the model they identified:
@@ -171,7 +173,7 @@ set.seed(1)
 createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment, verbose = TRUE)
 ```
 
-The vignette *Building a model: SCM and SAMBA* (`vignette("model-building")`) runs SCM and SCM+ on a model with fixed effects and SAMBA on a mixed model.
+The vignette *Building a model: SCM and SAMBA* (`vignette("model-building")`) compares SCM+ and SAMBA on the same data.
 
 `plot(type = "curves")` draws the curves of the plants and, next to them, the population curves of each soil type and genotype and their growth rates, with their 95% confidence intervals:
 

@@ -153,16 +153,27 @@
 #' @param p.drop Numeric. With \code{method = "drop"} and \code{criterion = "p"}, a term is dropped only
 #'   if its p-value is above \code{p.drop} (default 0.05).
 #' @param mechanistic Formula, list of formulas or NULL. Terms that are never removed, by parameter, e.g.
-#'   \code{list(b1 ~ Genotype, b2 ~ Treatment)}, or \code{b1 + b2 ~ Genotype} for both parameters.
-#'   NULL (default): all terms of \code{fform} may be removed (with \code{"drop"}), all candidates in
-#'   \code{fform} (with \code{"scm"} and \code{"scm+"}).
-#' @param covariates Formula, list of formulas or NULL. For all methods but \code{"drop"}, the candidate
-#'   relations: \code{~ Soil + Irrigation} for each covariate on every estimated parameter,
-#'   \code{b1 + b2 ~ Soil} on the parameters named, or a list of such formulas, e.g.
-#'   \code{list(b1 ~ Soil, b2 ~ Soil * Irrigation)}. Interactions are candidates only when listed, as
-#'   \code{Soil:Irrigation} or by \code{*}.
-#' @param exploratory Formula, list of formulas or NULL. For \code{"scm"} and \code{"scm+"}, the relations
-#'   of \code{covariates} searched only after the others, in the same form, e.g. \code{b2 ~ Soil}.
+#'   \code{list(b1 ~ Genotype, b2 ~ Treatment)}, or \code{b1 + b2 ~ Genotype} for both parameters,
+#'   together with the terms they contain. A mechanistic term that is not in \code{fform} of \code{fit}
+#'   is added to the base model, with the terms it contains, by a refit from the estimates of
+#'   \code{fit}, and a warning says so; the selection starts from that model. NULL (default): all terms
+#'   of \code{fform} may be removed (with \code{"drop"}), all candidates in \code{fform} (with the other
+#'   methods).
+#' @param covariates Character vector, formula, list of formulas or NULL. For all methods but
+#'   \code{"drop"}, the candidate relations: the scope of the search, the largest model that each
+#'   parameter can reach on top of the terms of \code{fform}; the selection searches between the base
+#'   model and the base model with all of them. A character vector of terms puts each on every estimated
+#'   parameter, e.g. \code{c("Genotype", "Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment")}
+#'   for the three covariates and two of their interactions (not Genotype:Soil); a term written
+#'   \code{"b1: Soil"} is a candidate on that parameter only. In the same way, \code{~ Soil + Irrigation}
+#'   puts each covariate on every estimated parameter, \code{b1 + b2 ~ Soil} on the parameters named,
+#'   and a list of such formulas combines them, e.g. \code{list(b1 ~ Soil, b2 ~ Soil * Irrigation)}.
+#'   Interactions are candidates only when listed, as \code{Soil:Irrigation} or by \code{*}, and enter
+#'   only once the terms they contain are in the model on their parameter.
+#' @param exploratory Character vector, formula, list of formulas or NULL. For \code{"scm"} and
+#'   \code{"scm+"}, the relations of \code{covariates} searched only after the others, in the same form,
+#'   e.g. \code{"b2: Soil"} or \code{b2 ~ Soil}. An interaction among the other candidates that contains
+#'   an exploratory term is searched with the exploratory relations, as it could not enter before.
 #'   NULL (default): all are searched together.
 #' @param p.forward,p.backward Numeric or NULL. The thresholds of the likelihood ratio tests: a relation
 #'   is added if its p-value is below \code{p.forward} and removed if it is above \code{p.backward}
@@ -185,9 +196,14 @@
 #' @param maxsteps Integer. The largest number of terms to drop (\code{"drop"}), to add in the forward
 #'   search (\code{"scm"}, \code{"scm+"}), of relations accepted (\code{"cossac"}) or of iterations
 #'   (\code{"samba"}); default no limit.
-#' @param progress Logical. Show a progress bar for the refits of each round.
+#' @param progress Logical. Show a progress bar for the refits of each round (TRUE, the default; never
+#'   while a document is knitted, where the bar cannot redraw itself).
+#' @param ncores Whole number or NULL. The number of background workers for the refits, started once
+#'   and kept for all the rounds: 1 runs them one after another without asking, NULL (default) leaves it
+#'   to the plan of future, the option \code{gcTMB.parallel} or the question, asked for each round that
+#'   would take more than a minute; see \link{gcTMB_parallel}.
 #' @param verbose Logical. Report each round, step or iteration by a message: what was tried, its test
-#'   or criterion, and what was dropped, added or kept (default in interactive sessions). It was called
+#'   or criterion, and what was dropped, added or kept (TRUE, the default; FALSE for none). It was called
 #'   \code{trace} up to version 0.2.12, which still works, with a warning.
 #' @param x,digits,... For \code{print}: the result and the number of significant digits; \code{...} is
 #'   not used.
@@ -259,6 +275,10 @@
 #' fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype,
 #'               rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights26)
 #' createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
+#' # the same as terms: all of them on every estimated parameter, and Genotype:Treatment, but not
+#' # Genotype:Soil; the genotype stays on b1 and b2
+#' createmodel(fitg, method = "scm+", mechanistic = b1 + b2 ~ Genotype,
+#'             covariates = c("Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment"))
 #' future::plan(future::sequential)
 #' # from the random effects: COSSAC and SAMBA
 #' set.seed(1)
@@ -270,8 +290,8 @@
 #' @export
 createmodel <- function(fit, method=c("drop", "scm", "scm+", "cossac", "samba"), criterion=c("p", "AIC", "BIC", "BICc"),
                         p.drop=0.05, mechanistic=NULL, covariates=NULL, exploratory=NULL, p.forward=NULL, p.backward=NULL,
-                        p.screen=NULL, nsamples=NULL, components=NULL, followup=NULL, maxsteps=Inf, progress=interactive(),
-                        verbose=interactive(), ...){
+                        p.screen=NULL, nsamples=NULL, components=NULL, followup=NULL, maxsteps=Inf, progress=TRUE,
+                        verbose=TRUE, ncores=NULL, ...){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "createmodel"))) return(eval.parent(cl))
   dots <- match.call(expand.dots=FALSE)$...
   # trace, the name of verbose up to version 0.2.12
@@ -289,6 +309,9 @@ createmodel <- function(fit, method=c("drop", "scm", "scm+", "cossac", "samba"),
   if (!is.logical(verbose) || length(verbose) != 1 || is.na(verbose)) stop("verbose must be TRUE or FALSE.", call.=FALSE)
   if (isTRUE(fit$modified)) stop("the parameters of this model were set by update(), not estimated; createmodel() needs a fitted model.", call.=FALSE)
   env <- parent.frame()
+  # the workers of the call (ncores), restored at its end
+  restoreplan <- usencores(ncores)
+  on.exit(restoreplan(), add=TRUE)
   # the arguments given that the method does not use
   given <- c(p.drop=!missing(p.drop), covariates=!is.null(covariates), exploratory=!is.null(exploratory),
              p.forward=!is.null(p.forward), p.backward=!is.null(p.backward), p.screen=!is.null(p.screen), nsamples=!is.null(nsamples),
@@ -311,6 +334,8 @@ createmodel <- function(fit, method=c("drop", "scm", "scm+", "cossac", "samba"),
       stop("followup must be \"none\", \"scm\" or \"scm+\".", call.=FALSE)
     if (followup == "none") followup <- NULL
   }
+  # mechanistic terms that are not in the model: added to the base model, with a warning
+  fit <- addmechanistic(fit, mechanistic, env, progress, verbose)
   if (method %in% c("scm", "scm+")){
     if (criterion != "p") stop("method = \"", method, "\" selects by likelihood ratio tests; criterion is an argument of methods \"drop\", \"cossac\" and \"samba\".", call.=FALSE)
     return(createscm(fit, method, covariates, exploratory, mechanistic, p.forward, p.backward, maxsteps, progress, verbose, env,
@@ -389,7 +414,8 @@ backwardelim <- function(current, allowed, criterion, p.drop, pname, maxsteps, p
     if (any(!ok)){
       bad <- tl[!ok]
       notes[[paste(tolower(label), round)]] <- bad
-      if (trace) message(label, " ", round, ": not considered (refit failed or did not converge): ", paste(bad, collapse=", "))
+      if (trace) vmessage(label, " ", round, ": not considered, as their refits failed or did not converge: ",
+                          paste0(bad, " (", vapply(bad, function(t) failtext(fits[[t]]), character(1)), ")", collapse=", "))
     }
     sel <- NA_integer_
     if (criterion == "p"){
@@ -443,6 +469,16 @@ createscm <- function(fit, method, covariates, exploratory, mechanistic, p.forwa
   expl <- relationkeys(exploratory, fit, "exploratory")
   bad <- setdiff(names(expl), names(cov))
   if (length(bad) > 0) stop("the exploratory relations ", paste(expl[bad], collapse=", "), " are not among covariates.", call.=FALSE)
+  # an interaction that contains an exploratory term could never enter in the first stage, so it is
+  # searched with the exploratory relations
+  if (length(expl) > 0){
+    move <- setdiff(names(cov), names(expl))
+    move <- move[vapply(move, function(k) any(subterms(k) %in% names(expl)), logical(1))]
+    if (length(move) > 0){
+      expl <- c(expl, cov[move])
+      if (trace) vmessage("Searched with the exploratory relations, as they contain an exploratory term: ", paste(cov[move], collapse=", "), ".")
+    }
+  }
   mech <- mechanisticterms(mechanistic, fit)
   checkcovdata(cov, fit, env)
   start <- fformkeys(fit)
@@ -496,7 +532,8 @@ createscm <- function(fit, method, covariates, exploratory, mechanistic, p.forwa
       if (any(tab$converged[-1] != "yes")){
         nb <- tl[tab$converged[-1] != "yes"]
         notes[[paste("forward step", fstep)]] <- nb
-        if (trace) message("Forward step ", fstep, ": not considered (refit failed or did not converge): ", paste(nb, collapse=", "))
+        if (trace) vmessage("Forward step ", fstep, ": not considered, as their refits failed or did not converge: ",
+                            paste0(nb, " (", vapply(nb, function(t) failtext(fits[[t]]), character(1)), ")", collapse=", "))
       }
       # SCM+: the candidates not significant in this step are set aside for the next ones
       if (plus) setaside <- union(setaside, scope[ok & p >= p.forward])
@@ -599,10 +636,26 @@ addtable <- function(object, add, env, progress){
 # termkey; what names the argument in errors
 relationkeys <- function(spec, fit, what){
   if (is.null(spec)) return(character())
+  est <- paste0("b", estimatedparams(fit))
+  # a character vector: terms for every estimated parameter, e.g. c("Soil", "Soil:Treatment"), or for
+  # one parameter, e.g. "b1: Soil"
+  if (is.character(spec)){
+    spec <- trimws(spec)
+    if (length(spec) == 0 || any(is.na(spec) | spec == ""))
+      stop(what, " must not contain empty or missing terms.", call.=FALSE)
+    one <- grepl("^b[1-5][[:space:]]*:", spec) & !grepl("^b[1-5][[:space:]]*:[[:space:]]*$", spec)
+    spec <- lapply(seq_along(spec), function(i){
+      rhs <- if (one[i]) sub("^b[1-5][[:space:]]*:[[:space:]]*", "", spec[i]) else spec[i]
+      f <- tryCatch(stats::as.formula(paste("~", rhs)), error=function(e)
+        stop("\"", spec[i], "\" in ", what, " is not a term, e.g. \"Soil\" or \"Soil:Treatment\".", call.=FALSE))
+      if (one[i]) f <- stats::as.formula(call("~", as.name(sub("[[:space:]]*:.*$", "", spec[i])), f[[2]]))
+      f
+    })
+  }
   if (inherits(spec, "formula")) spec <- list(spec)
   if (!is.list(spec) || !all(vapply(spec, inherits, logical(1), "formula")))
-    stop(what, " must be a formula or a list of formulas, e.g. ~ Soil + Treatment or list(b1 ~ Soil, b2 ~ Treatment).", call.=FALSE)
-  est <- paste0("b", estimatedparams(fit))
+    stop(what, " must be a character vector of terms, a formula or a list of formulas, e.g. c(\"Soil\", \"Treatment\", ",
+         "\"Soil:Treatment\"), ~ Soil + Treatment or list(b1 ~ Soil, b2 ~ Treatment).", call.=FALSE)
   out <- character()
   for (f in spec){
     if (length(f) == 3){
@@ -652,8 +705,10 @@ subterms <- function(k){
 }
 
 # the terms of mechanistic (a formula or list of formulas b1 + b2 ~ terms) as keys "bp: sorted:variables",
-# with the terms they contain; an error for a term not in fform of its parameter
-mechanisticterms <- function(mechanistic, fit){
+# with the terms they contain; an error for a term not in fform of its parameter (createmodel adds them
+# first, see addmechanistic); with missing=TRUE, the keys of the terms (and those they contain) that are
+# not in fform, named by their labels "bp: term"
+mechanisticterms <- function(mechanistic, fit, missing=FALSE){
   if (is.null(mechanistic)) return(character())
   if (inherits(mechanistic, "formula")) mechanistic <- list(mechanistic)
   if (!is.list(mechanistic) || !all(vapply(mechanistic, inherits, logical(1), "formula")))
@@ -666,6 +721,9 @@ mechanisticterms <- function(mechanistic, fit){
       stop("the left-hand side of a formula of mechanistic must name parameters b1-b5, e.g. b1 + b2 ~ Genotype.", call.=FALSE)
     labs <- attr(terms(stats::as.formula(call("~", f[[3]]))), "term.labels")
     if (length(labs) == 0) next
+    fx <- setdiff(ps, paste0("b", estimatedparams(fit)))
+    if (length(fx) > 0)
+      stop("the parameters ", paste(fx, collapse=", "), " in mechanistic are fixed (or not used by the model) and cannot take covariates.", call.=FALSE)
     for (p in ps){
       have <- attr(terms(fit$fform[[as.integer(sub("b", "", p))]]), "term.labels")
       hk <- termkey(paste0(p, ": ", have))
@@ -673,13 +731,39 @@ mechanisticterms <- function(mechanistic, fit){
         v <- strsplit(lab, ":", fixed=TRUE)[[1]]
         # the term and all the terms it contains
         subs <- unlist(lapply(seq_along(v), function(m) apply(utils::combn(v, m), 2, function(s) termkey(paste0(p, ": ", paste(s, collapse=":"))))))
+        if (missing){
+          miss <- subs[!subs %in% hk]
+          out <- c(out, stats::setNames(miss, miss))
+          next
+        }
         if (!termkey(paste0(p, ": ", lab)) %in% hk)
           stop("the mechanistic term ", lab, " is not in fform of ", p, ".", call.=FALSE)
         out <- c(out, subs[subs %in% hk])
       }
     }
   }
-  unique(out)
+  if (missing) out[!duplicated(out)] else unique(out)
+}
+
+# the fit with the terms of mechanistic that are not in its fform added (with the terms they contain),
+# refitted from its estimates, and a warning; the fit itself if all are in fform
+addmechanistic <- function(fit, mechanistic, env, progress, verbose){
+  miss <- mechanisticterms(mechanistic, fit, missing=TRUE)
+  if (length(miss) == 0) return(fit)
+  # main effects before the interactions that contain them
+  miss <- miss[order(lengths(regmatches(miss, gregexpr(":", miss))))]
+  rhs <- fit$fform
+  for (k in miss) rhs <- addrhs(rhs, as.integer(substr(k, 2, 2)), sub("^b[1-5]: ", "", k))
+  newf <- fformcompact(rhs)
+  warning("the mechanistic term", if (length(miss) > 1) "s", " ", paste(miss, collapse=", "), if (length(miss) > 1) " are" else " is",
+          " not in the model: the base model is extended to fform = ", newf, " (refitted from its estimates) before the selection.",
+          call.=FALSE)
+  if (verbose) vmessage("Extending the base model with the mechanistic term", if (length(miss) > 1) "s", " ", paste(miss, collapse=", "), ".")
+  f <- refitretry(fit, list(list(fform=fformcall(rhs))), env, progress, what="refit")[[1]]
+  if (!inherits(f, "gcTMB"))
+    stop("the base model extended with the mechanistic terms (fform = ", newf, ") could not be fitted: ", f, call.=FALSE)
+  if (!fitok(f)) warning("the base model extended with the mechanistic terms did not converge; the selection starts from it all the same.", call.=FALSE)
+  f
 }
 
 # a key of terms named "bp: A:B" that does not depend on the order of the variables: "bp: A:B" sorted

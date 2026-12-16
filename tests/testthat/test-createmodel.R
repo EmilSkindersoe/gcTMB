@@ -80,7 +80,12 @@ test_that("mechanistic terms, and the terms they contain, are never dropped", {
   expect_equal(nrow(cm4$path), 1)
   expect_length(cm4$drop1, 0)
   expect_match(cm4$stop, "mechanistic")
-  expect_error(createmodel(fit, mechanistic=b3 ~ trt), "not in fform of b3")
+  # a mechanistic term that is not in the model is added to the base model, with a warning
+  expect_warning(cm5 <- createmodel(fit, mechanistic=b3 ~ trt, progress=FALSE, verbose=FALSE),
+                 "mechanistic term b3: trt is not in the model: the base model is extended")
+  expect_true("trt" %in% attr(terms(cm5$fit$fform[[3]]), "term.labels"))
+  expect_false(any(grepl("^b3: trt", cm5$path$Term)))
+  expect_error(createmodel(fit, mechanistic=b4 ~ trt), "fixed")
   expect_error(createmodel(fit, mechanistic=~ trt), "parameters on the left")
   expect_error(createmodel(fit, mechanistic="trt"), "formula")
 })
@@ -208,7 +213,9 @@ test_that("the arguments of SCM are checked", {
   expect_error(createmodel(f0, method="scm", covariates=~ trt, exploratory=~ A), "not among covariates")
   expect_error(createmodel(f0, method="scm", covariates=b4 ~ trt), "fixed")
   expect_error(createmodel(f0, method="scm", covariates=b6 ~ trt), "b1-b5")
-  expect_error(createmodel(f0, method="scm", covariates="trt"), "formula")
+  expect_error(createmodel(f0, method="scm", covariates="A +"), "is not a term")
+  expect_error(createmodel(f0, method="scm", covariates=c("trt", "")), "empty")
+  expect_error(createmodel(f0, method="scm", covariates=1), "character vector of terms")
   expect_error(createmodel(f0, method="scm", covariates=~ trt, criterion="BIC"), "criterion is an argument")
   expect_error(createmodel(f0, method="scm", covariates=~ trt, p.drop=0.1), "p.drop \\(an argument of method = \"drop\"\\) is not used by method = \"scm\"")
   expect_error(createmodel(f0, method="scm+", covariates=~ trt, p.forward=1), "p.forward")
@@ -360,6 +367,12 @@ test_that("the helpers of SAMBA: blocks of correlated random effects and residua
   expect_identical(deparse1(ex$variance), "varPower(value = 0.5, form = ~fitted(.))")
   expect_identical(deparse1(ex$correlation), "corCAR1(value = 0.9, form = ~Day | Plant)")
   expect_null(ex$fform)
+  # back to uncorrelated random effects: the double bar; a block and a single one: a list
+  ex2 <- sambaextras(list(fform=fforms(NULL)), fforms(NULL), ns, st, "Day")
+  expect_identical(deparse1(ex2$rform), "b1 + b2 ~ 1 || Plant")
+  st3 <- list(blocks=list(c("b1", "b2"), "b3"), group="Plant", var="constant", cor="none")
+  ex3 <- sambaextras(list(fform=fforms(NULL)), fforms(NULL), st, st3, "Day")
+  expect_identical(deparse1(ex3$rform), "list(b1 + b2 ~ 1 | Plant, b3 ~ 1 | Plant)")
   # the penalty of a covariate as a likelihood ratio test at p < 0.01
   set.seed(5)
   d <- data.frame(x=rnorm(30), f=factor(rep(1:3, 10)))
@@ -381,6 +394,13 @@ test_that("SAMBA selects the covariates, the blocks and the residual model, and 
   expect_identical(sa$selected, which.min(p$BICc[it]))
   expect_match(sa$stop$samba, "current model again|fitted before|maxsteps|failed")
   expect_true(any(grepl("^Iteration 1: the draws select", msgs)))
+  # the candidate models named before their refits, and the outcome of each after them
+  flat <- gsub("\n *", " ", msgs)
+  expect_true(any(grepl("^Iteration 1: refitting [0-9]+ candidate models?.*: \\(1\\) ", flat)))
+  cand <- flat[grepl("^Iteration 1: the candidates: ", flat)]
+  expect_length(cand, 1)
+  expect_match(cand, "\\((the current model|residuals as now)\\)")
+  expect_match(cand, "(BICc [0-9.]+|failed|did not converge)")
   st <- sa$steps[["iteration 1"]]
   expect_true(all(c("b1", "random effects", "residuals", "refits") %in% names(st)))
   expect_setequal(st$b1$terms, c("none", "trt", "A", "trt + A"))
@@ -415,4 +435,53 @@ test_that("the arguments of COSSAC and SAMBA are checked, and trace still works"
   expect_error(createmodel(fit, nsamples=5), "nsamples .*not used by method = \"drop\"")
   expect_warning(ct <- createmodel(fit, maxsteps=0, progress=FALSE, trace=FALSE), "trace is now called verbose")
   expect_identical(nrow(ct$path), 1L)
+})
+
+test_that("covariates as a character vector of terms: every estimated parameter, or one named as \"b1: A\"", {
+  keys <- function(x) sort(unname(relationkeys(x, f0, "covariates")))
+  expect_identical(keys(c("trt", "A", "B", "A:B")), keys(~ trt + A*B))
+  expect_identical(keys("A*B"), keys(~ A*B))
+  expect_identical(keys(c("b1: A", "b2:B:A")), keys(list(b1 ~ A, b2 ~ B:A)))
+  # the same path as with the formula
+  s1c <- createmodel(f0, method="scm", covariates=c("trt", "A", "B", "A:B"), progress=FALSE, verbose=FALSE)
+  expect_identical(s1c$path$fform, s1$path$fform)
+  expect_equal(s1c$path$logLik, s1$path$logLik, tolerance=1e-6)
+  # exploratory in the same form
+  se <- createmodel(f0, method="scm+", covariates=c("trt", "A"), exploratory="b2: A", progress=FALSE, verbose=FALSE)
+  expect_identical(unname(se$exploratory), "b2: A")
+})
+
+test_that("a mechanistic term outside the base model extends it before SCM, and stays", {
+  expect_warning(sm <- createmodel(f0, method="scm", covariates=c("A", "B"), mechanistic=b1 ~ trt, progress=FALSE, verbose=FALSE),
+                 "base model is extended to fform = b1 ~ trt")
+  # the path starts from the extended model, which keeps trt on b1
+  ext <- refit(f0, fform=b1 ~ trt)
+  expect_equal(sm$path$logLik[1], as.numeric(logLik(ext)), tolerance=1e-4)
+  expect_true("trt" %in% attr(terms(sm$fit$fform[[1]]), "term.labels"))
+  # an interaction brings the terms it contains
+  expect_warning(createmodel(f0, method="scm", covariates="trt", mechanistic=b1 ~ A:B, maxsteps=0, progress=FALSE, verbose=FALSE),
+                 "b1: A, b1: B, b1: A:B are not in the model")
+})
+
+test_that("an interaction that contains an exploratory term is searched with the exploratory relations", {
+  expect_message(se <- createmodel(f0, method="scm", covariates=~ trt + A*B, exploratory=b1 ~ A, maxsteps=0,
+                                   progress=FALSE, verbose=TRUE),
+                 "Searched with the exploratory relations")
+  expect_setequal(se$exploratory, c("b1: A", "b1: A:B"))
+  # the interactions of the other parameters stay in the first stage
+  expect_false("b2: A:B" %in% se$exploratory)
+})
+
+test_that("verbose says why a refit is not used", {
+  expect_identical(failtext("Error in nlminb: NA/NaN gradient evaluation"), "failed: Error in nlminb: NA/NaN gradient evaluation")
+  expect_match(failtext(paste(rep("long", 100), collapse=" ")), "[.][.][.]$")
+  expect_lte(nchar(failtext(paste(rep("long", 100), collapse=" "))), 160)
+  expect_warning(fb <- gcTMB(Height ~ DAS, fform=b1 ~ trt, data=fd, control=list(iter.max=2)), "did not converge")
+  expect_match(failtext(fb), "^did not converge: ")
+  expect_match(fitoutcome(f0), "^BICc [0-9.]+$")
+  expect_match(fitoutcome(fb), "^did not converge")
+  cur <- list(blocks=list("b1", "b2"), var="constant", cor="none")
+  expect_identical(candtext(list(blocks=list("b1", "b2"), var="varPower", cor="corCAR1"), cur), "varPower, corCAR1")
+  expect_identical(candtext(list(blocks=list(c("b1", "b2")), var="constant", cor="none"), cur),
+                   "random effects (b1, b2), constant, uncorrelated")
 })

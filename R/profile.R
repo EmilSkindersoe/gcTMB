@@ -47,7 +47,7 @@
 #' plot(pr)
 #' @name profile.gcTMB
 #' @aliases profile.gcTMB confint.profile.gcTMB plot.profile.gcTMB
-profile.gcTMB <- function(fitted, parm=NULL, level=0.99, trace=FALSE, progress=interactive(), ...){
+profile.gcTMB <- function(fitted, parm=NULL, level=0.99, trace=FALSE, progress=TRUE, ...){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile", extra=names(formals(TMB::tmbprofile))))) return(eval.parent(cl))
   est <- coef(fitted)
   pn <- names(est)
@@ -246,7 +246,7 @@ profcutoffs <- function(object, level){
 #' @return a profile.timetoTMB object, which has the confint and plot methods of
 #'   \code{\link{profile.gcTMB}}
 #' @export
-profile.timetoTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=interactive(), ...){
+profile.timetoTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=TRUE, ...){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "profile")
   fit <- fitted$fit

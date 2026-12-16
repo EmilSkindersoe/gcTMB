@@ -10,7 +10,8 @@
   test = c("LR", "F", "boot"),
   nsim = 1000,
   seed = NULL,
-  progress = interactive()
+  progress = TRUE,
+  ncores = NULL
 )
 }
 \arguments{
@@ -27,6 +28,10 @@ earlier versions and in \code{stats::anova}, is accepted for "LR".}
 \item{seed}{Integer or NULL. Seed for the random number generator, for \code{test="boot"}; NULL (default) sets no seed: the draws continue from the current state of the random number generator}
 
 \item{progress}{Logical. Show a progress bar for \code{test="boot"}}
+
+\item{ncores}{Whole number or NULL. The number of background workers for the bootstrap fits of
+\code{test="boot"}: 1 runs them one after another without asking, NULL (default) leaves it to the
+plan of future, the option \code{gcTMB.parallel} or the question; see \link{gcTMB_parallel}.}
 }
 \value{
 a data frame of class anova with the number of parameters (npar), AIC, BIC, log-likelihood

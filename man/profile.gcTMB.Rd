@@ -6,14 +6,7 @@
 \alias{plot.profile.gcTMB}
 \title{Likelihood profiles of a gcTMB model}
 \usage{
-\method{profile}{gcTMB}(
-  fitted,
-  parm = NULL,
-  level = 0.99,
-  trace = FALSE,
-  progress = interactive(),
-  ...
-)
+\method{profile}{gcTMB}(fitted, parm = NULL, level = 0.99, trace = FALSE, progress = TRUE, ...)
 
 \method{confint}{profile.gcTMB}(object, parm = NULL, level = 0.95, ...)
 

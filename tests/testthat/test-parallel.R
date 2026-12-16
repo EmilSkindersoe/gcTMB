@@ -166,3 +166,63 @@ test_that("the progress bar shows failures, time per fit and time left, coloured
   expect_no_match(out, "(original fit took", fixed=TRUE)
   expect_silent(fitbar(3, FALSE)$update(1))
 })
+
+test_that("ncores sets the workers of one call and restores the plan and the option after it", {
+  skip_on_cran()
+  skip_if_not_installed("future")
+  fit0 <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
+  oplan <- future::plan(future::sequential)
+  on.exit(future::plan(oplan), add=TRUE)
+  oopt <- options(gcTMB.parallel=NULL)
+  on.exit(options(oopt), add=TRUE)
+  # within the call: the workers and the option; after it: as before
+  restore <- usencores(3)
+  expect_true(parallelplan())
+  expect_identical(future::nbrOfWorkers(), 3L)
+  expect_identical(getOption("gcTMB.parallel"), 3L)
+  restore()
+  expect_false(parallelplan())
+  expect_null(getOption("gcTMB.parallel"))
+  restore <- usencores(1)
+  expect_false(parallelplan())
+  expect_false(getOption("gcTMB.parallel"))
+  restore()
+  expect_null(getOption("gcTMB.parallel"))
+  expect_identical(usencores(NULL)(), invisible())
+  expect_error(usencores(0), "whole number")
+  expect_error(usencores(2.5), "whole number")
+  # the same results with 2 workers as one after another, and the plan of the session kept
+  bs <- bootstrap(fit0, nsim=6, seed=1, progress=FALSE, ncores=1)
+  bp <- bootstrap(fit0, nsim=6, seed=1, progress=FALSE, ncores=2)
+  expect_equal(bp$estimates, bs$estimates)
+  expect_false(parallelplan())
+  expect_error(bootstrap(fit0, nsim=6, ncores="a"), "whole number")
+})
+
+test_that("the question of parallel fits: a no holds for the rest of the session", {
+  skip_if_not_installed("future")
+  skip_if(parallelly::availableCores() < 3, "needs 3 cores for the question")
+  old <- options(gcTMB.parallel=NULL)
+  on.exit(options(old), add=TRUE)
+  rm(list=ls(parallelstate), envir=parallelstate)
+  on.exit(rm(list=ls(parallelstate), envir=parallelstate), add=TRUE)
+  asked <- 0
+  answer <- "2"
+  local_mocked_bindings(canask=function() TRUE, askuser=function(prompt){ asked <<- asked + 1; answer })
+  expect_message(k <- parallelchoice(100, 500), "take about")
+  expect_identical(k, 2L)
+  expect_identical(asked, 1)
+  # a yes without always: asked again
+  expect_message(parallelchoice(100, 500), "take about")
+  expect_identical(asked, 2)
+  answer <- "n"
+  expect_message(k <- parallelchoice(100, 500), "will not ask again")
+  expect_identical(k, 1L)
+  # no question and no message after the no, however long the fits
+  expect_silent(k <- parallelchoice(100, 5000))
+  expect_identical(k, 1L)
+  expect_identical(asked, 3)
+  # the option still runs them in parallel
+  options(gcTMB.parallel=2)
+  expect_identical(parallelchoice(100, 500), 2L)
+})

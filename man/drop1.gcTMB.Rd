@@ -10,7 +10,8 @@
   test = c("LR", "boot"),
   nsim = 1000,
   seed = NULL,
-  progress = interactive(),
+  progress = TRUE,
+  ncores = NULL,
   ...
 )
 }
@@ -31,6 +32,10 @@ bootstrap likelihood ratio tests in addition. "Chisq" is accepted for "LR".}
 (default) sets no seed.}
 
 \item{progress}{Logical. Show a progress bar for the refits and the bootstrap fits.}
+
+\item{ncores}{Whole number or NULL. The number of background workers for the refits and the
+bootstrap fits: 1 runs them one after another without asking, NULL (default) leaves it to the plan
+of future, the option \code{gcTMB.parallel} or the question; see \link{gcTMB_parallel}.}
 
 \item{...}{Not used.}
 }

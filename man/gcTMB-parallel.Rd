@@ -23,7 +23,8 @@ minute, gcTMB offers to run the rest in parallel, in an interactive session:
 \preformatted{gcTMB: the 500 bootstrap fits take about 12 min one after another.
 Run the remaining 499 in parallel? [Y/n/number of workers, default 31; add 'always' to keep the answer]:}
 Enter (or y) uses the number of cores less one, a number that many workers, and n runs them one
-after another. With "always" (e.g. \code{8 always} or \code{n always}) the answer holds for the
+after another; after a no, gcTMB does not ask again in the session (\code{ncores} or the option below
+still run fits in parallel). With "always" (e.g. \code{8 always} or \code{n always}) the answer holds for the
 rest of the session, as the option \code{gcTMB.parallel}, which can also be set beforehand:
 \code{options(gcTMB.parallel = 8)} runs long series of fits on 8 workers without asking (also in
 scripts and with Rscript), \code{TRUE} on the number of cores less one, and \code{FALSE} one after
@@ -31,6 +32,18 @@ another without asking. gcTMB starts these workers itself and closes them when t
 Outside an interactive session, and without the option, the fits run one after another, with a
 message when they take more than a minute. \code{\link{fitmodels}} starts workers of its own
 with \code{parallel = TRUE} (its default) and never asks.
+
+\strong{ncores.} \code{bootstrap}, \code{anova}, \code{drop1} and \code{createmodel} have an argument
+\code{ncores} that sets the workers of the call, whatever the plan and the option: \code{ncores = 1}
+runs the fits one after another without asking, and \code{ncores = 8} on 8 background workers, started
+at the start of the call and closed at its end, so that the rounds of refits of \code{createmodel} share
+them. NULL (the default) leaves the decision to the plan, the option and the question above. In
+\code{createmodel} without \code{ncores}, the question is asked for each round of refits that would
+take more than a minute, judged from the fitting time of the current model, so that it comes up when
+the model has grown slow to fit even if the first rounds ran one after another; the workers then
+serve that round only. Functions that compute a bootstrap sample themselves, e.g.
+\code{confint(method = "boot")}, take one through their argument \code{boot}:
+\code{confint(fit, method = "boot", boot = bootstrap(fit, ncores = 8))}.
 
 \strong{Stopping.} The fits are sent to the workers a few at a time, and the session waits for
 them in R, so that the Stop button of RStudio or Esc interrupts it at once. The fits still running

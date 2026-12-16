@@ -17,7 +17,8 @@
 #' \preformatted{gcTMB: the 500 bootstrap fits take about 12 min one after another.
 #' Run the remaining 499 in parallel? [Y/n/number of workers, default 31; add 'always' to keep the answer]:}
 #' Enter (or y) uses the number of cores less one, a number that many workers, and n runs them one
-#' after another. With "always" (e.g. \code{8 always} or \code{n always}) the answer holds for the
+#' after another; after a no, gcTMB does not ask again in the session (\code{ncores} or the option below
+#' still run fits in parallel). With "always" (e.g. \code{8 always} or \code{n always}) the answer holds for the
 #' rest of the session, as the option \code{gcTMB.parallel}, which can also be set beforehand:
 #' \code{options(gcTMB.parallel = 8)} runs long series of fits on 8 workers without asking (also in
 #' scripts and with Rscript), \code{TRUE} on the number of cores less one, and \code{FALSE} one after
@@ -25,6 +26,18 @@
 #' Outside an interactive session, and without the option, the fits run one after another, with a
 #' message when they take more than a minute. \code{\link{fitmodels}} starts workers of its own
 #' with \code{parallel = TRUE} (its default) and never asks.
+#'
+#' \strong{ncores.} \code{bootstrap}, \code{anova}, \code{drop1} and \code{createmodel} have an argument
+#' \code{ncores} that sets the workers of the call, whatever the plan and the option: \code{ncores = 1}
+#' runs the fits one after another without asking, and \code{ncores = 8} on 8 background workers, started
+#' at the start of the call and closed at its end, so that the rounds of refits of \code{createmodel} share
+#' them. NULL (the default) leaves the decision to the plan, the option and the question above. In
+#' \code{createmodel} without \code{ncores}, the question is asked for each round of refits that would
+#' take more than a minute, judged from the fitting time of the current model, so that it comes up when
+#' the model has grown slow to fit even if the first rounds ran one after another; the workers then
+#' serve that round only. Functions that compute a bootstrap sample themselves, e.g.
+#' \code{confint(method = "boot")}, take one through their argument \code{boot}:
+#' \code{confint(fit, method = "boot", boot = bootstrap(fit, ncores = 8))}.
 #'
 #' \strong{Stopping.} The fits are sent to the workers a few at a time, and the session waits for
 #' them in R, so that the Stop button of RStudio or Esc interrupts it at once. The fits still running
@@ -86,7 +99,7 @@ NULL
 # An interrupt (Esc, the Stop button of RStudio) cancels the running fits and closes the workers that
 # gcTMB started. With partial=TRUE, the elements finished so far are returned, the others NULL, with a
 # warning and the attribute "done" (a logical vector); otherwise gcapply stops with an error.
-gcapply <- function(X, FUN, ..., progress=interactive(), what="fits", offer=TRUE, partial=FALSE, ref=NULL, failed=NULL){
+gcapply <- function(X, FUN, ..., progress=TRUE, what="fits", offer=TRUE, partial=FALSE, ref=NULL, failed=NULL){
   n <- length(X)
   res <- vector("list", n)
   if (n == 0) return(res)
@@ -203,6 +216,13 @@ chunkapply <- function(X, todo, FUN, dots, collect){
 # 1 (one after another) below a minute, with offer=FALSE, or without future; otherwise the option
 # gcTMB.parallel if set (a number of workers, TRUE for the cores less one, FALSE for one after
 # another), else the answer to a question in an interactive session, else 1 with a message
+# the state of the session: declined, TRUE once the question of parallelchoice was answered no
+parallelstate <- new.env(parent=emptyenv())
+# whether the question can be asked (an interactive session, not knitting), and the question itself,
+# separate so that the tests can replace them
+canask <- function() interactive() && !isTRUE(getOption("knitr.in.progress"))
+askuser <- function(prompt) readline(prompt)
+
 parallelchoice <- function(n, est, what="fits", offer=TRUE, rest=n - 1L){
   if (!offer || !is.finite(est) || est <= 60 || rest < 2) return(1L)
   if (!requireNamespace("future", quietly=TRUE)){
@@ -219,17 +239,24 @@ parallelchoice <- function(n, est, what="fits", offer=TRUE, rest=n - 1L){
     if (is.numeric(opt) && length(opt) == 1 && is.finite(opt) && opt >= 1) return(as.integer(min(opt, rest)))
     stop("the option gcTMB.parallel must be TRUE, FALSE or a number of workers.", call.=FALSE)
   }
-  if (default < 2 || !interactive() || isTRUE(getOption("knitr.in.progress"))){
+  # a no to an earlier question holds for the rest of the session: no question, no message
+  if (isTRUE(parallelstate$declined)) return(1L)
+  if (default < 2 || !canask()){
     serialmessage(n, est, what)
     return(1L)
   }
   message("gcTMB: the ", n, " ", what, " take about ", durationtext(est), " one after another.")
-  a <- tolower(trimws(readline(sprintf("%s in parallel? [Y/n/number of workers, default %d; add 'always' to keep the answer]: ",
+  a <- tolower(trimws(askuser(sprintf("%s in parallel? [Y/n/number of workers, default %d; add 'always' to keep the answer]: ",
                                        if (rest == n) "Run them" else paste("Run the remaining", rest), default))))
   always <- grepl("always", a, fixed=TRUE)
   a <- trimws(sub("always", "", a, fixed=TRUE))
   k <- if (a %in% c("", "y", "yes")) default
-       else if (a %in% c("n", "no")) 1L
+       else if (a %in% c("n", "no")){
+         parallelstate$declined <- TRUE
+         message("gcTMB: the ", what, " run one after another, and gcTMB will not ask again in this session; ",
+                 "ncores or options(gcTMB.parallel = ...) still run fits in parallel.")
+         1L
+       }
        else if (grepl("^[0-9]+$", a)) max(1L, min(as.integer(a), cores, rest))
        else {
          message("gcTMB: answer not understood; the ", what, " run one after another.")
@@ -257,7 +284,8 @@ fitsecs <- function(fit){
 # Colours as the progress messages of verbose (usecolour). show=FALSE: a bar that does nothing
 fitbar <- function(n, show, ref=NULL, clock=function() proc.time()[["elapsed"]], width=NULL){
   noop <- list(update=function(secs, failed=FALSE) invisible(), workers=function(k) invisible(), close=function() invisible())
-  if (!show || n < 1) return(noop)
+  # no bar in a knitted document, which keeps every redraw of the line
+  if (!show || n < 1 || isTRUE(getOption("knitr.in.progress"))) return(noop)
   col <- progcolours(usecolour("output"))
   done <- 0L
   nfail <- 0L
@@ -325,6 +353,31 @@ serialmessage <- function(n, est, what="fits"){
 durationtext <- function(est) if (est < 3600) sprintf("%.0f min", est/60) else sprintf("%.1f h", est/3600)
 
 # TRUE when future is installed and the plan of future is not sequential
+# the workers for the fits of one call with the argument ncores: NULL leaves the plan of future, the
+# option gcTMB.parallel and the question as they are; 1 runs the fits one after another without asking
+# (the plan sequential and gcTMB.parallel = FALSE for the call); k > 1 runs them on k background workers
+# (the plan multisession, started once and kept for all the rounds of fits of the call). An explicit
+# ncores overrides a plan set by the user for the call. Returns a function that restores the plan and
+# the option, for on.exit
+usencores <- function(ncores){
+  if (is.null(ncores)) return(function() invisible())
+  if (!is.numeric(ncores) || length(ncores) != 1 || is.na(ncores) || ncores < 1 || ncores != round(ncores))
+    stop("ncores must be NULL or a whole number of at least 1.", call.=FALSE)
+  hasfuture <- requireNamespace("future", quietly=TRUE)
+  if (ncores > 1 && !hasfuture){
+    warning("ncores = ", ncores, " needs the package future; the fits run one after another.", call.=FALSE)
+    ncores <- 1
+  }
+  oopt <- options(gcTMB.parallel=if (ncores > 1) as.integer(ncores) else FALSE)
+  oplan <- if (!hasfuture) NULL else if (ncores > 1) future::plan(future::multisession, workers=as.integer(ncores))
+           else future::plan(future::sequential)
+  function(){
+    if (!is.null(oplan)) future::plan(oplan)
+    options(oopt)
+    invisible()
+  }
+}
+
 parallelplan <- function(){
   if (!requireNamespace("future", quietly=TRUE)) return(FALSE)
   !inherits(future::plan(), "sequential")

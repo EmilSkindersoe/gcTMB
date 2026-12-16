@@ -10,6 +10,9 @@
 #' @param nsim Integer. Number of simulations
 #' @param seed Integer or NULL. Seed for the random number generator; NULL (default) sets no seed: the draws continue from the current state of the random number generator
 #' @param progress Logical. Show a progress bar
+#' @param ncores Whole number or NULL. The number of background workers for the bootstrap fits: 1 runs
+#'   them one after another without asking, NULL (default) leaves it to the plan of future, the option
+#'   \code{gcTMB.parallel} or the question of an interactive session; see \link{gcTMB_parallel}.
 #' @param x A bootstrap.gcTMB object, the result of \code{bootstrap}.
 #' @param digits Integer. Number of significant digits in the printed output
 #' @param n Integer or NULL. The maximum number of estimates printed; NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When estimates are left out, a note at the end says how many, and how to show or extract all of them
@@ -29,8 +32,11 @@
 #'   of the parameters, on the scale of \code{\link{confint.gcTMB}}.
 #' @export
 #' @aliases bootstrap print.bootstrap.gcTMB confint.bootstrap.gcTMB
-bootstrap <- function(object, nsim=500, seed=NULL, progress=interactive()){
+bootstrap <- function(object, nsim=500, seed=NULL, progress=TRUE, ncores=NULL){
   if (!inherits(object, "gcTMB")) stop("object must be a gcTMB object.")
+  # the workers of the call (ncores), restored at its end
+  restoreplan <- usencores(ncores)
+  on.exit(restoreplan(), add=TRUE)
   sims <- simulate(object, nsim=nsim, seed=seed)
   spec <- refitspec(object)
   est <- gcapply(as.list(sims), bootjob, spec=spec, progress=progress, what="bootstrap fits", partial=TRUE,
@@ -135,7 +141,7 @@ refitnll <- function(spec, y){
 }
 
 # bootstrap sample for confint: the given one, checked to belong to the fit, or a new one
-getboot <- function(fit, boot, nsim, seed, progress=interactive(), ...){
+getboot <- function(fit, boot, nsim, seed, progress=TRUE, ...){
   if (is.null(boot)){
     message("Computing bootstrap confidence intervals (", nsim, " simulations) ...")
     return(bootstrap(fit, nsim=nsim, seed=seed, progress=progress))
@@ -152,9 +158,10 @@ bootconverged <- function(boot){
   est
 }
 
-# text progress bar of package utils, or nothing
+# text progress bar of package utils, or nothing (also while a document is knitted, which would keep
+# every redraw of the bar)
 progressbar <- function(n, show, initial=0){
-  if (!show || n < 1) return(list(tick=function(by=1) invisible(), close=function() invisible()))
+  if (!show || n < 1 || isTRUE(getOption("knitr.in.progress"))) return(list(tick=function(by=1) invisible(), close=function() invisible()))
   pb <- txtProgressBar(min=0, max=n, initial=initial, style=3)
   i <- initial
   list(tick=function(by=1){

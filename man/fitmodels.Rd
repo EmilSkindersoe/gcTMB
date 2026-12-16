@@ -17,7 +17,7 @@ fitmodels(
   ...,
   rank = "AIC",
   parallel = TRUE,
-  progress = interactive()
+  progress = TRUE
 )
 
 \method{print}{gcTMBmodels}(x, digits = 4, ...)

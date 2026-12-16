@@ -6,6 +6,20 @@
 # a message of verbose, wrapped to the width of the console
 vmessage <- function(...) message(paste(strwrap(paste0(...), exdent=2), collapse="\n"))
 
+# why a refit f (a gcTMB object, or the error message of a failed refit) is not used: the error, or the
+# reasons of converged(), shortened
+failtext <- function(f){
+  txt <- if (!inherits(f, "gcTMB")) paste("failed:", paste(as.character(f), collapse=" ")) else {
+    r <- tryCatch(attr(converged(f), "reasons"), error=function(e) conditionMessage(e))
+    paste("did not converge:", if (length(r) > 0) paste(r, collapse="; ") else "see converged()")
+  }
+  txt <- gsub("[[:space:]]+", " ", txt)
+  if (nchar(txt) > 160) paste0(substr(txt, 1, 157), "...") else txt
+}
+
+# the outcome of a refit f for verbose: its criterion crit (e.g. "BICc"), or why it is not used
+fitoutcome <- function(f, crit="BICc") if (fitok(f)) paste(crit, format(fitcriteria(f)[[crit]], digits=6)) else failtext(f)
+
 # the random effects of fit drawn nsamples times from the Laplace approximation of their conditional
 # distribution given the data at the estimates (normal, with the conditional modes as the mean and the
 # Hessian of the negative log-likelihood in the random effects as the precision, as conddraw), and
@@ -389,7 +403,7 @@ createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.b
                                                  accepted=acc, check.names=FALSE, stringsAsFactors=FALSE)
         if (!conv){
           notes[[paste("iteration", iter)]] <- c(notes[[paste("iteration", iter)]], term)
-          if (verbose) vmessage("Iteration ", iter, ", ", dir, ": ", term, " not considered (refit failed or did not converge).")
+          if (verbose) vmessage("Iteration ", iter, ", ", dir, ": ", term, " not considered, as its refit ", failtext(f))
           next
         }
         res <- if (criterion == "p") paste0("p = ", format.pval(t[["p"]], digits=3)) else paste0(criterion, " ", format(cr[[criterion]], digits=6))
@@ -674,8 +688,13 @@ sambaextras <- function(cur, rhs, old, new, tvar){
   ex <- list()
   if (modelkey(rhs) != modelkey(cur$fform)) ex$fform <- fformcall(rhs)
   if (!is.null(new$blocks) && !identical(blockstext(new$blocks), blockstext(old$blocks))){
-    fs <- lapply(new$blocks, function(b) str2lang(paste(paste(b, collapse=" + "), "~ 1 |", new$group)))
-    ex$rform <- if (length(fs) == 1) fs[[1]] else as.call(c(list(as.name("list")), fs))
+    # all uncorrelated: the double bar, b1 + b2 ~ 1 || group
+    if (length(new$blocks) > 1 && all(lengths(new$blocks) == 1)){
+      ex$rform <- str2lang(paste(paste(unlist(new$blocks), collapse=" + "), "~ 1 ||", new$group))
+    } else {
+      fs <- lapply(new$blocks, function(b) str2lang(paste(paste(b, collapse=" + "), "~ 1 |", new$group)))
+      ex$rform <- if (length(fs) == 1) fs[[1]] else as.call(c(list(as.name("list")), fs))
+    }
   }
   if (new$var != old$var){
     if (new$var == "lognormal"){
@@ -876,12 +895,23 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
     if (length(new) > 0){
       exs <- lapply(cst[new], function(ns) sambaextras(current, rhs, curst, ns, tvar))
       names(exs) <- ckey[new]
-      if (verbose) vmessage("Iteration ", iter, ": refitting ", length(new), " candidate model", if (length(new) != 1) "s", ".")
+      if (verbose) vmessage("Iteration ", iter, ": refitting ", length(new), " candidate model", if (length(new) != 1) "s",
+                            if (length(prop) > 0 && any(!startsWith(prop, "residuals"))) " with the selection above", ": ",
+                            paste0("(", seq_along(new), ") ", vapply(cst[new], candtext, character(1), cur=curst), collapse="; "), ".")
       rf <- refitretry(current, exs, env, progress, what="refits")
       for (k in seq_along(new)) assign(ckey[new[k]], rf[[k]], envir=cache)
     }
     cfits <- lapply(ckey, function(k) if (k == curkey) current else cache[[k]])
     ok <- vapply(cfits, fitok, logical(1))
+    if (verbose && length(cfits) > 1){
+      vmessage("Iteration ", iter, ": the candidates: ",
+               paste0(vapply(cst, candtext, character(1), cur=curst),
+                      ifelse(ckey == curkey, " (the current model)",
+                             ifelse(vapply(cst, function(ns) ns$var == curst$var && ns$cor == curst$cor, logical(1)),
+                                    " (residuals as now)", "")),
+                      ifelse(ckey != curkey & !(seq_along(ckey) %in% new), " (fitted before)", ""),
+                      ", ", vapply(cfits, fitoutcome, character(1), crit=scrit), collapse="; "), ".")
+    }
     ccr <- vapply(seq_along(cfits), function(k) if (ok[k]) fitcriteria(cfits[[k]])[[scrit]] else NA_real_, numeric(1))
     sel[["refits"]] <- data.frame(variance=vapply(cst, function(ns) ns$var, character(1)), correlation=vapply(cst, function(ns) ns$cor, character(1)),
                                   criterion=ccr, converged=ifelse(ok, "yes", "no"), stringsAsFactors=FALSE)
@@ -960,6 +990,13 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
 
 # the columns of the path of SAMBA for the structure st: the random effects, the variance model and
 # the correlation of the residuals
+# a candidate model of SAMBA for verbose: its blocks of random effects (when they differ from those of
+# cur) and its residual model
+candtext <- function(st, cur){
+  paste0(if (!is.null(st$blocks) && !identical(blockstext(st$blocks), blockstext(cur$blocks))) paste0("random effects ", blockstext(st$blocks), ", "),
+         st$var, if (st$cor == "none") ", uncorrelated" else paste0(", ", st$cor))
+}
+
 structuretext <- function(st){
   data.frame(ranef=if (is.null(st$blocks)) "" else blockstext(st$blocks), variance=st$var, correlation=st$cor, stringsAsFactors=FALSE)
 }
@@ -992,7 +1029,8 @@ finalbackward <- function(current, removable, p.backward, progress, verbose, env
     tables[[paste("final backward", round)]] <- structure(tab, fits=fits)
     if (any(!ok)){
       notes[[paste("final backward", round)]] <- names(dc)[!ok]
-      if (verbose) vmessage("Final backward step ", round, ": not considered (refit failed or did not converge): ", paste(names(dc)[!ok], collapse=", "))
+      if (verbose) vmessage("Final backward step ", round, ": not considered, as their refits failed or did not converge: ",
+                            paste0(names(dc)[!ok], " (", vapply(fits[!ok], failtext, character(1)), ")", collapse=", "))
     }
     p <- tab[["Pr(>LR)"]]
     cand <- which(ok & is.finite(p))

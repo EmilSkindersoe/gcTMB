@@ -4,14 +4,7 @@
 \alias{profile.maxrateTMB}
 \title{Profile likelihood of the maximum growth rate and its timing}
 \usage{
-\method{profile}{maxrateTMB}(
-  fitted,
-  parm = NULL,
-  level = 0.99,
-  maxit = 100,
-  progress = interactive(),
-  ...
-)
+\method{profile}{maxrateTMB}(fitted, parm = NULL, level = 0.99, maxit = 100, progress = TRUE, ...)
 }
 \arguments{
 \item{fitted}{A maxrateTMB object, the result of \code{\link{maxrate}}.}

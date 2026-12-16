@@ -359,7 +359,7 @@ AIC(fitp0, fitp)
 
 For count data the Pearson residuals are not normal, even for a correct model. `plot()` therefore uses randomised quantile residuals by default (Dunn and Smyth, 1996). Each residual is the fitted distribution function at the observation, $F(y)$, mapped to the normal scale with $\Phi^{-1}$. For counts, $F$ jumps at each integer, so a value is drawn uniformly between $F(y - 1)$ and $F(y)$. Under the model the residuals are standard normal, so the QQ plot is compared with the identity line. The draws are random, and `seed` makes the plots reproducible.
 
-```{r, fig.width = 7, fig.height = 5}
+```{r, fig.width = 9, fig.height = 3.2}
 plot(fitp, seed = 1)
 ```
 

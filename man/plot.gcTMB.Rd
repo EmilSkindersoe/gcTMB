@@ -23,15 +23,15 @@
 \item{x}{A gcTMB object, the result of \code{\link{gcTMB}}.}
 
 \item{type}{Character vector, one or more of "validation1" (default) for the validation plots of
-the residuals with the data and the fitted curves last, without a legend; "validation2" for the
+the residuals; "validation2" for the
 normal QQ plots of the predicted random effects; "curves" for the data with the curves of the
 individuals, the population curves and their growth rates in three panels with one legend;
 "variance" for the residual standard deviation of the variance function against x; "correlation"
 for the semivariogram of the residuals with the one of the correlation structure}
 
 \item{which}{Integer vector, a subset of 1:3. The validation plots of \code{type="validation1"}
-to draw before the curves: 1 residuals against fitted values, 2 residuals against x, 3 normal QQ
-plot of the residuals}
+to draw: 1 residuals against fitted values, 2 residuals against x, 3 normal QQ plot of the
+residuals}
 
 \item{outliers}{Non-negative integer, TRUE or FALSE. A number: the number of observations with the
 largest absolute residuals labelled in the graphs of \code{type="validation1"}, and the number of
@@ -68,7 +68,7 @@ former name \code{times} still works, with a warning. Also the x values of the v
 the correlation structure of the fit, or without one the x of the model within the finest grouping factor
 of the random effects. With another form than that of the structure, its semivariogram is not drawn}
 
-\item{ncol}{Integer or NULL. Number of columns of the page of the validation plots; NULL (default) for about as many columns as rows, the square root of the number of graphs rounded up}
+\item{ncol}{Integer or NULL. Number of columns of the page of the validation plots; NULL (default) for one row, e.g. \code{ncol = 1} for one column}
 
 \item{seed}{Integer or NULL. Seed for the randomised quantile residuals, which for the discrete
 families are random; it has no effect for the continuous families. NULL (default) sets no seed: the draws continue from the current state of the random number generator}
@@ -84,16 +84,15 @@ and curves_plot for the curves plot (with \code{type="curves"}, one graph with t
 }
 \description{
 Validation plots of the residuals (\code{type="validation1"}, the default): residuals against the
-fitted values, residuals against x (e.g. time) and a normal QQ plot of the residuals, with the data
-and the fitted curves drawn last on the same page, without a legend. Validation plots of the random
+fitted values, residuals against x (e.g. time) and a normal QQ plot of the residuals, side by side
+(the data with the fitted curves are \code{type="curves"}). Validation plots of the random
 effects (\code{type="validation2"}, models with random effects only): normal QQ plots of the
 predicted random effects. Fitted curves (\code{type="curves"}): for models with random effects,
 three panels with one legend, the data with the curves of the individuals, the population curves of
 the fixed effects alone, and the growth rates of the population curves; for models without random
 effects, two panels, the data with the fitted curves and their growth rates. Several types, e.g. \code{type=c("validation1", "validation2")}, are drawn each on a page of its own: in a
 new window on a screen device, as a new page of the plot pane in RStudio and Positron (step through them
-with its arrows), and on a new page of a file device such as \code{pdf()}. With "validation1", "curves"
-adds nothing, as the curves already end its page. The residual standard
+with its arrows), and on a new page of a file device such as \code{pdf()}. The residual standard
 deviation (\code{type="variance"}) and the semivariogram of the residuals (\code{type="correlation"})
 show the variance function and the correlation structure of the fit next to what the residuals show,
 and, for a fit without one, whether it needs one. The graphs are ggplot2 graphs.
@@ -191,12 +190,31 @@ the distance d (in time, or in space), half the mean of the squared difference o
 between measurement days), and otherwise 20 bins of about equal numbers of pairs; the points are sized by
 the number of pairs. The distances and the groups are those of the correlation structure of the fit, of
 the form given in \code{form}, or without either, the x of the model within the groups of the finest
-grouping factor of the random effects. The semivariogram of the Pearson residuals (with the random
-effects) rises with the distance when close residuals are more alike than distant ones, from the
-nugget at distance zero to 1, the dashed line; flat at 1, the residuals are uncorrelated. With a correlation
-structure, the plot draws its semivariogram \eqn{1 - cor(d)}{1 - cor(d)} over the Pearson residuals,
-and in a second panel the semivariogram of the normalized residuals, which is flat at 1 when the
-structure describes the correlation of the residuals.
+grouping factor of the random effects.
+
+How to read it. The residuals are those with the random effects (conditional on the curve of each
+individual) and scaled by the variance function, so that without correlation every pair has
+\eqn{\gamma(d) = 1}{gamma(d) = 1}, the dashed line; the shift of a whole curve belongs to the random
+effects, and the semivariogram shows what is left within the curves.
+\itemize{
+\item The first panel, the Pearson residuals: points below 1 at short distances mean that close
+residuals are more alike than distant ones (positive autocorrelation). The height that the points
+approach at distance zero is the nugget, the share of the residual variance that is not correlated
+(e.g. measurement error), and the distance at which they reach 1 is the range of the correlation.
+Points about 1 at all distances: the residuals are uncorrelated, and no correlation structure is
+needed. Points above 1 at the larger distances point to a trend left in the residuals (the curve or
+the variance function misses something) or to negative correlation, rather than to a correlation
+structure. With a correlation structure, its semivariogram \eqn{1 - cor(d)}{1 - cor(d)} (with its
+nugget) is drawn as a line over the points: where it runs through them, it describes the correlation.
+\item The second panel, drawn only with a correlation structure, the normalized residuals: the
+residuals with the correlation of the fitted structure taken out (each residual decorrelated from
+the others of its group by the structure, see \code{\link{residuals.gcTMB}}), so that they are
+uncorrelated if the structure is right. Then their points lie about 1 at all distances. Points still
+below 1 at short distances: the structure takes out too little of the correlation (e.g. too short a range);
+points above 1 at short distances: it takes out too much
+(too strong or too long a correlation). Without a correlation structure the normalized residuals are
+the Pearson residuals, so the first panel is the whole check.
+}
 }
 \examples{
 fit <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)

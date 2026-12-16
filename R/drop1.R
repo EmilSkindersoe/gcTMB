@@ -66,6 +66,9 @@
 #' @param seed Integer or NULL. Seed for the random number generator, for \code{test = "boot"}; NULL
 #'   (default) sets no seed.
 #' @param progress Logical. Show a progress bar for the refits and the bootstrap fits.
+#' @param ncores Whole number or NULL. The number of background workers for the refits and the
+#'   bootstrap fits: 1 runs them one after another without asking, NULL (default) leaves it to the plan
+#'   of future, the option \code{gcTMB.parallel} or the question; see \link{gcTMB_parallel}.
 #' @param ... Not used.
 #'
 #' @return A data frame of class \code{gcTMBdrop1} (and \code{anova}) with a row for the full model
@@ -95,9 +98,12 @@
 #' }
 #' @importFrom stats drop1
 #' @export
-drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NULL, progress=interactive(), ...){
+drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NULL, progress=TRUE, ncores=NULL, ...){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "drop1"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "drop1")
+  # the workers of the call (ncores), restored at its end
+  restoreplan <- usencores(ncores)
+  on.exit(restoreplan(), add=TRUE)
   if (identical(test, "Chisq")) test <- "LR"
   test <- match.arg(test)
   nsimunused(match.call(), "test", test)
@@ -197,14 +203,14 @@ drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NUL
 # started from its estimates, as refit(object, fform = ..., startfrom = "fit"), in parallel under the
 # plan of future: a list named as fforms of the fits, or the error message of a fit that failed. env is
 # where the call of object and its data are evaluated
-refitfforms <- function(object, fforms, env, progress=interactive(), what="refits"){
+refitfforms <- function(object, fforms, env, progress=TRUE, what="refits"){
   refitextras(object, lapply(fforms, function(ff) list(fform=ff)), env, progress, what)
 }
 
 # the refits of object with each list of changed arguments of extras (a named list of lists, e.g.
 # list(fform = <call>, variance = <call>), as refit() takes them), started from its estimates, in
 # parallel under the plan of future; see refitfforms
-refitextras <- function(object, extras, env, progress=interactive(), what="refits", startfrom="fit"){
+refitextras <- function(object, extras, env, progress=TRUE, what="refits", startfrom="fit"){
   calls <- lapply(extras, function(ex) refitcall(object, ex, startfrom, env))
   data <- eval(stats::getCall(object)$data, env)
   args <- lapply(calls, function(cl){

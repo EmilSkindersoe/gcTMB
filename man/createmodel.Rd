@@ -20,8 +20,9 @@ createmodel(
   components = NULL,
   followup = NULL,
   maxsteps = Inf,
-  progress = interactive(),
-  verbose = interactive(),
+  progress = TRUE,
+  verbose = TRUE,
+  ncores = NULL,
   ...
 )
 
@@ -47,18 +48,29 @@ and the structures by BICc; "AIC", "BIC" or "BICc" selects all by that criterion
 if its p-value is above \code{p.drop} (default 0.05).}
 
 \item{mechanistic}{Formula, list of formulas or NULL. Terms that are never removed, by parameter, e.g.
-\code{list(b1 ~ Genotype, b2 ~ Treatment)}, or \code{b1 + b2 ~ Genotype} for both parameters.
-NULL (default): all terms of \code{fform} may be removed (with \code{"drop"}), all candidates in
-\code{fform} (with \code{"scm"} and \code{"scm+"}).}
+\code{list(b1 ~ Genotype, b2 ~ Treatment)}, or \code{b1 + b2 ~ Genotype} for both parameters,
+together with the terms they contain. A mechanistic term that is not in \code{fform} of \code{fit}
+is added to the base model, with the terms it contains, by a refit from the estimates of
+\code{fit}, and a warning says so; the selection starts from that model. NULL (default): all terms
+of \code{fform} may be removed (with \code{"drop"}), all candidates in \code{fform} (with the other
+methods).}
 
-\item{covariates}{Formula, list of formulas or NULL. For all methods but \code{"drop"}, the candidate
-relations: \code{~ Soil + Irrigation} for each covariate on every estimated parameter,
-\code{b1 + b2 ~ Soil} on the parameters named, or a list of such formulas, e.g.
-\code{list(b1 ~ Soil, b2 ~ Soil * Irrigation)}. Interactions are candidates only when listed, as
-\code{Soil:Irrigation} or by \code{*}.}
+\item{covariates}{Character vector, formula, list of formulas or NULL. For all methods but
+\code{"drop"}, the candidate relations: the scope of the search, the largest model that each
+parameter can reach on top of the terms of \code{fform}; the selection searches between the base
+model and the base model with all of them. A character vector of terms puts each on every estimated
+parameter, e.g. \code{c("Genotype", "Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment")}
+for the three covariates and two of their interactions (not Genotype:Soil); a term written
+\code{"b1: Soil"} is a candidate on that parameter only. In the same way, \code{~ Soil + Irrigation}
+puts each covariate on every estimated parameter, \code{b1 + b2 ~ Soil} on the parameters named,
+and a list of such formulas combines them, e.g. \code{list(b1 ~ Soil, b2 ~ Soil * Irrigation)}.
+Interactions are candidates only when listed, as \code{Soil:Irrigation} or by \code{*}, and enter
+only once the terms they contain are in the model on their parameter.}
 
-\item{exploratory}{Formula, list of formulas or NULL. For \code{"scm"} and \code{"scm+"}, the relations
-of \code{covariates} searched only after the others, in the same form, e.g. \code{b2 ~ Soil}.
+\item{exploratory}{Character vector, formula, list of formulas or NULL. For \code{"scm"} and
+\code{"scm+"}, the relations of \code{covariates} searched only after the others, in the same form,
+e.g. \code{"b2: Soil"} or \code{b2 ~ Soil}. An interaction among the other candidates that contains
+an exploratory term is searched with the exploratory relations, as it could not enter before.
 NULL (default): all are searched together.}
 
 \item{p.forward, p.backward}{Numeric or NULL. The thresholds of the likelihood ratio tests: a relation
@@ -88,11 +100,17 @@ NULL or "none" (default): none, and those relations are left out.}
 search (\code{"scm"}, \code{"scm+"}), of relations accepted (\code{"cossac"}) or of iterations
 (\code{"samba"}); default no limit.}
 
-\item{progress}{Logical. Show a progress bar for the refits of each round.}
+\item{progress}{Logical. Show a progress bar for the refits of each round (TRUE, the default; never
+while a document is knitted, where the bar cannot redraw itself).}
 
 \item{verbose}{Logical. Report each round, step or iteration by a message: what was tried, its test
-or criterion, and what was dropped, added or kept (default in interactive sessions). It was called
+or criterion, and what was dropped, added or kept (TRUE, the default; FALSE for none). It was called
 \code{trace} up to version 0.2.12, which still works, with a warning.}
+
+\item{ncores}{Whole number or NULL. The number of background workers for the refits, started once
+and kept for all the rounds: 1 runs them one after another without asking, NULL (default) leaves it
+to the plan of future, the option \code{gcTMB.parallel} or the question, asked for each round that
+would take more than a minute; see \link{gcTMB_parallel}.}
 
 \item{x, digits, ...}{For \code{print}: the result and the number of significant digits; \code{...} is
 not used.}
@@ -289,6 +307,10 @@ createmodel(fitf, mechanistic = b1 + b2 ~ Genotype)
 fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype,
               rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights26)
 createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
+# the same as terms: all of them on every estimated parameter, and Genotype:Treatment, but not
+# Genotype:Soil; the genotype stays on b1 and b2
+createmodel(fitg, method = "scm+", mechanistic = b1 + b2 ~ Genotype,
+            covariates = c("Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment"))
 future::plan(future::sequential)
 # from the random effects: COSSAC and SAMBA
 set.seed(1)

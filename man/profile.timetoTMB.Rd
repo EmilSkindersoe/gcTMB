@@ -4,14 +4,7 @@
 \alias{profile.timetoTMB}
 \title{Likelihood profiles of times to reach a level of the asymptote}
 \usage{
-\method{profile}{timetoTMB}(
-  fitted,
-  parm = NULL,
-  level = 0.99,
-  maxit = 100,
-  progress = interactive(),
-  ...
-)
+\method{profile}{timetoTMB}(fitted, parm = NULL, level = 0.99, maxit = 100, progress = TRUE, ...)
 }
 \arguments{
 \item{fitted}{A timetoTMB object, the result of \code{\link{timeto}}.}

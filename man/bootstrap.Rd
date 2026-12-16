@@ -6,7 +6,7 @@
 \alias{confint.bootstrap.gcTMB}
 \title{Parametric bootstrap of a gcTMB model}
 \usage{
-bootstrap(object, nsim = 500, seed = NULL, progress = interactive())
+bootstrap(object, nsim = 500, seed = NULL, progress = TRUE, ncores = NULL)
 
 \method{print}{bootstrap.gcTMB}(x, digits = max(3L, getOption("digits") - 3L), n = NULL, ...)
 
@@ -20,6 +20,10 @@ bootstrap(object, nsim = 500, seed = NULL, progress = interactive())
 \item{seed}{Integer or NULL. Seed for the random number generator; NULL (default) sets no seed: the draws continue from the current state of the random number generator}
 
 \item{progress}{Logical. Show a progress bar}
+
+\item{ncores}{Whole number or NULL. The number of background workers for the bootstrap fits: 1 runs
+them one after another without asking, NULL (default) leaves it to the plan of future, the option
+\code{gcTMB.parallel} or the question of an interactive session; see \link{gcTMB_parallel}.}
 
 \item{x}{A bootstrap.gcTMB object, the result of \code{bootstrap}.}
 

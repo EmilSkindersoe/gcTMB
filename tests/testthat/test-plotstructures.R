@@ -95,7 +95,7 @@ test_that("plot draws the semivariogram with the curve of the structure and a pa
   expect_identical(levels(p0$data$panel), "Pearson residuals")
   expect_false(any(vapply(p0$layers, function(l) inherits(l$geom, "GeomLine"), logical(1))))
   # with the validation plots, the curves stay last
-  expect_named(plot(f, type=c("validation1", "correlation"), draw=FALSE), c("fitted_plot", "time_plot", "qq_plot", "correlation_plot", "curves_plot"))
+  expect_named(plot(f, type=c("validation1", "correlation"), draw=FALSE), c("fitted_plot", "time_plot", "qq_plot", "correlation_plot"))
 })
 
 test_that("the variance plot draws sigma g of the population curves at xgrid", {
@@ -135,7 +135,7 @@ test_that("the variance plot is for the gaussian and lognormal families", {
   f <- gcTMB(Pods ~ DAS, data=FabaCounts23, family="poisson", fix=c(b4=FALSE))
   expect_error(plot(f, type="variance", draw=FALSE), "gaussian and lognormal")
   # with other types, it is left out
-  expect_named(plot(f, type=c("validation1", "variance"), draw=FALSE), c("fitted_plot", "time_plot", "qq_plot", "curves_plot"))
+  expect_named(plot(f, type=c("validation1", "variance"), draw=FALSE), c("fitted_plot", "time_plot", "qq_plot"))
 })
 
 test_that("the shapes go to the covariate with the fewest levels, the colours to the others", {
@@ -171,7 +171,7 @@ test_that("several types are drawn each on a page of its own", {
   pdf(fn)
   pl <- plot(f, type=c("validation1", "validation2", "variance"))
   dev.off()
-  expect_named(pl, c("fitted_plot", "time_plot", "qq_plot", "ranef_plot", "variance_plot", "curves_plot"))
+  expect_named(pl, c("fitted_plot", "time_plot", "qq_plot", "ranef_plot", "variance_plot"))
   pages <- grepRaw("/Type /Page ", readBin(fn, "raw", file.size(fn)), fixed=TRUE, all=TRUE)
   expect_length(pages, 3L)
 })

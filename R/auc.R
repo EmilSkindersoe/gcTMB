@@ -370,7 +370,7 @@ auclinear <- function(fit, lpv, from, to){
 #' pr <- profile(auc(fit, from=0, to=84))
 #' confint(pr)
 #' @export
-profile.aucTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=interactive(), ...){
+profile.aucTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=TRUE, ...){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile"))) return(eval.parent(cl))
   warnunused(match.call(expand.dots=FALSE)$..., "profile")
   fit <- fitted$fit

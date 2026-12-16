@@ -97,17 +97,19 @@ test_that("fixed effects and variance components are recovered", {
 test_that("plot gives diagnostic ggplots", {
   f <- gcTMB(y ~ day, truncated=FALSE, rform=b1 ~ 1 | id, data=simre())
   p <- plot(f, type=c("validation1", "validation2"), draw=FALSE, seed=1)
-  expect_equal(names(p), c("fitted_plot", "time_plot", "qq_plot", "ranef_plot", "curves_plot"))
-  expect_equal(names(plot(f, draw=FALSE)), c("fitted_plot", "time_plot", "qq_plot", "curves_plot"))
+  # validation1: the three residual graphs, without the curves (type = "curves")
+  expect_equal(names(p), c("fitted_plot", "time_plot", "qq_plot", "ranef_plot"))
+  expect_equal(names(plot(f, draw=FALSE)), c("fitted_plot", "time_plot", "qq_plot"))
+  expect_equal(names(plot(f, type=c("validation1", "curves"), draw=FALSE)), c("fitted_plot", "time_plot", "qq_plot", "curves_plot"))
   expect_equal(names(plot(f, type="validation2", draw=FALSE)), "ranef_plot")
   expect_true(all(vapply(p, inherits, logical(1), "ggplot")))
   expect_equal(p$time_plot$labels$x, "day")
   expect_equal(p$time_plot$labels$title, "Residuals vs day")
-  # the largest absolute residual is labelled by its individual in the residual graphs and the curves graph
+  # the largest absolute residual is labelled by its individual in the residual graphs
   r <- residuals(f, type="normalized")
   imax <- which.max(abs(r))
   istext <- function(l) inherits(l$geom, "GeomText")
-  for (g in c("fitted_plot", "time_plot", "qq_plot", "curves_plot")){
+  for (g in c("fitted_plot", "time_plot", "qq_plot")){
     tl <- Filter(istext, p[[g]]$layers)
     expect_length(tl, 1)
     expect_equal(tl[[1]]$data$label, as.character(f$data$id[imax]))
@@ -133,13 +135,13 @@ test_that("plot gives diagnostic ggplots", {
   # outliers: the three largest absolute residuals labelled, in each graph; none with outliers=0
   i3 <- order(abs(r), decreasing=TRUE)[1:3]
   p3 <- plot(f, outliers=3, draw=FALSE)
-  for (g in c("fitted_plot", "time_plot", "qq_plot", "curves_plot")){
+  for (g in c("fitted_plot", "time_plot", "qq_plot")){
     expect_setequal(Filter(istext, p3[[g]]$layers)[[1]]$data$label, as.character(f$data$id[i3]))
   }
   expect_setequal(Filter(istext, p3$time_plot$layers)[[1]]$data$y, r[i3])
   # the labelled points are redrawn in red, and so are their labels
   isred <- function(l) inherits(l$geom, "GeomPoint") && identical(l$aes_params$colour, gcTMBcol$highlight)
-  for (g in c("fitted_plot", "time_plot", "qq_plot", "curves_plot")){
+  for (g in c("fitted_plot", "time_plot", "qq_plot")){
     rp <- Filter(isred, p3[[g]]$layers)
     expect_length(rp, 1)
     expect_equal(nrow(rp[[1]]$data), 3)
@@ -168,7 +170,7 @@ test_that("plot gives diagnostic ggplots", {
   on.exit(dev.off())
   expect_silent(plot(f))
   expect_error(plot(f0, type="validation2"), "no random effects")
-  expect_equal(names(plot(f0, type=c("validation1", "validation2"), draw=FALSE)), c("fitted_plot", "time_plot", "qq_plot", "curves_plot"))
+  expect_equal(names(plot(f0, type=c("validation1", "validation2"), draw=FALSE)), c("fitted_plot", "time_plot", "qq_plot"))
   expect_error(plot(f, which=4), "type=\"validation2\"")
 })
 
@@ -291,13 +293,14 @@ test_that("plot with type='curves' draws the curves of the individuals and the p
   expect_equal(names(plot(f, type=c("curves", "validation1"), draw=FALSE)), c("fitted_plot", "time_plot", "qq_plot", "curves_plot"))
   # curves alone carry no label
   expect_length(Filter(function(l) inherits(l$geom, "GeomText"), p$layers), 0)
-  # the validation page's curves have no band
-  expect_length(Filter(function(l) inherits(l$geom, "GeomRibbon"), pb$curves_plot$layers), 0)
-  # validation: the curves are added last, as a single graph without a legend
+  # the curves on a validation page are the same graph as type = "curves"
+  pc <- plot(f, type="curves", draw=FALSE)$curves_plot
+  expect_equal(length(pb$curves_plot$layers), length(pc$layers))
+  expect_equal(class(pb$curves_plot$facet), class(pc$facet))
+  # validation: the default page has the three residual graphs and no curves
   pv <- plot(fg, draw=FALSE)
-  expect_equal(names(pv), c("fitted_plot", "time_plot", "qq_plot", "curves_plot"))
-  expect_equal(pv$curves_plot$theme$legend.position, "none")
-  expect_s3_class(pv$curves_plot$facet, "FacetNull")
+  expect_equal(names(pv), c("fitted_plot", "time_plot", "qq_plot"))
+  expect_null(pv$curves_plot)
   # curves alone: the individuals with the data, the population curves and their growth rates in
   # three panels, one legend
   expect_s3_class(pgp$facet, "FacetWrap")
