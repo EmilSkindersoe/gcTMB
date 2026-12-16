@@ -8,14 +8,7 @@ re-optimising the other coefficients.
 
 ``` r
 # S3 method for class 'maxrateTMB'
-profile(
-  fitted,
-  parm = NULL,
-  level = 0.99,
-  maxit = 100,
-  progress = interactive(),
-  ...
-)
+profile(fitted, parm = NULL, level = 0.99, maxit = 100, progress = TRUE, ...)
 ```
 
 ## Arguments
@@ -58,6 +51,11 @@ a profile.maxrateTMB object, which has the confint and plot methods of
 ``` r
 fit <- gcTMB(Height ~ DAS, data=FabaHeights25)
 pr <- profile(maxrate(fit), parm="rate")
+#> 
+  |                                                                            
+  |                                                                      |   0%
+  |                                                                            
+  |======================================================================| 100%
 confint(pr)
 #>         2.5 %   97.5 %
 #> rate 2.380395 2.752209

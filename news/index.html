@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,22 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.14" id="gctmb-0214">gcTMB 0.2.14<a class="anchor" aria-label="anchor" href="#gctmb-0214"></a></h2>
+<ul><li>The argument <code>covariates</code> of <code><a href="../reference/createmodel.html">createmodel()</a></code> also takes a character vector of terms, each a candidate on every estimated parameter, e.g. <code>c("Genotype", "Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment")</code> for all but the Genotype:Soil interaction; <code>"b1: Soil"</code> is a candidate on that parameter only. <code>exploratory</code> takes the same form.</li>
+<li>A term of <code>mechanistic</code> that is not in <code>fform</code> of the model no longer gives an error: <code><a href="../reference/createmodel.html">createmodel()</a></code> adds it to the base model, with the terms it contains, by a refit from the estimates, warns, and starts the selection from that model. A mechanistic term on a fixed parameter is an error.</li>
+<li>
+<code>progress</code> defaults to TRUE instead of <code><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive()</a></code> in all functions that have it (<code><a href="../reference/createmodel.html">createmodel()</a></code>, <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="../reference/bootstrap.html">bootstrap()</a></code>, <code><a href="../reference/fitmodels.html">fitmodels()</a></code> and the <code><a href="https://rdrr.io/r/stats/profile.html" class="external-link">profile()</a></code> methods), and so does <code>verbose</code> of <code><a href="../reference/createmodel.html">createmodel()</a></code>: the progress is reported also when the code is run as a script, and <code>FALSE</code> turns it off. No progress bar is drawn while a document is knitted, where it could not redraw itself.</li>
+<li>New argument <code>ncores</code> of <code><a href="../reference/bootstrap.html">bootstrap()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> and <code><a href="../reference/createmodel.html">createmodel()</a></code>: the number of background workers for the fits of the call, whatever the plan of future and the option <code>gcTMB.parallel</code>; <code>ncores = 1</code> runs them one after another without asking. In <code><a href="../reference/createmodel.html">createmodel()</a></code> the workers are started once and kept for all its rounds of refits. Without <code>ncores</code>, <code><a href="../reference/createmodel.html">createmodel()</a></code> still asks for each round that would take more than a minute, judged from the current model, so that parallel refits are offered once the model has grown slow to fit. <code>confint(method = "boot")</code> and the other functions with a <code>boot</code> argument take <code>boot = bootstrap(fit, ncores = 8)</code>.</li>
+<li>After the question whether to run long series of fits in parallel was answered no, gcTMB does not ask again in the session (before, only “n always” did); <code>ncores</code> or <code>options(gcTMB.parallel = ...)</code> still run fits in parallel.</li>
+<li>In SCM, an interaction among the first-stage candidates that contains an <code>exploratory</code> term is now searched with the exploratory relations; before, it could never enter.</li>
+<li>
+<code>verbose</code> of <code><a href="../reference/createmodel.html">createmodel()</a></code> says why a refit is not used (its error, or the reasons of <code><a href="../reference/converged.html">converged()</a></code>), and SAMBA lists its candidate models before refitting them and the outcome of each (its BICc, or why it failed).</li>
+<li>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> with <code>type = "validation1"</code> (the default) draws only its three residual graphs, in a row (<code>ncol</code> changes that), no longer the curves, which <code>type = "curves"</code> draws. The help page explains how to read the semivariograms of <code>type = "correlation"</code>, and the role of the normalized residuals there.</li>
+<li>SAMBA writes uncorrelated random effects with the double bar, e.g. <code>b1 + b2 ~ 1 || Plant_ID</code>, instead of a list of formulas.</li>
+<li>The vignette <em>Building a model: SCM and SAMBA</em> runs SCM+ and SAMBA on the same data and compares them, explains <code>covariates</code> as the scope of the search, and shows how SAMBA builds the random effects and the residual structure, which candidates it tries, and how to build them by hand.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.13" id="gctmb-0213">gcTMB 0.2.13<a class="anchor" aria-label="anchor" href="#gctmb-0213"></a></h2>
 <ul><li>

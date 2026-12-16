@@ -21,7 +21,7 @@ fitmodels(
   ...,
   rank = "AIC",
   parallel = TRUE,
-  progress = interactive()
+  progress = TRUE
 )
 
 # S3 method for class 'gcTMBmodels'
@@ -156,6 +156,10 @@ compared by the criteria, not by likelihood ratio tests.
 
 ``` r
 fits <- fitmodels(Height ~ DAS, data=FabaHeights25, models=c("logistic", "gompertz", "weibull"))
+#> 
+[======>             ] 1/3  33%  0.08 s per fit  ~2 s left
+[=============>      ] 2/3  67%  0.06 s per fit  <1 s left
+[====================] 3/3 100%  0.05 s per fit           
 fits
 #> Comparison of 3 growth models (Height ~ DAS), ranked by AIC:
 #> 
@@ -180,6 +184,9 @@ fits
 fitr <- fitmodels(Height ~ DAS, data=FabaHeights25,
                   models=c(logistic="logistic", richards="logistic"),
                   fix=list(richards=c(b5=FALSE)), link=list(richards=c(b5="log")))
+#> 
+[==========>         ] 1/2  50%  0.34 s per fit  ~2 s left
+[====================] 2/2 100%  0.32 s per fit           
 plot(fits)
 
 
@@ -187,6 +194,10 @@ plot(fits)
 fits4 <- fitmodels(Height ~ DAS, data=FabaHeights25,
                    models=c("logistic", "gompertz", "beta_capped"),
                    fix=list(c(b4=FALSE), c(b4=FALSE), NULL))
+#> 
+[======>             ] 1/3  33%  0.09 s per fit  ~14 s left
+[=============>      ] 2/3  67%  0.08 s per fit  ~3 s left 
+[====================] 3/3 100%  0.07 s per fit           
 fits4
 #> Comparison of 3 growth models (Height ~ DAS), ranked by AIC:
 #> 

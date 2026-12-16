@@ -13,14 +13,7 @@ numerically.
 
 ``` r
 # S3 method for class 'timetoTMB'
-profile(
-  fitted,
-  parm = NULL,
-  level = 0.99,
-  maxit = 100,
-  progress = interactive(),
-  ...
-)
+profile(fitted, parm = NULL, level = 0.99, maxit = 100, progress = TRUE, ...)
 ```
 
 ## Arguments

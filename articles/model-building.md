@@ -7,9 +7,9 @@ library(gcTMB)
 
 [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
 builds a model from a fitted gcTMB model by a selection algorithm. This
-vignette shows two of them on small data sets: stepwise covariate
-modelling (SCM, and its faster variant SCM+) for a model with fixed
-effects only, and SAMBA for a mixed model, where it also chooses the
+vignette runs two of them on the same small data set and compares what
+they find: stepwise covariate modelling (SCM+) selects the covariates of
+the parameters, and SAMBA selects the covariates together with the
 correlations of the random effects, the variance function and the
 correlation of the residuals. The methods of
 [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md):
@@ -29,104 +29,7 @@ Effects of interest, e.g. the treatments of an experiment, belong in
 whose role is not known in advance. The *Fixed and random effects*
 vignette describes the methods in more detail, and COSSAC.
 
-## Stepwise covariate modelling for a model with fixed effects
-
-`SorghumMaize` holds the biomass of three crops at two input levels
-(water and nitrogen) in four blocks, from sowing on day 141 to the end
-of the season, with one plot per crop, input and block: too few curves
-for random effects, so the model has fixed effects only. The beta growth
-function rises from zero at sowing, $`b_4 = 141`$, fixed, to its maximum
-$`b_1`$ at the end of growth $`b_3`$, with the fastest growth at
-$`b_2`$. The base model has the same curve for all plots:
-
-``` r
-
-fit0 <- gcTMB(Biomass ~ DOY, data = SorghumMaize, model = "beta", start = c(b4 = 141))
-```
-
-The candidates are the crop, the input level, their interaction and the
-block, on each of the three estimated parameters:
-`covariates = ~ Crop * Input + Block` (a formula without a left-hand
-side puts the terms on every estimated parameter; `b1 + b2 ~ Crop` would
-name them). SCM adds, in each forward step, the relation with the
-smallest likelihood ratio p-value against the current model if it is
-below `p.forward` (0.01), until none is; the backward elimination then
-removes those whose p-value has risen above `p.backward` (0.001) once
-the others are in. The thresholds are those of Svensson & Jonsson
-(2022): conservative, so that what enters is likely real and some
-modelling is left to do. An interaction is tried only once the terms it
-contains are in the model on its parameter. SCM+ adds the adaptive scope
-reduction of Svensson & Jonsson: from the second forward step on, the
-candidates not significant in an earlier step are set aside and tried
-again together at the end.
-
-``` r
-
-scm <- createmodel(fit0, method = "scm", covariates = ~ Crop * Input + Block,
-                   progress = FALSE, verbose = FALSE)
-scmplus <- createmodel(fit0, method = "scm+", covariates = ~ Crop * Input + Block,
-                       progress = FALSE, verbose = FALSE)
-scmplus
-#> Model building by createmodel(), method = "scm+": stepwise covariate
-#>   modelling (SCM+, with adaptive scope reduction)
-#> Forward inclusion at p < 0.01, backward elimination at p > 0.001
-#>   (likelihood ratio tests)
-#> Candidate relations: b1: Crop, b1: Input, b1: Block, b1: Crop:Input,
-#>   b2: Crop, b2: Input, b2: Block, b2: Crop:Input, b3: Crop, b3: Input,
-#>   b3: Block, b3: Crop:Input
-#> 
-#> Path:
-#>      Step      Term Df     LR Pr(>LR)  logLik    AIC    BIC   BICc
-#>   <start>                             -716.10 1440.2 1454.0 1454.0
-#>   forward  b1: Crop  2 83.871 < 2e-16 -674.16 1360.3 1381.1 1381.1
-#>   forward b1: Input  1 46.742 8.1e-12 -650.79 1315.6 1339.8 1339.8
-#>   forward b1: Block  3 30.686 9.9e-07 -635.45 1290.9 1325.5 1325.5
-#>   forward  b2: Crop  2 20.284 3.9e-05 -625.30 1274.6 1316.2 1316.2
-#>    retest  b3: Crop  2 12.037  0.0024 -619.29 1266.6 1315.1 1315.1
-#>  backward  b3: Crop  2 12.037  0.0024 -625.30 1274.6 1316.2 1316.2
-#> 
-#> The model after each step, fform:
-#>   <start>      none
-#>   + b1: Crop   b1 ~ Crop
-#>   + b1: Input  b1 ~ Crop + Input
-#>   + b1: Block  b1 ~ Crop + Input + Block
-#>   + b2: Crop   list(b1 ~ Crop + Input + Block, b2 ~ Crop)
-#>   + b3: Crop   list(b1 ~ Crop + Input + Block, b2 + b3 ~ Crop)
-#>   - b3: Crop   list(b1 ~ Crop + Input + Block, b2 ~ Crop)
-#> 
-#> Stopped:
-#>   forward: no p-value below p.forward = 0.01.
-#>   backward: all p-values are at most p.backward = 0.001.
-#> Final model: fform = list(b1 ~ Crop + Input + Block, b2 ~ Crop) (in
-#>   $fit).
-#> Tests and intervals of the final model are optimistic, as its terms
-#> were selected on the same data.
-```
-
-The path lists each step: `forward`, `retest` for the step that tried
-the set-aside candidates again, and `backward`, which removes a relation
-that entered at p \< 0.01 but does not hold up at the stricter p \<
-0.001 once the others are in. The final model is list(b1 ~ Crop +
-Input + Block, b2 ~ Crop). SCM and SCM+ end at the same model here, and
-SCM+ needed fewer refits:
-
-``` r
-
-refits <- function(cm) sum(vapply(cm$steps, nrow, numeric(1)) - 1)
-c(SCM = refits(scm), "SCM+" = refits(scmplus))
-#>  SCM SCM+ 
-#>   52   39
-identical(tail(scm$path$fform, 1), tail(scmplus$path$fform, 1))
-#> [1] TRUE
-```
-
-`scmplus$steps` holds the table of every step, the candidates added one
-at a time with their tests, and `scmplus$fit` the final model.
-`verbose = TRUE` (the default in interactive sessions) reports each step
-as it happens. `mechanistic` names terms that are never removed, and
-`exploratory` relations that are searched only after the others.
-
-## SAMBA for a mixed model
+## The data and the base model
 
 `FabaHeights26` holds the heights of 320 faba bean plants in 64 plots,
 with four genotypes on two soil types, irrigated or not. To keep this
@@ -143,34 +46,124 @@ c(rows = nrow(faba), plants = length(unique(faba$Plant_ID)))
 #>    320     64
 ```
 
-The base model is deliberately plain: a logistic curve with uncorrelated
-random effects of each plant on the asymptote $`b_1`$ and on the time of
-the fastest growth $`b_2`$, a constant residual variance and no residual
-correlation. `control = list(sdreport = FALSE)` skips the covariance
-matrix of the estimates, which the selection does not need, in this fit
-and all the refits.
+Both methods start from the same deliberately plain base model: a
+logistic curve with uncorrelated random effects of each plant on the
+asymptote $`b_1`$ and on the time of the fastest growth $`b_2`$ (the
+double bar `||` makes them uncorrelated), no covariates, a constant
+residual variance and no residual correlation.
+`control = list(sdreport = FALSE)` skips the covariance matrix of the
+estimates, which the selection does not need, in this fit and all the
+refits.
 
 ``` r
 
-fitm <- gcTMB(Height ~ DAS, rform = list(b1 ~ 1 | Plant_ID, b2 ~ 1 | Plant_ID), data = faba,
+fitm <- gcTMB(Height ~ DAS, rform = b1 + b2 ~ 1 || Plant_ID, data = faba,
               control = list(sdreport = FALSE))
 ```
+
+## The candidate relations
+
+`covariates` is the scope of the search: the largest model that each
+parameter can reach, on top of the terms already in `fform`. The
+selection searches between the two, the base model and the base model
+with every candidate relation. Here the scope of $`b_1`$ and $`b_2`$ is
+
+``` r
+
+covariates = b1 + b2 ~ Genotype + Soil * Treatment
+```
+
+that is, the genotype, the soil, the irrigation and the interaction of
+soil and irrigation, on each of the two parameters, eight candidate
+relations. A formula without a left-hand side,
+`~ Genotype + Soil * Treatment`, puts them on every estimated parameter,
+and a list of formulas gives each parameter its own scope,
+e.g. `list(b1 ~ Soil, b2 ~ Genotype + Soil * Treatment)`. A character
+vector of terms is the same as a formula without a left-hand side, and
+convenient for listing only some interactions:
+`c("Genotype", "Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment")`
+has all three covariates and two of their interactions, but not
+Genotype:Soil. A term written `"b1: Soil"` is a candidate on that
+parameter only. Whatever the form, an interaction is tried only once the
+terms it contains are in the model on its parameter, and a term is
+removed only when no interaction in the model contains it. Terms of
+`fform` that are not among the candidates stay; `mechanistic` names
+candidates that are never removed, and a mechanistic term not in the
+base model is added to it first, with a warning.
+
+## Stepwise covariate modelling
+
+SCM adds, in each forward step, the relation with the smallest
+likelihood ratio p-value against the current model if it is below
+`p.forward` (0.01), until none is; the backward elimination then removes
+those whose p-value has risen above `p.backward` (0.001) once the others
+are in. The thresholds are those of Svensson & Jonsson (2022):
+conservative, so that what enters is likely real. SCM+ adds their
+adaptive scope reduction: from the second forward step on, the
+candidates not significant in an earlier step are set aside and tried
+again together at the end, which saves many refits for usually the same
+model. SCM works with or without random effects, and leaves the random
+effects and the residual structure as they are in the base model.
+
+``` r
+
+sc <- createmodel(fitm, method = "scm+", covariates = b1 + b2 ~ Genotype + Soil * Treatment,
+                  progress = FALSE, verbose = FALSE)
+sc
+#> Model building by createmodel(), method = "scm+": stepwise covariate
+#>   modelling (SCM+, with adaptive scope reduction)
+#> Forward inclusion at p < 0.01, backward elimination at p > 0.001
+#>   (likelihood ratio tests)
+#> Candidate relations: b1: Genotype, b1: Soil, b1: Treatment,
+#>   b1: Soil:Treatment, b2: Genotype, b2: Soil, b2: Treatment,
+#>   b2: Soil:Treatment
+#> 
+#> Path:
+#>     Step          Term Df     LR Pr(>LR)   logLik    AIC    BIC   BICc
+#>  <start>                                 -1004.00 2020.0 2042.6 2036.2
+#>  forward b2: Treatment  1 38.017 7.0e-10  -985.00 1984.0 2010.4 2002.3
+#>  forward b1: Treatment  1 27.939 1.3e-07  -971.03 1958.1 1988.2 1978.5
+#>  forward      b2: Soil  1 24.303 8.2e-07  -958.87 1935.7 1969.7 1958.4
+#>  forward      b1: Soil  1 23.623 1.2e-06  -947.06 1914.1 1951.8 1938.9
+#>   retest  b2: Genotype  3 27.168 5.4e-06  -933.48 1893.0 1941.9 1924.2
+#> 
+#> The model after each step, fform:
+#>   <start>          none
+#>   + b2: Treatment  b2 ~ Treatment
+#>   + b1: Treatment  b1 + b2 ~ Treatment
+#>   + b2: Soil       list(b1 ~ Treatment, b2 ~ Treatment + Soil)
+#>   + b1: Soil       b1 + b2 ~ Treatment + Soil
+#>   + b2: Genotype   list(b1 ~ Treatment + Soil, b2 ~ Treatment + Soil + Genotype)
+#> 
+#> Stopped:
+#>   forward: no p-value below p.forward = 0.01.
+#>   backward: all p-values are at most p.backward = 0.001.
+#> Final model: fform = list(b1 ~ Treatment + Soil, b2 ~ Treatment + Soil
+#>   + Genotype) (in $fit).
+#> Tests and intervals of the final model are optimistic, as its terms
+#> were selected on the same data.
+```
+
+The path lists each step: `forward`, `retest` for the step that tried
+the set-aside candidates again, and `backward`, which removes a relation
+that entered at p \< 0.01 but does not hold up at p \< 0.001 once the
+others are in. `sc$steps` holds the table of every step, with the
+candidates tried and their tests, and `sc$fit` the final model.
+`verbose = TRUE` reports each step as it happens. SCM+ needed 25 refits.
+
+## SAMBA
 
 SAMBA (Prague & Lavielle, 2022) learns about the right model from a
 wrong one. In each iteration it draws the random effects of the plants
 from their conditional distribution given the data (`nsamples` draws, 10
-by default) and, from the draws alone, without refits, selects four
-components of the model:
+by default) and, from the draws alone, without refits, selects
 
-- the covariates of each parameter with random effects, by a linear
-  regression of the drawn individual parameters on the candidates, with
-  the hierarchy of interactions;
-- the blocks of correlated random effects, e.g. `b1 + b2 ~ 1 | Plant_ID`
-  for a correlated pair;
-- the variance function (constant, `varPower` or `varConstPower` of the
-  fitted curve, or the lognormal family) together with the correlation
-  of the residuals (none, `corCAR1`, `corExp` with a nugget, `corGaus`
-  with or without one), fitted to the residuals of the drawn curves.
+- the covariates of each parameter with random effects, within the scope
+  of `covariates`, by a linear regression of the drawn individual
+  parameters on the candidates;
+- the blocks of correlated random effects;
+- the variance function together with the correlation of the residuals,
+  fitted to the residuals of the drawn curves.
 
 The best three residual models are then confirmed by refits, together
 with the current one, and the next iteration starts from the model with
@@ -179,11 +172,9 @@ model again. As in SCM, a covariate enters only as a likelihood ratio
 test at p \< 0.01 would, and a final backward elimination by refits
 removes the relations whose p-value is above 0.001; the structures,
 which are not all nested (e.g. `varPower` against the lognormal family),
-are chosen by BICc, whose penalty is larger than that of AIC.
-`components` chooses what SAMBA selects,
-e.g. `components = c("covariates", "variance")`. The draws are random,
-so [`set.seed()`](https://rdrr.io/r/base/Random.html) makes the result
-reproducible, and `verbose = TRUE` reports each iteration:
+are chosen by BICc, whose penalty is larger than that of AIC. The draws
+are random, so [`set.seed()`](https://rdrr.io/r/base/Random.html) makes
+the result reproducible. The same scope as for SCM+:
 
 ``` r
 
@@ -196,16 +187,33 @@ sa <- createmodel(fitm, method = "samba", covariates = b1 + b2 ~ Genotype + Soil
 #> Iteration 1: the draws select + b1: Soil, + b1: Treatment, + b2:
 #>   Genotype, + b2: Soil, + b2: Treatment, random effects (b1, b2),
 #>   residuals varPower, none.
-#> Iteration 1: refitting 4 candidate models.
+#> Iteration 1: refitting 4 candidate models with the selection above: (1)
+#>   random effects (b1, b2), varPower, uncorrelated; (2) random effects
+#>   (b1, b2), varPower, corGaus; (3) random effects (b1, b2),
+#>   varConstPower, uncorrelated; (4) random effects (b1, b2), constant,
+#>   uncorrelated.
+#> Iteration 1: the candidates: random effects (b1, b2), varPower,
+#>   uncorrelated, BICc 1856.45; random effects (b1, b2), varPower,
+#>   corGaus, BICc 1861.4; random effects (b1, b2), varConstPower,
+#>   uncorrelated, BICc 1861.57; random effects (b1, b2), constant,
+#>   uncorrelated (residuals as now), BICc 1912.77.
 #> Iteration 1: + b1: Soil, + b1: Treatment, + b2: Genotype, + b2: Soil, +
 #>   b2: Treatment, random effects (b1, b2), variance varPower; BICc
 #>   1856.45.
 #> Iteration 2: the draws select + b2: Soil:Treatment, random effects (b1,
 #>   b2), residuals varPower, none.
-#> Iteration 2: refitting 3 candidate models.
+#> Iteration 2: refitting 3 candidate models with the selection above: (1)
+#>   varPower, uncorrelated; (2) varPower, corGaus; (3) varConstPower,
+#>   uncorrelated.
+#> Iteration 2: the candidates: varPower, uncorrelated (residuals as now),
+#>   BICc 1854.05; varPower, corGaus, BICc 1859.76; varConstPower,
+#>   uncorrelated, BICc 1859.6.
 #> Iteration 2: + b2: Soil:Treatment; BICc 1854.05.
 #> Iteration 3: the draws select random effects (b1, b2), residuals
 #>   varPower, none.
+#> Iteration 3: the candidates: varPower, uncorrelated (the current
+#>   model), BICc 1854.05; varConstPower, uncorrelated (fitted before),
+#>   BICc 1859.6; varPower, corGaus (fitted before), BICc 1859.76.
 #> Iteration 3: the selection gives the current model again.
 #> SAMBA stopped after 3 iterations: the selection gave the current model
 #>   again; the model with the smallest BICc is iteration 2.
@@ -270,19 +278,84 @@ sa
 #> were selected on the same data.
 ```
 
-`sa$steps` holds what each iteration evaluated: the covariate models of
-each parameter, the blocks and the residual models, by criterion, and
-the refits:
+## Comparing the two
+
+The covariates of each parameter in the two final models:
+
+``` r
+
+covterms <- function(fit)
+  lapply(c(b1 = 1, b2 = 2), function(p) sort(attr(terms(fit$fform[[p]]), "term.labels")))
+str(covterms(sc$fit))
+#> List of 2
+#>  $ b1: chr [1:2] "Soil" "Treatment"
+#>  $ b2: chr [1:3] "Genotype" "Soil" "Treatment"
+identical(covterms(sc$fit), covterms(sa$fit))
+#> [1] TRUE
+```
+
+and their criteria, with the base model:
+
+``` r
+
+criteria(base = fitm, "SCM+" = sc$fit, SAMBA = sa$fit, which = c("logLik", "df", "AIC", "BICc"))
+#>           logLik df      AIC     BICc
+#> base  -1004.0039  6 2020.008 2036.180
+#> SCM+   -933.4792 13 1892.958 1924.243
+#> SAMBA  -894.6173 15 1819.235 1856.446
+```
+
+Both methods find the same covariates, by different routes: SCM+ by
+refits of the candidates one at a time, SAMBA by regressions on the
+draws, with a few refits to confirm them. SAMBA’s model is far better by
+BICc all the same, as it also changed the structure of the model, which
+SCM+ leaves as in the base model: the variance function `varPower`, as
+the residual standard deviation grows with the height, and correlated
+random effects of $`b_1`$ and $`b_2`$. These two parameters account for
+the difference of the log-likelihoods; the refits of the base model with
+each structure alone, below, show the same. SCM+ from a base model with
+these structures would compare the covariates on equal terms. The
+methods need not agree, and a disagreement is worth a look:
+[`anova()`](https://rdrr.io/r/stats/anova.html) of nested models, or
+[`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md),
+compares the candidates before choosing.
+
+## Building the random effects and the residual structure
+
+SAMBA selects three structures besides the covariates; `components`
+chooses which, all four by default,
+e.g. `components = c("ranef", "variance", "autocorrelation")` for the
+structures alone, with the covariates of `fform` kept.
+
+- **Random effects** (`"ranef"`): SAMBA chooses which random effects are
+  correlated, in blocks: here `(b1, b2)`, one correlated pair, against
+  `(b1) (b2)`, two uncorrelated ones. It does not add or remove random
+  effects: which parameters vary between the plants is set by `rform` of
+  the base model, so start with a random effect on each parameter that
+  may vary, uncorrelated as here (`rform = b1 + b2 ~ 1 || Plant_ID`). In
+  iteration $`k`$, blocks of up to $`k + 1`$ random effects are allowed,
+  as in Prague & Lavielle (2022), and only random intercepts on one
+  grouping factor are regrouped.
+- **Variance function** (`"variance"`): constant,
+  `varPower(form = ~ fitted(.))`, `varConstPower(form = ~ fitted(.))`,
+  or the lognormal family.
+- **Correlation of the residuals** (`"autocorrelation"`): none,
+  `corCAR1`, `corExp` with a nugget, `corGaus` with or without a nugget,
+  over the time of each individual.
+
+SAMBA ranks every pair of a variance function and a correlation on the
+residuals of the drawn curves, and refits the best three. These are
+fixed candidates: other structures, e.g. `varExp`, `varIdent`, `corAR1`
+or `corARMA`, are compared by hand. The residual models ranked from the
+draws are only a first guess, as the residuals of drawn curves also
+carry the deviations of each drawn curve, which can look like a smooth
+correlation; the refits decide. `sa$steps` holds what each iteration
+evaluated: the covariate models of each parameter, the blocks, the
+residual models, by criterion, and the refits:
 
 ``` r
 
 st <- sa$steps[["iteration 1"]]
-head(st$b2, 4)
-#>                                          terms criterion
-#> 1                  Genotype + Soil + Treatment  282.1414
-#> 2 Genotype + Soil + Treatment + Soil:Treatment  283.2328
-#> 3                             Soil + Treatment  298.7071
-#> 4            Soil + Treatment + Soil:Treatment  301.8132
 st[["random effects"]]
 #>      blocks criterion
 #> 1  (b1, b2)  741.0125
@@ -302,14 +375,34 @@ st$refits
 #> 4      constant        none  1912.770       yes
 ```
 
-The residual models ranked from the draws are only a first guess: the
-residuals of drawn curves also carry the deviations of each drawn curve,
-which can look like a smooth correlation, so the refits decide. A model
-chosen by SAMBA is a starting point for further modelling, e.g. a check
-of the relations with [`drop1()`](https://rdrr.io/r/stats/add1.html) and
-of the residuals with `plot(type = "residuals")`.
+The same structures can be built by hand, one at a time, by refits of
+the base model with another `rform`, `variance` or `correlation` (see
+the vignettes *Variance functions* and *Correlation structures*), and
+compared by
+[`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md):
 
-### Parameters without random effects
+``` r
+
+fv <- refit(fitm, variance = varPower(form = ~ fitted(.)))
+fr <- refit(fitm, rform = b1 + b2 ~ 1 | Plant_ID)
+fc <- refit(fitm, correlation = corCAR1(form = ~ DAS | Plant_ID))
+criteria(base = fitm, varPower = fv, "b1 + b2 correlated" = fr, corCAR1 = fc,
+         which = c("logLik", "df", "BICc"))
+#>                        logLik df     BICc
+#> base               -1004.0039  6 2036.180
+#> varPower            -970.5730  7 1975.087
+#> b1 + b2 correlated  -979.4499  7 1991.231
+#> corCAR1            -1004.0039  7 2041.948
+```
+
+Each structure is judged here without the covariates and without the
+others, whereas SAMBA chooses them together, in the model of each
+iteration. A model chosen by either method is a starting point for
+further modelling, e.g. a check of the relations with
+[`drop1()`](https://rdrr.io/r/stats/add1.html) and of the residuals with
+`plot(type = "residuals")`.
+
+## Parameters without random effects
 
 The draws say nothing about the parameters without random effects, here
 the scale $`b_3`$, so SAMBA (and COSSAC) leave relations on them out,
@@ -324,7 +417,20 @@ sa3$identified   # the model of SAMBA alone
 sa3$fit          # after SCM+ for b3
 ```
 
-### A variance function of zero
+## Models without random effects
+
+COSSAC and SAMBA need random effects; SCM does not. For curves too few
+for random effects, e.g. the biomass of `SorghumMaize`, one plot per
+crop, input level and block, SCM+ selects the covariates of a model with
+fixed effects only:
+
+``` r
+
+fit0 <- gcTMB(Biomass ~ DOY, data = SorghumMaize, model = "beta", start = c(b4 = 141))
+createmodel(fit0, method = "scm+", covariates = ~ Crop * Input + Block)
+```
+
+## A variance function of zero
 
 A power of the fitted curve, `varPower(form = ~ fitted(.))`, is zero
 where the curve is zero, and so is the standard deviation of an

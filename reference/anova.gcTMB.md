@@ -16,7 +16,8 @@ anova(
   test = c("LR", "F", "boot"),
   nsim = 1000,
   seed = NULL,
-  progress = interactive()
+  progress = TRUE,
+  ncores = NULL
 )
 ```
 
@@ -55,6 +56,14 @@ anova(
 - progress:
 
   Logical. Show a progress bar for `test="boot"`
+
+- ncores:
+
+  Whole number or NULL. The number of background workers for the
+  bootstrap fits of `test="boot"`: 1 runs them one after another without
+  asking, NULL (default) leaves it to the plan of future, the option
+  `gcTMB.parallel` or the question; see
+  [gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md).
 
 ## Value
 

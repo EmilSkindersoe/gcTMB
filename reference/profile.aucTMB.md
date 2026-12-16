@@ -7,14 +7,7 @@ in which the area is linear, re-optimising the other coefficients.
 
 ``` r
 # S3 method for class 'aucTMB'
-profile(
-  fitted,
-  parm = NULL,
-  level = 0.99,
-  maxit = 100,
-  progress = interactive(),
-  ...
-)
+profile(fitted, parm = NULL, level = 0.99, maxit = 100, progress = TRUE, ...)
 ```
 
 ## Arguments
@@ -56,6 +49,11 @@ a profile.aucTMB object, which has the confint and plot methods of
 ``` r
 fit <- gcTMB(Height ~ DAS, data=FabaHeights25)
 pr <- profile(auc(fit, from=0, to=84))
+#> 
+  |                                                                            
+  |                                                                      |   0%
+  |                                                                            
+  |======================================================================| 100%
 confint(pr)
 #>          2.5 %   97.5 %
 #> [0,84] 5842.54 6106.959

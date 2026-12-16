@@ -13,7 +13,7 @@ parallel, through the package future."><meta property="og:image" content="https:
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,7 +70,8 @@ containers, cloud machines and job schedulers such as Slurm, or the number given
 itself, which shows how long all of them would take one after another. If that is more than a
 minute, gcTMB offers to run the rest in parallel, in an interactive session:</p><div class="sourceCode"><pre><code>gcTMB: the 500 bootstrap fits take about 12 min one after another.
 Run the remaining 499 in parallel? [Y/n/number of workers, default 31; add 'always' to keep the answer]:</code></pre></div><p>Enter (or y) uses the number of cores less one, a number that many workers, and n runs them one
-after another. With "always" (e.g. <code>8 always</code> or <code>n always</code>) the answer holds for the
+after another; after a no, gcTMB does not ask again in the session (<code>ncores</code> or the option below
+still run fits in parallel). With "always" (e.g. <code>8 always</code> or <code>n always</code>) the answer holds for the
 rest of the session, as the option <code>gcTMB.parallel</code>, which can also be set beforehand:
 <code>options(gcTMB.parallel = 8)</code> runs long series of fits on 8 workers without asking (also in
 scripts and with Rscript), <code>TRUE</code> on the number of cores less one, and <code>FALSE</code> one after
@@ -78,6 +79,17 @@ another without asking. gcTMB starts these workers itself and closes them when t
 Outside an interactive session, and without the option, the fits run one after another, with a
 message when they take more than a minute. <code><a href="fitmodels.html">fitmodels</a></code> starts workers of its own
 with <code>parallel = TRUE</code> (its default) and never asks.</p>
+<p><strong>ncores.</strong> <code>bootstrap</code>, <code>anova</code>, <code>drop1</code> and <code>createmodel</code> have an argument
+<code>ncores</code> that sets the workers of the call, whatever the plan and the option: <code>ncores = 1</code>
+runs the fits one after another without asking, and <code>ncores = 8</code> on 8 background workers, started
+at the start of the call and closed at its end, so that the rounds of refits of <code>createmodel</code> share
+them. NULL (the default) leaves the decision to the plan, the option and the question above. In
+<code>createmodel</code> without <code>ncores</code>, the question is asked for each round of refits that would
+take more than a minute, judged from the fitting time of the current model, so that it comes up when
+the model has grown slow to fit even if the first rounds ran one after another; the workers then
+serve that round only. Functions that compute a bootstrap sample themselves, e.g.
+<code>confint(method = "boot")</code>, take one through their argument <code>boot</code>:
+<code>confint(fit, method = "boot", boot = bootstrap(fit, ncores = 8))</code>.</p>
 <p><strong>Stopping.</strong> The fits are sent to the workers a few at a time, and the session waits for
 them in R, so that the Stop button of RStudio or Esc interrupts it at once. The fits still running
 are cancelled (on Windows their workers are ended, and future starts new ones when they are next

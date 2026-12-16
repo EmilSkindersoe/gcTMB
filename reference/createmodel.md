@@ -29,8 +29,9 @@ createmodel(
   components = NULL,
   followup = NULL,
   maxsteps = Inf,
-  progress = interactive(),
-  verbose = interactive(),
+  progress = TRUE,
+  verbose = TRUE,
+  ncores = NULL,
   ...
 )
 
@@ -76,24 +77,39 @@ print(x, digits = max(getOption("digits") - 2L, 3L), ...)
 
   Formula, list of formulas or NULL. Terms that are never removed, by
   parameter, e.g. `list(b1 ~ Genotype, b2 ~ Treatment)`, or
-  `b1 + b2 ~ Genotype` for both parameters. NULL (default): all terms of
-  `fform` may be removed (with `"drop"`), all candidates in `fform`
-  (with `"scm"` and `"scm+"`).
+  `b1 + b2 ~ Genotype` for both parameters, together with the terms they
+  contain. A mechanistic term that is not in `fform` of `fit` is added
+  to the base model, with the terms it contains, by a refit from the
+  estimates of `fit`, and a warning says so; the selection starts from
+  that model. NULL (default): all terms of `fform` may be removed (with
+  `"drop"`), all candidates in `fform` (with the other methods).
 
 - covariates:
 
-  Formula, list of formulas or NULL. For all methods but `"drop"`, the
-  candidate relations: `~ Soil + Irrigation` for each covariate on every
-  estimated parameter, `b1 + b2 ~ Soil` on the parameters named, or a
-  list of such formulas, e.g. `list(b1 ~ Soil, b2 ~ Soil * Irrigation)`.
-  Interactions are candidates only when listed, as `Soil:Irrigation` or
-  by `*`.
+  Character vector, formula, list of formulas or NULL. For all methods
+  but `"drop"`, the candidate relations: the scope of the search, the
+  largest model that each parameter can reach on top of the terms of
+  `fform`; the selection searches between the base model and the base
+  model with all of them. A character vector of terms puts each on every
+  estimated parameter, e.g.
+  `c("Genotype", "Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment")`
+  for the three covariates and two of their interactions (not
+  Genotype:Soil); a term written `"b1: Soil"` is a candidate on that
+  parameter only. In the same way, `~ Soil + Irrigation` puts each
+  covariate on every estimated parameter, `b1 + b2 ~ Soil` on the
+  parameters named, and a list of such formulas combines them, e.g.
+  `list(b1 ~ Soil, b2 ~ Soil * Irrigation)`. Interactions are candidates
+  only when listed, as `Soil:Irrigation` or by `*`, and enter only once
+  the terms they contain are in the model on their parameter.
 
 - exploratory:
 
-  Formula, list of formulas or NULL. For `"scm"` and `"scm+"`, the
-  relations of `covariates` searched only after the others, in the same
-  form, e.g. `b2 ~ Soil`. NULL (default): all are searched together.
+  Character vector, formula, list of formulas or NULL. For `"scm"` and
+  `"scm+"`, the relations of `covariates` searched only after the
+  others, in the same form, e.g. `"b2: Soil"` or `b2 ~ Soil`. An
+  interaction among the other candidates that contains an exploratory
+  term is searched with the exploratory relations, as it could not enter
+  before. NULL (default): all are searched together.
 
 - p.forward, p.backward:
 
@@ -140,14 +156,25 @@ print(x, digits = max(getOption("digits") - 2L, 3L), ...)
 
 - progress:
 
-  Logical. Show a progress bar for the refits of each round.
+  Logical. Show a progress bar for the refits of each round (TRUE, the
+  default; never while a document is knitted, where the bar cannot
+  redraw itself).
 
 - verbose:
 
   Logical. Report each round, step or iteration by a message: what was
   tried, its test or criterion, and what was dropped, added or kept
-  (default in interactive sessions). It was called `trace` up to version
-  0.2.12, which still works, with a warning.
+  (TRUE, the default; FALSE for none). It was called `trace` up to
+  version 0.2.12, which still works, with a warning.
+
+- ncores:
+
+  Whole number or NULL. The number of background workers for the refits,
+  started once and kept for all the rounds: 1 runs them one after
+  another without asking, NULL (default) leaves it to the plan of
+  future, the option `gcTMB.parallel` or the question, asked for each
+  round that would take more than a minute; see
+  [gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md).
 
 - x, digits, ...:
 
@@ -412,6 +439,11 @@ to compare two fits.
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ trt, data = FabaHeights25)
 cm <- createmodel(fit)
+#> 
+[==========>         ] 1/2  50%  0.03 s per fit (original fit took 0.03 s)  <1 s left
+[====================] 2/2 100%  0.03 s per fit (original fit took 0.03 s)           
+#> Round 1: dropped b2: trt (p = 0.661)
+#> Round 2: nothing dropped (all p-values are at most p.drop = 0.05).
 cm
 #> Model building by createmodel(), method = "drop": backward elimination
 #> Dropping the term with the largest likelihood ratio p-value above 0.05
@@ -432,7 +464,7 @@ cm
 cm$fit
 #> Call:
 #> gcTMB(form = Height ~ DAS, fform = b1 ~ trt, data = FabaHeights25, 
-#>     start = list(fixef = c(115.480940716385, -1.79657617122111, 
+#>     start = list(fixef = c(115.480940716385, -1.7965761712211, 
 #>     10.1843931579462, 11.1921923593777, 8.71522385762561, 30.4324014303267, 
 #>     12.9539661274891, 0, 1), sigma = 7.58033099035625))
 #> 
@@ -448,6 +480,7 @@ cm$fit
 #> Residual standard deviation: 7.763
 # by BIC, keeping the treatment on b1
 createmodel(fit, criterion = "BIC", mechanistic = b1 ~ trt)
+#> Round 1: dropped b2: trt (BIC 1422.59)
 #> Model building by createmodel(), method = "drop": backward elimination
 #> Dropping the term whose removal lowers BIC the most
 #> Mechanistic terms, never dropped: b1 ~ trt
@@ -468,6 +501,14 @@ createmodel(fit, criterion = "BIC", mechanistic = b1 ~ trt)
 # stepwise covariate modelling from the model without covariates
 fit0 <- gcTMB(Height ~ DAS, data = FabaHeights25)
 createmodel(fit0, method = "scm+", covariates = ~ trt)
+#> 
+[======>             ] 1/3  33%  0.04 s per fit (original fit took 0.01 s)  <1 s left
+[=============>      ] 2/3  67%  0.04 s per fit (original fit took 0.01 s)  <1 s left
+[====================] 3/3 100%  0.03 s per fit (original fit took 0.01 s)           
+#> Forward step 1: added b1: trt (p = 0.0011); set aside: 1
+#> Forward step 2: nothing added; the candidates set aside are tried again.
+#> Forward step 3: nothing added (no p-value below p.forward = 0.01).
+#> Backward step 1: dropped b1: trt (p = 0.0011)
 #> Model building by createmodel(), method = "scm+": stepwise covariate
 #>   modelling (SCM+, with adaptive scope reduction)
 #> Forward inclusion at p < 0.01, backward elimination at p > 0.001
@@ -501,6 +542,10 @@ createmodel(fitf, mechanistic = b1 + b2 ~ Genotype)
 fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype,
               rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights26)
 createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
+# the same as terms: all of them on every estimated parameter, and Genotype:Treatment, but not
+# Genotype:Soil; the genotype stays on b1 and b2
+createmodel(fitg, method = "scm+", mechanistic = b1 + b2 ~ Genotype,
+            covariates = c("Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment"))
 future::plan(future::sequential)
 # from the random effects: COSSAC and SAMBA
 set.seed(1)

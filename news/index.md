@@ -1,5 +1,78 @@
 # Changelog
 
+## gcTMB 0.2.14
+
+- The argument `covariates` of
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  also takes a character vector of terms, each a candidate on every
+  estimated parameter, e.g.
+  `c("Genotype", "Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment")`
+  for all but the Genotype:Soil interaction; `"b1: Soil"` is a candidate
+  on that parameter only. `exploratory` takes the same form.
+- A term of `mechanistic` that is not in `fform` of the model no longer
+  gives an error:
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  adds it to the base model, with the terms it contains, by a refit from
+  the estimates, warns, and starts the selection from that model. A
+  mechanistic term on a fixed parameter is an error.
+- `progress` defaults to TRUE instead of
+  [`interactive()`](https://rdrr.io/r/base/interactive.html) in all
+  functions that have it
+  ([`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md),
+  [`drop1()`](https://rdrr.io/r/stats/add1.html),
+  [`anova()`](https://rdrr.io/r/stats/anova.html),
+  [`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md),
+  [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md)
+  and the [`profile()`](https://rdrr.io/r/stats/profile.html) methods),
+  and so does `verbose` of
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md):
+  the progress is reported also when the code is run as a script, and
+  `FALSE` turns it off. No progress bar is drawn while a document is
+  knitted, where it could not redraw itself.
+- New argument `ncores` of
+  [`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md),
+  [`anova()`](https://rdrr.io/r/stats/anova.html),
+  [`drop1()`](https://rdrr.io/r/stats/add1.html) and
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md):
+  the number of background workers for the fits of the call, whatever
+  the plan of future and the option `gcTMB.parallel`; `ncores = 1` runs
+  them one after another without asking. In
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  the workers are started once and kept for all its rounds of refits.
+  Without `ncores`,
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  still asks for each round that would take more than a minute, judged
+  from the current model, so that parallel refits are offered once the
+  model has grown slow to fit. `confint(method = "boot")` and the other
+  functions with a `boot` argument take
+  `boot = bootstrap(fit, ncores = 8)`.
+- After the question whether to run long series of fits in parallel was
+  answered no, gcTMB does not ask again in the session (before, only “n
+  always” did); `ncores` or `options(gcTMB.parallel = ...)` still run
+  fits in parallel.
+- In SCM, an interaction among the first-stage candidates that contains
+  an `exploratory` term is now searched with the exploratory relations;
+  before, it could never enter.
+- `verbose` of
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  says why a refit is not used (its error, or the reasons of
+  [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)),
+  and SAMBA lists its candidate models before refitting them and the
+  outcome of each (its BICc, or why it failed).
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) with
+  `type = "validation1"` (the default) draws only its three residual
+  graphs, in a row (`ncol` changes that), no longer the curves, which
+  `type = "curves"` draws. The help page explains how to read the
+  semivariograms of `type = "correlation"`, and the role of the
+  normalized residuals there.
+- SAMBA writes uncorrelated random effects with the double bar, e.g.
+  `b1 + b2 ~ 1 || Plant_ID`, instead of a list of formulas.
+- The vignette *Building a model: SCM and SAMBA* runs SCM+ and SAMBA on
+  the same data and compares them, explains `covariates` as the scope of
+  the search, and shows how SAMBA builds the random effects and the
+  residual structure, which candidates it tries, and how to build them
+  by hand.
+
 ## gcTMB 0.2.13
 
 - [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)

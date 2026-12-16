@@ -20,7 +20,8 @@ drop1(
   test = c("LR", "boot"),
   nsim = 1000,
   seed = NULL,
-  progress = interactive(),
+  progress = TRUE,
+  ncores = NULL,
   ...
 )
 ```
@@ -58,6 +59,14 @@ drop1(
 - progress:
 
   Logical. Show a progress bar for the refits and the bootstrap fits.
+
+- ncores:
+
+  Whole number or NULL. The number of background workers for the refits
+  and the bootstrap fits: 1 runs them one after another without asking,
+  NULL (default) leaves it to the plan of future, the option
+  `gcTMB.parallel` or the question; see
+  [gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md).
 
 - ...:
 
@@ -162,6 +171,9 @@ a single refit.
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ trt, data = FabaHeights25)
 d <- drop1(fit)
+#> 
+[==========>         ] 1/2  50%  0.03 s per fit (original fit took 0.03 s)  <1 s left
+[====================] 2/2 100%  0.03 s per fit (original fit took 0.03 s)           
 d
 #> Single term deletions of the fixed effects of gcTMB model
 #> fform: b1 + b2 ~ trt
@@ -185,7 +197,7 @@ d
 fit1 <- attr(d, "fits")[["b2: trt"]]
 fit1$call
 #> gcTMB(form = Height ~ DAS, fform = b1 ~ trt, data = FabaHeights25, 
-#>     start = list(fixef = c(115.480940716385, -1.79657617122111, 
+#>     start = list(fixef = c(115.480940716385, -1.7965761712211, 
 #>     10.1843931579462, 11.1921923593777, 8.71522385762561, 30.4324014303267, 
 #>     12.9539661274891, 0, 1), sigma = 7.58033099035625))
 if (FALSE) { # \dontrun{

@@ -11,14 +11,7 @@ marginal likelihood.
 
 ``` r
 # S3 method for class 'gcTMB'
-profile(
-  fitted,
-  parm = NULL,
-  level = 0.99,
-  trace = FALSE,
-  progress = interactive(),
-  ...
-)
+profile(fitted, parm = NULL, level = 0.99, trace = FALSE, progress = TRUE, ...)
 
 # S3 method for class 'profile.gcTMB'
 confint(object, parm = NULL, level = 0.95, ...)

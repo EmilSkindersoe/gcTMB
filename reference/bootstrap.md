@@ -17,7 +17,7 @@ without fitting the models again. The fits run in parallel after
 ## Usage
 
 ``` r
-bootstrap(object, nsim = 500, seed = NULL, progress = interactive())
+bootstrap(object, nsim = 500, seed = NULL, progress = TRUE, ncores = NULL)
 
 # S3 method for class 'bootstrap.gcTMB'
 print(x, digits = max(3L, getOption("digits") - 3L), n = NULL, ...)
@@ -46,6 +46,14 @@ confint(object, parm = NULL, level = 0.95, ...)
 - progress:
 
   Logical. Show a progress bar
+
+- ncores:
+
+  Whole number or NULL. The number of background workers for the
+  bootstrap fits: 1 runs them one after another without asking, NULL
+  (default) leaves it to the plan of future, the option `gcTMB.parallel`
+  or the question of an interactive session; see
+  [gcTMB_parallel](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-parallel.md).
 
 - x:
 
@@ -100,7 +108,7 @@ bt
 #> log_sigma         2.077   2.081 0.003391     0.0522
 confint(bt)
 #>                     2.5 %     97.5 %
-#> b1:(Intercept) 115.486761 126.788665
+#> b1:(Intercept) 115.486761 126.788667
 #> b2:(Intercept)  29.413291  32.173617
 #> b3:(Intercept)  11.447898  14.613563
 #> sigma            7.353607   8.738824

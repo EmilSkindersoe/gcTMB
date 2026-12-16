@@ -519,7 +519,7 @@ allfits[["b1, b2, b3"]]
 #>     0.07395    0.07395       yes
 #>     0.06537    0.06537       yes
 #>     0.07156    0.07156       yes
-#>   2.665e-15  1.724e-15       yes
+#>  -1.421e-14 -1.515e-14       yes
 #>  -7.682e-07 -7.682e-07        no
 #> 
 #> Models:
@@ -565,9 +565,9 @@ allfits[["b1, b2, b3, b4, b5"]]
 #>   6.933e-07  6.933e-07       yes
 #>  -8.657e-08 -8.657e-08       yes
 #>  -0.0003362 -0.0003362        no
-#>  -9.902e-06 -9.902e-06        no
+#>  -1.039e-05 -1.039e-05        no
 #>    0.004944   0.004944        no
-#>     0.06202    0.06202        no
+#>     0.06136    0.06136        no
 #> 
 #> Models:
 #>   logistic         logistic; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
@@ -588,7 +588,7 @@ allfits[["b1, b2, b3, b4, b5"]]
 #>   gompertz: the Hessian is nearly singular; flat direction: b2:(Intercept) (+0.81), b5:(Intercept) (+0.42), b3:(Intercept) (+0.41); the largest absolute gradient is 0.0011
 #>   hill: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)
 #>   weibull: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)
-#>   gamma: the optimiser did not converge: false convergence (8); the largest absolute gradient is 0.0042
+#>   gamma: the optimiser did not converge: false convergence (8); the largest absolute gradient is 0.0021
 #> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
 ```
 
@@ -764,10 +764,10 @@ and a normal QQ plot of the residuals. For the gaussian and lognormal
 families these are the normalized residuals, which are independent
 standard normal under the model, also with a correlation structure; for
 the other families they are the randomised quantile residuals (Dunn and
-Smyth, 1996). The data with the fitted curve are added as the last
-graph; `type = "curves"` draws the curves alone. The repeated
-measurements of the same plants are not independent; the random effects
-of the plants (vignette *Fixed and random effects*) account for that.
+Smyth, 1996). `type = "curves"` draws the data with the fitted curves.
+The repeated measurements of the same plants are not independent; the
+random effects of the plants (vignette *Fixed and random effects*)
+account for that.
 
 ``` r
 
