@@ -49,7 +49,7 @@ test_that("the curves plot draws the curves of the groups that random names, or 
   expect_s3_class(pblock$curves_plot, "ggplot")
   expect_lt(ncurves(pblock), ncurves(pall))
   expect_s3_class(plot(fn, type="curves", random=FALSE, draw=FALSE)$curves_plot, "ggplot")
-  expect_s3_class(plot(fn, random="Block", draw=FALSE)$curves_plot, "ggplot")
+  expect_s3_class(plot(fn, type=c("validation1", "curves"), random="Block", draw=FALSE)$curves_plot, "ggplot")
 })
 
 test_that("converged notes large coefficients, a far asymptote and covariate scales, not large Wald statistics", {
