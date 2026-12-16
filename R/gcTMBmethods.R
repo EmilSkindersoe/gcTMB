@@ -1428,6 +1428,7 @@ parnames <- function(object){
   # of a spatial structure, on the unconstrained scale of nlme
   ct <- cortypeindex(object$correlation)
   cn <- if (ct > 0 && !isTRUE(attr(object$correlation, "fixed"))){
+    if (ct == 5) paste0("cor_par:", names(armanatural(as.numeric(object$correlation), attr(object$correlation, "p")))) else
     if (ct >= 3) c("cor_par:range", if (corhasnugget(object$correlation)) "cor_par:nugget") else paste("cor_par:", c("AR1", "CAR1")[ct], sep="")
   }
   # the free parameters of the variance function, between log_sigma and cor_par as in the template

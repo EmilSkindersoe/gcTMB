@@ -12,7 +12,12 @@
 #' \code{models} is read as one entry for each model; to give the same list of formulas to all the
 #' models, repeat it for each. The printed comparison lists how each model was fitted, so that this can
 #' be checked. The other arguments of \code{gcTMB} in \code{...}, e.g. \code{rform}, \code{family},
-#' \code{correlation} or \code{control}, are the same for all the models.
+#' \code{correlation} or \code{control}, are the same for all the models, except \code{correlation}
+#' given as a list with a structure for each model (NULL for none), of the same length as \code{models}
+#' or named by their labels: e.g. the same growth model with several correlation structures, as
+#' \code{\link{gcTMB}} does for \code{corARMA} with several orders. Such a fit of ARMA(p, q), p and q
+#' positive, whose autoregressive and moving average roots nearly cancel is marked redundant and not
+#' ranked (see \code{\link{corStruct}}).
 #'
 #' The same model can be fitted several times with other arguments, under other labels: e.g. the
 #' logistic curve with and without an estimated asymmetry b5, the Richards curve, with
@@ -83,12 +88,17 @@ fitmodels <- function(form, data, models=c("logistic", "gompertz", "hill", "weib
   fixes <- permodel(fix, labels, "fix")
   links <- permodel(link, labels, "link")
   starts <- permodel(start, labels, "start", formulas=FALSE, startlist=TRUE)
+  # correlation: a structure for all models, or a list with one for each (NULL for none)
+  cors <- if (is.list(dots$correlation) && !inherits(dots$correlation, "corStruct")) permodel(dots$correlation, labels, "correlation") else
+    setNames(rep(list(dots$correlation), n), labels)
+  dots$correlation <- NULL
   specs <- vector("list", n)
   names(specs) <- labels
-  for (i in seq_len(n)) specs[[i]] <- list(model=models[[i]], fform=fforms[[i]], fix=fixes[[i]], link=links[[i]], start=starts[[i]])
+  for (i in seq_len(n)) specs[[i]] <- list(model=models[[i]], fform=fforms[[i]], fix=fixes[[i]], link=links[[i]], start=starts[[i]],
+                                           correlation=cors[[i]])
   # the data as named in the call of fitmodels, for the calls of the fits
   dname <- substitute(data)
-  args <- lapply(specs, function(sp) c(list(form=form, model=sp$model), Filter(Negate(is.null), sp[c("fform", "fix", "link", "start")]), dots))
+  args <- lapply(specs, function(sp) c(list(form=form, model=sp$model), Filter(Negate(is.null), sp[c("fform", "fix", "link", "start", "correlation")]), dots))
   # in parallel: a plan of the user, or background R sessions of its own when none is set
   if (isTRUE(parallel) && n > 1 && !parallelplan() && requireNamespace("future", quietly=TRUE)){
     nw <- min(n, parallelly::availableCores() - 1L)
@@ -130,6 +140,11 @@ fitmodels <- function(form, data, models=c("logistic", "gompertz", "hill", "weib
     rs[grepl("^the optimiser did not converge", rs)] <- paste("the optimiser did not converge:", fits[[i]]$opt$message)
     paste(rs, collapse="; ")
   }, character(1))
+  # ARMA(p, q) whose autoregressive and moving average roots nearly cancel: redundant, not ranked
+  for (i in which(ok & tab$converged == "yes")){
+    rd <- armaredundant(fits[[i]])
+    if (!is.null(rd)) tab$converged[i] <- rd
+  }
   # how each model was fitted: what differs from the defaults of gcTMB
   attr(fits, "specs") <- vapply(specs, specline, character(1))
   attr(fits, "seconds") <- setNames(vapply(res, function(r) r$secs, numeric(1)), labels)
@@ -213,7 +228,8 @@ specline <- function(sp){
              if (!is.null(sp$fform)) paste("fform", if (is.list(sp$fform)) paste(vapply(sp$fform, dep, character(1)), collapse=", ") else dep(sp$fform)),
              if (!is.null(sp$fix)) paste("fix", dep(sp$fix)),
              if (!is.null(sp$link)) paste("link", dep(sp$link)),
-             if (!is.null(sp$start)) paste("start", dep(sp$start)))
+             if (!is.null(sp$start)) paste("start", dep(sp$start)),
+             if (!is.null(sp$correlation) && (is.call(sp$correlation) || is.name(sp$correlation))) paste("correlation", dep(sp$correlation)))
   paste(parts, collapse="; ")
 }
 
@@ -225,7 +241,7 @@ print.gcTMBmodels <- function(x, digits=4, ...){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print", unused=TRUE))) return(eval.parent(cl))
   tab <- attr(x, "criteria")
   rk <- attr(x, "rank")
-  cat("Comparison of ", length(x), " growth models (", paste(deparse(attr(x, "form")), collapse=" "), "), ranked by ", rk, ":\n\n", sep="")
+  cat("Comparison of ", length(x), " models (", paste(deparse(attr(x, "form")), collapse=" "), "), ranked by ", rk, ":\n\n", sep="")
   out <- modelstable(x)
   print(out, row.names=FALSE, right=TRUE)
   cat("\nModels:\n")

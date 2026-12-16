@@ -76,7 +76,12 @@ formulas is also the form of \code{fform} in \code{gcTMB}, a list of formulas of
 \code{models} is read as one entry for each model; to give the same list of formulas to all the
 models, repeat it for each. The printed comparison lists how each model was fitted, so that this can
 be checked. The other arguments of \code{gcTMB} in \code{...}, e.g. \code{rform}, \code{family},
-\code{correlation} or \code{control}, are the same for all the models.
+\code{correlation} or \code{control}, are the same for all the models, except \code{correlation}
+given as a list with a structure for each model (NULL for none), of the same length as \code{models}
+or named by their labels: e.g. the same growth model with several correlation structures, as
+\code{\link{gcTMB}} does for \code{corARMA} with several orders. Such a fit of ARMA(p, q), p and q
+positive, whose autoregressive and moving average roots nearly cancel is marked redundant and not
+ranked (see \code{\link{corStruct}}).
 
 The same model can be fitted several times with other arguments, under other labels: e.g. the
 logistic curve with and without an estimated asymmetry b5, the Richards curve, with

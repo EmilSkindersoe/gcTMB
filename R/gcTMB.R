@@ -11,11 +11,13 @@
 #' @param start Numeric vector, list or NULL. Starting values for each model coefficient. NA entries are replaced by the starting values of \code{\link{gcTMBstart}}, and NULL (default) uses them for all coefficients; with covariates in fform, the coefficients of the covariates without a starting value are computed from starting values within each combination of the covariates (see \code{\link{gcTMBstart}}), and 0 for them gives the pooled starting values of all the data. Alternatively, a vector named by parameter, e.g. c(b1=10), gives the same starting value to all coefficients of each named parameter. A list gives starting values of the other parameters too, with the components \code{fixef} (the coefficients, as the numeric vector above), \code{VarCorr} (covariance matrices of the random effects, named by the terms as returned by \code{\link{VarCorr}}, or a single matrix for one term; nested random effects, e.g. \code{rform=b1 ~ 1 | Block/Plant}, are two terms with a matrix each, \code{VarCorr=list("Plant:Block"=..., Block=...)}; NA entries, and the correlations of a matrix with NA entries, start from the data) and \code{sigma} (the residual standard deviation, or the dispersion of the other families), e.g. \code{start=list(fixef=c(b1=100), sigma=2)}; the components not given start from the data. A start list has only these three components: the components \code{correlation} and \code{variance} of \code{fit$startvalues} are ignored, as the correlation structure and the variance function start from their \code{value} (see \code{\link{corAR1}} and \code{\link{varFunc}}). \code{\link{update.gcTMB}} with \code{startfrom="fit"} gives such a list from a fit.
 #' @param fix Logical vector or NULL. One entry for each model coefficient. If TRUE, a model coefficient is fixed to its value in start. Alternatively, a vector named by parameter, e.g. c(b1=TRUE), fixes all coefficients of the named parameters; their values must then be given in start, e.g. start=c(b1=10). NULL (default) fixes only the parameters that are fixed by default. The threshold (start of growth) b4 and the asymmetry b5 are fixed by default, at b4 = 0 (the curve starts at zero at t = 0) and b5 = 1 (the symmetric curve) unless given in start; so is the intercept b4 of the chapmanrichards and korf models, at the breast height of 1.3, while the rates b4 and b5 of the preecebaines model are estimated; fix=c(b4=FALSE) or fix=c(b5=FALSE), or an unnamed fix vector, estimates them. Without truncation, b4 is not used and always fixed, at 0 unless given in start. Covariates in fform of a parameter fixed by name or by default are ignored, with a warning: the coefficients of the covariates are fixed at zero (not at the value that a start named by parameter gives the intercept), so that all curves share the fixed value.
 #' @param correlation A correlation structure or NULL. The autocorrelation of the residuals within
-#'   groups over time, \code{\link{corAR1}}, \code{\link{corCAR1}}, \code{\link{corExp}} or
-#'   \code{\link{corGaus}} (or the same structures of
+#'   groups over time, \code{\link{corAR1}}, \code{\link{corCAR1}}, \code{\link{corExp}},
+#'   \code{\link{corGaus}} or \code{\link{corARMA}} (or the same structures of
 #'   the package nlme), e.g. \code{corCAR1(form=~ time | ID)}, for the gaussian and lognormal (on the
 #'   log scale) families. NULL (default) for independent residuals. See \code{\link{corStruct}}; with
 #'   a correlation structure, the weights are precision weights, with residual variance sigma^2/w.
+#'   \code{corARMA} with several orders p or q fits the model for each combination and returns their
+#'   comparison, a \code{gcTMBmodels} object (see \code{\link{fitmodels}} and \code{\link{corStruct}}).
 #' @param variance A variance function or NULL. Heteroscedastic residuals with the standard deviation
 #'   sigma g, \code{\link{varIdent}}, \code{\link{varPower}}, \code{\link{varConstPower}},
 #'   \code{\link{varExp}}, the polynomial \code{\link{varPoly}} or the product \code{\link{varComb}} of
@@ -263,6 +265,8 @@ gcTMB <- function(form, fform=NULL, rform=NULL, data, start=NULL, fix=NULL, corr
   # misspelled argument names are read as the closest argument (see fixtypos); others are an error
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "gcTMB"))) return(eval.parent(cl))
   unusedargs(match.call())
+  # corARMA with several orders: a fit for each combination, compared by fitmodels()
+  if (armagrid(correlation)) return(eval.parent(armagridcall(match.call(), correlation, model, data, rform)))
   # the runtime of the fit, kept in fit$runtime
   tstart <- proc.time()[["elapsed"]]
   prog <- fitprogress(verbose)

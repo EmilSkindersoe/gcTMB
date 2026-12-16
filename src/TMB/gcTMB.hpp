@@ -13,6 +13,73 @@ Type corlagcor(int cortype, Type rho, Type dt, int lag){
   return cr;
 }
 
+// coefficients a_1, ..., a_k from the partial autocorrelations r (the Durbin-Levinson recursion)
+template<class Type>
+vector<Type> pacf2coef(vector<Type> r){
+  int k = r.size();
+  vector<Type> a(k);
+  for (int j = 0; j < k; j++){
+    vector<Type> b(j);
+    for (int i = 0; i < j; i++) b(i) = a(i) - r(j) * a(j - 1 - i);
+    for (int i = 0; i < j; i++) a(i) = b(i);
+    a(j) = r(j);
+  }
+  return a;
+}
+
+// autocorrelations at the lags 0, ..., maxlag of ARMA(p, q), e_t = sum phi_i e_{t-i} + a_t + sum theta_j a_{t-j},
+// from the unconstrained parameters of nlme (the partial autocorrelations r = (exp(v) - 1)/(exp(v) + 1) of
+// the autoregressive part, and of minus the moving average part, with theta = -coefficients(-r)). The
+// autocovariances gamma_0, ..., gamma_p solve gamma_k - sum_i phi_i gamma_|k-i| = c_k, with
+// c_k = sum_{j=k}^{q} theta_j psi_{j-k} (theta_0 = 1) and psi the weights of the MA(infinity) form; the
+// higher lags follow by the recursion gamma_k = sum_i phi_i gamma_{k-i} + c_k (Brockwell and Davis 1991, 3.3)
+template<class Type>
+vector<Type> armaacf(vector<Type> v, int p, int maxlag){
+  int q = v.size() - p;
+  vector<Type> rp(p), rq(q);
+  for (int i = 0; i < p; i++) rp(i) = (exp(v(i)) - Type(1)) / (exp(v(i)) + Type(1));
+  for (int j = 0; j < q; j++) rq(j) = -(exp(v(p + j)) - Type(1)) / (exp(v(p + j)) + Type(1));
+  vector<Type> phi = pacf2coef(rp);
+  vector<Type> theta = -pacf2coef(rq);
+  vector<Type> th(q + 1);
+  th(0) = 1;
+  for (int j = 0; j < q; j++) th(j + 1) = theta(j);
+  vector<Type> psi(q + 1);
+  for (int j = 0; j <= q; j++){
+    psi(j) = th(j);
+    for (int i = 1; i <= p && i <= j; i++) psi(j) += phi(i - 1) * psi(j - i);
+  }
+  int L = (maxlag > p) ? maxlag : p;
+  vector<Type> c(L + 1);
+  for (int k = 0; k <= L; k++){
+    c(k) = 0;
+    for (int j = k; j <= q; j++) c(k) += th(j) * psi(j - k);
+  }
+  vector<Type> g(L + 1);
+  if (p == 0){
+    for (int k = 0; k <= L; k++) g(k) = c(k);
+  } else {
+    matrix<Type> A(p + 1, p + 1);
+    A.setZero();
+    for (int k = 0; k <= p; k++){
+      A(k, k) += Type(1);
+      for (int i = 1; i <= p; i++) A(k, (k > i) ? k - i : i - k) -= phi(i - 1);
+    }
+    matrix<Type> Ai = atomic::matinv(A);
+    for (int k = 0; k <= p; k++){
+      g(k) = 0;
+      for (int j = 0; j <= p; j++) g(k) += Ai(k, j) * c(j);
+    }
+    for (int k = p + 1; k <= L; k++){
+      g(k) = c(k);
+      for (int i = 1; i <= p; i++) g(k) += phi(i - 1) * g(k - i);
+    }
+  }
+  vector<Type> out(maxlag + 1);
+  for (int k = 0; k <= maxlag; k++) out(k) = g(k) / g(0);
+  return out;
+}
+
 template<class Type>
 Type gcTMB(objective_function<Type>* obj) {
   DATA_INTEGER(fam);
@@ -43,7 +110,8 @@ Type gcTMB(objective_function<Type>* obj) {
   DATA_MATRIX(Xp4);
   DATA_MATRIX(Xp5);
   DATA_SPARSE_MATRIX(Zp);  // random effects of the fitted levels; zero rows for population predictions
-  DATA_INTEGER(cortype);   // autocorrelation of the residuals within groups: 0 = none, 1 = AR(1), 2 = CAR(1)
+  DATA_INTEGER(cortype);   // autocorrelation of the residuals within groups: 0 = none, 1 = AR(1), 2 = CAR(1),
+                           // 3 = exponential, 4 = Gaussian, 5 = ARMA(p, q)
   DATA_IVECTOR(corprev);   // previous observation (zero-based) of the same group in time, -1 for the first; length n
   DATA_VECTOR(cordt);      // CAR(1): time since the previous observation of the group; length n
   DATA_IVECTOR(corlag);    // AR(1): lag (in positions) since the previous observation of the group; length n
@@ -51,7 +119,9 @@ Type gcTMB(objective_function<Type>* obj) {
                            // spatial structures: the observations of each group consecutive
   DATA_IVECTOR(corgsize);  // spatial structures (3 = exponential, 4 = Gaussian): number of observations per
                            // group, in the order of corord; length zero otherwise
-  DATA_VECTOR(cordist);    // spatial structures: distance matrix of each group, by column, concatenated
+  DATA_VECTOR(cordist);    // spatial structures: distance matrix of each group, by column, concatenated;
+                           // ARMA (5): the lags in time (or positions), integers
+  DATA_INTEGER(corp);      // ARMA: the order p of the autoregressive part (cor_par: p, then q parameters)
   // variance function (gaussian, lognormal): the sd of an observation is sigma g / sqrt(w), with g the
   // product of the components c = 0, ..., K - 1 (one, or several for varComb); K = 0 without
   DATA_IVECTOR(vartype);   // type of each component: 1 = varIdent, 2 = varPower, 3 = varConstPower,
@@ -94,7 +164,18 @@ Type gcTMB(objective_function<Type>* obj) {
   Type rho = 0, range = 1, nugget = 0;
   if (cortype == 1) rho = (exp(cor_par(0)) - Type(1)) / (exp(cor_par(0)) + Type(1));
   if (cortype == 2) rho = Type(1) / (Type(1) + exp(-cor_par(0)));
-  if (spatial){
+  // ARMA(p, q): the autocorrelations at the lags 0, ..., the largest lag of a group
+  vector<Type> acf(1);
+  acf(0) = 1;
+  if (cortype == 5){
+    int maxlag = 0;
+    for (int k = 0; k < cordist.size(); k++){
+      int lg = (int) floor(asDouble(cordist(k)) + 0.5);
+      if (lg > maxlag) maxlag = lg;
+    }
+    acf = armaacf(cor_par, corp, maxlag);
+  }
+  if (spatial && cortype != 5){
     range = exp(cor_par(0));
     if (cor_par.size() > 1) nugget = Type(1) / (Type(1) + exp(-cor_par(1)));
   }
@@ -299,9 +380,13 @@ Type gcTMB(objective_function<Type>* obj) {
           if (a == b){
             R(a, b) = 1;
           } else {
-            Type d = cordist(doff + a + b*m) / range;
-            Type k = (cortype == 3) ? Type(exp(-d)) : Type(exp(-d*d));
-            R(a, b) = (Type(1) - nugget) * k;
+            if (cortype == 5){
+              R(a, b) = acf((int) floor(asDouble(cordist(doff + a + b*m)) + 0.5));
+            } else {
+              Type d = cordist(doff + a + b*m) / range;
+              Type k = (cortype == 3) ? Type(exp(-d)) : Type(exp(-d*d));
+              R(a, b) = (Type(1) - nugget) * k;
+            }
           }
         }
       }

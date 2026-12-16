@@ -637,9 +637,13 @@ residcands <- function(expr, value, what, cls){
            ", nor NULL.", call.=FALSE)
     lab <- if (!is.null(nm) && nzchar(nm[i])) nm[i] else if (is.null(v)) (if (cls == "varFunc") "constant" else "uncorrelated") else
       if (lg) "exponential" else if (literal) deparse1(expr[[i + 1]]) else paste0(what, "[[", i, "]]")
-    c(list(label=lab, obj=if (lg) NULL else v), if (cls == "varFunc") list(lognormal=lg))
+    # a grid of ARMA orders: a candidate for each order, ARMA(0, 0) the uncorrelated residuals
+    if (armagrid(v)) return(lapply(armaorders(v), function(o)
+      list(label=if (o$p + o$q == 0) "uncorrelated" else paste0("ARMA(", o$p, ", ", o$q, ")", if (!is.null(nm) && nzchar(nm[i])) paste0(" ", nm[i])),
+           obj=armaone(v, o$p, o$q))))
+    list(c(list(label=lab, obj=if (lg) NULL else v), if (cls == "varFunc") list(lognormal=lg)))
   })
-  uniquecands(out)
+  uniquecands(unlist(out, recursive=FALSE))
 }
 
 # candidates without repeated labels (the first kept)
@@ -692,11 +696,19 @@ resfitdraws <- function(y, M, data, vc, cc, tvar, g){
     dts <- lapply(idx, function(i) if (ct == 1 || is.null(tt)) abs(outer(seq_along(i), seq_along(i), "-")) else abs(outer(tt[i], tt[i], "-")))
     mdt <- stats::median(unlist(lapply(dts, function(d) d[d > 0])))
     if (!is.finite(mdt)) mdt <- 1
-    nc <- 1 + nug
-    cstart <- c(if (ct <= 2) 0 else log(mdt), if (nug) -2)
-    corfun <- function(d, th){
-      r <- switch(ct, stats::plogis(th[1])^d, stats::plogis(th[1])^d, exp(-d/exp(th[1])), exp(-(d/exp(th[1]))^2))
-      if (nug) (1 - stats::plogis(th[2]))*r else r
+    if (ct == 5){
+      # ARMA(p, q) on the unconstrained scale of nlme, at the lags (integer times or positions)
+      ap <- attr(cs, "p")
+      nc <- ap + attr(cs, "q")
+      cstart <- rep(0, nc)
+      corfun <- function(d, th) matrix(armaacf(armanatural(th, ap), max(d))[round(d) + 1], nrow(d))
+    } else {
+      nc <- 1 + nug
+      cstart <- c(if (ct <= 2) 0 else log(mdt), if (nug) -2)
+      corfun <- function(d, th){
+        r <- switch(ct, stats::plogis(th[1])^d, stats::plogis(th[1])^d, exp(-d/exp(th[1])), exp(-(d/exp(th[1]))^2))
+        if (nug) (1 - stats::plogis(th[2]))*r else r
+      }
     }
   }
   nll <- function(th){

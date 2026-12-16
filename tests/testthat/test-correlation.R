@@ -134,7 +134,7 @@ test_that("checks of the correlation structures", {
   expect_error(gcTMB(Height ~ DAS, data=d, family="poisson", correlation=corAR1(form=~ 1 | Plant_ID)), "gaussian and lognormal")
   d$t <- d$DAS + 0.5*(d$Plant_ID == "6")
   expect_error(gcTMB(Height ~ DAS, data=d, correlation=corAR1(form=~ t/7 | Plant_ID)), "integer valued")
-  expect_error(gcTMB(Height ~ DAS, data=d, correlation=list(1)), "corExp() or corGaus()", fixed=TRUE)
+  expect_error(gcTMB(Height ~ DAS, data=d, correlation=list(1)), "corGaus() or corARMA()", fixed=TRUE)
   expect_error(gcTMB(Height ~ DAS, data=d, correlation=corAR1(form=~ DAS | nope)), "nope")
   # F-tests need independent residuals
   f0 <- gcTMB(Height ~ DAS, data=d, correlation=corCAR1(form=~ DAS | Plant_ID))

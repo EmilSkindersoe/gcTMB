@@ -204,7 +204,7 @@ corpars <- function(object){
   ct <- cortypeindex(object$correlation)
   if (ct == 0) return(setNames(numeric(0), character(0)))
   v <- object$obj$env$parList(object$opt$par)$cor_par
-  corrho(ct, v)
+  corrho(ct, v, object$correlation)
 }
 
 #' @rdname gcTMB-extract

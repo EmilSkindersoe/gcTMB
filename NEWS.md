@@ -1,3 +1,29 @@
+# gcTMB 0.2.16
+
+* New correlation structure `corARMA(p, q)`, the autoregressive-moving
+  average process of nlme at integer times (or positions), with the same
+  parameterisation through partial autocorrelations (nlme's `corARMA`
+  objects are accepted too). Its coefficients are in `corpars()` as `Phi1`,
+  ..., `Theta1`, ..., and `update(fit, corpar = )` takes them.
+* `corARMA()` with vectors `p` and `q`, e.g. `p = 0:2, q = 0:1`, makes
+  `gcTMB()` fit the model once for each combination of the orders and
+  return their comparison, a `gcTMBmodels` object as from `fitmodels()`,
+  with ARMA(0, 0) as the fit without correlation. Each combination is fitted
+  once, orders with more parameters than the largest lag within the groups
+  are left out, and a fit whose autoregressive and moving average roots
+  nearly cancel is marked redundant and not ranked. A grid is expensive and
+  can be unstable on large models; keep it small.
+* `fitmodels()` takes a list of correlation structures, one for each model.
+* New `ACF()`: the autocorrelation and partial autocorrelation functions of
+  the residuals within groups, at integer lags (times or positions), with
+  the autocorrelations of the fitted structure, and a `plot()` method. It
+  also works as a method of nlme's `ACF()`.
+* SAMBA (`createmodel(method = "samba")`) takes a grid of ARMA orders among
+  the candidate `correlations`, e.g.
+  `correlations = list(corARMA(form = ~ 1 | Plant_ID, p = 0:2, q = 0:1))`.
+* The help of `plot()` now says that the degrees of freedom of the Bonferroni
+  outlier test count all the estimated parameters, as the code does.
+
 # gcTMB 0.2.15
 
 * The verbose messages of `createmodel()` (and of `drop1()` rounds in

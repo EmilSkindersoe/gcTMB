@@ -214,6 +214,7 @@ corvariogram <- function(x, d){
   ct <- cortypeindex(x$correlation)
   cp <- corpars(x)
   if (ct <= 2) return(ifelse(d == 0, 0, 1 - cp[["rho"]]^d))
+  if (ct == 5) return(ifelse(d == 0, 0, 1 - armaacf(cp, max(round(d)))[round(d) + 1]))
   nug <- if ("nugget" %in% names(cp)) cp[["nugget"]] else 0
   s <- d/cp[["range"]]
   ifelse(d == 0, 0, 1 - (1 - nug)*(if (ct == 3) exp(-s) else exp(-s^2)))
@@ -239,12 +240,13 @@ correlationplot <- function(x, form=NULL){
     ggplot2::geom_point(ggplot2::aes(size=n), colour="grey30", alpha=0.7)
   if (hascor && attr(vd, "fitted")){
     ct <- cortypeindex(x$correlation)
-    dg <- if (ct == 1) seq(0, max(vd$dist)) else seq(0, max(vd$dist), length.out=200)
+    disc <- ct %in% c(1, 5)
+    dg <- if (disc) seq(0, max(vd$dist)) else seq(0, max(vd$dist), length.out=200)
     # the curve from just above 0, where it starts at the nugget
-    if (ct >= 2) dg[1] <- min(1e-6*max(vd$dist), dg[2]/100)
+    if (!disc) dg[1] <- min(1e-6*max(vd$dist), dg[2]/100)
     fc <- data.frame(dist=dg, gamma=corvariogram(x, dg), panel=factor(panels[["pearson"]], levels=levels(vd$panel)))
     p <- p + ggplot2::geom_line(data=fc, colour=singlecolour(), linewidth=1.1)
-    if (ct == 1) p <- p + ggplot2::geom_point(data=fc, colour=singlecolour(), size=1.4)
+    if (disc) p <- p + ggplot2::geom_point(data=fc, colour=singlecolour(), size=1.4)
   }
   sub <- if (hascor) paste("Correlation structure:", cortext(x)) else "No correlation structure"
   if (hascor && !attr(vd, "fitted")) sub <- paste(sub, "(not drawn: form gives other distances)")

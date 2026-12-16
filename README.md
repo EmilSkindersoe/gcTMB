@@ -262,12 +262,12 @@ and b3, profiled over the asymptote b1, or from a grid search
 | Purpose | Functions |
 |----|----|
 | Exploring data | `viewcurves()`, `viewfit()` |
-| Fitting | `gcTMB()`, `gcTMBstart()`, `gcTMBcontrol()`, `corAR1()`, `corCAR1()`, `corExp()`, `corGaus()`, `varIdent()`, `varPower()`, `varConstPower()`, `varExp()`, `varPoly()`, `varComb()`, `refit()` |
+| Fitting | `gcTMB()`, `gcTMBstart()`, `gcTMBcontrol()`, `corAR1()`, `corCAR1()`, `corExp()`, `corGaus()`, `corARMA()`, `varIdent()`, `varPower()`, `varConstPower()`, `varExp()`, `varPoly()`, `varComb()`, `refit()` |
 | Results | `summary()`, `coef()`, `vcov()`, `setvcov()`, `logLik()`, `converged()`, `fixef()`, `ranef()`, `VarCorr()`, `sigma()`, `corpars()`, `varpars()` |
 | Confidence intervals | `confint()`, `profile()`, `bootstrap()` |
 | Tests and model choice | `anova()`, `drop1()`, `criteria()`, `partest()`, `fitmodels()`, `createmodel()` |
 | Derived quantities | `timeto()`, `maxrate()`, `auc()` |
-| Prediction and diagnostics | `predict()`, `fitted()`, `residuals()`, `plot()` |
+| Prediction and diagnostics | `predict()`, `fitted()`, `residuals()`, `plot()`, `ACF()` |
 | Simulation | `simulate()`, `update()` |
 
 The extractors `fixef()`, `ranef()` and `VarCorr()` work for gcTMB, nlme

@@ -12,7 +12,8 @@
 #' correlated across parameters, with several terms, nested or crossed factors and random slopes; the
 #' families gaussian, lognormal, poisson, binomial, betabinomial, beta, nbinom1 and nbinom2; and
 #' autocorrelated residuals within individuals, \code{\link{corAR1}}, \code{\link{corCAR1}},
-#' \code{\link{corExp}} and \code{\link{corGaus}} (with a nugget for measurement error).
+#' \code{\link{corExp}} and \code{\link{corGaus}} (with a nugget for measurement error), and
+#' \code{\link{corARMA}}, with \code{\link{ACF}} for the autocorrelation function of the residuals.
 #'
 #' @section Inference:
 #' \itemize{

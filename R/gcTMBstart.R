@@ -833,7 +833,7 @@ startlist <- function(obj, dd, start, rform, coefnames){
   # the correlation structure and the variance function on their natural scales, as corpars and
   # varpars; a record only, ignored by a start list (they start from the value of the structure)
   ct <- cortypeindex(dd$correlation)
-  if (ct > 0) out$correlation <- corrho(ct, pl$cor_par)
+  if (ct > 0) out$correlation <- corrho(ct, pl$cor_par, dd$correlation)
   if (vartypeindex(dd$variance) > 0) out$variance <- varnatural(dd$variance, pl$var_par, dd$var$levels)
   out
 }
@@ -908,7 +908,7 @@ gcTMBobj <- function(dd, start, fix, rform=NULL, startvar=NULL){
   Xp <- setNames(lapply(dd$Xs, function(X) X[0, , drop=FALSE]), paste("Xp", 1:5, sep=""))
   vsu <- if (is.null(dd$var)) varsetup(NULL, data.frame(seq_along(dd$y))) else dd$var
   datalist <- c(dlist, dd$Xs, list(xp=numeric(0)), Xp, list(Zp=re$Z[0, , drop=FALSE]),
-                cor[c("cortype", "corprev", "cordt", "corlag", "corord", "corgsize", "cordist")],
+                cor[c("cortype", "corprev", "cordt", "corlag", "corord", "corgsize", "cordist", "corp")],
                 vsu[c("vartype", "varcovt", "varcov", "varstr", "varng", "vardeg", "varoff", "varscale", "varcenter")],
                 list(scores=0L))
 
@@ -923,7 +923,7 @@ gcTMBobj <- function(dd, start, fix, rform=NULL, startvar=NULL){
   if (dd$family %in% c("poisson", "binomial")) slsigma <- 0
   # autocorrelation: its starting value (or fixed value), on the unconstrained scale; log(range) and
   # logit(nugget) for the spatial structures
-  scor <- if (cor$cortype >= 3) spatialstart(dd$correlation, cor$cormind) else if (cor$cortype == 2) carstart(dd$correlation, cor) else if (cor$cortype == 1) as.numeric(dd$correlation) else 0
+  scor <- if (cor$cortype == 5) as.numeric(dd$correlation) else if (cor$cortype >= 3) spatialstart(dd$correlation, cor$cormind) else if (cor$cortype == 2) carstart(dd$correlation, cor) else if (cor$cortype == 1) as.numeric(dd$correlation) else 0
   parameters <- list(b1=sb[[1]], b2=sb[[2]], b3=sb[[3]], b4=sb[[4]], b5=sb[[5]], u=up, theta=as.numeric(stheta), log_sigma=slsigma,
                      var_par=vsu$var_par, cor_par=scor)
 

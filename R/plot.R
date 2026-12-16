@@ -22,7 +22,7 @@
 #' observations labelled are those of a Bonferroni outlier test at the level 0.05, as
 #' \code{outlierTest} of the car package: those whose absolute residual exceeds the 1 - 0.05/(2n)
 #' quantile, for n observations, of the t distribution on n - p degrees of freedom (p the estimated
-#' fixed parameters) for the gaussian and lognormal families, whose residual scale is estimated, and of
+#' parameters, with those of the variance and correlation) for the gaussian and lognormal families, whose residual scale is estimated, and of
 #' the standard normal distribution for the other families, whose quantile residuals are standard
 #' normal under the model; none if no observation is flagged. The test uses the residuals drawn, or
 #' the default ones for \code{residuals="response"}. Unlike outlierTest, it uses the residuals of the fit
@@ -581,7 +581,7 @@ qqplot <- function(d, identity=TRUE){
 
 # the observations that the Bonferroni outlier test flags: those whose absolute standardised residual
 # exceeds the quantile 1 - 0.05/(2n) of the t distribution on the residual degrees of freedom n - p
-# (p the estimated fixed parameters) for the gaussian and lognormal families, whose scale is estimated,
+# (p the estimated parameters, with those of the variance and correlation) for the gaussian and lognormal families, whose scale is estimated,
 # and of the standard normal distribution for the others, whose quantile residuals are standard normal
 # under the model. res: the standardised residuals drawn, or NULL for the default ones (normalized or
 # quantile). The indices of the flagged observations, largest first

@@ -43,11 +43,13 @@ gcTMB(
 \item{fix}{Logical vector or NULL. One entry for each model coefficient. If TRUE, a model coefficient is fixed to its value in start. Alternatively, a vector named by parameter, e.g. c(b1=TRUE), fixes all coefficients of the named parameters; their values must then be given in start, e.g. start=c(b1=10). NULL (default) fixes only the parameters that are fixed by default. The threshold (start of growth) b4 and the asymmetry b5 are fixed by default, at b4 = 0 (the curve starts at zero at t = 0) and b5 = 1 (the symmetric curve) unless given in start; so is the intercept b4 of the chapmanrichards and korf models, at the breast height of 1.3, while the rates b4 and b5 of the preecebaines model are estimated; fix=c(b4=FALSE) or fix=c(b5=FALSE), or an unnamed fix vector, estimates them. Without truncation, b4 is not used and always fixed, at 0 unless given in start. Covariates in fform of a parameter fixed by name or by default are ignored, with a warning: the coefficients of the covariates are fixed at zero (not at the value that a start named by parameter gives the intercept), so that all curves share the fixed value.}
 
 \item{correlation}{A correlation structure or NULL. The autocorrelation of the residuals within
-groups over time, \code{\link{corAR1}}, \code{\link{corCAR1}}, \code{\link{corExp}} or
-\code{\link{corGaus}} (or the same structures of
+groups over time, \code{\link{corAR1}}, \code{\link{corCAR1}}, \code{\link{corExp}},
+\code{\link{corGaus}} or \code{\link{corARMA}} (or the same structures of
 the package nlme), e.g. \code{corCAR1(form=~ time | ID)}, for the gaussian and lognormal (on the
 log scale) families. NULL (default) for independent residuals. See \code{\link{corStruct}}; with
-a correlation structure, the weights are precision weights, with residual variance sigma^2/w.}
+a correlation structure, the weights are precision weights, with residual variance sigma^2/w.
+\code{corARMA} with several orders p or q fits the model for each combination and returns their
+comparison, a \code{gcTMBmodels} object (see \code{\link{fitmodels}} and \code{\link{corStruct}}).}
 
 \item{variance}{A variance function or NULL. Heteroscedastic residuals with the standard deviation
 sigma g, \code{\link{varIdent}}, \code{\link{varPower}}, \code{\link{varConstPower}},

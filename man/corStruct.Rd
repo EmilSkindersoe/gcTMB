@@ -6,6 +6,7 @@
 \alias{corCAR1}
 \alias{corExp}
 \alias{corGaus}
+\alias{corARMA}
 \title{Autocorrelation of the residuals within groups}
 \usage{
 corAR1(value = 0, form = ~1, fixed = FALSE)
@@ -27,6 +28,8 @@ corGaus(
   metric = c("euclidean", "maximum", "manhattan"),
   fixed = FALSE
 )
+
+corARMA(value = double(p + q), form = ~1, p = 0, q = 0, fixed = FALSE)
 }
 \arguments{
 \item{value}{Numeric. The starting value of the parameters, or their values with \code{fixed=TRUE}:
@@ -34,7 +37,8 @@ rho, between -1 and 1 (default 0) for \code{corAR1} and between 0 and 1 for \cod
 default the rho with a correlation of 0.2 at the median time d between successive observations of
 a group, \eqn{0.2^{1/d}}{0.2^(1/d)}, so that the start does not depend on the unit of time (0.2 if
 \code{fixed=TRUE}, as in nlme); for \code{corExp} and \code{corGaus} the range, or with a nugget the range and the
-nugget (default: see Details)}
+nugget (default: see Details); for \code{corARMA} the p autoregressive and then the q moving average
+coefficients (default all 0)}
 
 \item{form}{One-sided formula. The time covariate (or the position variables, \code{~ x + y | group}, for
 \code{corExp} and \code{corGaus}) and the grouping factor, \code{~ time | group}.
@@ -49,6 +53,10 @@ with most levels) otherwise, as in \code{nlme::lme}. Without a time covariate (\
 
 \item{metric}{Character. The distance between positions of several variables: "euclidean" (default),
 "maximum" or "manhattan", as in \code{\link[stats]{dist}}; all give |t - s| for a single time covariate}
+
+\item{p, q}{Non-negative integers. The orders of the autoregressive and the moving average parts of
+\code{corARMA}, as in nlme. Vectors give a grid: \code{\link{gcTMB}} then fits the model once for
+each combination of an order of \code{p} and one of \code{q} and compares the fits, see Details.}
 }
 \value{
 An object of class \code{c("corAR1", "corStruct")} or \code{c("corCAR1", "corStruct")}:
@@ -56,13 +64,15 @@ An object of class \code{c("corAR1", "corStruct")} or \code{c("corCAR1", "corStr
 log(rho/(1 - rho)) for CAR(1), with the attributes \code{formula} and \code{fixed}; or of class
 \code{c("corExp", "corSpatial", "corStruct")} or \code{c("corGaus", "corSpatial", "corStruct")}:
 \code{value} on the natural scale, as in nlme, with the attributes \code{formula}, \code{nugget},
-\code{metric} and \code{fixed}.
+\code{metric} and \code{fixed}; or of class \code{c("corARMA", "corStruct")}: \code{value} on the
+unconstrained scale of nlme, with the attributes \code{formula}, \code{fixed}, \code{p} and
+\code{q} (with several orders, \code{value} is empty).
 }
 \description{
 Correlation structures for the residuals of the observations of a curve over time (or in space), for
 the \code{correlation} argument of \code{\link{gcTMB}}, with the same arguments and the same
-parameterisation as \code{corAR1}, \code{corCAR1}, \code{corExp} and \code{corGaus} of the package
-nlme (whose objects \code{\link{gcTMB}} also accepts).
+parameterisation as \code{corAR1}, \code{corCAR1}, \code{corExp}, \code{corGaus} and \code{corARMA} of
+the package nlme (whose objects \code{\link{gcTMB}} also accepts).
 }
 \details{
 The residuals of different groups are independent. Within a group, the residuals e are stationary,
@@ -101,8 +111,43 @@ residuals of a group are multivariate normal with this correlation matrix, so th
 with the cube of the number of observations per group. As in nlme, the default starting value of the
 range is 90\\% of the smallest positive distance between observations of a group, and of the nugget 0.1.
 
+\code{corARMA} is the autoregressive-moving average process of order (p, q) at integer times
+(positions without a time covariate), as \code{corAR1}:
+\deqn{e_t = \phi_1 e_{t-1} + \dots + \phi_p e_{t-p} + a_t + \theta_1 a_{t-1} + \dots + \theta_q a_{t-q},}{e_t = phi_1 e_(t-1) + ... + phi_p e_(t-p) + a_t + theta_1 a_(t-1) + ... + theta_q a_(t-q),}
+with a_t independent, for correlations that AR(1) does not describe, e.g. negative at lag 2 or
+falling slowly after a drop at lag 1 (Box and Jenkins). The coefficients are those of a stationary
+and invertible process, kept so by the parameterisation of nlme through partial autocorrelations
+(Jones 1980). The residuals of a group are multivariate normal with the ARMA autocorrelations of
+their lags, so gaps in the times are allowed, and the time of a fit grows with the cube of the
+number of observations per group. As the time is the index of the process, a lag of one is one unit
+of the time covariate: for measurements every 7 days on a day scale, ARMA(1, 0) is an AR(1) with
+rho^7 between successive measurements, and positions (\code{~ 1 | group}) are often the better
+scale; for unequally spaced times use \code{corCAR1}. \code{\link{ACF}} shows the autocorrelations
+and partial autocorrelations of the residuals, which suggest the orders: the partial autocorrelations
+of AR(p) vanish beyond lag p, the autocorrelations of MA(q) beyond lag q.
+
+Vectors \code{p} and \code{q} give a grid of orders: \code{gcTMB(..., correlation = corARMA(form =
+~ 1 | Plant_ID, p = 0:2, q = 0:2))} fits the model once for each combination, through
+\code{\link{fitmodels}}, and returns their comparison (a \code{gcTMBmodels} object ranked by AIC,
+with each fit in it, e.g. \code{fits[["ARMA(1, 1)"]]}). ARMA(0, 0) is the fit without a correlation
+structure. Redundant parameterisations are left out or not ranked: each combination is fitted once;
+orders with more parameters than the largest lag within the groups (p + q greater than it), whose
+coefficients the data cannot identify, are not fitted; and a fit with p and q positive whose
+autoregressive and moving average polynomials have a nearly common root (inverse roots less than 0.1
+apart) is marked redundant and not ranked, as the common factor cancels and ARMA(p - 1, q - 1), also
+in the grid when the grid has those orders, gives about the same correlation with parameters that are
+identified. \strong{A grid is expensive}: each order is a complete fit, the dense correlation
+matrices of the groups make each slower than a fit with AR(1) or CAR(1), and the fits run in parallel
+only as far as \code{fitmodels} does (one after another with \code{options(gcTMB.parallel = FALSE)}). \strong{It is also unstable on large models}: higher orders
+are often only weakly identified, with flat or several optima in the coefficients, which the
+random effects and the variance function can trade against; such fits may not converge, or converge
+to a local optimum. Keep the grid small (p and q up to 2 or 3), and choose among the orders with
+\code{ACF} first.
+
 The estimated parameters are in \code{coef(fit)} as \code{cor_par:AR1} or \code{cor_par:CAR1},
-or \code{cor_par:range} and \code{cor_par:nugget}, on
+\code{cor_par:range} and \code{cor_par:nugget}, or \code{cor_par:Phi1}, ..., \code{cor_par:Theta1}, ...
+(the transformed partial autocorrelations of ARMA, log((1 + r)/(1 - r)), which \code{confint} leaves on
+this scale, as the coefficients depend on all of them together), on
 the unconstrained scale of nlme (\code{coef} of an nlme \code{corStruct}): the logit link
 log(rho/(1 - rho)) for CAR(1), and log((1 + rho)/(1 - rho)), the logit of (1 + rho)/2, for AR(1),
 whose rho lies between -1 and 1; log(r) for the range and log(n/(1 - n)) for the nugget. Wald
@@ -122,8 +167,23 @@ pines <- droplevels(subset(PineHeightDiameter, Plot \%in\% 1:5))
 fitn <- gcTMB(Height ~ DBH, rform=b1 ~ 1 | Plot, data=pines, model="chapmanrichards",
               correlation=corExp(form=~ X + Y | Plot, nugget=TRUE))
 corpars(fitn)
+# ARMA(1, 1) in the positions of the observations within the plants, and a grid of orders
+fita <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25,
+              correlation=corARMA(form=~ 1 | Plant_ID, p=1, q=1))
+corpars(fita)
+\donttest{
+grid <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25,
+              correlation=corARMA(form=~ 1 | Plant_ID, p=0:1, q=0:1))
+grid
+}
 }
 \references{
+Box, G.E.P., Jenkins, G.M., Reinsel, G.C. and Ljung, G.M. (2015). Time Series Analysis:
+Forecasting and Control, 5th edition. Wiley, Hoboken.
+
+Jones, R.H. (1980). Maximum likelihood fitting of ARMA models to time series with missing
+observations. Technometrics 22, 389-395.
+
 Diggle, P.J. (1988). An approach to the analysis of repeated measurements. Biometrics
 44, 959-971.
 

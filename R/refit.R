@@ -181,6 +181,7 @@ corstartcall <- function(object){
   cp <- unname(corpars(object))
   form <- attr(cs, "formula")
   if (ct <= 2) return(as.call(list(as.name(c("corAR1", "corCAR1")[ct]), value=cp, form=form)))
+  if (ct == 5) return(as.call(list(as.name("corARMA"), value=cp, form=form, p=attr(cs, "p"), q=attr(cs, "q"))))
   as.call(list(as.name(c("corExp", "corGaus")[ct - 2]), value=cp, form=form, nugget=isTRUE(attr(cs, "nugget")),
                metric=if (is.null(attr(cs, "metric"))) "euclidean" else attr(cs, "metric")))
 }

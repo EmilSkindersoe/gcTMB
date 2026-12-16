@@ -45,7 +45,8 @@
 #'   \code{\link{corpars}}, for a model fitted with a \code{correlation} structure: the autocorrelation
 #'   rho, between 0 and 1 for \code{\link{corCAR1}} and between -1 and 1 for \code{\link{corAR1}}; for
 #'   \code{\link{corExp}} and \code{\link{corGaus}}, a named vector with the new range and/or nugget,
-#'   e.g. \code{c(range=10, nugget=0.2)}. NULL (default) keeps them.
+#'   e.g. \code{c(range=10, nugget=0.2)}; for \code{\link{corARMA}}, the p + q coefficients, named as by
+#'   \code{corpars} (e.g. \code{c(Phi1=0.5, Theta1=0.2)}) or in that order. NULL (default) keeps them.
 #' @param varpar Named numeric vector or NULL. New parameters of the variance function (see
 #'   \code{\link{varFunc}}) on their natural scale, named as returned by \code{\link{varpars}}, e.g.
 #'   \code{c(power=1)} or \code{c(const=2, power=0.5)} for \code{varConstPower}, or the ratio of a
@@ -127,7 +128,14 @@ update.gcTMB <- function(object, fixef=NULL, VarCorr=NULL, sigma=NULL, corpar=NU
     rho <- corpar
     ct <- cortypeindex(object$correlation)
     if (ct == 0) stop("the model has no autocorrelation; fit it with a correlation structure, e.g. correlation=corCAR1(form=~ time | group).")
-    if (ct >= 3){
+    if (ct == 5){
+      # ARMA(p, q): all the coefficients, named as by corpars
+      pn <- names(corpars(object))
+      if (!is.numeric(rho) || length(rho) != length(pn) || any(!is.finite(rho)) || (!is.null(names(rho)) && !setequal(names(rho), pn)))
+        stop("for corARMA, corpar must be the ", length(pn), " coefficients ", paste(pn, collapse=", "), ", as returned by corpars().")
+      if (!is.null(names(rho))) rho <- rho[pn]
+      pl$cor_par <- armaunconstrained(unname(rho), attr(object$correlation, "p"))
+    } else if (ct >= 3){
       # spatial structures: the range and nugget, as named by corpars
       pn <- names(corpars(object))
       if (!is.numeric(rho) || is.null(names(rho)) || any(!(names(rho) %in% pn)) || any(!is.finite(rho))){
