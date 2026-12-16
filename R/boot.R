@@ -77,8 +77,7 @@ print.bootstrap.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n
 #' @rdname bootstrap
 #' @export
 confint.bootstrap.gcTMB <- function(object, parm=NULL, level=0.95, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "confint"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "confint")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "confint", unused=TRUE))) return(eval.parent(cl))
   est <- coef(object$fit)
   if (is.null(parm)) parm <- seq_along(est)
   if (is.character(parm)) parm <- match(parm, names(est))

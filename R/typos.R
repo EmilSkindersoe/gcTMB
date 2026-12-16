@@ -60,8 +60,9 @@ fixnames <- function(nm, known, fun, what="argument", protect=character(0)){
 # refit(), which are known as well. The names in protect are never read as another name: by default
 # the arguments of gcTMB() and update() that the function does not take, given by mistake to it (e.g.
 # plot(fit, rform=...) for a misplaced parenthesis, or refit(fit, fixef=...) for update()), whose
-# own messages say so, and in plot() the former argument name times
-fixtypos <- function(cl, fun, name, extra=character(0), protect=character(0)){
+# own messages say so, and in plot() the former argument name times. unused=TRUE, for a function whose
+# ... takes nothing, warns about the arguments its ... got when no name changes (see warnunused)
+fixtypos <- function(cl, fun, name, extra=character(0), protect=character(0), unused=FALSE){
   nm <- names(cl)
   if (is.null(nm) || length(nm) < 2) return(NULL)
   args <- nm[-1]
@@ -73,7 +74,11 @@ fixtypos <- function(cl, fun, name, extra=character(0), protect=character(0)){
   }))
   protect <- c(protect, setdiff(own, known))
   fixed <- fixnames(args, setdiff(known, protect), name, protect=protect)
-  if (identical(fixed, args)) return(NULL)
+  if (identical(fixed, args)){
+    # the arguments of ... in the call: those match.call() did not match to an argument of fun
+    if (unused) warnunused(as.list(cl)[-1][!args %in% names(formals(fun))], name)
+    return(NULL)
+  }
   # the call keeps its function as called (e.g. plot, which dispatches again), so that a fit keeps
   # its call as written, e.g. gcTMB(...)
   names(cl)[-1] <- fixed
@@ -119,5 +124,21 @@ nsimunused <- function(cl, arg, value){
   if (!("nsim" %in% names(cl)) || identical(value, "boot")) return(invisible(NULL))
   message("nsim is the number of bootstrap fits and is not used with ", arg, " = \"", value, "\"; did you mean ",
           arg, " = \"boot\"?")
+  invisible(NULL)
+}
+
+# warning for arguments given in ... (dots, from match.call(expand.dots=FALSE)$...) to a method fun that
+# does not use them, e.g. an argument of gcTMB() given to plot() by a misplaced parenthesis
+warnunused <- function(dots, fun){
+  if (length(dots) == 0) return(invisible(NULL))
+  nm <- names(dots)
+  if (is.null(nm)) nm <- rep("", length(dots))
+  lab <- ifelse(nm == "", vapply(dots, function(d) deparse1(d, width.cutoff=40L), character(1)), nm)
+  fitarg <- nm[nm != "" & nm %in% names(formals(gcTMB))]
+  warning(if (length(lab) == 1) "argument " else "arguments ", paste(lab, collapse=", "),
+          if (length(lab) == 1) " is" else " are", " not used by ", fun, "()",
+          if (length(fitarg) > 0) paste0("; ", paste(fitarg, collapse=", "), if (length(fitarg) == 1) " is an argument" else " are arguments",
+                                         " of gcTMB(): check the parentheses"),
+          call.=FALSE)
   invisible(NULL)
 }

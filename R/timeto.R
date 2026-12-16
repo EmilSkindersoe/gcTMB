@@ -222,7 +222,7 @@ timeto <- function(x, level=50, newdata=NULL, random=FALSE, type=c("relative", "
               newvar=setNames(apply(newterm, 1, any) & length(terms) > 0, names(tl)))
   res$grid <- grid && !is.null(newdata)
   res$pinteractions <- pinteractions
-  class(res) <- "timetoTMB"
+  class(res) <- c("timetoTMB", "estimatesTMB")
   return(res)
 }
 

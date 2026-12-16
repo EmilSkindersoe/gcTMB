@@ -86,8 +86,7 @@ profile.gcTMB <- function(fitted, parm=NULL, level=0.99, trace=FALSE, progress=T
 #' @rdname profile.gcTMB
 #' @export
 confint.profile.gcTMB <- function(object, parm=NULL, level=0.95, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "confint"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "confint")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "confint", unused=TRUE))) return(eval.parent(cl))
   if (is.null(parm)) parm <- names(object)
   if (is.numeric(parm)) parm <- names(object)[parm]
   est <- attr(object, "estimates")
@@ -175,8 +174,7 @@ corr2names <- function(fit){
 #' @rdname profile.gcTMB
 #' @export
 plot.profile.gcTMB <- function(x, level=0.95, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "plot"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "plot")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "plot", unused=TRUE))) return(eval.parent(cl))
   nm <- names(x)
   d <- do.call(rbind, lapply(nm, function(n) data.frame(parameter=n, par=x[[n]]$par, deviance=x[[n]]$deviance)))
   d$parameter <- factor(d$parameter, levels=nm)
@@ -247,14 +245,11 @@ profcutoffs <- function(object, level){
 #'   \code{\link{profile.gcTMB}}
 #' @export
 profile.timetoTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=TRUE, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "profile")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile", unused=TRUE))) return(eval.parent(cl))
   fit <- fitted$fit
   if (is.null(fit)) stop("compute the times again with timeto() to profile them.")
   est <- coef(fitted)
-  if (is.null(parm)) parm <- seq_along(est)
-  if (is.character(parm)) parm <- match(parm, names(est))
-  if (any(is.na(parm))) stop("unknown times in parm.")
+  parm <- profileparm(parm, est, seq_along(est), "times")
   if (any(timetoflag(fitted, "conditional")[parm])) stop("profiles are not available for the times of fitted groups.")
   if (anyNA(est[parm])) stop("the times ", paste(names(est)[parm][is.na(est[parm])], collapse=", "), " are NA.")
   absolute <- identical(fitted$type, "absolute")
@@ -269,8 +264,7 @@ profile.timetoTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress
   # the parameter computed from the time: b2
   ps <- 2
 
-  pb <- progressbar(length(parm), progress)
-  prof <- lapply(parm, function(i){
+  profileestimates(fitted, parm, level, maxit, progress, function(i){
     L <- fitted$curves[[i]]
     q <- fitted$q[[i]]
     # the coefficient of b2 computed from the time may enter b1 and the intercept b4 for relative times,
@@ -318,17 +312,8 @@ profile.timetoTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress
     }
     # the profile ends where the parameterisation fails, e.g. an absolute time whose response
     # approaches the asymptote
-    d <- profilesolved(fit, L, ps, b2fun, est[[i]], sqrt(fitted$variance[i, i]), paste("the time", names(est)[i]),
-                       level, maxit, check=check)
-    pb$tick()
-    d
+    list(L=L, ps=ps, solve=b2fun, check=check, name=paste("the time", names(est)[i]))
   })
-  pb$close()
-  names(prof) <- names(est)[parm]
-  attr(prof, "estimates") <- est[parm]
-  attr(prof, "cutoff") <- cutoffattr(fit, rep(TRUE, length(parm)))
-  class(prof) <- c("profile.timetoTMB", "profile.gcTMB")
-  prof
 }
 
 # time of entry i of the timetoTMB object for the curve parameters lpv (b1-b5 on the scale of the linear

@@ -99,8 +99,7 @@
 #' @importFrom stats drop1
 #' @export
 drop1.gcTMB <- function(object, scope, test=c("LR", "boot"), nsim=1000, seed=NULL, progress=TRUE, ncores=NULL, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "drop1"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "drop1")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "drop1", unused=TRUE))) return(eval.parent(cl))
   # the workers of the call (ncores), restored at its end
   restoreplan <- usencores(ncores)
   on.exit(restoreplan(), add=TRUE)

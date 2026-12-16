@@ -3,25 +3,20 @@
 \name{aucTMB-methods}
 \alias{aucTMB-methods}
 \alias{print.aucTMB}
-\alias{coef.aucTMB}
-\alias{vcov.aucTMB}
 \title{aucTMB Methods}
 \usage{
 \method{print}{aucTMB}(x, n = NULL, ...)
-
-\method{coef}{aucTMB}(object, ...)
-
-\method{vcov}{aucTMB}(object, ...)
 }
 \arguments{
-\item{x, object}{An aucTMB object, the result of \code{\link{auc}}.}
+\item{x}{An aucTMB object, the result of \code{\link{auc}}.}
 
 \item{n}{Integer or NULL. The maximum number of curves printed; NULL (default) for the option \code{gcTMB.print.max}, 100 unless set; \code{Inf} for all.}
 
-\item{...}{Not used; the methods other than print warn about arguments given here.}
+\item{...}{Not used.}
 }
 \value{
-The estimated areas under the curves, and their covariance matrix
+The object x, invisibly; its estimates and their covariance are given by
+\code{coef} and \code{vcov}, see \code{\link{estimatesTMB-methods}}
 }
 \description{
 aucTMB Methods

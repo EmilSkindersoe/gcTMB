@@ -222,8 +222,7 @@ specline <- function(sp){
 #' @param digits Integer. Number of significant digits
 #' @export
 print.gcTMBmodels <- function(x, digits=4, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "print")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print", unused=TRUE))) return(eval.parent(cl))
   tab <- attr(x, "criteria")
   rk <- attr(x, "rank")
   cat("Comparison of ", length(x), " growth models (", paste(deparse(attr(x, "form")), collapse=" "), "), ranked by ", rk, ":\n\n", sep="")
@@ -311,8 +310,7 @@ selectedmodels <- function(x){
 #' plot(fits)
 #' @export
 plot.gcTMBmodels <- function(x, models=NULL, npoints=200, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "plot"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "plot")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "plot", unused=TRUE))) return(eval.parent(cl))
   if (!requireNamespace("ggplot2", quietly=TRUE)) stop("plot needs the package ggplot2.")
   # the columns of the data of the plot, for R CMD check
   time <- y <- model <- NULL

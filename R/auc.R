@@ -161,7 +161,7 @@ auc <- function(x, from=NULL, to=NULL, newdata=NULL, random=FALSE, pinteractions
               newvar=setNames(apply(newterm, 1, any) & length(terms) > 0, nm))
   res$grid <- grid && !is.null(newdata)
   res$pinteractions <- pinteractions
-  class(res) <- "aucTMB"
+  class(res) <- c("aucTMB", "estimatesTMB")
   res
 }
 
@@ -235,14 +235,15 @@ aucgrad <- function(fit, lpv, from, to){
 
 #' aucTMB Methods
 #'
-#' @param x,object An aucTMB object, the result of \code{\link{auc}}.
+#' @param x An aucTMB object, the result of \code{\link{auc}}.
 #' @param n Integer or NULL. The maximum number of curves printed; NULL (default) for the option \code{gcTMB.print.max}, 100 unless set; \code{Inf} for all.
-#' @param ... Not used; the methods other than print warn about arguments given here.
+#' @param ... Not used.
 #'
-#' @return The estimated areas under the curves, and their covariance matrix
+#' @return The object x, invisibly; its estimates and their covariance are given by
+#'   \code{coef} and \code{vcov}, see \code{\link{estimatesTMB-methods}}
 #'
 #' @name aucTMB-methods
-#' @aliases print.aucTMB coef.aucTMB vcov.aucTMB
+#' @aliases print.aucTMB
 NULL
 
 #' @rdname aucTMB-methods
@@ -255,22 +256,6 @@ print.aucTMB <- function(x, n=NULL, ...){
   if (is.null(cname)) cname <- rep("", length(x$estimates))
   printestimates(x, cname, x$interval, n)
   invisible(x)
-}
-
-#' @rdname aucTMB-methods
-#' @export
-coef.aucTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "coef"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "coef")
-  object$estimates
-}
-
-#' @rdname aucTMB-methods
-#' @export
-vcov.aucTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "vcov"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "vcov")
-  object$variance
 }
 
 #' Confidence intervals for the area under the curve
@@ -371,19 +356,15 @@ auclinear <- function(fit, lpv, from, to){
 #' confint(pr)
 #' @export
 profile.aucTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=TRUE, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "profile")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile", unused=TRUE))) return(eval.parent(cl))
   fit <- fitted$fit
   est <- coef(fitted)
-  if (is.null(parm)) parm <- seq_along(est)
-  if (is.character(parm)) parm <- match(parm, names(est))
-  if (any(is.na(parm))) stop("unknown areas in parm.")
+  parm <- profileparm(parm, est, seq_along(est), "areas")
   ok <- aucprofileable(fitted, parm)
   if (any(!ok)) stop("profiles are only available for the finite areas of population curves that depend on an estimated b1: ",
                      paste(names(est)[parm][!ok], collapse=", "), ".")
   lnk <- linkindex(fit$link)
-  pb <- progressbar(length(parm), progress)
-  prof <- lapply(parm, function(i){
+  profileestimates(fitted, parm, level, maxit, progress, function(i){
     from <- fitted$lower[[i]]
     to <- fitted$upper[[i]]
     # b1 from the area, given the other parameters
@@ -391,14 +372,6 @@ profile.aucTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=TR
       c01 <- auclinear(fit, lpv, from, to)
       suppressWarnings(linkfun(lnk[1], (v - c01[1]) / c01[2]))
     }
-    d <- profilesolved(fit, fitted$curves[[i]], 1, solve, est[[i]], sqrt(fitted$variance[i, i]), names(est)[i], level, maxit)
-    pb$tick()
-    d
+    list(L=fitted$curves[[i]], ps=1, solve=solve)
   })
-  pb$close()
-  names(prof) <- names(est)[parm]
-  attr(prof, "estimates") <- est[parm]
-  attr(prof, "cutoff") <- cutoffattr(fit, rep(TRUE, length(parm)))
-  class(prof) <- c("profile.aucTMB", "profile.gcTMB")
-  prof
 }

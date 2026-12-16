@@ -3,25 +3,20 @@
 \name{timetoTMB-methods}
 \alias{timetoTMB-methods}
 \alias{print.timetoTMB}
-\alias{coef.timetoTMB}
-\alias{vcov.timetoTMB}
 \title{timetoTMB Methods}
 \usage{
 \method{print}{timetoTMB}(x, n = NULL, ...)
-
-\method{coef}{timetoTMB}(object, ...)
-
-\method{vcov}{timetoTMB}(object, ...)
 }
 \arguments{
-\item{x, object}{A timetoTMB object, the result of \code{\link{timeto}}.}
+\item{x}{A timetoTMB object, the result of \code{\link{timeto}}.}
 
 \item{n}{Integer or NULL. The maximum number of curves printed (rows of the table); NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When curves are left out, a note at the end says how many, and how to show or extract all of them}
 
-\item{...}{Not used; the methods other than print (and nobs) warn about arguments given here, e.g. an argument of gcTMB() by a misplaced parenthesis.}
+\item{...}{Not used.}
 }
 \value{
-Estimated times to reach the levels of the asymptote, and their covariance matrix
+The object x, invisibly; its estimates and their covariance are given by
+\code{coef} and \code{vcov}, see \code{\link{estimatesTMB-methods}}
 }
 \description{
 timetoTMB Methods

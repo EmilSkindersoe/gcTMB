@@ -81,14 +81,15 @@ test_that("criteria computes the information and goodness-of-fit criteria", {
   expect_equal(cr$BICc[2], cr$BIC[2])
 })
 
-test_that("BICc penalises each parameter by the number of units that inform it", {
+test_that("BICc penalises the parameters with random effects by the number of individuals (Delattre et al. 2014)", {
   # one level: the coefficients and variances of b1 and b2 by log N, b3 and sigma by log n
   k <- attr(logLik(fit), "df")
   n <- nobs(fit)
   N <- length(unique(FabaHeights25$Plant_ID))
   expect_equal(criteria(fit)$BICc, -2*as.numeric(logLik(fit)) + 5*log(N) + 2*log(n))
-  # nested: plants within plots, b1 with plot and plant random effects; Genotype (constant within
-  # plots) by the plots, a plant covariate by the plants, a covariate on b3 (no random effects) by n
+  # several levels: plants within plots, b1 with plot and plant random effects; all coefficients of
+  # b1 (Genotype of the plots and a covariate of the plants) by the term with the fewest levels, the
+  # plots; a covariate on b3 (no random effects) by n; each variance by the levels of its term
   d <- FabaHeights26
   set.seed(1)
   pv <- setNames(rnorm(length(unique(d$Plant_ID))), unique(d$Plant_ID))
@@ -99,10 +100,9 @@ test_that("BICc penalises each parameter by the number of units that inform it",
   n <- nobs(fn)
   Np <- length(unique(d$Plot_ID))
   Npl <- length(unique(d$Plant_ID))
-  # 11 parameters. b1: intercept and 3 Genotype coefficients by the plots, x by the plants; b2 and
-  # the 2 of b3 by n;
+  # 11 parameters. b1: intercept, 3 Genotype coefficients and x by the plots; b2 and the 2 of b3 by n;
   # one variance per level; sigma by n
-  pen <- 4*log(Np) + log(Npl) + 3*log(n) + log(Npl) + log(Np) + 1*log(n)
+  pen <- 5*log(Np) + 3*log(n) + log(Npl) + log(Np) + 1*log(n)
   expect_equal(k, 11)
   expect_equal(criteria(fn)$BICc, -2*as.numeric(logLik(fn)) + pen)
 })

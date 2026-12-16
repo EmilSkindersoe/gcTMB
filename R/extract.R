@@ -128,8 +128,7 @@ hasothermethod <- function(name, object, pkg){
 #' @export
 #' @rawNamespace if (getRversion() >= "3.6.0") S3method(nlme::fixef, gcTMB)
 fixef.gcTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "fixef"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "fixef")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "fixef", unused=TRUE))) return(eval.parent(cl))
   b <- object$start
   b[!object$fix] <- object$estimates[seq_len(sum(!object$fix))]
   names(b) <- object$coefnames
@@ -141,8 +140,7 @@ fixef.gcTMB <- function(object, ...){
 #' @export
 #' @rawNamespace if (getRversion() >= "3.6.0") S3method(nlme::ranef, gcTMB)
 ranef.gcTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "ranef"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "ranef")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "ranef", unused=TRUE))) return(eval.parent(cl))
   u <- object$sdrl$par.random
   uoff <- 0
   out <- lapply(object$reterms, function(tm){
@@ -159,8 +157,7 @@ ranef.gcTMB <- function(object, ...){
 #' @export
 #' @rawNamespace if (getRversion() >= "3.6.0") S3method(nlme::VarCorr, gcTMB)
 VarCorr.gcTMB <- function(x, sigma=1, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "VarCorr"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "VarCorr")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "VarCorr", unused=TRUE))) return(eval.parent(cl))
   rc <- recov(x)
   # linear predictors of b1-b5 of the population curves (without random effects) of the observations
   eta <- if (length(rc) > 0) preddata(x, x$data, random=FALSE)$eta
@@ -196,8 +193,7 @@ recv <- function(tm, sds, eta, lnk, g){
 #' @importFrom stats sigma
 #' @export
 sigma.gcTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "sigma"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "sigma")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "sigma", unused=TRUE))) return(eval.parent(cl))
   s <- residpar(object)
   if (is.null(s)) NA_real_ else s
 }
@@ -220,32 +216,24 @@ varpars <- function(object){
   varnatural(object$variance, v, object$varlevels)
 }
 
-# penalty of BICc for the k estimated parameters of a fit with n observations: log N_g for the variance
-# parameters of each random effect term g with N_g levels; for each free coefficient (a column of the
-# design of its parameter), log N_g of the term with the fewest levels whose random effects on that
-# parameter span the column (a random intercept and a column constant within the levels, or a random
-# slope in the same column), log n otherwise; log n for the other parameters (residual standard
-# deviation or dispersion, correlation structure, variance function)
+# penalty of BICc (Delattre, Lavielle and Poursat 2014) for the k estimated parameters of a fit with n
+# observations: log N for each free coefficient of a parameter with random effects, N the levels of its
+# random effect term (of several, the one with the fewest levels); log N_g for the variance parameters
+# of each random effect term g with N_g levels; log n for the coefficients of the parameters without
+# random effects and the other parameters (residual standard deviation or dispersion, correlation
+# structure, variance function)
 bicpenalty <- function(object, k, n){
   tms <- object$reterms
   if (length(tms) == 0) return(log(n)*k)
   free <- !object$fix
   npi <- rep(1:5, vapply(object$Xs, ncol, integer(1)))
-  X <- do.call(cbind, lapply(object$Xs, as.matrix))
-  cn <- unlist(lapply(object$Xs, colnames))
   N <- vapply(tms, function(tm) length(tm$levels), integer(1))
-  g <- lapply(seq_along(tms), function(t) obsgroups(object, t))
-  pen <- vapply(which(free), function(j){
-    Ns <- vapply(seq_along(tms), function(t){
-      tm <- tms[[t]]
-      k <- which(tm$pars == npi[j])
-      if (length(k) == 0) return(NA_integer_)
-      cols <- tm$cnms[tm$zcol[k]]
-      within <- all(tapply(X[, j], g[[t]], function(v) max(v) - min(v) <= 1e-12*max(1, abs(v))))
-      if (("(Intercept)" %in% cols && within) || cn[j] %in% cols) N[t] else NA_integer_
-    }, integer(1))
-    if (all(is.na(Ns))) log(n) else log(min(Ns, na.rm=TRUE))
+  # the levels of each parameter: of its random effect term with the fewest levels, n without
+  Np <- vapply(1:5, function(p){
+    on <- vapply(tms, function(tm) p %in% tm$pars, logical(1))
+    if (any(on)) min(N[on]) else n
   }, numeric(1))
+  pen <- log(Np[npi[free]])
   # variances and correlations of each term, as estimated (mapped entries left out)
   mt <- object$obj$env$map$theta
   toff <- 0
@@ -297,22 +285,21 @@ termgroups <- function(tm, data){
 #' AICc), BICsc = BIC + k(k + 2)log(n)/(n - k - 2) and HQICsc = -2L + 2k log(log(n)) n/(n - k - 2).
 #' All are smaller for better models.
 #'
-#' BICc is the BIC of mixed models of Delattre, Lavielle and Poursat (2014), which penalises each
-#' parameter by the log of the number of independent units that inform it, extended to several levels
-#' of random effects (e.g. plants within plots) as in Cho, Wu and Naveiras (2022) for two levels:
-#' BICc = -2L + sum of the penalties of the k parameters, with
+#' BICc is the BIC of mixed models of Delattre, Lavielle and Poursat (2014), which penalises the
+#' parameters informed by the individuals (the levels of the random effects) by the log of their
+#' number N instead of that of the n observations: BICc = -2L + sum of the penalties of the k
+#' parameters, with
 #' \itemize{
-#'   \item log(N_g) for each variance and correlation of the random effects of a term with N_g levels
-#'     (e.g. log(64) for those of 64 plots and log(320) for those of 320 plants within them);
-#'   \item for each free coefficient of a parameter (a column of its design), log(N_g) of the term with
-#'     the fewest levels whose random effects on that parameter span the column: a random intercept and
-#'     a column constant within the levels (the intercept, or a covariate of the curves, such as a
-#'     treatment of the plots), or a random slope in the same column; e.g. log(64) for a genotype of
-#'     the plots on b1 with random effects of plots and plants, log(320) for a covariate of the plants;
-#'   \item log(n) for the other coefficients (of parameters without random effects, or of covariates
-#'     that vary within the curves) and for the residual parameters (the residual standard deviation or
-#'     dispersion, the variance function and the correlation structure).
+#'   \item log(N) for each free coefficient of a parameter with random effects (its intercept and the
+#'     coefficients of its covariates), e.g. log(320) for those of b1 with random effects of 320 plants;
+#'   \item log(N) for each variance and correlation of the random effects;
+#'   \item log(n) for the coefficients of the parameters without random effects and for the residual
+#'     parameters (the residual standard deviation or dispersion, the variance function and the
+#'     correlation structure).
 #' }
+#' The criterion assumes one level of random effects. For a model with several grouping factors (e.g.
+#' plants and plots), the rule is applied per parameter: N of the random effect term of the parameter
+#' with the fewest levels for its coefficients, and N of each term for its own variances.
 #' Without random effects BICc is BIC.
 #'
 #' The goodness-of-fit criteria come in a conditional version (suffix .c), with the curves of the
@@ -344,10 +331,6 @@ termgroups <- function(tm, data){
 #' (marginal).
 #'
 #' @references
-#' Cho, S.-J., Wu, H. and Naveiras, M. (2022). The effective sample size in Bayesian information
-#' criterion for level-specific fixed and random effects selection in a two-level nested model.
-#' arXiv:2206.11880.
-#'
 #' Delattre, M., Lavielle, M. and Poursat, M.-A. (2014). A note on BIC in mixed-effects models.
 #' Electronic Journal of Statistics 8, 456-475.
 #'

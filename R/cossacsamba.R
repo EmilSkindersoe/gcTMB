@@ -6,19 +6,45 @@
 # a message of verbose, wrapped to the width of the console
 vmessage <- function(...) message(paste(strwrap(paste0(...), exdent=2), collapse="\n"))
 
-# why a refit f (a gcTMB object, or the error message of a failed refit) is not used: the error, or the
-# reasons of converged(), shortened
-failtext <- function(f){
-  txt <- if (!inherits(f, "gcTMB")) paste("failed:", paste(as.character(f), collapse=" ")) else {
-    r <- tryCatch(attr(converged(f), "reasons"), error=function(e) conditionMessage(e))
-    paste("did not converge:", if (length(r) > 0) paste(r, collapse="; ") else "see converged()")
+# the main reason a refit f is not used, short, for grouping refits in verbose: the error, the
+# optimiser's message (e.g. "false convergence (8)"), "Hessian not positive definite" or another reason of
+# converged(); with attribute flat, the parameters of the flat directions of the Hessian
+failkey <- function(f){
+  if (!inherits(f, "gcTMB")) return(paste("error:", substr(gsub("[[:space:]]+", " ", paste(as.character(f), collapse=" ")), 1, 60)))
+  r <- tryCatch(attr(converged(f), "reasons"), error=function(e) conditionMessage(e))
+  if (length(r) == 0) return("did not converge")
+  r1 <- gsub("[[:space:]]+", " ", r[1])
+  if (startsWith(r1, "the fit failed: ")) return(paste("error:", substr(sub("^the fit failed: ", "", r1), 1, 60)))
+  if (startsWith(r1, "the optimiser did not converge: ")) return(sub(":.*", "", sub("^the optimiser did not converge: ", "", r1)))
+  if (startsWith(r1, "the Hessian is")){
+    fd <- tryCatch(summary(f)$flatdirs, error=function(e) NULL)
+    flat <- unique(unlist(lapply(fd, function(d) names(d$loadings))))
+    return(structure(sub("^the Hessian is", "Hessian", sub(";.*", "", r1)), flat=flat))
   }
-  txt <- gsub("[[:space:]]+", " ", txt)
-  if (nchar(txt) > 160) paste0(substr(txt, 1, 157), "...") else txt
+  if (startsWith(r1, "the largest absolute gradient")) return("large gradient")
+  sub("^the ", "", sub("[:;].*", "", r1))
+}
+
+# verbose report of the refits fits (named by their terms labels) that failed or did not converge in a
+# step (prefix, e.g. "Forward step 1"): how many, then one line per reason with the terms it hit, and
+# for a Hessian not positive definite the parameters in the flat directions of every refit of the group
+# (often a variance parameter that the data cannot inform)
+vfailed <- function(prefix, fits, labels){
+  keys <- lapply(fits, failkey)
+  kt <- vapply(keys, function(k) as.character(k), character(1))
+  lines <- vapply(unique(kt), function(k){
+    i <- which(kt == k)
+    flat <- Reduce(intersect, lapply(keys[i], function(x) attr(x, "flat")))
+    head <- paste0(k, if (length(flat) > 0) paste0(" (flat in ", paste(flat, collapse=", "), ")"))
+    paste(strwrap(paste0(head, ": ", paste(labels[i], collapse=", ")), indent=2, exdent=4), collapse="\n")
+  }, character(1))
+  message(prefix, ": ", length(fits), if (length(fits) == 1) " refit" else " refits", " not considered, as ",
+          if (length(fits) == 1) "it" else "they", " failed or did not converge:\n", paste(lines, collapse="\n"))
 }
 
 # the outcome of a refit f for verbose: its criterion crit (e.g. "BICc"), or why it is not used
-fitoutcome <- function(f, crit="BICc") if (fitok(f)) paste(crit, format(fitcriteria(f)[[crit]], digits=6)) else failtext(f)
+fitoutcome <- function(f, crit="BICc") if (fitok(f)) paste(crit, format(fitcriteria(f)[[crit]], digits=6)) else
+  paste0(if (inherits(f, "gcTMB")) "did not converge (" else "failed (", failkey(f), ")")
 
 # the random effects of fit drawn nsamples times from the Laplace approximation of their conditional
 # distribution given the data at the estimates (normal, with the conditional modes as the mean and the
@@ -33,6 +59,16 @@ condmeansample <- function(fit, nsamples){
   R <- chol(as.matrix(obj$env$spHess(lp, random=TRUE)))
   z <- matrix(stats::rnorm(length(r)*nsamples), nrow=length(r))
   lp[r] + rowMeans(backsolve(R, z))
+}
+
+# COSSAC and SAMBA assume a single level of random effects: one grouping factor, as the individuals of
+# Lavielle's methods; an error for a model with several (e.g. plants and plots, or nested plots/plants)
+singlelevel <- function(fit, method){
+  groups <- unique(vapply(fit$reterms, function(tm) tm$group, character(1)))
+  if (length(groups) <= 1) return(invisible())
+  stop("method = \"", method, "\" assumes a single level of random effects (one grouping factor), and the model has random effects on ",
+       paste(groups, collapse=", "), ". Select the covariates on a model with one grouping factor and add the other levels to the result, ",
+       "or use method = \"scm\" or \"scm+\".", call.=FALSE)
 }
 
 # the parameters with a random intercept, as a list named "b1"-"b5": for each, the random effect term t
@@ -273,8 +309,9 @@ scmrest <- function(current, other, mechanistic, p.forward, p.backward, followup
 # effects
 createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.backward, p.screen, nsamples, followup,
                          maxsteps, progress, verbose, env, call){
-  if (is.null(p.forward)) p.forward <- 0.01
-  if (is.null(p.backward)) p.backward <- 0.001
+  # the defaults of the paper (and Monolix): additions at p < 0.05, removals at p > 0.01
+  if (is.null(p.forward)) p.forward <- 0.05
+  if (is.null(p.backward)) p.backward <- 0.01
   if (is.null(p.screen)) p.screen <- c(0.3, 0.01)
   for (a in c("p.forward", "p.backward")){
     v <- get(a)
@@ -291,6 +328,7 @@ createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.b
   rp <- reparams(fit)
   if (length(rp) == 0)
     stop("method = \"cossac\" tests the relations on the random effects, and the model has no random intercept on any parameter (rform); use method = \"scm\" or \"scm+\".", call.=FALSE)
+  singlelevel(fit, "cossac")
   sp <- splitrelations(cov, rp)
   if (length(sp$re) == 0)
     stop("none of the candidate relations is on a parameter with a random intercept (", paste(names(rp), collapse=", "),
@@ -403,7 +441,7 @@ createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.b
                                                  accepted=acc, check.names=FALSE, stringsAsFactors=FALSE)
         if (!conv){
           notes[[paste("iteration", iter)]] <- c(notes[[paste("iteration", iter)]], term)
-          if (verbose) vmessage("Iteration ", iter, ", ", dir, ": ", term, " not considered, as its refit ", failtext(f))
+          if (verbose) vmessage("Iteration ", iter, ", ", dir, ": ", term, " not considered, as its refit failed or did not converge (", failkey(f), ")")
           next
         }
         res <- if (criterion == "p") paste0("p = ", format.pval(t[["p"]], digits=3)) else paste0(criterion, " ", format(cr[[criterion]], digits=6))
@@ -435,16 +473,6 @@ createcossac <- function(fit, covariates, mechanistic, criterion, p.forward, p.b
   if (verbose) vmessage("COSSAC stopped after ", iter, " iteration", if (iter != 1) "s", " and ", nruns, " refit", if (nruns != 1) "s", ": ", why, ".")
   stopwhy <- c(cossac=why)
 
-  # the relations kept only if they hold up in likelihood ratio tests of refits, as in SCM (the moves
-  # back to a model of the path are not tried in the iterations)
-  if (criterion == "p"){
-    fb <- finalbackward(current, removable, p.backward, progress, verbose, env)
-    rows <- c(rows, fb$rows)
-    steps <- c(steps, fb$steps)
-    notes <- c(notes, fb$notes)
-    stopwhy <- c(stopwhy, fb$stop)
-    current <- fb$fit
-  }
   identified <- current
   if (verbose) vmessage("Model identified by COSSAC alone: ", modeltext(identified), ".")
   sc <- scmrest(current, cov[sp$other], mechanistic, p.forward, p.backward, followup, progress, verbose, env, call)
@@ -574,42 +602,112 @@ blockselect <- function(eta, pen, maxsize){
        table=data.frame(blocks=vapply(parts[o], blockstext, character(1)), criterion=crit[o], stringsAsFactors=FALSE))
 }
 
-# the residual models of SAMBA: variance functions (and the lognormal family) and correlation
-# structures of the residuals
-sambavars <- c("constant", "varPower", "varConstPower", "lognormal")
-sambacors <- c("none", "corCAR1", "corExp (nugget)", "corGaus", "corGaus (nugget)")
+# the default error models of SAMBA, those of the paper (Prague & Lavielle 2022) that gcTMB has: constant
+# (no variance function), proportional (standard deviation proportional to the curve), combined1 (a
+# constant plus a term proportional to the curve) and exponential (a constant error on log y, the
+# lognormal family); combined2, the root of the sum of the squares, is not among the variance functions
+sambaerrormodels <- function(){
+  list(list(label="constant", obj=NULL, lognormal=FALSE),
+       list(label="proportional", obj=varPower(form=~ fitted(.), fixed=1), lognormal=FALSE),
+       list(label="combined1", obj=varConstPower(form=~ fitted(.), fixed=list(power=1)), lognormal=FALSE),
+       list(label="exponential", obj=NULL, lognormal=TRUE))
+}
 
-# -2 log-likelihood (per draw) at its maximum of the residual model with variance function vt and
-# correlation ct for the residuals E (n x R, one column per draw) at the means M of the drawn curves,
-# with the times tt and the groups g of the observations (the correlation within each group); for
-# "lognormal", E are the residuals of log y and ly the log responses. A list with m2ll, the number of
-# parameters npar (with the standard deviation), and the estimates (variance and correlation)
-errfit <- function(E, M, tt, g, vt, ct, ly=NULL){
-  R <- ncol(E)
-  n <- nrow(E)
-  idx <- split(seq_len(n), g)
-  dts <- lapply(idx, function(i) abs(outer(tt[i], tt[i], "-")))
-  nv <- c(constant=0, varPower=1, varConstPower=2, lognormal=0)[[vt]]
-  nc <- c(none=0, corCAR1=1, "corExp (nugget)"=2, corGaus=1, "corGaus (nugget)"=2)[[ct]]
-  aM <- pmax(abs(M), 1e-8)
-  mdt <- stats::median(unlist(lapply(dts, function(d) d[d > 0])))
-  if (!is.finite(mdt)) mdt <- 1
-  start <- c(switch(vt, varPower=0.5, varConstPower=c(0, 0.5), numeric(0)),
-             switch(ct, corCAR1=0, "corExp (nugget)"=c(log(mdt), -2), corGaus=log(mdt), "corGaus (nugget)"=c(log(mdt), -2), numeric(0)))
-  corfun <- function(d, th){
-    switch(ct, corCAR1=stats::plogis(th[1])^d,
-           "corExp (nugget)"=(1 - stats::plogis(th[2]))*exp(-d/exp(th[1])),
-           corGaus=exp(-(d/exp(th[1]))^2),
-           "corGaus (nugget)"=(1 - stats::plogis(th[2]))*exp(-(d/exp(th[1]))^2))
+# the candidate residual structures of createmodel(method = "samba") given in variances or correlations
+# (expr, the expression given, and value, its value): a list of candidates, each with its label (its
+# name in the list, or the expression of the element), obj (the varFunc or corStruct object, or NULL)
+# and, for variances, lognormal (TRUE for "lognormal", the exponential error model); cls the class of
+# the objects
+residcands <- function(expr, value, what, cls){
+  if (is.null(value)) return(NULL)
+  if (inherits(value, cls) || is.character(value)){
+    value <- list(value)
+    expr <- call("list", expr)
+  }
+  if (!is.list(value) || length(value) == 0)
+    stop(what, " must be a list of ", if (cls == "varFunc") "variance functions, e.g. list(varPower(), varConstPower())" else
+         "correlation structures, e.g. list(corCAR1(form = ~ DAS | Plant_ID))", ", with NULL for none.", call.=FALSE)
+  literal <- is.call(expr) && identical(expr[[1]], as.name("list")) && length(expr) == length(value) + 1
+  nm <- names(value)
+  out <- lapply(seq_along(value), function(i){
+    v <- value[[i]]
+    lg <- cls == "varFunc" && identical(v, "lognormal")
+    if (!is.null(v) && !lg && !inherits(v, cls))
+      stop("element ", i, " of ", what, " is not a ", if (cls == "varFunc") "variance function (or \"lognormal\")" else "correlation structure",
+           ", nor NULL.", call.=FALSE)
+    lab <- if (!is.null(nm) && nzchar(nm[i])) nm[i] else if (is.null(v)) (if (cls == "varFunc") "constant" else "uncorrelated") else
+      if (lg) "exponential" else if (literal) deparse1(expr[[i + 1]]) else paste0(what, "[[", i, "]]")
+    c(list(label=lab, obj=if (lg) NULL else v), if (cls == "varFunc") list(lognormal=lg))
+  })
+  uniquecands(out)
+}
+
+# candidates without repeated labels (the first kept)
+uniquecands <- function(cands) cands[!duplicated(vapply(cands, `[[`, "", "label"))]
+
+# -2 log-likelihood (per draw) at its maximum, the number of parameters (with the standard deviation)
+# and the estimates (var and cor, on the unconstrained scale) of the residual model with the variance candidate vc and the correlation candidate cc
+# (see residcands) for the responses y at the means M of the drawn curves (n x R, one column per draw);
+# data the data of the fit, tvar its time variable, g the groups of the random effects (the default
+# groups of the correlation)
+resfitdraws <- function(y, M, data, vc, cc, tvar, g){
+  n <- nrow(M)
+  R <- ncol(M)
+  lg <- isTRUE(vc$lognormal)
+  if (lg && (any(y <= 0) || any(M <= 0))) stop("the exponential error model needs positive responses and curves.")
+  E <- if (lg) log(y) - log(M) else y - M
+  # the variance function: the multipliers of the standard deviation for the free parameters th
+  if (is.null(vc$obj)){
+    nv <- 0
+    gfun <- function(th) matrix(1, n, R)
+    vstart <- numeric(0)
+  } else {
+    s <- varsetup(vc$obj, data, y=y, x=data[[tvar]])
+    free <- !is.na(s$map)
+    nv <- sum(free)
+    vstart <- s$var_par[free]
+    norate <- function() stop("variance functions of rate(.) are not available for the draws of SAMBA.")
+    gfun <- function(th){
+      v <- s$var_par
+      v[free] <- th
+      vapply(seq_len(R), function(r) varmult(vc$obj, v, s$levels, data, M[, r], norate), numeric(n))
+    }
+  }
+  # the correlation within groups, by the distance in time (the order of the observations for AR(1),
+  # or without a time in the form)
+  if (is.null(cc$obj)){
+    nc <- 0
+    idx <- NULL
+    cstart <- numeric(0)
+  } else {
+    cs <- cc$obj
+    ct <- cortypeindex(cs)
+    nug <- corhasnugget(cs)
+    cf <- corform(cs)
+    if (!is.null(cf$time) && length(all.vars(cf$time)) > 1) stop("the draws of SAMBA take correlations in one time variable only.")
+    # without a time in the form, the distance is in the order of the observations, as in the fit
+    tt <- if (!is.null(cf$time)) eval(cf$time, data, environment(attr(cs, "formula")))
+    grp <- if (!is.null(cf$group)) as.character(eval(cf$group, data, environment(attr(cs, "formula")))) else g
+    idx <- split(seq_len(n), grp)
+    dts <- lapply(idx, function(i) if (ct == 1 || is.null(tt)) abs(outer(seq_along(i), seq_along(i), "-")) else abs(outer(tt[i], tt[i], "-")))
+    mdt <- stats::median(unlist(lapply(dts, function(d) d[d > 0])))
+    if (!is.finite(mdt)) mdt <- 1
+    nc <- 1 + nug
+    cstart <- c(if (ct <= 2) 0 else log(mdt), if (nug) -2)
+    corfun <- function(d, th){
+      r <- switch(ct, stats::plogis(th[1])^d, stats::plogis(th[1])^d, exp(-d/exp(th[1])), exp(-(d/exp(th[1]))^2))
+      if (nug) (1 - stats::plogis(th[2]))*r else r
+    }
   }
   nll <- function(th){
-    gv <- switch(vt, varPower=aM^th[1], varConstPower=exp(th[1]) + aM^th[2], matrix(1, n, R))
+    gv <- gfun(th[seq_len(nv)])
+    if (any(!is.finite(gv)) || any(gv <= 0)) return(1e15)
     W <- E/gv
     q <- 0
     ld <- 2*sum(log(gv))
-    for (k in seq_along(idx)){
+    if (nc == 0) q <- sum(W^2) else for (k in seq_along(idx)){
       i <- idx[[k]]
-      if (nc == 0 || length(i) == 1){
+      if (length(i) == 1){
         q <- q + sum(W[i, ]^2)
         next
       }
@@ -623,18 +721,14 @@ errfit <- function(E, M, tt, g, vt, ct, ly=NULL){
     }
     s2 <- q/(n*R)
     v <- (n*R*(log(2*pi*s2) + 1) + ld)/R
-    if (!is.null(ly)) v <- v + 2*sum(ly)
+    if (lg) v <- v + 2*sum(log(y))
     if (is.finite(v)) v else 1e15
   }
-  if (length(start) == 0){
-    th <- numeric(0)
-    v <- nll(th)
-  } else {
-    o <- stats::optim(start, nll, method=if (length(start) == 1) "BFGS" else "Nelder-Mead", control=list(maxit=500))
-    th <- o$par
-    v <- o$value
-  }
-  list(m2ll=v, npar=1 + nv + nc, var=th[seq_len(nv)], cor=th[nv + seq_len(nc)])
+  start <- c(vstart, cstart)
+  o <- if (length(start) == 0) list(par=numeric(0), value=nll(numeric(0))) else
+    stats::optim(start, nll, method=if (length(start) == 1) "BFGS" else "Nelder-Mead", control=list(maxit=500))
+  if (o$value >= 1e15) stop("the residual model could not be fitted to the draws.")
+  list(m2ll=o$value, npar=1 + nv + nc, var=o$par[seq_len(nv)], cor=o$par[nv + seq_len(nc)])
 }
 
 # the means of the observations of fit at R draws of its random effects from their conditional
@@ -682,9 +776,8 @@ sambastate <- function(fit){
 sambakey <- function(rhs, st) paste(modelkey(rhs), if (!is.null(st$blocks)) blockstext(st$blocks), st$var, st$cor, sep=" | ")
 
 # the changed arguments of a refit from the structure old to new (see sambastate) and the fform rhs:
-# a list of calls for refit(); tvar and group, the time variable and the grouping factor of the
-# correlation
-sambaextras <- function(cur, rhs, old, new, tvar){
+# a list for refit(); the residual model as selected (new$vobj, new$cobj, new$lognormal)
+sambaextras <- function(cur, rhs, old, new){
   ex <- list()
   if (modelkey(rhs) != modelkey(cur$fform)) ex$fform <- fformcall(rhs)
   if (!is.null(new$blocks) && !identical(blockstext(new$blocks), blockstext(old$blocks))){
@@ -697,26 +790,11 @@ sambaextras <- function(cur, rhs, old, new, tvar){
     }
   }
   if (new$var != old$var){
-    if (new$var == "lognormal"){
-      ex$family <- "lognormal"
-      ex["variance"] <- list(NULL)
-    } else {
-      if (old$var == "lognormal") ex$family <- "gaussian"
-      fv <- str2lang("~ fitted(.)")
-      ex["variance"] <- list(switch(new$var, constant=NULL,
-                                    varPower=as.call(list(as.name("varPower"), value=new$varstart[1], form=fv)),
-                                    varConstPower=as.call(list(as.name("varConstPower"), const=exp(new$varstart[1]), power=new$varstart[2], form=fv))))
-    }
+    lg <- isTRUE(new$lognormal)
+    if (lg != identical(cur$family, "lognormal")) ex$family <- if (lg) "lognormal" else "gaussian"
+    ex["variance"] <- list(new$vobj)
   }
-  if (new$cor != old$cor){
-    cf <- str2lang(paste("~", tvar, "|", new$group))
-    th <- new$corstart
-    ex["correlation"] <- list(switch(new$cor, none=NULL,
-      corCAR1=as.call(list(as.name("corCAR1"), value=stats::plogis(th[1]), form=cf)),
-      "corExp (nugget)"=as.call(list(as.name("corExp"), value=c(exp(th[1]), stats::plogis(th[2])), form=cf, nugget=TRUE)),
-      corGaus=as.call(list(as.name("corGaus"), value=exp(th[1]), form=cf)),
-      "corGaus (nugget)"=as.call(list(as.name("corGaus"), value=c(exp(th[1]), stats::plogis(th[2])), form=cf, nugget=TRUE))))
-  }
+  if (new$cor != old$cor) ex["correlation"] <- list(new$cobj)
   ex
 }
 
@@ -726,35 +804,48 @@ modeltext <- function(fit){
   rf <- fit$rform
   rft <- if (is.null(rf)) "none" else if (inherits(rf, "formula")) deparse1(rf) else
     paste0("list(", paste(vapply(rf, deparse1, character(1)), collapse=", "), ")")
-  paste0("fform = ", fformcompact(fit$fform), "; rform = ", rft,
-         "; residuals: ", if (st$var == "other") vartext(fit) else st$var,
+  paste0("fform = ", fformcompact(fit$fform), "; rform = ", rft, "; residuals: ", restext(st, fit))
+}
+
+# the residual model of the structure st (see sambastate) in words: the variance function and the
+# correlation; those SAMBA does not select ("other") described from the fit
+restext <- function(st, fit){
+  paste0(if (st$var == "other") vartext(fit) else st$var,
          if (st$cor == "none") ", uncorrelated" else paste(",", if (st$cor == "other") cortext(fit) else st$cor))
 }
 
-# SAMBA (Prague & Lavielle 2022), method "samba" of createmodel: in each iteration, the random effects
-# drawn from their conditional distribution under the current model select the covariate model of
-# each parameter with random effects (a linear regression of the drawn individual parameters), the
-# blocks of correlated random effects, and the variance function and the correlation of the residuals
-# of the drawn curves; the model with these components is fitted, until the selection gives the
-# current model again. Then a backward elimination of the relations by refits, and optionally SCM or
-# SCM+ for the relations on parameters without random effects
+# SAMBA (Prague & Lavielle 2022), method "samba" of createmodel: in each iteration k, the random effects
+# drawn from their conditional distribution under the current model select, by criterion (AIC, BIC or
+# BICc), the covariate model of each parameter with random effects (a linear regression of the drawn
+# individual parameters), the blocks of correlated random effects (of at most k random effects), and the
+# residual model (variance function, or error model, and correlation of the residuals, from the
+# candidates) fitted to the residuals of the drawn curves; the model with these components is fitted,
+# and the search stops when the selection gives the current model again, which is the result. The
+# extensions of the paper: interactions among the candidate relations, the correlation of the
+# residuals, and optionally SCM or SCM+ for the relations on parameters without random effects
 createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.backward, nsamples, components, followup,
-                        maxsteps, progress, verbose, env, call){
-  if (is.null(p.forward)) p.forward <- 0.01
-  if (is.null(p.backward)) p.backward <- 0.001
+                        maxsteps, progress, verbose, env, call, variances=NULL, correlations=NULL){
+  # the thresholds of the follow-up SCM (followup) only, those of Monolix
+  if (is.null(p.forward)) p.forward <- 0.05
+  if (is.null(p.backward)) p.backward <- 0.01
   for (a in c("p.forward", "p.backward")){
     v <- get(a)
     if (!is.numeric(v) || length(v) != 1 || is.na(v) || v <= 0 || v >= 1) stop(a, " must be a single number in (0, 1).", call.=FALSE)
   }
   allcomp <- c("covariates", "ranef", "variance", "autocorrelation")
-  if (is.null(components)) components <- if (is.null(covariates)) setdiff(allcomp, "covariates") else allcomp
+  if (is.null(components))
+    components <- c(if (!is.null(covariates)) "covariates", "ranef", "variance", "autocorrelation")
   if (!is.character(components) || length(components) == 0 || !all(components %in% allcomp))
     stop("components must be some of \"covariates\", \"ranef\", \"variance\" and \"autocorrelation\".", call.=FALSE)
   if ("covariates" %in% components && is.null(covariates))
     stop("the component \"covariates\" of method = \"samba\" needs the candidate relations in covariates, e.g. covariates = ~ Soil + Treatment.", call.=FALSE)
+  if (!is.null(correlations) && !("autocorrelation" %in% components))
+    stop("correlations is given, but components leaves out \"autocorrelation\".", call.=FALSE)
+  if (is.null(variances)) variances <- sambaerrormodels()
   rp <- reparams(fit)
   if (length(rp) == 0)
     stop("method = \"samba\" works from the random effects, and the model has no random intercept on any parameter (rform); use method = \"scm\" or \"scm+\".", call.=FALSE)
+  singlelevel(fit, "samba")
   cov <- if (!is.null(covariates)) relationkeys(covariates, fit, "covariates") else character()
   if (!is.null(covariates) && length(cov) == 0) stop("covariates gives no candidate relation.", call.=FALSE)
   mech <- mechanisticterms(mechanistic, fit)
@@ -783,30 +874,44 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
   if (length(cov) > 0) varyingwarn(fit, rp, vars)
   startcheck(fit)
   tvar <- deparse1(fit$formula[[3]])
+  # the residual model of the fit given, a candidate too: by its name when it is not one of the plain ones
+  fitname <- if (is.name(call$fit)) as.character(call$fit) else "the starting model"
+  lognormal <- identical(fit$family, "lognormal")
+  vfit <- if (vartypeindex(fit$variance) == 0) NULL else fit$variance
+  cfit <- if (cortypeindex(fit$correlation) == 0) NULL else fit$correlation
+  curv <- list(label=if (is.null(vfit)) (if (lognormal) "exponential" else "constant") else paste("as", fitname), obj=vfit, lognormal=lognormal)
+  curc <- list(label=if (is.null(cfit)) "uncorrelated" else paste("as", fitname), obj=cfit)
+  vcands <- if ("variance" %in% components) uniquecands(c(list(curv), variances)) else list(curv)
+  # by default the continuous-time AR(1) in the time variable within the grouping factor of the random
+  # effects (one level only), unless the fit has it already
+  if ("autocorrelation" %in% components && is.null(correlations)){
+    car1 <- corCAR1(form=stats::as.formula(paste("~", tvar, "|", fit$reterms[[1]]$group), env=globalenv()))
+    same <- !is.null(cfit) && cortypeindex(cfit) == cortypeindex(car1) && !corhasnugget(cfit) &&
+      identical(lapply(corform(cfit), deparse1), lapply(corform(car1), deparse1))
+    correlations <- if (same) list() else list(list(label=paste0("corCAR1(form = ", deparse1(attr(car1, "formula")), ")"), obj=car1))
+  }
+  ccands <- if ("autocorrelation" %in% components) uniquecands(c(list(curc, list(label="uncorrelated", obj=NULL)), correlations)) else list(curc)
+  st0$var <- curv$label
+  st0$cor <- curc$label
+  scrit <- criterion
   if (verbose)
     vmessage("SAMBA: selecting ", paste(c(covariates="the covariates", ranef="the correlations of the random effects", variance="the variance function",
                                          autocorrelation="the correlation of the residuals")[components], collapse=", "),
-            if ("covariates" %in% components) paste0(" (", length(cov), " candidate relation", if (length(cov) != 1) "s", " on ", paste(ps, collapse=", "),
-                                                     ", at p < ", p.forward, ")"),
-            "; the structures by ", if (criterion == "p") "BICc" else criterion, ".")
-  scrit <- if (criterion == "p") "BICc" else criterion
-  # the number of residual models (from the residuals of the drawn curves) refitted in each iteration
-  nrefit <- 3
-  penfun <- if (criterion == "p") function(df) stats::qchisq(1 - p.forward, df) else NULL
+            if ("covariates" %in% components) paste0(" (", length(cov), " candidate relation", if (length(cov) != 1) "s", " on ", paste(ps, collapse=", "), ")"),
+            if ("variance" %in% components) paste0("; variance functions: ", paste(vapply(vcands, `[[`, "", "label"), collapse=", ")),
+            if ("autocorrelation" %in% components) paste0("; correlations: ", paste(vapply(ccands, `[[`, "", "label"), collapse=", ")),
+            "; by ", scrit, ".")
 
-  cache <- new.env(parent=emptyenv())
   current <- fit
   curst <- st0
   visited <- sambakey(fit$fform, st0)
-  assign(visited, fit, envir=cache)
-  fits <- list(fit)
+  # the number of models on the path (the start and each refit)
+  nfit <- 1L
   rows <- list(cbind(startrow(fit, list(Step="<start>", Term="")), structuretext(st0)))
   steps <- list()
   notes <- list()
   why <- NULL
   iter <- 0
-  g <- obsgroups(fit, rp[[1]]$t)
-  tt <- fit$data[[tvar]]
   repeat {
     if (iter >= maxsteps){
       why <- paste("maxsteps =", maxsteps, "reached")
@@ -815,12 +920,12 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
     iter <- iter + 1
     # the random effect terms of the current model (the blocks change them)
     rp <- reparams(current)
-    g <- obsgroups(current, rp[[1]]$t)
-    dm <- drawnmeans(current, nsamples)
-    pd <- paramdata(current, rp, vars, nsamples, u=rowMeans(dm$U))
+    N <- length(rp[[1]]$levels)
+    dm <- if (length(resid) > 0) drawnmeans(current, nsamples)
+    pd <- paramdata(current, rp, vars, nsamples, u=if (!is.null(dm)) rowMeans(dm$U))
     rhs <- current$fform
     sel <- list()
-    # (1) the covariates of each parameter with random effects
+    # (1) the covariates of each parameter with random effects: penalty 2 (AIC) or log N per coefficient
     if ("covariates" %in% components) for (pn in ps){
       p <- as.integer(substr(pn, 2, 2))
       labs <- attr(terms(rhs[[p]]), "term.labels")
@@ -828,8 +933,7 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
       ck <- names(cov)[keyparam(names(cov)) == pn]
       forced <- labs[!keys %in% ck | keys %in% mech]
       cands <- keylabel(cov[setdiff(ck, mech)])
-      pen <- if (!is.null(penfun)) penfun else if (criterion == "AIC") 2 else log(length(rp[[pn]]$levels))
-      s <- lmselect(pd[[pn]], ".psi", forced, cands, pen, start=labs)
+      s <- lmselect(pd[[pn]], ".psi", forced, cands, if (scrit == "AIC") 2 else log(N), start=labs)
       sel[[pn]] <- s$table
       chosen <- c(forced, s$best)
       ckeys <- relkeys(pn, chosen)
@@ -839,93 +943,45 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
       rhs <- setrhs(rhs, p, c(old, new))
     }
     newst <- curst
-    # (2) the blocks of correlated random effects, from the random effects of the regressions
+    # (2) the blocks of correlated random effects, from the random effects of the regressions: blocks
+    # of at most k random effects in iteration k (a diagonal matrix in the first), penalty 2 (AIC) or
+    # log N per covariance
     if ("ranef" %in% components){
       reps <- names(rp)
       eta <- vapply(reps, function(pn){
         labs <- attr(terms(rhs[[as.integer(substr(pn, 2, 2))]]), "term.labels")
         stats::residuals(stats::lm(stats::reformulate(if (length(labs) > 0) labs else "1", response=".psi"), data=pd[[pn]]))
-      }, numeric(length(rp[[1]]$levels)))
+      }, numeric(N))
       eta <- matrix(eta, ncol=length(reps), dimnames=list(NULL, reps))
-      maxsize <- min(iter + 1, length(reps))
-      b <- blockselect(eta, if (scrit == "AIC") 2 else log(nrow(eta)), maxsize)
+      b <- blockselect(eta, if (scrit == "AIC") 2 else log(N), min(iter, length(reps)))
       sel[["random effects"]] <- b$table
       newst$blocks <- b$best
     }
-    # (3) the variance function and the correlation of the residuals of the drawn curves: the best
-    # residual models by criterion, confirmed by refits (with the current one)
-    rcands <- list(list(var=curst$var, cor=curst$cor, varstart=numeric(0), corstart=numeric(0)))
-    if (length(intersect(c("variance", "autocorrelation"), components)) > 0){
-      vs <- if ("variance" %in% components) sambavars else curst$var
-      if (any(dm$y <= 0) || any(dm$M <= 0)) vs <- setdiff(vs, "lognormal")
-      cs <- if ("autocorrelation" %in% components) sambacors else curst$cor
-      vs <- intersect(vs, sambavars)
-      cs <- intersect(cs, sambacors)
-      if (length(vs) > 0 && length(cs) > 0){
-        Y <- matrix(dm$y, nrow=length(dm$y), ncol=nsamples)
-        grid <- expand.grid(var=vs, cor=cs, stringsAsFactors=FALSE)
-        pen <- if (scrit == "AIC") 2 else log(nobs(current))
-        efs <- lapply(seq_len(nrow(grid)), function(k){
-          lg <- grid$var[k] == "lognormal"
-          errfit(if (lg) log(Y) - log(dm$M) else Y - dm$M, dm$M, tt, g, grid$var[k], grid$cor[k], ly=if (lg) log(dm$y))
-        })
-        cr <- vapply(efs, function(e) e$m2ll + pen*e$npar, numeric(1))
-        o <- order(cr)
-        sel[["residuals"]] <- data.frame(variance=grid$var[o], correlation=grid$cor[o], criterion=cr[o], stringsAsFactors=FALSE)
-        top <- lapply(o[seq_len(min(nrefit, length(o)))], function(k) list(var=grid$var[k], cor=grid$cor[k], varstart=efs[[k]]$var, corstart=efs[[k]]$cor))
-        rcands <- c(top, rcands)
+    # (3) the residual model, fitted to the residuals of the drawn curves: penalty 2 (AIC), log N (BIC)
+    # or log of the number of observations (BICc) per parameter
+    if (length(resid) > 0){
+      grid <- expand.grid(v=seq_along(vcands), c=seq_along(ccands))
+      g <- obsgroups(current, rp[[1]]$t)
+      pen <- switch(scrit, AIC=2, BIC=log(N), BICc=log(length(dm$y)))
+      rf <- lapply(seq_len(nrow(grid)), function(k)
+        tryCatch(resfitdraws(dm$y, dm$M, current$data, vcands[[grid$v[k]]], ccands[[grid$c[k]]], tvar, g), error=function(e) conditionMessage(e)))
+      cr <- vapply(rf, function(r) if (is.list(r)) r$m2ll + pen*r$npar else NA_real_, numeric(1))
+      o <- order(cr)
+      sel[["residuals"]] <- data.frame(variance=vapply(vcands[grid$v[o]], `[[`, "", "label"), correlation=vapply(ccands[grid$c[o]], `[[`, "", "label"),
+                                       criterion=cr[o], note=vapply(rf[o], function(r) if (is.list(r)) "" else r, ""), stringsAsFactors=FALSE)
+      if (any(is.finite(cr))){
+        k <- o[1]
+        vc <- vcands[[grid$v[k]]]
+        cc <- ccands[[grid$c[k]]]
+        newst$var <- vc$label
+        newst$vobj <- vc$obj
+        newst$lognormal <- isTRUE(vc$lognormal)
+        newst$cor <- cc$label
+        newst$cobj <- cc$obj
       }
     }
-    if (verbose){
-      b0 <- fformkeys(current)
-      a0 <- fformkeys(list(fform=rhs))
-      prop <- c(if (length(setdiff(a0, b0)) > 0) paste("+", setdiff(a0, b0)), if (length(setdiff(b0, a0)) > 0) paste("-", setdiff(b0, a0)),
-                if (!is.null(newst$blocks)) paste("random effects", blockstext(newst$blocks)),
-                if (length(rcands) > 1) paste0("residuals ", rcands[[1]]$var, ", ", rcands[[1]]$cor))
-      vmessage("Iteration ", iter, ": the draws select ", if (length(prop) > 0) paste(prop, collapse=", ") else "no change", ".")
-    }
-    # the candidate models: the selected covariates and blocks with each residual model
-    cst <- lapply(rcands, function(rc){ ns <- newst; ns[names(rc)] <- rc; ns })
-    ckey <- vapply(cst, function(ns) sambakey(rhs, ns), character(1))
-    cst <- cst[!duplicated(ckey)]
-    ckey <- ckey[!duplicated(ckey)]
-    curkey <- sambakey(current$fform, curst)
-    # refit those not fitted before (in parallel under a plan of future)
-    new <- which(!ckey %in% c(curkey, ls(cache)))
-    if (length(new) > 0){
-      exs <- lapply(cst[new], function(ns) sambaextras(current, rhs, curst, ns, tvar))
-      names(exs) <- ckey[new]
-      if (verbose) vmessage("Iteration ", iter, ": refitting ", length(new), " candidate model", if (length(new) != 1) "s",
-                            if (length(prop) > 0 && any(!startsWith(prop, "residuals"))) " with the selection above", ": ",
-                            paste0("(", seq_along(new), ") ", vapply(cst[new], candtext, character(1), cur=curst), collapse="; "), ".")
-      rf <- refitretry(current, exs, env, progress, what="refits")
-      for (k in seq_along(new)) assign(ckey[new[k]], rf[[k]], envir=cache)
-    }
-    cfits <- lapply(ckey, function(k) if (k == curkey) current else cache[[k]])
-    ok <- vapply(cfits, fitok, logical(1))
-    if (verbose && length(cfits) > 1){
-      vmessage("Iteration ", iter, ": the candidates: ",
-               paste0(vapply(cst, candtext, character(1), cur=curst),
-                      ifelse(ckey == curkey, " (the current model)",
-                             ifelse(vapply(cst, function(ns) ns$var == curst$var && ns$cor == curst$cor, logical(1)),
-                                    " (residuals as now)", "")),
-                      ifelse(ckey != curkey & !(seq_along(ckey) %in% new), " (fitted before)", ""),
-                      ", ", vapply(cfits, fitoutcome, character(1), crit=scrit), collapse="; "), ".")
-    }
-    ccr <- vapply(seq_along(cfits), function(k) if (ok[k]) fitcriteria(cfits[[k]])[[scrit]] else NA_real_, numeric(1))
-    sel[["refits"]] <- data.frame(variance=vapply(cst, function(ns) ns$var, character(1)), correlation=vapply(cst, function(ns) ns$cor, character(1)),
-                                  criterion=ccr, converged=ifelse(ok, "yes", "no"), stringsAsFactors=FALSE)
     steps[[paste("iteration", iter)]] <- sel
-    if (!any(ok)){
-      notes[[paste("iteration", iter)]] <- "all candidate refits"
-      why <- "the refits of the selected models failed or did not converge"
-      if (verbose) vmessage("Iteration ", iter, ": the refits failed or did not converge; SAMBA stops at the model before.")
-      break
-    }
-    kb <- which(ok)[which.min(ccr[ok])]
-    newst <- cst[[kb]]
-    key <- ckey[kb]
-    f <- cfits[[kb]]
+    key <- sambakey(rhs, newst)
     before <- fformkeys(current)
     after <- fformkeys(list(fform=rhs))
     ch <- c(if (length(setdiff(after, before)) > 0) paste("+", setdiff(after, before)),
@@ -935,118 +991,59 @@ createsamba <- function(fit, covariates, mechanistic, criterion, p.forward, p.ba
             if (newst$cor != curst$cor) paste("correlation", newst$cor))
     if (length(ch) == 0){
       # the blocks may still grow in the next iterations
-      if ("ranef" %in% components && iter + 1 < length(rp)){
-        if (verbose) vmessage("Iteration ", iter, ": no change; blocks of up to ", iter + 2, " random effects are allowed next.")
+      if ("ranef" %in% components && iter < length(rp)){
+        if (verbose) vmessage("Iteration ", iter, ": no change; blocks of up to ", iter + 1, " random effects are allowed next.")
         next
       }
       why <- "the selection gave the current model again"
-      if (verbose) vmessage("Iteration ", iter, ": the selection gives the current model again.")
+      if (verbose) vmessage("Iteration ", iter, ": the draws select the current model again.")
       break
     }
     if (key %in% visited){
       why <- "the selection returned to a model fitted before"
-      if (verbose) vmessage("Iteration ", iter, ": the selection (", paste(ch, collapse=", "), ") returns to a model fitted before.")
+      if (verbose) vmessage("Iteration ", iter, ": the draws select ", paste(ch, collapse=", "), ", which returns to a model fitted before.")
+      break
+    }
+    if (verbose) vmessage("Iteration ", iter, ": the draws select ", paste(ch, collapse=", "), ".")
+    f <- refitretry(current, list(sambaextras(current, rhs, curst, newst)), env, progress, what="refit")[[1]]
+    if (!fitok(f)){
+      notes[[paste("iteration", iter)]] <- "the refit of the selected model"
+      why <- "the refit of the selected model failed or did not converge"
+      if (verbose) vmessage("Iteration ", iter, ": the refit ", fitoutcome(f, scrit), "; SAMBA stops at the model before.")
       break
     }
     visited <- c(visited, key)
-    fits[[length(fits) + 1]] <- f
+    nfit <- nfit + 1L
     cr <- fitcriteria(f)
     rows[[length(rows) + 1]] <- cbind(data.frame(Step=paste("iteration", iter), Term=paste(ch, collapse=", "),
                                                  Df=attr(logLik(f), "df") - attr(logLik(current), "df"), LR=NA_real_, "Pr(>LR)"=NA_real_,
                                                  logLik=cr[["logLik"]], AIC=cr[["AIC"]], BIC=cr[["BIC"]], BICc=cr[["BICc"]],
                                                  fform=fformcompact(f$fform), check.names=FALSE, stringsAsFactors=FALSE), structuretext(newst))
-    if (verbose) vmessage("Iteration ", iter, ": ", paste(ch, collapse=", "), "; ", scrit, " ", format(cr[[scrit]], digits=6), ".")
+    if (verbose) vmessage("Iteration ", iter, ": refitted, ", scrit, " ", format(cr[[scrit]], digits=6), ".")
     current <- f
-    curst <- sambastate(f)
+    # the blocks as fitted, the residual model as selected
+    s <- sambastate(f)
+    curst <- c(s[c("blocks", "group")], newst[setdiff(names(newst), c("blocks", "group"))])
   }
-  # the model of the path with the smallest criterion (usually the last)
-  crs <- vapply(rows, function(r) r[[scrit]], numeric(1))
-  best <- which.min(crs)
-  if (verbose) vmessage("SAMBA stopped after ", iter, " iteration", if (iter != 1) "s", ": ", why, "; the model with the smallest ",
-                       scrit, " is ", if (best == 1) "the starting model" else rows[[best]]$Step, ".")
-  identified <- fits[[best]]
+  # the result is the last model, as in the paper
+  identified <- current
+  if (verbose) vmessage("SAMBA stopped after ", iter, " iteration", if (iter != 1) "s", ": ", why, ".")
   stopwhy <- c(samba=why)
-  # the relations kept only if they hold up in likelihood ratio tests of refits, as in SCM
-  if ("covariates" %in% components && criterion == "p"){
-    fb <- finalbackward(identified, setdiff(names(cov), mech), p.backward, progress, verbose, env)
-    rows <- c(rows, lapply(fb$rows, function(r) cbind(r, structuretext(sambastate(identified)))))
-    steps <- c(steps, fb$steps)
-    notes <- c(notes, fb$notes)
-    stopwhy <- c(stopwhy, fb$stop)
-    identified <- fb$fit
-  }
   if (verbose) vmessage("Model identified by SAMBA alone: ", modeltext(identified), ".")
   sc <- scmrest(identified, other, mechanistic, p.forward, p.backward, followup, progress, verbose, env, call)
-  rows <- c(rows, lapply(sc$rows, function(r) cbind(r, structuretext(sambastate(identified)))))
+  rows <- c(rows, lapply(sc$rows, function(r) cbind(r, structuretext(curst))))
   if (verbose && !is.null(followup)) vmessage("Model after ", toupper(followup), ": ", modeltext(sc$fit), ".")
   path <- do.call(rbind, rows)
   rownames(path) <- NULL
   structure(list(fit=sc$fit, identified=identified, path=path, steps=c(steps, sc$steps), notes=c(notes, sc$notes), method="samba",
                  criterion=criterion, p.forward=p.forward, p.backward=p.backward, nsamples=nsamples, components=components,
-                 followup=followup, mechanistic=mechanistic, covariates=unname(c(cov, other)), scm=unname(other), selected=best,
+                 followup=followup, mechanistic=mechanistic, covariates=unname(c(cov, other)), scm=unname(other), selected=nfit,
                  stop=as.list(c(stopwhy, sc$stop)), call=call),
             class="gcTMBcreatemodel")
 }
 
 # the columns of the path of SAMBA for the structure st: the random effects, the variance model and
 # the correlation of the residuals
-# a candidate model of SAMBA for verbose: its blocks of random effects (when they differ from those of
-# cur) and its residual model
-candtext <- function(st, cur){
-  paste0(if (!is.null(st$blocks) && !identical(blockstext(st$blocks), blockstext(cur$blocks))) paste0("random effects ", blockstext(st$blocks), ", "),
-         st$var, if (st$cor == "none") ", uncorrelated" else paste0(", ", st$cor))
-}
-
 structuretext <- function(st){
   data.frame(ranef=if (is.null(st$blocks)) "" else blockstext(st$blocks), variance=st$var, correlation=st$cor, stringsAsFactors=FALSE)
-}
-
-# the backward elimination at the end of COSSAC and SAMBA (criterion "p"): in each round, the relations
-# removable (keys) that drop1 could remove (by marginality) are refitted without (refitretry), and the
-# one with the largest likelihood ratio p-value above p.backward is removed, as in SCM; rows of the path
-# (Step "final backward"), the table of each round, notes and why it stopped
-finalbackward <- function(current, removable, p.backward, progress, verbose, env){
-  rows <- list()
-  tables <- list()
-  notes <- list()
-  stopwhy <- NULL
-  round <- 0
-  repeat {
-    dc <- drop1candidates(current)
-    dc <- dc[termkey(names(dc)) %in% removable]
-    if (length(dc) == 0){
-      stopwhy <- if (round == 0) "no candidate relation in the model can be removed" else "no candidate relation left to remove"
-      break
-    }
-    round <- round + 1
-    fits <- refitretry(current, lapply(dc, function(cd) list(fform=cd$fform)), env, progress, what="refits")
-    ok <- vapply(fits, fitok, logical(1))
-    tst <- lapply(seq_along(fits), function(k) if (ok[k]) lrcompare(fits[[k]], current) else c(Df=NA, LR=NA, p=NA))
-    cr <- lapply(seq_along(fits), function(k) if (ok[k]) fitcriteria(fits[[k]]) else c(logLik=NA, AIC=NA, BIC=NA, BICc=NA))
-    tab <- data.frame(Term=names(dc), Df=vapply(tst, `[[`, numeric(1), "Df"), LR=vapply(tst, `[[`, numeric(1), "LR"),
-                      "Pr(>LR)"=vapply(tst, `[[`, numeric(1), "p"), logLik=vapply(cr, `[[`, numeric(1), "logLik"),
-                      BICc=vapply(cr, `[[`, numeric(1), "BICc"), converged=ifelse(ok, "yes", "no"), check.names=FALSE, stringsAsFactors=FALSE)
-    tables[[paste("final backward", round)]] <- structure(tab, fits=fits)
-    if (any(!ok)){
-      notes[[paste("final backward", round)]] <- names(dc)[!ok]
-      if (verbose) vmessage("Final backward step ", round, ": not considered, as their refits failed or did not converge: ",
-                            paste0(names(dc)[!ok], " (", vapply(fits[!ok], failtext, character(1)), ")", collapse=", "))
-    }
-    p <- tab[["Pr(>LR)"]]
-    cand <- which(ok & is.finite(p))
-    if (length(cand) == 0 || max(p[cand]) <= p.backward){
-      stopwhy <- if (length(cand) == 0) "no refit of the last final backward step converged" else paste("all p-values are at most p.backward =", p.backward)
-      if (verbose) vmessage("Final backward step ", round, ": nothing removed (", stopwhy, ").")
-      break
-    }
-    i <- cand[which.max(p[cand])]
-    f <- fits[[i]]
-    c2 <- cr[[i]]
-    rows[[length(rows) + 1]] <- data.frame(Step="final backward", Term=names(dc)[i], Df=tst[[i]][["Df"]], LR=tst[[i]][["LR"]],
-                                           "Pr(>LR)"=tst[[i]][["p"]], logLik=c2[["logLik"]], AIC=c2[["AIC"]], BIC=c2[["BIC"]], BICc=c2[["BICc"]],
-                                           fform=dc[[i]]$text, check.names=FALSE, stringsAsFactors=FALSE)
-    if (verbose) vmessage("Final backward step ", round, ": removed ", names(dc)[i], " (p = ", format.pval(p[i], digits=3), ").")
-    current <- f
-  }
-  list(fit=current, rows=rows, steps=tables, notes=notes, stop=c("final backward"=stopwhy))
 }

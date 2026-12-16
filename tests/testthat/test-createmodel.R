@@ -25,6 +25,8 @@ test_that("backward elimination by p-value drops the made-up interaction and kee
   last <- cm$drop1[[length(cm$drop1)]]
   expect_true(all(last[["Pr(>LR)"]][-1] <= 0.05))
   expect_length(cm$drop1, nrow(p))
+  # the refits of the rounds are not kept
+  expect_true(all(vapply(cm$drop1, function(d) is.null(attr(d, "fits")), logical(1))))
   expect_match(cm$stop, "at most p.drop")
   # the treatment stays on b1, and the final model is the refit of the last step
   expect_true("trt" %in% attr(terms(cm$fit$fform$X1), "term.labels"))
@@ -127,7 +129,12 @@ test_that("SCM adds the relation with the smallest p-value in each forward step,
   expect_setequal(rownames(t1)[-1], paste0(rep(c("b1", "b2", "b3"), each=3), ": ", c("trt", "A", "B")))
   expect_identical(p$Term[2], rownames(t1)[-1][which.min(t1[["Pr(>LR)"]][-1])])
   # its test is the likelihood ratio test of anova() between the two fits
-  a <- anova(f0, attr(t1, "fits")[[p$Term[2]]])
+  # the refits are not kept, only their fform, from which refit() gives them back
+  expect_null(attr(t1, "fits"))
+  expect_true(all(vapply(s1$steps, function(t) is.null(attr(t, "fits")), logical(1))))
+  expect_identical(attr(t1, "fforms")[[p$Term[2]]], p$fform[2])
+  f1 <- refit(f0, fform=eval(str2lang(p$fform[2])))
+  a <- anova(f0, f1)
   expect_equal(p$LR[2], a$LR[2], tolerance=1e-6)
   expect_equal(p[["Pr(>LR)"]][2], a[["Pr(>LR)"]][2], tolerance=1e-6)
   # every added relation had p < 0.01, and the last forward step none
@@ -287,10 +294,11 @@ test_that("COSSAC alternates the steps, never returns to a model of its path, an
   p <- cc$path
   expect_identical(p$Step[1], "<start>")
   expect_true(all(p$Step %in% c("<start>", "forward", "backward", "final backward", "SCM+ forward", "SCM+ retest", "SCM+ backward")))
-  # as conservative as SCM: added at p < 0.01, removed at p > 0.001
-  expect_identical(c(cc$p.forward, cc$p.backward), c(0.01, 0.001))
-  expect_true(all(p[["Pr(>LR)"]][p$Step == "forward"] < 0.01))
-  expect_true(all(p[["Pr(>LR)"]][grepl("backward", p$Step)] > 0.001))
+  # the thresholds of the paper: added at p < 0.05, removed at p > 0.01, without a final backward step
+  expect_identical(c(cc$p.forward, cc$p.backward), c(0.05, 0.01))
+  expect_true(all(p[["Pr(>LR)"]][p$Step == "forward"] < 0.05))
+  expect_true(all(p[["Pr(>LR)"]][grepl("backward", p$Step)] > 0.01))
+  expect_false(any(p$Step == "final backward"))
   # the first iteration starts with the backward step, which has nothing to remove
   expect_match(msgs[2], "Iteration 1, backward: no relation to try")
   expect_true(any(grepl("^Iteration [0-9]+, forward: ", msgs)))
@@ -349,29 +357,51 @@ test_that("the helpers of SAMBA: blocks of correlated random effects and residua
     for (j in 2:10) z[j] <- 0.9^5*z[j - 1] + sqrt(1 - 0.9^10)*rnorm(1)
     z
   }))
-  E <- matrix(0.4*sqrt(mu)*e)
+  y <- mu + 0.4*sqrt(mu)*e
   M <- matrix(mu)
-  grid <- expand.grid(var=c("constant", "varPower", "varConstPower"), cor=sambacors, stringsAsFactors=FALSE)
-  fits <- lapply(seq_len(nrow(grid)), function(k) errfit(E, M, tt, g, grid$var[k], grid$cor[k]))
+  dd <- data.frame(Day=tt, g=factor(g))
+  vcs <- c(sambaerrormodels()[1:3], residcands(quote(list(varPower(), varConstPower())), list(varPower(), varConstPower()), "variances", "varFunc"))
+  ccs <- residcands(quote(list(NULL, corCAR1(form=~ Day | g), corGaus(form=~ Day | g))), list(NULL, corCAR1(form=~ Day | g), corGaus(form=~ Day | g)),
+                    "correlations", "corStruct")
+  grid <- expand.grid(v=seq_along(vcs), c=seq_along(ccs))
+  fits <- lapply(seq_len(nrow(grid)), function(k) resfitdraws(y, M, dd, vcs[[grid$v[k]]], ccs[[grid$c[k]]], "Day", as.character(g)))
   cr <- vapply(fits, function(f) f$m2ll + log(length(tt))*f$npar, numeric(1))
   best <- which.min(cr)
-  expect_identical(grid$var[best], "varPower")
-  expect_identical(grid$cor[best], "corCAR1")
+  expect_identical(vcs[[grid$v[best]]]$label, "varPower()")
+  expect_identical(ccs[[grid$c[best]]]$label, "corCAR1(form = ~Day | g)")
   expect_equal(fits[[best]]$var, 0.5, tolerance=0.15)
   expect_equal(plogis(fits[[best]]$cor), 0.9, tolerance=0.05)
-  # the calls of the refit
-  st <- list(blocks=list("b1", "b2"), group="Plant", var="constant", cor="none")
-  ns <- list(blocks=list(c("b1", "b2")), group="Plant", var="varPower", cor="corCAR1", varstart=0.5, corstart=qlogis(0.9))
-  ex <- sambaextras(list(fform=fforms(NULL)), fforms(NULL), st, ns, "Day")
+  # without a time in the form, the distance is in the order of the observations, as in the fit
+  dd$pos <- ave(seq_along(g), g, FUN=seq_along)
+  vp <- vcs[[4]]
+  f1 <- resfitdraws(y, M, dd, vp, residcands(quote(list(corCAR1(form=~ 1 | g))), list(corCAR1(form=~ 1 | g)), "correlations", "corStruct")[[1]], "Day", as.character(g))
+  f2 <- resfitdraws(y, M, dd, vp, residcands(quote(list(corCAR1(form=~ pos | g))), list(corCAR1(form=~ pos | g)), "correlations", "corStruct")[[1]], "Day", as.character(g))
+  expect_equal(f1$m2ll, f2$m2ll, tolerance=1e-6)
+  # the paper's error models: proportional and combined1 have the power fixed at 1
+  expect_identical(vapply(sambaerrormodels(), `[[`, "", "label"), c("constant", "proportional", "combined1", "exponential"))
+  expect_identical(fits[[which(grid$v == 2 & grid$c == 1)]]$npar, 1)
+  expect_identical(fits[[which(grid$v == 3 & grid$c == 1)]]$npar, 2)
+  # the arguments of the refit: the blocks, and the residual model as selected
+  st <- list(blocks=list("b1", "b2"), group="Plant", var="constant", cor="uncorrelated")
+  ns <- list(blocks=list(c("b1", "b2")), group="Plant", var="varPower()", cor="corCAR1(form = ~Day | Plant)",
+             vobj=varPower(), cobj=corCAR1(form=~ Day | Plant), lognormal=FALSE)
+  cur <- list(fform=fforms(NULL), family="gaussian")
+  ex <- sambaextras(cur, fforms(NULL), st, ns)
   expect_identical(deparse1(ex$rform), "b1 + b2 ~ 1 | Plant")
-  expect_identical(deparse1(ex$variance), "varPower(value = 0.5, form = ~fitted(.))")
-  expect_identical(deparse1(ex$correlation), "corCAR1(value = 0.9, form = ~Day | Plant)")
+  expect_s3_class(ex$variance, "varPower")
+  expect_s3_class(ex$correlation, "corCAR1")
   expect_null(ex$fform)
-  # back to uncorrelated random effects: the double bar; a block and a single one: a list
-  ex2 <- sambaextras(list(fform=fforms(NULL)), fforms(NULL), ns, st, "Day")
+  expect_null(ex$family)
+  # back to uncorrelated random effects: the double bar, and no variance function or correlation
+  ex2 <- sambaextras(cur, fforms(NULL), ns, st)
   expect_identical(deparse1(ex2$rform), "b1 + b2 ~ 1 || Plant")
-  st3 <- list(blocks=list(c("b1", "b2"), "b3"), group="Plant", var="constant", cor="none")
-  ex3 <- sambaextras(list(fform=fforms(NULL)), fforms(NULL), st, st3, "Day")
+  expect_true(all(c("variance", "correlation") %in% names(ex2)) && is.null(ex2$variance) && is.null(ex2$correlation))
+  # the exponential error model: the lognormal family
+  ex4 <- sambaextras(cur, fforms(NULL), st, c(st[1:2], list(var="exponential", cor="uncorrelated", vobj=NULL, lognormal=TRUE)))
+  expect_identical(ex4$family, "lognormal")
+  # a block and a single one: a list
+  st3 <- list(blocks=list(c("b1", "b2"), "b3"), group="Plant", var="constant", cor="uncorrelated")
+  ex3 <- sambaextras(cur, fforms(NULL), st, st3)
   expect_identical(deparse1(ex3$rform), "list(b1 + b2 ~ 1 | Plant, b3 ~ 1 | Plant)")
   # the penalty of a covariate as a likelihood ratio test at p < 0.01
   set.seed(5)
@@ -388,31 +418,33 @@ test_that("SAMBA selects the covariates, the blocks and the residual model, and 
   sa <- withCallingHandlers(createmodel(fr, method="samba", covariates=b1 ~ trt + A, progress=FALSE, verbose=TRUE),
                             message=function(m){ msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
   p <- sa$path
+  # by BICc, as in the paper; the correlation of the residuals by default among uncorrelated and corCAR1
+  # in the time variable within the grouping factor of the random effects
+  expect_identical(sa$criterion, "BICc")
   expect_identical(sa$components, c("covariates", "ranef", "variance", "autocorrelation"))
   expect_true(all(c("ranef", "variance", "correlation") %in% names(p)))
   it <- p$Step == "<start>" | grepl("^iteration", p$Step)
-  expect_identical(sa$selected, which.min(p$BICc[it]))
+  # the result is the last model of the path, as in the paper
+  expect_identical(sa$selected, sum(it))
+  expect_equal(as.numeric(logLik(sa$identified)), p$logLik[sum(it)])
   expect_match(sa$stop$samba, "current model again|fitted before|maxsteps|failed")
-  expect_true(any(grepl("^Iteration 1: the draws select", msgs)))
-  # the candidate models named before their refits, and the outcome of each after them
+  expect_true(any(grepl("^Iteration 1: (the draws select|no change)", msgs)))
+  # one refit per iteration that changes the model
   flat <- gsub("\n *", " ", msgs)
-  expect_true(any(grepl("^Iteration 1: refitting [0-9]+ candidate models?.*: \\(1\\) ", flat)))
-  cand <- flat[grepl("^Iteration 1: the candidates: ", flat)]
-  expect_length(cand, 1)
-  expect_match(cand, "\\((the current model|residuals as now)\\)")
-  expect_match(cand, "(BICc [0-9.]+|failed|did not converge)")
+  expect_identical(sum(grepl("^Iteration [0-9]+: refitted, BICc [0-9.]+", flat)), sum(it) - 1L)
   st <- sa$steps[["iteration 1"]]
-  expect_true(all(c("b1", "random effects", "residuals", "refits") %in% names(st)))
+  expect_true(all(c("b1", "random effects", "residuals") %in% names(st)))
   expect_setequal(st$b1$terms, c("none", "trt", "A", "trt + A"))
-  expect_true(all(diff(st$residuals$criterion) >= 0))
-  expect_true(all(diff(st[["random effects"]]$criterion) >= 0))
-  # the refits: the three best residual models and the current one
-  expect_lte(nrow(st$refits), 4)
+  cr <- st$residuals$criterion
+  expect_true(all(diff(cr[is.finite(cr)]) >= 0))
+  expect_setequal(st$residuals$variance, c("constant", "proportional", "combined1", "exponential"))
+  expect_setequal(st$residuals$correlation, c("uncorrelated", paste0("corCAR1(form = ~", deparse1(fr$formula[[3]]), " | ", fr$reterms[[1]]$group, ")")))
+  # no correlation of the random effects in the first iteration
+  expect_false(any(grepl(",", st[["random effects"]]$blocks)))
   # the final model has the structure of its row of the path
-  fs <- sambastate(sa$identified)
-  last <- p[it, ][sa$selected, ]
-  expect_identical(fs$var, last$variance)
-  expect_identical(fs$cor, last$correlation)
+  last <- p[sum(it), ]
+  expect_true(last$variance %in% c("constant", "proportional", "combined1", "exponential"))
+  expect_true(last$correlation %in% st$residuals$correlation)
   expect_true(any(grepl("^Model identified by SAMBA alone: fform = ", msgs)))
   expect_output(print(sa), "Identified by SAMBA alone")
   # maxsteps = 0: no iteration, the starting model
@@ -424,6 +456,10 @@ test_that("the arguments of COSSAC and SAMBA are checked, and trace still works"
   expect_error(createmodel(fr, method="samba", covariates=~ trt, p.screen=c(0.3, 0.01)), "p.screen .*not used by method = \"samba\"")
   expect_error(createmodel(fr, method="samba", components="nothing"), "components must be")
   expect_error(createmodel(fr, method="samba", components="covariates"), "needs the candidate relations")
+  # SAMBA selects by a criterion, not by p-values; the residual correlation needs candidates
+  expect_error(createmodel(fr, method="samba", covariates=~ trt, criterion="p"), "selects by criterion")
+  expect_error(createmodel(fr, method="samba", covariates=~ trt, components="covariates", correlations=list(corCAR1())), "components leaves out")
+  expect_error(createmodel(fr, method="scm", covariates=~ trt, variances=list(varPower())), "variances .*not used by method = \"scm\"")
   expect_error(createmodel(fr, method="cossac", covariates=~ trt, exploratory=~ trt), "exploratory .*not used by method = \"cossac\"")
   expect_error(createmodel(fr, method="cossac", covariates=~ trt, components="ranef"), "components .*not used by method = \"cossac\"")
   expect_error(createmodel(fr, method="cossac", covariates=~ trt, followup="yes"), "followup must be")
@@ -432,6 +468,12 @@ test_that("the arguments of COSSAC and SAMBA are checked, and trace still works"
   expect_error(createmodel(fr, method="cossac", covariates=~ trt, nsamples=0), "nsamples must be")
   expect_error(createmodel(fr, method="cossac", covariates=b3 ~ trt), "none of the candidate relations")
   expect_error(createmodel(fr, method="cossac"), "needs the candidate relations")
+  # one level of random effects only: a second grouping factor is an error
+  fd2 <- fd
+  fd2$Pair <- factor(fd2$Tube_ID %/% 2)
+  f2 <- gcTMB(Height ~ DAS, rform=list(b1 ~ 1 | Tube_ID, b1 ~ 1 | Pair), data=fd2, control=list(sdreport=FALSE))
+  for (m in c("cossac", "samba"))
+    expect_error(createmodel(f2, method=m, covariates=b1 ~ trt), "single level of random effects .*Tube_ID, Pair")
   expect_error(createmodel(fit, nsamples=5), "nsamples .*not used by method = \"drop\"")
   expect_warning(ct <- createmodel(fit, maxsteps=0, progress=FALSE, trace=FALSE), "trace is now called verbose")
   expect_identical(nrow(ct$path), 1L)
@@ -473,15 +515,25 @@ test_that("an interaction that contains an exploratory term is searched with the
 })
 
 test_that("verbose says why a refit is not used", {
-  expect_identical(failtext("Error in nlminb: NA/NaN gradient evaluation"), "failed: Error in nlminb: NA/NaN gradient evaluation")
-  expect_match(failtext(paste(rep("long", 100), collapse=" ")), "[.][.][.]$")
-  expect_lte(nchar(failtext(paste(rep("long", 100), collapse=" "))), 160)
+  # the main reason, short: the error, or the first reason of converged() without its details
+  expect_identical(failkey("Error in nlminb: NA/NaN gradient evaluation"), "error: Error in nlminb: NA/NaN gradient evaluation")
+  expect_lte(nchar(failkey(paste(rep("long", 100), collapse=" "))), nchar("error: ") + 60)
   expect_warning(fb <- gcTMB(Height ~ DAS, fform=b1 ~ trt, data=fd, control=list(iter.max=2)), "did not converge")
-  expect_match(failtext(fb), "^did not converge: ")
+  kb <- failkey(fb)
+  expect_true(nchar(kb) > 0 && nchar(kb) < 80 && !grepl("[:;]", kb))
   expect_match(fitoutcome(f0), "^BICc [0-9.]+$")
-  expect_match(fitoutcome(fb), "^did not converge")
-  cur <- list(blocks=list("b1", "b2"), var="constant", cor="none")
-  expect_identical(candtext(list(blocks=list("b1", "b2"), var="varPower", cor="corCAR1"), cur), "varPower, corCAR1")
-  expect_identical(candtext(list(blocks=list(c("b1", "b2")), var="constant", cor="none"), cur),
-                   "random effects (b1, b2), constant, uncorrelated")
+  expect_match(fitoutcome(fb), "^did not converge \\(")
+  expect_match(fitoutcome("Error in x"), "^failed \\(error: Error in x\\)$")
+  # the refits of a step grouped by reason: one line per reason with the terms it hit
+  msg <- tryCatch(vfailed("Forward step 1", list(fb, "Error in x", fb), c("b1: trt", "b2: trt", "b3: trt")), message=function(m) conditionMessage(m))
+  ln <- strsplit(sub("\n$", "", msg), "\n")[[1]]
+  expect_match(ln[1], "^Forward step 1: 3 refits not considered, as they failed or did not converge:$")
+  expect_length(ln, 3)
+  expect_true(any(startsWith(ln, paste0("  ", kb)) & endsWith(ln, ": b1: trt, b3: trt")))
+  expect_true(any(ln == "  error: Error in x: b2: trt"))
+  # the labels of the candidate residual models of SAMBA: their names, their expressions, or the plain ones
+  vc <- residcands(quote(list(varPower(), pw=varExp(), NULL, "lognormal")), list(varPower(), pw=varExp(), NULL, "lognormal"), "variances", "varFunc")
+  expect_identical(vapply(vc, `[[`, "", "label"), c("varPower()", "pw", "constant", "exponential"))
+  expect_identical(vapply(vc, function(v) v$lognormal, TRUE), c(FALSE, FALSE, FALSE, TRUE))
+  expect_error(residcands(quote(list(1)), list(1), "variances", "varFunc"), "not a variance function")
 })

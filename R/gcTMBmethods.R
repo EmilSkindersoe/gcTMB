@@ -168,8 +168,7 @@ print.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=NULL, ...
 #' @method summary gcTMB
 #' @export
 summary.gcTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "summary"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "summary")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "summary", unused=TRUE))) return(eval.parent(cl))
   dat <- object$obj$env$data
   m <- gcmodel(object$model)
   vcs <- recov(object)
@@ -410,26 +409,9 @@ printcoeftable <- function(cf, type, digits, group=sub(":.*", "", rownames(cf)),
 #' @rdname gcTMB-methods
 #' @export
 logLik.gcTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "logLik"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "logLik")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "logLik", unused=TRUE))) return(eval.parent(cl))
   # degrees of freedom: free coefficients and variance parameters
   structure(-object$opt$objective, df=length(object$opt$par), nobs=nobs(object), class="logLik")
-}
-
-# warning for arguments given in ... (dots, from match.call(expand.dots=FALSE)$...) to a method fun that
-# does not use them, e.g. an argument of gcTMB() given to plot() by a misplaced parenthesis
-warnunused <- function(dots, fun){
-  if (length(dots) == 0) return(invisible(NULL))
-  nm <- names(dots)
-  if (is.null(nm)) nm <- rep("", length(dots))
-  lab <- ifelse(nm == "", vapply(dots, function(d) deparse1(d, width.cutoff=40L), character(1)), nm)
-  fitarg <- nm[nm != "" & nm %in% names(formals(gcTMB))]
-  warning(if (length(lab) == 1) "argument " else "arguments ", paste(lab, collapse=", "),
-          if (length(lab) == 1) " is" else " are", " not used by ", fun, "()",
-          if (length(fitarg) > 0) paste0("; ", paste(fitarg, collapse=", "), if (length(fitarg) == 1) " is an argument" else " are arguments",
-                                         " of gcTMB(): check the parentheses"),
-          call.=FALSE)
-  invisible(NULL)
 }
 
 #' @rdname gcTMB-methods
@@ -441,24 +423,21 @@ nobs.gcTMB <- function(object, ...){
 #' @rdname gcTMB-methods
 #' @export
 df.residual.gcTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "df"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "df")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "df", unused=TRUE))) return(eval.parent(cl))
   if (is.null(object$rdf)) Inf else object$rdf
 }
 
 #' @rdname gcTMB-methods
 #' @export
 fitted.gcTMB <- function(object, random=TRUE, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "fitted"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "fitted")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "fitted", unused=TRUE))) return(eval.parent(cl))
   predict(object, random=random)
 }
 
 #' @rdname gcTMB-methods
 #' @export
 residuals.gcTMB <- function(object, type=c("pearson", "response", "quantile", "normalized"), random=TRUE, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "residuals"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "residuals")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "residuals", unused=TRUE))) return(eval.parent(cl))
   type <- match.arg(type)
   dat <- object$obj$env$data
   mu <- predict(object, random=random)
@@ -531,8 +510,7 @@ residuals.gcTMB <- function(object, type=c("pearson", "response", "quantile", "n
 #' @export
 predict.gcTMB <- function(object, newdata=NULL, random=TRUE, se.fit=FALSE, interval=c("none", "confidence", "prediction"), level=0.95, boot=NULL, nsim=1000, seed=NULL,
                            type=c("response", "parameters"), scale=c("original", "link"), deriv=0, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "predict"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "predict")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "predict", unused=TRUE))) return(eval.parent(cl))
   interval <- match.arg(interval)
   type <- match.arg(type)
   scale <- match.arg(scale)
@@ -1132,8 +1110,7 @@ newgroupvar <- function(object, pd, g=NULL){
 #' @rdname gcTMB-methods
 #' @export
 coef.gcTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "coef"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "coef")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "coef", unused=TRUE))) return(eval.parent(cl))
     est <- object$estimates
     names(est) <- parnames(object)
     return(est)
@@ -1142,8 +1119,7 @@ coef.gcTMB <- function(object, ...){
 #' @rdname gcTMB-methods
 #' @export
 vcov.gcTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "vcov"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "vcov")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "vcov", unused=TRUE))) return(eval.parent(cl))
     vc <- fixedcov(object)
     rownames(vc) <- colnames(vc) <- names(coef(object))
     return(vc)
@@ -1156,8 +1132,7 @@ simulate.gcTMB <- function(object, nsim=1, seed=NULL, re=c("new", "fitted", "non
     stop("the argument random of simulate() is replaced by re: re = \"new\" (random = TRUE) draws new random effects, ",
          "re = \"fitted\" (random = FALSE) keeps the fitted ones, and re = \"none\" simulates around the population curve.", call.=FALSE)
   }
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "simulate"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "simulate")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "simulate", unused=TRUE))) return(eval.parent(cl))
   re <- match.arg(re)
   if (!is.null(seed)) set.seed(seed)
   if (!is.null(newdata)){
@@ -1371,16 +1346,6 @@ printfixed <- function(fixed, digits){
 }
 
 # random effects: one row per parameter of each term, with standard deviation and correlations
-# variance components (standard deviations of the random effects, parameters of the variance function and
-# the correlation structure) for printing: two decimals each, and two significant digits
-# for those that would round to 0.00 without being zero (e.g. on a log link)
-dec2text <- function(s){
-  vapply(s, function(v){
-    if (!is.finite(v)) return(format(v))
-    if (v != 0 && abs(v) < 0.005) formatC(v, digits=2, format="g") else formatC(v, digits=2, format="f")
-  }, character(1))
-}
-
 printre <- function(vcs, digits){
   if (length(vcs) == 0) return(invisible())
   rows <- lapply(vcs, function(vc){

@@ -3,26 +3,20 @@
 \name{maxrateTMB-methods}
 \alias{maxrateTMB-methods}
 \alias{print.maxrateTMB}
-\alias{coef.maxrateTMB}
-\alias{vcov.maxrateTMB}
 \title{maxrateTMB Methods}
 \usage{
 \method{print}{maxrateTMB}(x, n = NULL, ...)
-
-\method{coef}{maxrateTMB}(object, ...)
-
-\method{vcov}{maxrateTMB}(object, ...)
 }
 \arguments{
-\item{x, object}{A maxrateTMB object, the result of \code{\link{maxrate}}.}
+\item{x}{A maxrateTMB object, the result of \code{\link{maxrate}}.}
 
 \item{n}{Integer or NULL. The maximum number of curves printed (rows of the table); NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When curves are left out, a note at the end says how many, and how to show or extract all of them}
 
 \item{...}{Not used.}
 }
 \value{
-The estimates of the timing and value of the maximum growth rate, and their covariance
-matrix
+The object x, invisibly; its estimates and their covariance are given by
+\code{coef} and \code{vcov}, see \code{\link{estimatesTMB-methods}}
 }
 \description{
 maxrateTMB Methods

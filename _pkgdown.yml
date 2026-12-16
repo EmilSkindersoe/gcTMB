@@ -29,8 +29,6 @@ navbar:
         href: articles/variance.html
       - text: Simulation
         href: articles/simulation.html
-      - text: "Building a model: SCM and SAMBA"
-        href: articles/model-building.html
       - text: Exploring observed curves
         href: articles/viewcurves.html
 
@@ -84,6 +82,7 @@ reference:
   - aucTMB-methods
   - confint.aucTMB
   - profile.aucTMB
+  - estimatesTMB-methods
   - estimates-summary
 - title: Data
   contents:
@@ -110,7 +109,6 @@ articles:
   - correlation
   - variance
   - simulation
-  - model-building
 - title: Exploring data
   contents:
   - articles/viewcurves

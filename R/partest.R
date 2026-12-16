@@ -261,8 +261,7 @@ partest <- function(x, ...) UseMethod("partest")
 #' @rdname partest
 #' @export
 partest.gcTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm="b1", ref=1, adjust="single-step", level=0.95, nsim=1e5, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "partest"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "partest")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "partest", unused=TRUE))) return(eval.parent(cl))
   # the criterion that selects the curves compared, as subset() of base R
   sf <- subsetfun(substitute(subset), parent.frame())
   contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
@@ -457,62 +456,6 @@ cldalign <- function(g){
   g[is.na(g)] <- ""
   used <- sym[sym %in% unlist(strsplit(g, ""))]
   vapply(strsplit(g, ""), function(l) paste(ifelse(used %in% l, used, " "), collapse=""), character(1))
-}
-
-#' @rdname partest
-#' @export
-partest.timetoTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "partest"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "partest")
-  # the criterion that selects the curves compared, as subset() of base R
-  sf <- subsetfun(substitute(subset), parent.frame())
-  contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
-  # other curves: the times of the rows of newdata, with the levels and settings of x
-  if (!is.null(newdata)){
-    lev <- if (!is.null(x$levels)) x$levels else unique(if (identical(x$type, "absolute")) x$q else 100*x$q)
-    x <- timeto(x$fit, level=lev, newdata=newdata, random=isTRUE(x$random), type=x$type)
-  }
-  if (is.numeric(parm)) parm <- if (identical(x$type, "absolute")) paste("y=", parm, sep="") else paste(parm, "%", sep="")
-  partestestimates(x, x$cmpvariance, names(x$curves), "level", parm, contrasts, ref, adjust, level, nsim, ratio, by,
-                   what=if (identical(x$type, "absolute")) "the times to reach the responses" else "the times to reach the levels of the asymptote",
-                   average=average, cld=cld, interaction=interaction, subsetf=sf)
-}
-
-#' @rdname partest
-#' @export
-partest.maxrateTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "partest"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "partest")
-  # the criterion that selects the curves compared, as subset() of base R
-  sf <- subsetfun(substitute(subset), parent.frame())
-  contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
-  # other curves: the estimates of the rows of newdata, with the settings of x
-  if (!is.null(newdata)) x <- maxrate(x$fit, newdata=newdata, random=isTRUE(x$random))
-  # the covariance of the estimates alone, without the variance of new groups (random=TRUE)
-  V <- if (is.null(x$cmpvariance)) x$variance else x$cmpvariance
-  # the title names the quantities compared: those of parm only
-  qwhat <- c(tmax="the time of the maximum growth rate (tmax)", rate="the maximum growth rate (rate)",
-             fraction="the fraction of the asymptote reached at the maximum growth rate (fraction)")
-  what <- if (is.null(parm) || !all(parm %in% names(qwhat)) || length(unique(parm)) == 3)
-    "the time (tmax), value (rate) and fraction of the asymptote (fraction) at the maximum growth rate"
-    else paste(qwhat[names(qwhat) %in% parm], collapse=" and ")
-  partestestimates(x, V, names(x$curves)[x$curve], "quantity", parm, contrasts, ref, adjust, level, nsim, ratio, by,
-                   what=what, average=average, cld=cld, interaction=interaction, subsetf=sf)
-}
-
-#' @rdname partest
-#' @export
-partest.aucTMB <- function(x, contrasts=c("dunnett", "tukey", "rest"), parm=NULL, ref=1, adjust="single-step", level=0.95, nsim=1e5, ratio=FALSE, by=NULL, average=NULL, cld=FALSE, interaction=FALSE, subset=NULL, newdata=NULL, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "partest"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "partest")
-  # the criterion that selects the curves compared, as subset() of base R
-  sf <- subsetfun(substitute(subset), parent.frame())
-  contrasts <- cldcontrasts(cld, contrasts, missing(contrasts))
-  # other curves: the areas of the rows of newdata, with the intervals and settings of x
-  if (!is.null(newdata)) x <- auc(x$fit, from=x$from, to=x$to, newdata=newdata, random=isTRUE(x$random))
-  V <- if (is.null(x$cmpvariance)) x$variance else x$cmpvariance
-  partestestimates(x, V, names(x$curves), "interval", parm, contrasts, ref, adjust, level, nsim, ratio, by,
-                   what="the areas under the curves between the times [from,to]", average=average, cld=cld, interaction=interaction, subsetf=sf)
 }
 
 # comparisons of the estimates of a timetoTMB or maxrateTMB object between their curves (named cnames,
@@ -1372,8 +1315,7 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
     if (is.null(list(...)$file)) print(tl)
     return(invisible(x))
   }
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "print")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print", unused=TRUE))) return(eval.parent(cl))
   # marginal means first, as emmeans
   m <- attr(x, "means")
   if (!is.null(m)){
@@ -1455,8 +1397,7 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
 #' @method toLatex partestTMB
 #' @export
 toLatex.partestTMB <- function(object, digits=3, caption=NULL, label=NULL, sideways=NULL, textwidth=345, placement="htbp", file=NULL, means=NULL, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "toLatex"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "toLatex")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "toLatex", unused=TRUE))) return(eval.parent(cl))
   esc <- function(s){
     s <- gsub("\\", "\\textbackslash{}", s, fixed=TRUE)
     s <- gsub("([&%$#_{}])", "\\\\\\1", s)

@@ -34,22 +34,21 @@ corrections (sc for sample-size correction): AICsc = AIC + 2k(k + 1)/(n - k - 1)
 AICc), BICsc = BIC + k(k + 2)log(n)/(n - k - 2) and HQICsc = -2L + 2k log(log(n)) n/(n - k - 2).
 All are smaller for better models.
 
-BICc is the BIC of mixed models of Delattre, Lavielle and Poursat (2014), which penalises each
-parameter by the log of the number of independent units that inform it, extended to several levels
-of random effects (e.g. plants within plots) as in Cho, Wu and Naveiras (2022) for two levels:
-BICc = -2L + sum of the penalties of the k parameters, with
+BICc is the BIC of mixed models of Delattre, Lavielle and Poursat (2014), which penalises the
+parameters informed by the individuals (the levels of the random effects) by the log of their
+number N instead of that of the n observations: BICc = -2L + sum of the penalties of the k
+parameters, with
 \itemize{
-\item log(N_g) for each variance and correlation of the random effects of a term with N_g levels
-(e.g. log(64) for those of 64 plots and log(320) for those of 320 plants within them);
-\item for each free coefficient of a parameter (a column of its design), log(N_g) of the term with
-the fewest levels whose random effects on that parameter span the column: a random intercept and
-a column constant within the levels (the intercept, or a covariate of the curves, such as a
-treatment of the plots), or a random slope in the same column; e.g. log(64) for a genotype of
-the plots on b1 with random effects of plots and plants, log(320) for a covariate of the plants;
-\item log(n) for the other coefficients (of parameters without random effects, or of covariates
-that vary within the curves) and for the residual parameters (the residual standard deviation or
-dispersion, the variance function and the correlation structure).
+\item log(N) for each free coefficient of a parameter with random effects (its intercept and the
+coefficients of its covariates), e.g. log(320) for those of b1 with random effects of 320 plants;
+\item log(N) for each variance and correlation of the random effects;
+\item log(n) for the coefficients of the parameters without random effects and for the residual
+parameters (the residual standard deviation or dispersion, the variance function and the
+correlation structure).
 }
+The criterion assumes one level of random effects. For a model with several grouping factors (e.g.
+plants and plots), the rule is applied per parameter: N of the random effect term of the parameter
+with the fewest levels for its coefficients, and N of each term for its own variances.
 Without random effects BICc is BIC.
 
 The goodness-of-fit criteria come in a conditional version (suffix .c), with the curves of the
@@ -83,10 +82,6 @@ criteria(logistic=fl, gompertz=fg, which=c("AIC", "R2", "BIC"))
 
 }
 \references{
-Cho, S.-J., Wu, H. and Naveiras, M. (2022). The effective sample size in Bayesian information
-criterion for level-specific fixed and random effects selection in a two-level nested model.
-arXiv:2206.11880.
-
 Delattre, M., Lavielle, M. and Poursat, M.-A. (2014). A note on BIC in mixed-effects models.
 Electronic Journal of Statistics 8, 456-475.
 

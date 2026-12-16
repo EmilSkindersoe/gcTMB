@@ -223,7 +223,7 @@ maxrate <- function(x, newdata=NULL, random=FALSE, pinteractions=FALSE, curves=N
               newvar=setNames(rep(apply(newterm, 1, any) & length(terms) > 0, each=nq), nm))
   res$grid <- grid && !is.null(newdata)
   res$pinteractions <- pinteractions
-  class(res) <- "maxrateTMB"
+  class(res) <- c("maxrateTMB", "estimatesTMB")
   res
 }
 
@@ -392,15 +392,15 @@ maxrateR <- function(mod, b, trunc=FALSE){
 
 #' maxrateTMB Methods
 #'
-#' @param x,object A maxrateTMB object, the result of \code{\link{maxrate}}.
+#' @param x A maxrateTMB object, the result of \code{\link{maxrate}}.
 #' @param n Integer or NULL. The maximum number of curves printed (rows of the table); NULL (default) for the option \code{gcTMB.print.max}, 100 unless set, e.g. \code{options(gcTMB.print.max = 200)}; \code{Inf} for all. When curves are left out, a note at the end says how many, and how to show or extract all of them
 #' @param ... Not used.
 #'
-#' @return The estimates of the timing and value of the maximum growth rate, and their covariance
-#'   matrix
+#' @return The object x, invisibly; its estimates and their covariance are given by
+#'   \code{coef} and \code{vcov}, see \code{\link{estimatesTMB-methods}}
 #'
 #' @name maxrateTMB-methods
-#' @aliases print.maxrateTMB coef.maxrateTMB vcov.maxrateTMB
+#' @aliases print.maxrateTMB
 NULL
 
 #' @rdname maxrateTMB-methods
@@ -462,22 +462,6 @@ printestimates <- function(x, cname, qlab, n=NULL, digits=3){
           else if (length(x$fit$reterms) > 0) "Population curves of the covariates: the standard errors are the precision of the estimates."
   if (!is.null(note)) cat("\n", note, "\n", sep="")
   invisible()
-}
-
-#' @rdname maxrateTMB-methods
-#' @export
-coef.maxrateTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "coef"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "coef")
-  object$estimates
-}
-
-#' @rdname maxrateTMB-methods
-#' @export
-vcov.maxrateTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "vcov"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "vcov")
-  object$variance
 }
 
 
@@ -569,13 +553,10 @@ maxrateflag <- function(object, flag="conditional"){
 #' confint(pr)
 #' @export
 profile.maxrateTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progress=TRUE, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "profile")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "profile", unused=TRUE))) return(eval.parent(cl))
   fit <- fitted$fit
   est <- coef(fitted)
-  if (is.null(parm)) parm <- which(fitted$quantity != "fraction")
-  if (is.character(parm)) parm <- match(parm, names(est))
-  if (any(is.na(parm))) stop("unknown estimates in parm.")
+  parm <- profileparm(parm, est, which(fitted$quantity != "fraction"), "estimates")
   ok <- profileable(fitted, parm)
   if (any(!ok)) stop("profiles are only available for tmax and rate of population curves with finite estimates, and not for tmax at the threshold of a truncated curve: ",
                      paste(names(est)[parm][!ok], collapse=", "), ".")
@@ -583,8 +564,7 @@ profile.maxrateTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progres
   m <- gcmodel(mod)
   trunc <- fittrunc(fit)
   lnk <- linkindex(fit$link)
-  pb <- progressbar(length(parm), progress)
-  prof <- lapply(parm, function(i){
+  profileestimates(fitted, parm, level, maxit, progress, function(i){
     q <- fitted$quantity[[i]]
     # the parameter of the curve computed from the profiled value: b2 for tmax, b1 for the rate
     ps <- if (q == "tmax") 2 else 1
@@ -608,17 +588,8 @@ profile.maxrateTMB <- function(fitted, parm=NULL, level=0.99, maxit=100, progres
       }
       suppressWarnings(linkfun(lnk[ps], p))
     }
-    d <- profilesolved(fit, fitted$curves[[fitted$curve[[i]]]], ps, solve, est[[i]], sqrt(fitted$variance[i, i]),
-                       names(est)[i], level, maxit)
-    pb$tick()
-    d
+    list(L=fitted$curves[[fitted$curve[[i]]]], ps=ps, solve=solve)
   })
-  pb$close()
-  names(prof) <- names(est)[parm]
-  attr(prof, "estimates") <- est[parm]
-  attr(prof, "cutoff") <- cutoffattr(fit, rep(TRUE, length(parm)))
-  class(prof) <- c("profile.maxrateTMB", "profile.gcTMB")
-  prof
 }
 
 # profile of a quantity of a curve (linear functions L of the coefficients) with the estimate t0 and

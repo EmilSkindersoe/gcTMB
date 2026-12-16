@@ -45,8 +45,7 @@ NULL
 #' @rdname summary.partestTMB
 #' @export
 summary.partestTMB <- function(object, ...){
-  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "summary"))) return(eval.parent(cl))
-  warnunused(match.call(expand.dots=FALSE)$..., "summary")
+  if (!is.null(cl <- fixtypos(match.call(), sys.function(), "summary", unused=TRUE))) return(eval.parent(cl))
   d <- as.data.frame(object)
   n <- nrow(d)
   rdf <- attr(object, "rdf")
