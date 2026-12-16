@@ -1,5 +1,95 @@
 # Changelog
 
+## gcTMB 0.2.15
+
+- The verbose messages of
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  (and of [`drop1()`](https://rdrr.io/r/stats/add1.html) rounds in
+  `method = "drop"`) about refits that failed or did not converge are
+  grouped: how many, then one line per reason
+  (e.g. `false convergence (8)`, `Hessian not positive definite`, with
+  the parameters in the flat directions shared by the refits of the
+  line) listing the terms it hit, instead of the full reasons of every
+  refit. The full reasons stay in the attribute `"reasons"` of the step
+  tables.
+
+- `createmodel(method = "cossac")` and `method = "samba"` assume a
+  single level of random effects, one grouping factor, as the methods
+  do. A model with several, e.g. random effects of plants and of plots,
+  or `| Plot_ID/Plant_ID`, is an error: before, they screened only the
+  term with the most levels and left out the others, so that the effects
+  of plot covariates, carried by the plot random effects, could be
+  missed. Select the covariates on a model with one grouping factor and
+  add the other levels to the result, or use `method = "scm"` or
+  `"scm+"`.
+
+- `createmodel(method = "samba")` follows Prague & Lavielle (2022), with
+  two extensions: interactions among the candidate relations, and the
+  correlation of the residuals. All components are selected by
+  `criterion`, BICc by default (or AIC or BIC); `criterion = "p"` and
+  the final backward elimination by refits are gone. Each iteration
+  draws the random effects, selects the covariates, the blocks of
+  correlated random effects (none in the first iteration, at most k
+  random effects in iteration k) and the residual model from the draws,
+  and fits the selected model once (no more refits of the three best
+  residual models). The search stops when the draws select the current
+  model again, and the result is the last model, not the one with the
+  smallest criterion on the path. The residual error models are by
+  default those of the paper that gcTMB has (constant, proportional,
+  combined1 and exponential; combined2 is not available), and the
+  residual model of the fit given is always a candidate. New arguments
+  `variances` and `correlations` give your own candidates, e.g.
+  `variances = list(varPower(), varIdent(form = ~ 1 | DAS))`. The
+  correlation of the residuals is selected among uncorrelated residuals,
+  the correlation of the fit given, and by default `corCAR1` in the time
+  variable within the grouping factor of the random effects (e.g.
+  `corCAR1(form = ~ DAS | Plant_ID)`), or the candidates of
+  `correlations`. Without a time in its form, a correlation is measured
+  in the order of the observations in the draws too, as in the fit.
+  `p.forward` and `p.backward` are now only the thresholds of
+  `followup`, 0.05 and 0.01 by default. This changes the models SAMBA
+  selects.
+
+- `createmodel(method = "cossac")` uses the thresholds of Ayral et al.
+
+  2021. and Monolix, additions at p \< 0.05 and removals at p \> 0.01
+        (before 0.01 and 0.001), and no longer ends with a final
+        backward elimination by refits. This changes the models COSSAC
+        selects.
+
+- BICc follows Delattre, Lavielle and Poursat (2014): log N for every
+  free coefficient of a parameter with random effects and for each
+  variance of the random effects, log n for the rest. Before, a
+  coefficient of a covariate that varies within the individuals counted
+  log n. For models with several grouping factors the rule is applied
+  per parameter, with N the levels of its random effect term with the
+  fewest.
+
+- [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  no longer keeps the refits of its steps in the attribute `"fits"` of
+  the step tables (`$drop1` and `$steps`), which made its result large
+  and the search slower. The tables keep the `fform` of each refit in
+  the attribute `"fforms"`, and the path its `fform`;
+  [`refit()`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
+  gives back any model,
+  e.g. `refit(fit, fform = eval(str2lang(cm$path$fform[2])))`. The
+  result keeps the final model (`$fit`) and, for COSSAC and SAMBA, the
+  model they identified (`$identified`).
+  [`drop1()`](https://rdrr.io/r/stats/add1.html) itself still returns
+  its refits.
+
+- The results of
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
+  and [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md)
+  share the class `estimatesTMB`, with one
+  [`coef()`](https://rdrr.io/r/stats/coef.html),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  method for all three (help page
+  [`?"estimatesTMB-methods"`](https://emilskindersoe.github.io/gcTMB/reference/estimatesTMB-methods.md));
+  they work as before.
+
 ## gcTMB 0.2.14
 
 - The argument `covariates` of
@@ -123,9 +213,9 @@
   finite derivatives, instead of NaN. SAMBA no longer leaves out
   `varPower` when the curve is 0 at some observations.
 - New vignette *Building a model: SCM and SAMBA*
-  ([`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md)):
-  SCM and SCM+ for a model with fixed effects (`SorghumMaize`) and SAMBA
-  for a mixed model (a subset of `FabaHeights26`).
+  (`vignette("model-building")`): SCM and SCM+ for a model with fixed
+  effects (`SorghumMaize`) and SAMBA for a mixed model (a subset of
+  `FabaHeights26`).
 - The app of
   [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md)
   can step through the values of an `id` column with fewer values than

@@ -19,7 +19,7 @@ correlations of the random effects, the variance function and the correlation of
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,6 @@ correlations of the random effects, the variance function and the correlation of
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
-    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -81,6 +80,8 @@ correlations of the random effects, the variance function and the correlation of
 <span>  p.screen <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nsamples <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  components <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  variances <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  correlations <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  followup <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  maxsteps <span class="op">=</span> <span class="cn">Inf</span>,</span>
 <span>  progress <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -113,9 +114,8 @@ stepwise covariate modelling; "scm+", SCM+; "cossac", COSSAC; "samba", SAMBA.</p
 the largest likelihood ratio p-value above <code>p.drop</code>; "AIC", "BIC" or "BICc" (see
 <code><a href="criteria.html">criteria</a></code>) the term whose removal lowers the criterion the most. For <code>"cossac"</code>:
 "p" (default) accepts by likelihood ratio tests, the others if the criterion decreases. For
-<code>"samba"</code>: "p" (default) selects the covariates at the thresholds of the likelihood ratio tests
-and the structures by BICc; "AIC", "BIC" or "BICc" selects all by that criterion. <code>"scm"</code> and
-<code>"scm+"</code> use the p-values.</p></dd>
+<code>"samba"</code>: "BICc" (default), "AIC" or "BIC" selects all components by that criterion, as in
+the paper; "p" is not available. <code>"scm"</code> and <code>"scm+"</code> use the p-values.</p></dd>
 
 
 <dt id="arg-p-drop">p.drop<a class="anchor" aria-label="anchor" href="#arg-p-drop"></a></dt>
@@ -158,8 +158,9 @@ NULL (default): all are searched together.</p></dd>
 <dt id="arg-p-forward-p-backward">p.forward, p.backward<a class="anchor" aria-label="anchor" href="#arg-p-forward-p-backward"></a></dt>
 <dd><p>Numeric or NULL. The thresholds of the likelihood ratio tests: a relation
 is added if its p-value is below <code>p.forward</code> and removed if it is above <code>p.backward</code>
-(for <code>"samba"</code>, the regression of the covariates and the final backward elimination; also those
-of <code>followup</code>). NULL (default): 0.01 and 0.001.</p></dd>
+(also those of <code>followup</code>; for <code>"samba"</code>, only those of <code>followup</code>). NULL (default):
+0.01 and 0.001 for <code>"scm"</code> and <code>"scm+"</code>, 0.05 and 0.01 for <code>"cossac"</code> and
+<code>"samba"</code>, as in the paper and Monolix.</p></dd>
 
 
 <dt id="arg-p-screen">p.screen<a class="anchor" aria-label="anchor" href="#arg-p-screen"></a></dt>
@@ -177,8 +178,21 @@ NULL (default): 10.</p></dd>
 <dt id="arg-components">components<a class="anchor" aria-label="anchor" href="#arg-components"></a></dt>
 <dd><p>Character vector or NULL. For <code>"samba"</code>, the components to select, some of
 "covariates", "ranef" (the correlations of the random effects), "variance" (the variance function)
-and "autocorrelation" (the correlation of the residuals). NULL (default): all four, without
-"covariates" when <code>covariates</code> is NULL.</p></dd>
+and "autocorrelation" (the correlation of the residuals). NULL (default): "covariates" when
+<code>covariates</code> is given, "ranef", "variance" and "autocorrelation".</p></dd>
+
+
+<dt id="arg-variances-correlations">variances, correlations<a class="anchor" aria-label="anchor" href="#arg-variances-correlations"></a></dt>
+<dd><p>Lists or NULL. For <code>"samba"</code>, the candidate variance functions
+and correlation structures of the residuals, as for <code><a href="gcTMB.html">gcTMB</a></code>, e.g.
+<code>variances = list(varPower(), varIdent(form = ~ 1 | DAS))</code> and
+<code>correlations = list(corCAR1(form = ~ DAS | Plant_ID))</code>; <code>NULL</code> in <code>variances</code> is
+a constant variance, <code>"lognormal"</code> the exponential error model; names label them, e.g.
+<code>list(power = varPower())</code>. They are fitted to the residuals of the drawn curves (variance
+functions of <code>rate(.)</code> are not available there). <code>variances = NULL</code> (default): the
+error models of the paper (see Details); <code>correlations = NULL</code> (default): uncorrelated
+residuals, the correlation of <code>fit</code> if it has one, and <code>corCAR1</code> in the time variable of
+the model within the grouping factor of the random effects.</p></dd>
 
 
 <dt id="arg-followup">followup<a class="anchor" aria-label="anchor" href="#arg-followup"></a></dt>
@@ -225,18 +239,18 @@ round or step. For <code>"drop"</code>: the term dropped (as the rows of <code>d
 <code>"b1: Soil:Genotype"</code>), its number of coefficients (Df), likelihood ratio statistic (LR) and
 p-value (Pr(&gt;LR)) against the model of the round before, the log-likelihood, AIC, BIC and BICc of the
 model after the round, and its <code>fform</code> in short; <code>drop1</code>, the <code>drop1</code> table of each
-round (with the refits in their attribute <code>"fits"</code>), including the last one, where nothing was
-dropped. For <code>"scm"</code> and <code>"scm+"</code>, the path has the columns <code>Step</code> (<code>"forward"</code>,
+round, including the last one, where nothing was dropped. For <code>"scm"</code> and <code>"scm+"</code>, the path has the columns <code>Step</code> (<code>"forward"</code>,
 <code>"retest"</code> for a forward step that tried again the candidates set aside, or
 <code>"backward"</code>) and <code>Term</code>, the relation added or removed, before the same columns; and
 <code>steps</code> holds the table of each step, named e.g. <code>"forward 2"</code> or <code>"backward 1"</code>: the
 <code>drop1</code> tables of the backward steps, and in the forward steps a table of the candidates
-added one at a time, with the same columns (Df and LR of the added term) and the refits in its
-attribute <code>"fits"</code>. Also <code>notes</code>, the refits that failed or did not converge in each step;
+added one at a time, with the same columns (Df and LR of the added term). The refits of the steps
+are not kept, only their <code>fform</code> in short, in the attribute <code>"fforms"</code> of each table and in
+the column <code>fform</code> of the path: <code><a href="refit.html">refit()</a></code> gives back any model of the path. Also <code>notes</code>, the refits that failed or did not converge in each step;
 <code>method</code>, <code>criterion</code>, <code>p.drop</code> or <code>p.forward</code> and <code>p.backward</code>,
 <code>mechanistic</code>, the candidate relations <code>covariates</code> and <code>exploratory</code>, and
 <code>stop</code>, why the search stopped. For <code>"cossac"</code>, the path has the accepted relations
-(<code>Step</code> <code>"forward"</code> or <code>"backward"</code>, <code>"final backward"</code>, and e.g.
+(<code>Step</code> <code>"forward"</code> or <code>"backward"</code>, and e.g.
 <code>"SCM+ forward"</code> for <code>followup</code>); <code>steps</code> holds, for each iteration, the relations
 tried in order, with the p-value of their test on the random effects (<code>p.screen</code>), their
 likelihood ratio test and criteria, and whether the fit was new or fitted before, and the tests of
@@ -302,41 +316,42 @@ the first one that passes the likelihood ratio test (added at p &lt; <code>p.for
 criterion, is accepted, and the next iteration starts from the new model with the step opposite to
 the one accepted (the first with the backward step). A model fitted before is not fitted again, and a
 move back to a model of the path is not tried (as in the example of the paper). The search stops when
-neither step accepts a relation. The thresholds are those of SCM, 0.01 and 0.001, stricter than the
-paper's 0.05 and 0.01, to guard against relations that enter by chance; for the same reason, a final
-backward elimination by refits, as in SCM, removes the relations whose p-value is then above
-<code>p.backward</code>.</p>
-<p><code>method = "samba"</code> is SAMBA (Prague &amp; Lavielle 2022). In each iteration, the random effects are
-drawn <code>nsamples</code> times from their conditional distribution under the current model, and four
-components of the model are selected from the draws, without refits (<code>components</code>, all by
-default): the covariates, by a linear regression of the averaged individual parameters (on the scale
-of the link) of each parameter with a random intercept on the candidate relations, among all
-hierarchical subsets (an interaction only with the terms it contains) for at most 10 candidates on a
-parameter, a stepwise search otherwise; the correlations of the random effects, as the blocks of
-correlated random effects (<code>rform = b1 + b2 ~ 1 | ID</code> for a block, separate terms for
-uncorrelated ones) that fit the random effects of these regressions best, blocks of up to k + 1
-random effects in iteration k; and the variance function (constant, <code>varPower</code> or
-<code>varConstPower</code> of the fitted curve, or the lognormal family) together with the correlation of
-the residuals (none, <code>corCAR1</code>, <code>corExp</code> with a nugget, <code>corGaus</code> with or without a
-nugget, in the time within the levels of the random effect), fitted to the residuals of the drawn
-curves. The model with the selected components is fitted, from the estimates of the current model
-(and of the residual fits), and the next iteration starts from it; the search stops when the
-selection gives the current model again, or one fitted before. The result is the model of the path
-with the smallest BICc (usually the last). With <code>criterion = "p"</code> (default), a covariate enters
-the regression as a likelihood ratio test at p &lt; <code>p.forward</code> would (its penalty is the quantile
-of that test), and a final backward elimination by refits, as in SCM, removes the relations whose
-p-value is above <code>p.backward</code>: as conservative as SCM. The structures, which are not all nested
-(e.g. <code>varPower</code> against the lognormal family), are chosen by BICc, with the penalty log N per
-covariance of the random effects (N levels) and log n per parameter of the residuals (n
-observations), as in the paper. With <code>criterion = "AIC"</code>, <code>"BIC"</code> or <code>"BICc"</code>, all
-components are chosen by that criterion, as in the paper (log N per coefficient of a covariate, for
-BIC and BICc), without the backward elimination. The variance function and the correlation of the
-residuals are selected for the gaussian and lognormal families only, and the blocks only for random
+neither step accepts a relation. The thresholds are those of the paper (and Monolix), 0.05 and 0.01.
+The one extension of the paper is the interactions among the candidate relations.</p>
+<p><code>method = "samba"</code> is SAMBA (Prague &amp; Lavielle 2022). In each iteration k, the random effects
+are drawn <code>nsamples</code> times from their conditional distribution under the current model and
+averaged, and the components of the next model are selected from the draws, without refits
+(<code>components</code>), by <code>criterion</code> (BICc by default, AIC or BIC): the covariates, by a linear
+regression of the individual parameters (on the scale of the link) of each parameter with a random
+intercept on the candidate relations, among all hierarchical subsets (an interaction only with the
+terms it contains) for at most 10 candidates on a parameter, a stepwise search otherwise (penalty 2,
+or log N for N individuals, per coefficient); the correlations of the random effects, as the blocks
+of correlated random effects (<code>rform = b1 + b2 ~ 1 | ID</code> for a block, separate terms for
+uncorrelated ones) that fit the random effects of these regressions best, with blocks of at most k
+random effects in iteration k, so none in the first (penalty 2 or log N per covariance); and the
+residual model, fitted to the residuals of the drawn curves (penalty 2, log N for BIC or log n for
+BICc, with n observations, per parameter): the variance function among <code>variances</code>, by default
+the error models of the paper that gcTMB has, constant, proportional (<code>varPower(fixed = 1)</code>),
+combined1 (<code>varConstPower(fixed = list(power = 1))</code>) and exponential (the lognormal family);
+the paper's combined2 is not available. The residual model of <code>fit</code> is a candidate too. The
+model with the selected components is fitted, once, and the next iteration starts from it; the
+search stops when the selection gives the current model again, which is the result, as in the paper
+(or when it returns to a model fitted before, where the paper's procedure would cycle; the result is
+then the last model). The extensions of the paper: the interactions among the candidate relations,
+and the correlation of the residuals, selected jointly with the variance function among
+<code>correlations</code> (with uncorrelated residuals and the correlation of <code>fit</code>), by default a
+continuous-time AR(1) in the time variable within the grouping factor of the random effects, e.g.
+<code>corCAR1(form = ~ DAS | Plant_ID)</code>. The residual
+model is selected for the gaussian and lognormal families only, and the blocks only for random
 intercepts on one grouping factor; the other structures of the starting model are kept.</p>
-<p>For <code>"cossac"</code> and <code>"samba"</code>, the starting model needs random effects (<code>rform</code>). The
-random effects of a parameter are those of its random intercept (of several terms, the one with the
-most levels); the covariates are taken at the levels of its grouping factor (their mean, or the most
-frequent level of a factor, if they vary within a level, with a warning). The draws use the
+<p>For <code>"cossac"</code> and <code>"samba"</code>, the starting model needs random effects (<code>rform</code>) on a
+single grouping factor, the individuals of the methods (e.g. <code>rform = b1 + b2 ~ 1 | Plant_ID</code>);
+a model with several levels of random effects, such as plants and plots or <code>| Plot_ID/Plant_ID</code>,
+is an error. Select the covariates on a model with one grouping factor and add the other levels to
+the result by <code><a href="refit.html">refit</a></code>, or use <code>"scm"</code> or <code>"scm+"</code>, which refit every
+candidate. The random effects of a parameter are those of its random intercept, and the covariates
+are taken at the levels of the grouping factor (their mean, or the most frequent level of a factor,
+if they vary within a level, with a warning). The draws use the
 Laplace approximation of the conditional distribution (normal, at the conditional modes), and are
 random: use <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> for a reproducible path. The refits run one at a time, as each depends on
 the one before.</p>
@@ -396,8 +411,8 @@ pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamic
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cm</span> <span class="op">&lt;-</span> <span class="fu">createmodel</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  <span style="color: #00BB00;">0.03 s per fit</span> (original fit took 0.03 s)  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 2/2 100%  <span style="color: #00BB00;">0.03 s per fit</span> (original fit took 0.03 s)           </span>
+[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  <span style="color: #00BB00;">0.04 s per fit</span> (original fit took 0.03 s)  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 2/2 100%  <span style="color: #00BB00;">0.04 s per fit</span> (original fit took 0.03 s)           </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Round 1: dropped b2: trt (p = 0.661)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Round 2: nothing dropped (all p-values are at most p.drop = 0.05).</span>
 <span class="r-in"><span><span class="va">cm</span></span></span>
@@ -458,9 +473,9 @@ pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamic
 <span class="r-in"><span><span class="va">fit0</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">createmodel</span><span class="op">(</span><span class="va">fit0</span>, method <span class="op">=</span> <span class="st">"scm+"</span>, covariates <span class="op">=</span> <span class="op">~</span> <span class="va">trt</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  <span style="color: #BBBB00;">0.04 s per fit</span> (original fit took 0.01 s)  &lt;1 s left
-[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  <span style="color: #BBBB00;">0.04 s per fit</span> (original fit took 0.01 s)  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 3/3 100%  <span style="color: #BBBB00;">0.03 s per fit</span> (original fit took 0.01 s)           </span>
+[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  <span style="color: #BBBB00;">0.05 s per fit</span> (original fit took 0.01 s)  &lt;1 s left
+[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  <span style="color: #BBBB00;">0.05 s per fit</span> (original fit took 0.01 s)  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 3/3 100%  <span style="color: #BBBB00;">0.05 s per fit</span> (original fit took 0.01 s)           </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Forward step 1: added b1: trt (p = 0.0011); set aside: 1</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Forward step 2: nothing added; the candidates set aside are tried again.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Forward step 3: nothing added (no p-value below p.forward = 0.01).</span>

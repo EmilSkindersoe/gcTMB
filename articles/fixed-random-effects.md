@@ -220,8 +220,8 @@ statistic against the full model with its p-value, the same as
 [`anova()`](https://rdrr.io/r/stats/anova.html) of the two fits gives.
 BICc (Delattre, Lavielle and Poursat, 2014; see
 [`?criteria`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md))
-counts the coefficients of covariates that are constant within a plant,
-such as the soil and the genotype, with the logarithm of the 320 plants
+counts the coefficients of the parameters with random effects, here all
+those of $`b_1`$ and $`b_2`$, with the logarithm of the 320 plants
 instead of that of the 4315 observations, so for the fixed effects of a
 design with repeated measurements it penalises by the number of
 experimental units. The column `converged` flags fits that fail
@@ -370,17 +370,26 @@ model with the other step, and a model on the path is not visited again.
 SAMBA (Prague & Lavielle, 2022) selects, in each iteration and from the
 draws alone, the covariates of each parameter (by a linear regression of
 the drawn individual parameters on the candidates), the blocks of
-correlated random effects, and the variance function together with the
-correlation of the residuals (fitted to the residuals of the drawn
-curves). The best residual models are confirmed by refits, the model
-with the lowest BICc goes on to the next iteration, and the search stops
-when the selection gives the same model again.
+correlated random effects (none in the first iteration, blocks of at
+most k random effects in iteration k), and the residual error model
+(fitted to the residuals of the drawn curves), all by BICc. The model
+with the selected components is fitted once, and the search stops when
+the selection gives the same model again, which is the result. The error
+models are by default those of the paper: constant, proportional,
+combined (a constant plus a proportional term) and exponential (the
+lognormal family); `variances` replaces them with your own candidates,
+e.g. `variances = list(varPower(), varIdent(form = ~ 1 | DAS))`, and the
+correlation of the residuals is selected together with the variance
+function, among uncorrelated residuals, the correlation of the starting
+model and, by default, a continuous-time AR(1) within the individuals
+(e.g. `corCAR1(form = ~ DAS | Plant_ID)`); `correlations` replaces the
+last with your own candidates.
 
-Both are as conservative as SCM, to avoid relations that enter by
-chance: a relation enters at p \< 0.01, and a final backward elimination
-by refits removes those whose p-value is then above 0.001. The
-structures of SAMBA, which are not all nested (e.g. `varPower` against
-the lognormal family), are chosen by BICc.
+Both follow their papers. COSSAC accepts a relation at the likelihood
+ratio thresholds of the paper and Monolix (added at p \< 0.05, removed
+at p \> 0.01), and SAMBA selects by BICc, which penalises each
+coefficient of a parameter with random effects by the log of the number
+of individuals.
 
 The draws cannot inform the relations on parameters without random
 effects (here `b3`), so both methods leave them out, with a warning.

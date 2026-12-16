@@ -9,7 +9,7 @@ between growth models fitted to the same data."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,7 +27,6 @@ between growth models fitted to the same data."><meta property="og:image" conten
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
-    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -88,20 +87,19 @@ bridge criterion BC = -2L + n^(2/3) (1 + 1/2 + ... + 1/k). The suffix sc marks t
 corrections (sc for sample-size correction): AICsc = AIC + 2k(k + 1)/(n - k - 1) (often called
 AICc), BICsc = BIC + k(k + 2)log(n)/(n - k - 2) and HQICsc = -2L + 2k log(log(n)) n/(n - k - 2).
 All are smaller for better models.</p>
-<p>BICc is the BIC of mixed models of Delattre, Lavielle and Poursat (2014), which penalises each
-parameter by the log of the number of independent units that inform it, extended to several levels
-of random effects (e.g. plants within plots) as in Cho, Wu and Naveiras (2022) for two levels:
-BICc = -2L + sum of the penalties of the k parameters, with</p><ul><li><p>log(N_g) for each variance and correlation of the random effects of a term with N_g levels
-(e.g. log(64) for those of 64 plots and log(320) for those of 320 plants within them);</p></li>
-<li><p>for each free coefficient of a parameter (a column of its design), log(N_g) of the term with
-the fewest levels whose random effects on that parameter span the column: a random intercept and
-a column constant within the levels (the intercept, or a covariate of the curves, such as a
-treatment of the plots), or a random slope in the same column; e.g. log(64) for a genotype of
-the plots on b1 with random effects of plots and plants, log(320) for a covariate of the plants;</p></li>
-<li><p>log(n) for the other coefficients (of parameters without random effects, or of covariates
-that vary within the curves) and for the residual parameters (the residual standard deviation or
-dispersion, the variance function and the correlation structure).</p></li>
-</ul><p>Without random effects BICc is BIC.</p>
+<p>BICc is the BIC of mixed models of Delattre, Lavielle and Poursat (2014), which penalises the
+parameters informed by the individuals (the levels of the random effects) by the log of their
+number N instead of that of the n observations: BICc = -2L + sum of the penalties of the k
+parameters, with</p><ul><li><p>log(N) for each free coefficient of a parameter with random effects (its intercept and the
+coefficients of its covariates), e.g. log(320) for those of b1 with random effects of 320 plants;</p></li>
+<li><p>log(N) for each variance and correlation of the random effects;</p></li>
+<li><p>log(n) for the coefficients of the parameters without random effects and for the residual
+parameters (the residual standard deviation or dispersion, the variance function and the
+correlation structure).</p></li>
+</ul><p>The criterion assumes one level of random effects. For a model with several grouping factors (e.g.
+plants and plots), the rule is applied per parameter: N of the random effect term of the parameter
+with the fewest levels for its coefficients, and N of each term for its own variances.
+Without random effects BICc is BIC.</p>
 <p>The goodness-of-fit criteria come in a conditional version (suffix .c), with the curves of the
 groups including their random effects, and a marginal version (suffix .m), with the population
 curve of the fixed effects. The conditional versions use the residuals r = y - f(t) of the
@@ -125,10 +123,7 @@ with p the number of free coefficients. R2 and CCC are larger for better models.
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Cho, S.-J., Wu, H. and Naveiras, M. (2022). The effective sample size in Bayesian information
-criterion for level-specific fixed and random effects selection in a two-level nested model.
-arXiv:2206.11880.</p>
-<p>Delattre, M., Lavielle, M. and Poursat, M.-A. (2014). A note on BIC in mixed-effects models.
+    <p>Delattre, M., Lavielle, M. and Poursat, M.-A. (2014). A note on BIC in mixed-effects models.
 Electronic Journal of Statistics 8, 456-475.</p>
 <p>Nakagawa, S. and Schielzeth, H. (2013). A general and simple method for obtaining R2 from
 generalized linear mixed-effects models. Methods in Ecology and Evolution 4, 133-142.</p>

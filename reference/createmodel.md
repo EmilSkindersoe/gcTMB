@@ -27,6 +27,8 @@ createmodel(
   p.screen = NULL,
   nsamples = NULL,
   components = NULL,
+  variances = NULL,
+  correlations = NULL,
   followup = NULL,
   maxsteps = Inf,
   progress = TRUE,
@@ -63,10 +65,9 @@ print(x, digits = max(getOption("digits") - 2L, 3L), ...)
   [`criteria`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md))
   the term whose removal lowers the criterion the most. For `"cossac"`:
   "p" (default) accepts by likelihood ratio tests, the others if the
-  criterion decreases. For `"samba"`: "p" (default) selects the
-  covariates at the thresholds of the likelihood ratio tests and the
-  structures by BICc; "AIC", "BIC" or "BICc" selects all by that
-  criterion. `"scm"` and `"scm+"` use the p-values.
+  criterion decreases. For `"samba"`: "BICc" (default), "AIC" or "BIC"
+  selects all components by that criterion, as in the paper; "p" is not
+  available. `"scm"` and `"scm+"` use the p-values.
 
 - p.drop:
 
@@ -115,9 +116,10 @@ print(x, digits = max(getOption("digits") - 2L, 3L), ...)
 
   Numeric or NULL. The thresholds of the likelihood ratio tests: a
   relation is added if its p-value is below `p.forward` and removed if
-  it is above `p.backward` (for `"samba"`, the regression of the
-  covariates and the final backward elimination; also those of
-  `followup`). NULL (default): 0.01 and 0.001.
+  it is above `p.backward` (also those of `followup`; for `"samba"`,
+  only those of `followup`). NULL (default): 0.01 and 0.001 for `"scm"`
+  and `"scm+"`, 0.05 and 0.01 for `"cossac"` and `"samba"`, as in the
+  paper and Monolix.
 
 - p.screen:
 
@@ -137,8 +139,24 @@ print(x, digits = max(getOption("digits") - 2L, 3L), ...)
   Character vector or NULL. For `"samba"`, the components to select,
   some of "covariates", "ranef" (the correlations of the random
   effects), "variance" (the variance function) and "autocorrelation"
-  (the correlation of the residuals). NULL (default): all four, without
-  "covariates" when `covariates` is NULL.
+  (the correlation of the residuals). NULL (default): "covariates" when
+  `covariates` is given, "ranef", "variance" and "autocorrelation".
+
+- variances, correlations:
+
+  Lists or NULL. For `"samba"`, the candidate variance functions and
+  correlation structures of the residuals, as for
+  [`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md),
+  e.g. `variances = list(varPower(), varIdent(form = ~ 1 | DAS))` and
+  `correlations = list(corCAR1(form = ~ DAS | Plant_ID))`; `NULL` in
+  `variances` is a constant variance, `"lognormal"` the exponential
+  error model; names label them, e.g. `list(power = varPower())`. They
+  are fitted to the residuals of the drawn curves (variance functions of
+  `rate(.)` are not available there). `variances = NULL` (default): the
+  error models of the paper (see Details); `correlations = NULL`
+  (default): uncorrelated residuals, the correlation of `fit` if it has
+  one, and `corCAR1` in the time variable of the model within the
+  grouping factor of the random effects.
 
 - followup:
 
@@ -190,35 +208,37 @@ dropped (as the rows of `drop1`, e.g. `"b1: Soil:Genotype"`), its number
 of coefficients (Df), likelihood ratio statistic (LR) and p-value
 (Pr(\>LR)) against the model of the round before, the log-likelihood,
 AIC, BIC and BICc of the model after the round, and its `fform` in
-short; `drop1`, the `drop1` table of each round (with the refits in
-their attribute `"fits"`), including the last one, where nothing was
-dropped. For `"scm"` and `"scm+"`, the path has the columns `Step`
-(`"forward"`, `"retest"` for a forward step that tried again the
-candidates set aside, or `"backward"`) and `Term`, the relation added or
-removed, before the same columns; and `steps` holds the table of each
-step, named e.g. `"forward 2"` or `"backward 1"`: the `drop1` tables of
-the backward steps, and in the forward steps a table of the candidates
-added one at a time, with the same columns (Df and LR of the added term)
-and the refits in its attribute `"fits"`. Also `notes`, the refits that
-failed or did not converge in each step; `method`, `criterion`, `p.drop`
-or `p.forward` and `p.backward`, `mechanistic`, the candidate relations
+short; `drop1`, the `drop1` table of each round, including the last one,
+where nothing was dropped. For `"scm"` and `"scm+"`, the path has the
+columns `Step` (`"forward"`, `"retest"` for a forward step that tried
+again the candidates set aside, or `"backward"`) and `Term`, the
+relation added or removed, before the same columns; and `steps` holds
+the table of each step, named e.g. `"forward 2"` or `"backward 1"`: the
+`drop1` tables of the backward steps, and in the forward steps a table
+of the candidates added one at a time, with the same columns (Df and LR
+of the added term). The refits of the steps are not kept, only their
+`fform` in short, in the attribute `"fforms"` of each table and in the
+column `fform` of the path:
+[`refit()`](https://emilskindersoe.github.io/gcTMB/reference/refit.md)
+gives back any model of the path. Also `notes`, the refits that failed
+or did not converge in each step; `method`, `criterion`, `p.drop` or
+`p.forward` and `p.backward`, `mechanistic`, the candidate relations
 `covariates` and `exploratory`, and `stop`, why the search stopped. For
 `"cossac"`, the path has the accepted relations (`Step` `"forward"` or
-`"backward"`, `"final backward"`, and e.g. `"SCM+ forward"` for
-`followup`); `steps` holds, for each iteration, the relations tried in
-order, with the p-value of their test on the random effects
-(`p.screen`), their likelihood ratio test and criteria, and whether the
-fit was new or fitted before, and the tests of all relations in its
-attribute `"screen"`; also `runs`, the number of refits. For `"samba"`,
-the path has a row for each iteration with what it changed (`Term`), and
-the columns `ranef` (the blocks of correlated random effects),
-`variance` and `correlation`; `steps` holds for each iteration the
-covariate models evaluated for each parameter, the blocks, and the
-residual models, by criterion; `selected` is the row of the path of the
-model SAMBA chose; `components`. For both, `identified` is the model
-identified by COSSAC or SAMBA alone (before `followup`), `scm` the
-relations on parameters without random effects, and `followup`. `print`
-shows the path as a table.
+`"backward"`, and e.g. `"SCM+ forward"` for `followup`); `steps` holds,
+for each iteration, the relations tried in order, with the p-value of
+their test on the random effects (`p.screen`), their likelihood ratio
+test and criteria, and whether the fit was new or fitted before, and the
+tests of all relations in its attribute `"screen"`; also `runs`, the
+number of refits. For `"samba"`, the path has a row for each iteration
+with what it changed (`Term`), and the columns `ranef` (the blocks of
+correlated random effects), `variance` and `correlation`; `steps` holds
+for each iteration the covariate models evaluated for each parameter,
+the blocks, and the residual models, by criterion; `selected` is the row
+of the path of the model SAMBA chose; `components`. For both,
+`identified` is the model identified by COSSAC or SAMBA alone (before
+`followup`), `scm` the relations on parameters without random effects,
+and `followup`. `print` shows the path as a table.
 
 ## Details
 
@@ -296,60 +316,62 @@ accepted, and the next iteration starts from the new model with the step
 opposite to the one accepted (the first with the backward step). A model
 fitted before is not fitted again, and a move back to a model of the
 path is not tried (as in the example of the paper). The search stops
-when neither step accepts a relation. The thresholds are those of SCM,
-0.01 and 0.001, stricter than the paper's 0.05 and 0.01, to guard
-against relations that enter by chance; for the same reason, a final
-backward elimination by refits, as in SCM, removes the relations whose
-p-value is then above `p.backward`.
+when neither step accepts a relation. The thresholds are those of the
+paper (and Monolix), 0.05 and 0.01. The one extension of the paper is
+the interactions among the candidate relations.
 
-`method = "samba"` is SAMBA (Prague & Lavielle 2022). In each iteration,
-the random effects are drawn `nsamples` times from their conditional
-distribution under the current model, and four components of the model
-are selected from the draws, without refits (`components`, all by
-default): the covariates, by a linear regression of the averaged
-individual parameters (on the scale of the link) of each parameter with
-a random intercept on the candidate relations, among all hierarchical
-subsets (an interaction only with the terms it contains) for at most 10
-candidates on a parameter, a stepwise search otherwise; the correlations
-of the random effects, as the blocks of correlated random effects
-(`rform = b1 + b2 ~ 1 | ID` for a block, separate terms for uncorrelated
-ones) that fit the random effects of these regressions best, blocks of
-up to k + 1 random effects in iteration k; and the variance function
-(constant, `varPower` or `varConstPower` of the fitted curve, or the
-lognormal family) together with the correlation of the residuals (none,
-`corCAR1`, `corExp` with a nugget, `corGaus` with or without a nugget,
-in the time within the levels of the random effect), fitted to the
-residuals of the drawn curves. The model with the selected components is
-fitted, from the estimates of the current model (and of the residual
-fits), and the next iteration starts from it; the search stops when the
-selection gives the current model again, or one fitted before. The
-result is the model of the path with the smallest BICc (usually the
-last). With `criterion = "p"` (default), a covariate enters the
-regression as a likelihood ratio test at p \< `p.forward` would (its
-penalty is the quantile of that test), and a final backward elimination
-by refits, as in SCM, removes the relations whose p-value is above
-`p.backward`: as conservative as SCM. The structures, which are not all
-nested (e.g. `varPower` against the lognormal family), are chosen by
-BICc, with the penalty log N per covariance of the random effects (N
-levels) and log n per parameter of the residuals (n observations), as in
-the paper. With `criterion = "AIC"`, `"BIC"` or `"BICc"`, all components
-are chosen by that criterion, as in the paper (log N per coefficient of
-a covariate, for BIC and BICc), without the backward elimination. The
-variance function and the correlation of the residuals are selected for
-the gaussian and lognormal families only, and the blocks only for random
-intercepts on one grouping factor; the other structures of the starting
-model are kept.
+`method = "samba"` is SAMBA (Prague & Lavielle 2022). In each iteration
+k, the random effects are drawn `nsamples` times from their conditional
+distribution under the current model and averaged, and the components of
+the next model are selected from the draws, without refits
+(`components`), by `criterion` (BICc by default, AIC or BIC): the
+covariates, by a linear regression of the individual parameters (on the
+scale of the link) of each parameter with a random intercept on the
+candidate relations, among all hierarchical subsets (an interaction only
+with the terms it contains) for at most 10 candidates on a parameter, a
+stepwise search otherwise (penalty 2, or log N for N individuals, per
+coefficient); the correlations of the random effects, as the blocks of
+correlated random effects (`rform = b1 + b2 ~ 1 | ID` for a block,
+separate terms for uncorrelated ones) that fit the random effects of
+these regressions best, with blocks of at most k random effects in
+iteration k, so none in the first (penalty 2 or log N per covariance);
+and the residual model, fitted to the residuals of the drawn curves
+(penalty 2, log N for BIC or log n for BICc, with n observations, per
+parameter): the variance function among `variances`, by default the
+error models of the paper that gcTMB has, constant, proportional
+(`varPower(fixed = 1)`), combined1
+(`varConstPower(fixed = list(power = 1))`) and exponential (the
+lognormal family); the paper's combined2 is not available. The residual
+model of `fit` is a candidate too. The model with the selected
+components is fitted, once, and the next iteration starts from it; the
+search stops when the selection gives the current model again, which is
+the result, as in the paper (or when it returns to a model fitted
+before, where the paper's procedure would cycle; the result is then the
+last model). The extensions of the paper: the interactions among the
+candidate relations, and the correlation of the residuals, selected
+jointly with the variance function among `correlations` (with
+uncorrelated residuals and the correlation of `fit`), by default a
+continuous-time AR(1) in the time variable within the grouping factor of
+the random effects, e.g. `corCAR1(form = ~ DAS | Plant_ID)`. The
+residual model is selected for the gaussian and lognormal families only,
+and the blocks only for random intercepts on one grouping factor; the
+other structures of the starting model are kept.
 
 For `"cossac"` and `"samba"`, the starting model needs random effects
-(`rform`). The random effects of a parameter are those of its random
-intercept (of several terms, the one with the most levels); the
-covariates are taken at the levels of its grouping factor (their mean,
-or the most frequent level of a factor, if they vary within a level,
-with a warning). The draws use the Laplace approximation of the
-conditional distribution (normal, at the conditional modes), and are
-random: use [`set.seed()`](https://rdrr.io/r/base/Random.html) for a
-reproducible path. The refits run one at a time, as each depends on the
-one before.
+(`rform`) on a single grouping factor, the individuals of the methods
+(e.g. `rform = b1 + b2 ~ 1 | Plant_ID`); a model with several levels of
+random effects, such as plants and plots or `| Plot_ID/Plant_ID`, is an
+error. Select the covariates on a model with one grouping factor and add
+the other levels to the result by
+[`refit`](https://emilskindersoe.github.io/gcTMB/reference/refit.md), or
+use `"scm"` or `"scm+"`, which refit every candidate. The random effects
+of a parameter are those of its random intercept, and the covariates are
+taken at the levels of the grouping factor (their mean, or the most
+frequent level of a factor, if they vary within a level, with a
+warning). The draws use the Laplace approximation of the conditional
+distribution (normal, at the conditional modes), and are random: use
+[`set.seed()`](https://rdrr.io/r/base/Random.html) for a reproducible
+path. The refits run one at a time, as each depends on the one before.
 
 The relations on parameters without random effects (e.g. b3 of most
 models) cannot be informed by the draws, and COSSAC and SAMBA leave them
@@ -440,8 +462,8 @@ FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ trt, data = FabaHeights25)
 cm <- createmodel(fit)
 #> 
-[==========>         ] 1/2  50%  0.03 s per fit (original fit took 0.03 s)  <1 s left
-[====================] 2/2 100%  0.03 s per fit (original fit took 0.03 s)           
+[==========>         ] 1/2  50%  0.04 s per fit (original fit took 0.03 s)  <1 s left
+[====================] 2/2 100%  0.04 s per fit (original fit took 0.03 s)           
 #> Round 1: dropped b2: trt (p = 0.661)
 #> Round 2: nothing dropped (all p-values are at most p.drop = 0.05).
 cm
@@ -502,9 +524,9 @@ createmodel(fit, criterion = "BIC", mechanistic = b1 ~ trt)
 fit0 <- gcTMB(Height ~ DAS, data = FabaHeights25)
 createmodel(fit0, method = "scm+", covariates = ~ trt)
 #> 
-[======>             ] 1/3  33%  0.04 s per fit (original fit took 0.01 s)  <1 s left
-[=============>      ] 2/3  67%  0.04 s per fit (original fit took 0.01 s)  <1 s left
-[====================] 3/3 100%  0.03 s per fit (original fit took 0.01 s)           
+[======>             ] 1/3  33%  0.05 s per fit (original fit took 0.01 s)  <1 s left
+[=============>      ] 2/3  67%  0.05 s per fit (original fit took 0.01 s)  <1 s left
+[====================] 3/3 100%  0.05 s per fit (original fit took 0.01 s)           
 #> Forward step 1: added b1: trt (p = 0.0011); set aside: 1
 #> Forward step 2: nothing added; the candidates set aside are tried again.
 #> Forward step 3: nothing added (no p-value below p.forward = 0.01).

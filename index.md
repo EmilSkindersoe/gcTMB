@@ -164,13 +164,6 @@ data:
 6.  [Simulation](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/simulation.pdf):
     simulation studies, including the recovery of the autocorrelation
     parameter and of a variance function.
-7.  [Building a model: SCM and
-    SAMBA](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/model-building.pdf):
-    automatic model building with
-    [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md):
-    stepwise covariate modelling (SCM+) and SAMBA on the same data,
-    compared, and how SAMBA builds the random effects and the residual
-    structure (variance function and residual correlation).
 
 [The
 overview](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/gcTMB.pdf)
@@ -497,7 +490,7 @@ and used in the vignettes:
 
 | Data set | Content | Response | Used in |
 |----|----|----|----|
-| `FabaHeights26` | Heights of 320 faba bean plants in a 2026 field trial: four genotypes on two soil types, irrigated or not, 14 days between 28 and 122 days after sowing | Height (cm) | [`vignette("gcTMB")`](https://emilskindersoe.github.io/gcTMB/articles/gcTMB.md); [`vignette("correlation")`](https://emilskindersoe.github.io/gcTMB/articles/correlation.md), with autocorrelation; [`vignette("variance")`](https://emilskindersoe.github.io/gcTMB/articles/variance.md); [`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md), with SCM+ and SAMBA |
+| `FabaHeights26` | Heights of 320 faba bean plants in a 2026 field trial: four genotypes on two soil types, irrigated or not, 14 days between 28 and 122 days after sowing | Height (cm) | [`vignette("gcTMB")`](https://emilskindersoe.github.io/gcTMB/articles/gcTMB.md); [`vignette("correlation")`](https://emilskindersoe.github.io/gcTMB/articles/correlation.md), with autocorrelation; [`vignette("variance")`](https://emilskindersoe.github.io/gcTMB/articles/variance.md) |
 | `FabaFlowers26` | Flowers and pods of 96 plants of the same field trial: two genotypes on two soil types, irrigated or not, eight days between 59 and 84 days after sowing; new and running totals per plant | Counts | the example in [`?FabaFlowers26`](https://emilskindersoe.github.io/gcTMB/reference/FabaFlowers26.md) |
 | `FabaNodes26` | The flowers and pods of `FabaFlowers26` per node: date and number of the flowers and of the pods of each of 879 nodes of the same field trial. Not a growth curve: for the pod set per node, to combine with `FabaHeights26` and `FabaFlowers26` | Pods per flower | the example in [`?FabaNodes26`](https://emilskindersoe.github.io/gcTMB/reference/FabaNodes26.md) |
 | `FabaHeights25` | Heights of 25 faba bean plants, five at each of five treatment levels, eight days between 14 and 61 days after sowing (2025) | Height | [`vignette("growth-models")`](https://emilskindersoe.github.io/gcTMB/articles/growth-models.md), the examples above |

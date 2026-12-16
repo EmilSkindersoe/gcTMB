@@ -7,17 +7,11 @@ timetoTMB Methods
 ``` r
 # S3 method for class 'timetoTMB'
 print(x, n = NULL, ...)
-
-# S3 method for class 'timetoTMB'
-coef(object, ...)
-
-# S3 method for class 'timetoTMB'
-vcov(object, ...)
 ```
 
 ## Arguments
 
-- x, object:
+- x:
 
   A timetoTMB object, the result of
   [`timeto`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md).
@@ -32,10 +26,10 @@ vcov(object, ...)
 
 - ...:
 
-  Not used; the methods other than print (and nobs) warn about arguments
-  given here, e.g. an argument of gcTMB() by a misplaced parenthesis.
+  Not used.
 
 ## Value
 
-Estimated times to reach the levels of the asymptote, and their
-covariance matrix
+The object x, invisibly; its estimates and their covariance are given by
+`coef` and `vcov`, see
+[`estimatesTMB-methods`](https://emilskindersoe.github.io/gcTMB/reference/estimatesTMB-methods.md)

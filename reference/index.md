@@ -114,16 +114,12 @@
 - [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md)
   : Time to reach a level of the asymptote
 - [`print(`*`<timetoTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/timetoTMB-methods.md)
-  [`coef(`*`<timetoTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/timetoTMB-methods.md)
-  [`vcov(`*`<timetoTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/timetoTMB-methods.md)
   : timetoTMB Methods
 - [`profile(`*`<timetoTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/profile.timetoTMB.md)
   : Likelihood profiles of times to reach a level of the asymptote
 - [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
   : Maximum growth rate and its timing
 - [`print(`*`<maxrateTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/maxrateTMB-methods.md)
-  [`coef(`*`<maxrateTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/maxrateTMB-methods.md)
-  [`vcov(`*`<maxrateTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/maxrateTMB-methods.md)
   : maxrateTMB Methods
 - [`confint(`*`<maxrateTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/confint.maxrateTMB.md)
   : Confidence intervals for the maximum growth rate and its timing
@@ -132,13 +128,14 @@
 - [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md) :
   Area under the growth curve between two times
 - [`print(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/aucTMB-methods.md)
-  [`coef(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/aucTMB-methods.md)
-  [`vcov(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/aucTMB-methods.md)
   : aucTMB Methods
 - [`confint(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/confint.aucTMB.md)
   : Confidence intervals for the area under the curve
 - [`profile(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/profile.aucTMB.md)
   : Profile likelihood of the area under the curve
+- [`coef(`*`<estimatesTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/estimatesTMB-methods.md)
+  [`vcov(`*`<estimatesTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/estimatesTMB-methods.md)
+  : Estimates and covariance of the results of maxrate, timeto and auc
 - [`summary(`*`<maxrateTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
   [`summary(`*`<timetoTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)
   [`summary(`*`<aucTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/estimates-summary.md)

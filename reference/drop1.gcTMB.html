@@ -17,7 +17,7 @@ criterion the most, is dropped, and drop1 is called again on the smaller model."
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@ criterion the most, is dropped, and drop1 is called again on the smaller model."
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
-    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -189,8 +188,8 @@ parallel batch.</p>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  <span style="color: #00BB00;">0.03 s per fit</span> (original fit took 0.03 s)  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 2/2 100%  <span style="color: #00BB00;">0.03 s per fit</span> (original fit took 0.03 s)           </span>
+[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  <span style="color: #00BB00;">0.04 s per fit</span> (original fit took 0.03 s)  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 2/2 100%  <span style="color: #00BB00;">0.04 s per fit</span> (original fit took 0.03 s)           </span>
 <span class="r-in"><span><span class="va">d</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Single term deletions of the fixed effects of gcTMB model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fform: b1 + b2 ~ trt</span>

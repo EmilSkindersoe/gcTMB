@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,6 @@
     <li><a class="dropdown-item" href="articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="articles/simulation.html">Simulation</a></li>
-    <li><a class="dropdown-item" href="articles/model-building.html">Building a model: SCM and SAMBA</a></li>
     <li><a class="dropdown-item" href="articles/viewcurves.html">Exploring observed curves</a></li>
   </ul>
 </li>
@@ -136,8 +135,6 @@
 <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/variance.pdf" class="external-link">Variance functions</a>: heteroscedastic residuals, with a variance for each stratum, or a power of the fitted curve, its growth rate or a covariate, and how they trade off against random effects and autocorrelation.</li>
 <li>
 <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/simulation.pdf" class="external-link">Simulation</a>: simulation studies, including the recovery of the autocorrelation parameter and of a variance function.</li>
-<li>
-<a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/model-building.pdf" class="external-link">Building a model: SCM and SAMBA</a>: automatic model building with <code><a href="reference/createmodel.html">createmodel()</a></code>: stepwise covariate modelling (SCM+) and SAMBA on the same data, compared, and how SAMBA builds the random effects and the residual structure (variance function and residual correlation).</li>
 </ol>
 <p><a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/gcTMB.pdf" class="external-link">The overview</a> shows most of the features in one document. Each function has a help page, and <code><a href="reference/gcTMB.html">?gcTMB</a></code> describes the models in detail.</p>
 </div>
@@ -505,7 +502,8 @@
 <td>Heights of 320 faba bean plants in a 2026 field trial: four genotypes on two soil types, irrigated or not, 14 days between 28 and 122 days after sowing</td>
 <td>Height (cm)</td>
 <td>
-<code><a href="articles/gcTMB.html">vignette("gcTMB")</a></code>; <code><a href="articles/correlation.html">vignette("correlation")</a></code>, with autocorrelation; <code><a href="articles/variance.html">vignette("variance")</a></code>; <code><a href="articles/model-building.html">vignette("model-building")</a></code>, with SCM+ and SAMBA</td>
+<code><a href="articles/gcTMB.html">vignette("gcTMB")</a></code>; <code><a href="articles/correlation.html">vignette("correlation")</a></code>, with autocorrelation; <code><a href="articles/variance.html">vignette("variance")</a></code>
+</td>
 </tr>
 <tr>
 <td><code>FabaFlowers26</code></td>

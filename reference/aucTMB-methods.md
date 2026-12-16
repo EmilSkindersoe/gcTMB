@@ -7,17 +7,11 @@ aucTMB Methods
 ``` r
 # S3 method for class 'aucTMB'
 print(x, n = NULL, ...)
-
-# S3 method for class 'aucTMB'
-coef(object, ...)
-
-# S3 method for class 'aucTMB'
-vcov(object, ...)
 ```
 
 ## Arguments
 
-- x, object:
+- x:
 
   An aucTMB object, the result of
   [`auc`](https://emilskindersoe.github.io/gcTMB/reference/auc.md).
@@ -29,9 +23,10 @@ vcov(object, ...)
 
 - ...:
 
-  Not used; the methods other than print warn about arguments given
-  here.
+  Not used.
 
 ## Value
 
-The estimated areas under the curves, and their covariance matrix
+The object x, invisibly; its estimates and their covariance are given by
+`coef` and `vcov`, see
+[`estimatesTMB-methods`](https://emilskindersoe.github.io/gcTMB/reference/estimatesTMB-methods.md)

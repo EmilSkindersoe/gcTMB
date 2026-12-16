@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,7 +44,6 @@
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
-    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul>
 </li>
@@ -289,13 +288,17 @@ coefficients removed (Df), the log-likelihood and the criteria of each
 refit, and the likelihood ratio statistic against the full model with
 its p-value, the same as <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of the two fits gives.
 BICc (Delattre, Lavielle and Poursat, 2014; see <code><a href="../reference/criteria.html">?criteria</a></code>)
-counts the coefficients of covariates that are constant within a plant,
-such as the soil and the genotype, with the logarithm of the 320 plants
-instead of that of the 4315 observations, so for the fixed effects of a
-design with repeated measurements it penalises by the number of
-experimental units. The column <code>converged</code> flags fits that
-fail <code><a href="../reference/converged.html">converged()</a></code>, whose tests and criteria are not
-reliable; the reasons are in <code>attr(d, "reasons")</code>.</p>
+counts the coefficients of the parameters with random effects, here all
+those of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>,
+with the logarithm of the 320 plants instead of that of the 4315
+observations, so for the fixed effects of a design with repeated
+measurements it penalises by the number of experimental units. The
+column <code>converged</code> flags fits that fail
+<code><a href="../reference/converged.html">converged()</a></code>, whose tests and criteria are not reliable; the
+reasons are in <code>attr(d, "reasons")</code>.</p>
 <p>The refits are kept in <code>attr(d, "fits")</code>, named by the
 rows, so the next step starts from the model without the term chosen,
 the one with the largest p-value or whose removal lowers the chosen
@@ -429,17 +432,27 @@ again.</p>
 <p>SAMBA (Prague &amp; Lavielle, 2022) selects, in each iteration and
 from the draws alone, the covariates of each parameter (by a linear
 regression of the drawn individual parameters on the candidates), the
-blocks of correlated random effects, and the variance function together
-with the correlation of the residuals (fitted to the residuals of the
-drawn curves). The best residual models are confirmed by refits, the
-model with the lowest BICc goes on to the next iteration, and the search
-stops when the selection gives the same model again.</p>
-<p>Both are as conservative as SCM, to avoid relations that enter by
-chance: a relation enters at p &lt; 0.01, and a final backward
-elimination by refits removes those whose p-value is then above 0.001.
-The structures of SAMBA, which are not all nested
-(e.g. <code>varPower</code> against the lognormal family), are chosen by
-BICc.</p>
+blocks of correlated random effects (none in the first iteration, blocks
+of at most k random effects in iteration k), and the residual error
+model (fitted to the residuals of the drawn curves), all by BICc. The
+model with the selected components is fitted once, and the search stops
+when the selection gives the same model again, which is the result. The
+error models are by default those of the paper: constant, proportional,
+combined (a constant plus a proportional term) and exponential (the
+lognormal family); <code>variances</code> replaces them with your own
+candidates,
+e.g. <code>variances = list(varPower(), varIdent(form = ~ 1 | DAS))</code>,
+and the correlation of the residuals is selected together with the
+variance function, among uncorrelated residuals, the correlation of the
+starting model and, by default, a continuous-time AR(1) within the
+individuals (e.g. <code>corCAR1(form = ~ DAS | Plant_ID)</code>);
+<code>correlations</code> replaces the last with your own
+candidates.</p>
+<p>Both follow their papers. COSSAC accepts a relation at the likelihood
+ratio thresholds of the paper and Monolix (added at p &lt; 0.05, removed
+at p &gt; 0.01), and SAMBA selects by BICc, which penalises each
+coefficient of a parameter with random effects by the log of the number
+of individuals.</p>
 <p>The draws cannot inform the relations on parameters without random
 effects (here <code>b3</code>), so both methods leave them out, with a
 warning. <code>followup = "scm+"</code> searches them by SCM+ from the

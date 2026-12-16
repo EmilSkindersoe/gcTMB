@@ -39,13 +39,7 @@ go into each topic in depth:
 6.  *Simulation*
     ([`vignette("simulation")`](https://emilskindersoe.github.io/gcTMB/articles/simulation.md)):
     simulation studies, including the recovery of the autocorrelation
-    parameter and of a variance function;
-7.  *Building a model: SCM and SAMBA*
-    ([`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md)):
-    automatic model building with
-    [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md),
-    SCM+ and SAMBA compared on the same data, and how SAMBA builds the
-    random effects and the residual structure.
+    parameter and of a variance function.
 
 ## Growth models
 
@@ -414,19 +408,17 @@ createmodel(fitg, method = "scm+", covariates = c("Soil", "Treatment", "Soil:Tre
 
 `method = "cossac"` and `"samba"` work from the random effects drawn
 from their conditional distribution, and need far fewer refits; SAMBA
-also selects the correlations of the random effects, the variance
-function and the correlation of the residuals. `verbose = TRUE` reports
-each step and the model they identified:
+also selects the correlations of the random effects and the residual
+error model by BICc, as in its paper, and the correlation of the
+residuals (by default a continuous-time AR(1) within the individuals, or
+the candidates in `correlations`). `verbose = TRUE` reports each step
+and the model they identified:
 
 ``` r
 
 set.seed(1)
 createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment, verbose = TRUE)
 ```
-
-The vignette *Building a model: SCM and SAMBA*
-([`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md))
-compares SCM+ and SAMBA on the same data.
 
 `plot(type = "curves")` draws the curves of the plants and, next to
 them, the population curves of each soil type and genotype and their

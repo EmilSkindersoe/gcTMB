@@ -42,8 +42,8 @@ A ggplot object.
 ``` r
 fits <- fitmodels(Height ~ DAS, data=FabaHeights25, models=c("logistic", "gompertz", "hill"))
 #> 
-[======>             ] 1/3  33%  0.06 s per fit  ~2 s left
-[=============>      ] 2/3  67%  0.05 s per fit  <1 s left
-[====================] 3/3 100%  0.05 s per fit           
+[======>             ] 1/3  33%  0.11 s per fit  ~3 s left
+[=============>      ] 2/3  67%  0.08 s per fit  <1 s left
+[====================] 3/3 100%  0.08 s per fit           
 plot(fits)
 ```

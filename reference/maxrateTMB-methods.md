@@ -7,17 +7,11 @@ maxrateTMB Methods
 ``` r
 # S3 method for class 'maxrateTMB'
 print(x, n = NULL, ...)
-
-# S3 method for class 'maxrateTMB'
-coef(object, ...)
-
-# S3 method for class 'maxrateTMB'
-vcov(object, ...)
 ```
 
 ## Arguments
 
-- x, object:
+- x:
 
   A maxrateTMB object, the result of
   [`maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md).
@@ -36,5 +30,6 @@ vcov(object, ...)
 
 ## Value
 
-The estimates of the timing and value of the maximum growth rate, and
-their covariance matrix
+The object x, invisibly; its estimates and their covariance are given by
+`coef` and `vcov`, see
+[`estimatesTMB-methods`](https://emilskindersoe.github.io/gcTMB/reference/estimatesTMB-methods.md)

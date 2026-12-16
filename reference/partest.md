@@ -18,6 +18,25 @@ rates.
 ## Usage
 
 ``` r
+# S3 method for class 'estimatesTMB'
+partest(
+  x,
+  contrasts = c("dunnett", "tukey", "rest"),
+  parm = NULL,
+  ref = 1,
+  adjust = "single-step",
+  level = 0.95,
+  nsim = 1e+05,
+  ratio = FALSE,
+  by = NULL,
+  average = NULL,
+  cld = FALSE,
+  interaction = FALSE,
+  subset = NULL,
+  newdata = NULL,
+  ...
+)
+
 partest(x, ...)
 
 # S3 method for class 'gcTMB'
@@ -29,63 +48,6 @@ partest(
   adjust = "single-step",
   level = 0.95,
   nsim = 1e+05,
-  by = NULL,
-  average = NULL,
-  cld = FALSE,
-  interaction = FALSE,
-  subset = NULL,
-  newdata = NULL,
-  ...
-)
-
-# S3 method for class 'timetoTMB'
-partest(
-  x,
-  contrasts = c("dunnett", "tukey", "rest"),
-  parm = NULL,
-  ref = 1,
-  adjust = "single-step",
-  level = 0.95,
-  nsim = 1e+05,
-  ratio = FALSE,
-  by = NULL,
-  average = NULL,
-  cld = FALSE,
-  interaction = FALSE,
-  subset = NULL,
-  newdata = NULL,
-  ...
-)
-
-# S3 method for class 'maxrateTMB'
-partest(
-  x,
-  contrasts = c("dunnett", "tukey", "rest"),
-  parm = NULL,
-  ref = 1,
-  adjust = "single-step",
-  level = 0.95,
-  nsim = 1e+05,
-  ratio = FALSE,
-  by = NULL,
-  average = NULL,
-  cld = FALSE,
-  interaction = FALSE,
-  subset = NULL,
-  newdata = NULL,
-  ...
-)
-
-# S3 method for class 'aucTMB'
-partest(
-  x,
-  contrasts = c("dunnett", "tukey", "rest"),
-  parm = NULL,
-  ref = 1,
-  adjust = "single-step",
-  level = 0.95,
-  nsim = 1e+05,
-  ratio = FALSE,
   by = NULL,
   average = NULL,
   cld = FALSE,
@@ -110,11 +72,6 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   [`maxrate`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
   or [`auc`](https://emilskindersoe.github.io/gcTMB/reference/auc.md);
   or for print, a partestTMB object.
-
-- ...:
-
-  Not used by partest. For print with `latex=TRUE`, the arguments of
-  [`toLatex.partestTMB`](https://emilskindersoe.github.io/gcTMB/reference/toLatex.partestTMB.md).
 
 - contrasts:
 
@@ -187,6 +144,13 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   Integer. Number of simulations of the largest absolute test statistic
   for `adjust="single-step"`
 
+- ratio:
+
+  Logical. For timetoTMB, maxrateTMB and aucTMB objects: if TRUE, the
+  differences of the logs of the estimates, with the ratios and their
+  confidence limits; the estimates must be positive. FALSE (default) for
+  the differences on the scale of the estimates.
+
 - by:
 
   Character vector or NULL. Covariates whose groups the comparisons are
@@ -254,12 +218,10 @@ print(x, digits = 3, n = NULL, latex = FALSE, ...)
   `random`, `type`); NULL (default) for the curves of the object. Mostly
   not needed: `subset` selects among the default curves.
 
-- ratio:
+- ...:
 
-  Logical. For timetoTMB, maxrateTMB and aucTMB objects: if TRUE, the
-  differences of the logs of the estimates, with the ratios and their
-  confidence limits; the estimates must be positive. FALSE (default) for
-  the differences on the scale of the estimates.
+  Not used by partest. For print with `latex=TRUE`, the arguments of
+  [`toLatex.partestTMB`](https://emilskindersoe.github.io/gcTMB/reference/toLatex.partestTMB.md).
 
 - digits:
 

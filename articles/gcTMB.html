@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,7 +44,6 @@
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
-    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul>
 </li>
@@ -116,12 +115,7 @@ autocorrelation;</li>
 <li>
 <em>Simulation</em> (<code><a href="../articles/simulation.html">vignette("simulation")</a></code>):
 simulation studies, including the recovery of the autocorrelation
-parameter and of a variance function;</li>
-<li>
-<em>Building a model: SCM and SAMBA</em>
-(<code><a href="../articles/model-building.html">vignette("model-building")</a></code>): automatic model building with
-<code><a href="../reference/createmodel.html">createmodel()</a></code>, SCM+ and SAMBA compared on the same data,
-and how SAMBA builds the random effects and the residual structure.</li>
+parameter and of a variance function.</li>
 </ol>
 <div class="section level2">
 <h2 id="growth-models">Growth models<a class="anchor" aria-label="anchor" href="#growth-models"></a>
@@ -547,16 +541,15 @@ model:</p>
 <span><span class="fu"><a href="../reference/createmodel.html">createmodel</a></span><span class="op">(</span><span class="va">fitg</span>, method <span class="op">=</span> <span class="st">"scm+"</span>, covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Soil"</span>, <span class="st">"Treatment"</span>, <span class="st">"Soil:Treatment"</span>, <span class="st">"Genotype:Treatment"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><code>method = "cossac"</code> and <code>"samba"</code> work from the
 random effects drawn from their conditional distribution, and need far
-fewer refits; SAMBA also selects the correlations of the random effects,
-the variance function and the correlation of the residuals.
+fewer refits; SAMBA also selects the correlations of the random effects
+and the residual error model by BICc, as in its paper, and the
+correlation of the residuals (by default a continuous-time AR(1) within
+the individuals, or the candidates in <code>correlations</code>).
 <code>verbose = TRUE</code> reports each step and the model they
 identified:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/createmodel.html">createmodel</a></span><span class="op">(</span><span class="va">fitg</span>, method <span class="op">=</span> <span class="st">"cossac"</span>, covariates <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Soil</span> <span class="op">*</span> <span class="va">Treatment</span>, verbose <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>The vignette <em>Building a model: SCM and SAMBA</em>
-(<code><a href="../articles/model-building.html">vignette("model-building")</a></code>) compares SCM+ and SAMBA on the
-same data.</p>
 <p><code>plot(type = "curves")</code> draws the curves of the plants
 and, next to them, the population curves of each soil type and genotype
 and their growth rates, with their 95% confidence intervals:</p>
