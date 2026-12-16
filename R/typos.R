@@ -134,7 +134,9 @@ warnunused <- function(dots, fun){
   nm <- names(dots)
   if (is.null(nm)) nm <- rep("", length(dots))
   lab <- ifelse(nm == "", vapply(dots, function(d) deparse1(d, width.cutoff=40L), character(1)), nm)
-  fitarg <- nm[nm != "" & nm %in% names(formals(gcTMB))]
+  # gcTMB() is missing in the browser app of viewcurves(), which copies this file
+  g <- get0("gcTMB", mode="function")
+  fitarg <- nm[nm != "" & nm %in% if (!is.null(g)) names(formals(g))]
   warning(if (length(lab) == 1) "argument " else "arguments ", paste(lab, collapse=", "),
           if (length(lab) == 1) " is" else " are", " not used by ", fun, "()",
           if (length(fitarg) > 0) paste0("; ", paste(fitarg, collapse=", "), if (length(fitarg) == 1) " is an argument" else " are arguments",
