@@ -19,7 +19,7 @@ correlations of the random effects, the variance function and the correlation of
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -411,8 +411,8 @@ pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamic
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cm</span> <span class="op">&lt;-</span> <span class="fu">createmodel</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  <span style="color: #00BB00;">0.04 s per fit</span> (original fit took 0.03 s)  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 2/2 100%  <span style="color: #00BB00;">0.04 s per fit</span> (original fit took 0.03 s)           </span>
+[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  <span style="color: #00BB00;">0.06 s per fit</span> (original fit took 0.05 s)  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 2/2 100%  <span style="color: #00BB00;">0.06 s per fit</span> (original fit took 0.05 s)           </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Round 1: dropped b2: trt (p = 0.661)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Round 2: nothing dropped (all p-values are at most p.drop = 0.05).</span>
 <span class="r-in"><span><span class="va">cm</span></span></span>
@@ -435,7 +435,7 @@ pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamic
 <span class="r-in"><span><span class="va">cm</span><span class="op">$</span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> gcTMB(form = Height ~ DAS, fform = b1 ~ trt, data = FabaHeights25, </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     start = list(fixef = c(115.480940716385, -1.7965761712211, </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     start = list(fixef = c(115.480940716385, -1.79657617122111, </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     10.1843931579462, 11.1921923593777, 8.71522385762561, 30.4324014303267, </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     12.9539661274891, 0, 1), sigma = 7.58033099035625))</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -473,9 +473,9 @@ pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamic
 <span class="r-in"><span><span class="va">fit0</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">createmodel</span><span class="op">(</span><span class="va">fit0</span>, method <span class="op">=</span> <span class="st">"scm+"</span>, covariates <span class="op">=</span> <span class="op">~</span> <span class="va">trt</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  <span style="color: #BBBB00;">0.05 s per fit</span> (original fit took 0.01 s)  &lt;1 s left
-[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  <span style="color: #BBBB00;">0.05 s per fit</span> (original fit took 0.01 s)  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 3/3 100%  <span style="color: #BBBB00;">0.05 s per fit</span> (original fit took 0.01 s)           </span>
+[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  <span style="color: #BBBB00;">0.09 s per fit</span> (original fit took 0.02 s)  &lt;1 s left
+[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  <span style="color: #BBBB00;">0.08 s per fit</span> (original fit took 0.02 s)  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 3/3 100%  <span style="color: #BBBB00;">0.08 s per fit</span> (original fit took 0.02 s)           </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Forward step 1: added b1: trt (p = 0.0011); set aside: 1</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Forward step 2: nothing added; the candidates set aside are tried again.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Forward step 3: nothing added (no p-value below p.forward = 0.01).</span>

@@ -11,7 +11,7 @@ so that each can be used as any other, e.g. fits[[&quot;gompertz&quot;]]."><meta
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -150,7 +150,12 @@ formulas is also the form of <code>fform</code> in <code>gcTMB</code>, a list of
 <code>models</code> is read as one entry for each model; to give the same list of formulas to all the
 models, repeat it for each. The printed comparison lists how each model was fitted, so that this can
 be checked. The other arguments of <code>gcTMB</code> in <code>...</code>, e.g. <code>rform</code>, <code>family</code>,
-<code>correlation</code> or <code>control</code>, are the same for all the models.</p>
+<code>correlation</code> or <code>control</code>, are the same for all the models, except <code>correlation</code>
+given as a list with a structure for each model (NULL for none), of the same length as <code>models</code>
+or named by their labels: e.g. the same growth model with several correlation structures, as
+<code><a href="gcTMB.html">gcTMB</a></code> does for <code>corARMA</code> with several orders. Such a fit of ARMA(p, q), p and q
+positive, whose autoregressive and moving average roots nearly cancel is marked redundant and not
+ranked (see <code><a href="corStruct.html">corStruct</a></code>).</p>
 <p>The same model can be fitted several times with other arguments, under other labels: e.g. the
 logistic curve with and without an estimated asymmetry b5, the Richards curve, with
 <code>models=c(logistic="logistic", richards="logistic")</code> and <code>fix=list(richards=c(b5=FALSE))</code>,
@@ -176,11 +181,11 @@ models are not nested, they are compared by the criteria, not by likelihood rati
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu">fitmodels</span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, models<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"gompertz"</span>, <span class="st">"weibull"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.11 s per fit  ~3 s left
-[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.09 s per fit  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.08 s per fit           </span>
+[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.12 s per fit  ~3 s left
+[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.10 s per fit  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.09 s per fit           </span>
 <span class="r-in"><span><span class="va">fits</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison of 3 growth models (Height ~ DAS), ranked by AIC:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison of 3 models (Height ~ DAS), ranked by AIC:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  model    df logLik    AIC deltaAIC    BIC  CCC.m  CCC.c RMSE.m RMSE.c</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  logistic  4 -699.2 1406.5     0.00 1419.7 0.9687 0.9687 0.5446  7.982</span>
@@ -204,8 +209,8 @@ models are not nested, they are compared by the criteria, not by likelihood rati
 <span class="r-in"><span>                  models<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>logistic<span class="op">=</span><span class="st">"logistic"</span>, richards<span class="op">=</span><span class="st">"logistic"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                  fix<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>richards<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span>, link<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>richards<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5<span class="op">=</span><span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  0.16 s per fit  ~2 s left
-[<span style="color: #00BB00;">====================</span>] 2/2 100%  0.17 s per fit           </span>
+[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  0.15 s per fit  ~3 s left
+[<span style="color: #00BB00;">====================</span>] 2/2 100%  0.15 s per fit           </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="fitmodels-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
@@ -214,11 +219,11 @@ models are not nested, they are compared by the criteria, not by likelihood rati
 <span class="r-in"><span>                   models<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"gompertz"</span>, <span class="st">"beta_capped"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                   fix<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span>, <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.09 s per fit  ~17 s left
-[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.09 s per fit  ~4 s left 
-[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.08 s per fit           </span>
+[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.13 s per fit  ~19 s left
+[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.12 s per fit  ~5 s left 
+[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.11 s per fit           </span>
 <span class="r-in"><span><span class="va">fits4</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison of 3 growth models (Height ~ DAS), ranked by AIC:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison of 3 models (Height ~ DAS), ranked by AIC:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  model       df logLik    AIC deltaAIC    BIC  CCC.m  CCC.c RMSE.m RMSE.c</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  beta_capped  4 -699.4 1406.8     0.00 1419.9 0.9687 0.9687 0.6217  7.988</span>

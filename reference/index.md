@@ -12,6 +12,7 @@
   [`corCAR1()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
   [`corExp()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
   [`corGaus()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
+  [`corARMA()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
   : Autocorrelation of the residuals within groups
 - [`varIdent()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md)
   [`varPower()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md)
@@ -52,6 +53,10 @@
 - [`plot(`*`<gcTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/plot.gcTMB.md)
   : Plots of gcTMB models: validation, fitted curves, variance function
   and correlation structure
+- [`ACF()`](https://emilskindersoe.github.io/gcTMB/reference/ACF.md)
+  [`print(`*`<gcTMBACF>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/ACF.md)
+  [`plot(`*`<gcTMBACF>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/ACF.md)
+  : Autocorrelation function of the residuals
 - [`gcTMBpalette()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
   [`scale_colour_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)
   [`scale_color_gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBpalette.md)

@@ -44,7 +44,10 @@ and autocorrelated residuals within individuals,
 [`corExp`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
 and
 [`corGaus`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
-(with a nugget for measurement error).
+(with a nugget for measurement error), and
+[`corARMA`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md),
+with [`ACF`](https://emilskindersoe.github.io/gcTMB/reference/ACF.md)
+for the autocorrelation function of the residuals.
 
 ## Inference
 

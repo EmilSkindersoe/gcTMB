@@ -31,7 +31,7 @@ data at the new parameters."><meta property="og:image" content="https://emilskin
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -128,7 +128,8 @@ lognormal), or the dispersion parameter of the other families, as returned by
 <code><a href="gcTMB-extract.html">corpars</a></code>, for a model fitted with a <code>correlation</code> structure: the autocorrelation
 rho, between 0 and 1 for <code><a href="corStruct.html">corCAR1</a></code> and between -1 and 1 for <code><a href="corStruct.html">corAR1</a></code>; for
 <code><a href="corStruct.html">corExp</a></code> and <code><a href="corStruct.html">corGaus</a></code>, a named vector with the new range and/or nugget,
-e.g. <code>c(range=10, nugget=0.2)</code>. NULL (default) keeps them.</p></dd>
+e.g. <code>c(range=10, nugget=0.2)</code>; for <code><a href="corStruct.html">corARMA</a></code>, the p + q coefficients, named as by
+<code>corpars</code> (e.g. <code>c(Phi1=0.5, Theta1=0.2)</code>) or in that order. NULL (default) keeps them.</p></dd>
 
 
 <dt id="arg-varpar">varpar<a class="anchor" aria-label="anchor" href="#arg-varpar"></a></dt>

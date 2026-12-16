@@ -93,7 +93,11 @@ update(
   and
   [`corGaus`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md),
   a named vector with the new range and/or nugget, e.g.
-  `c(range=10, nugget=0.2)`. NULL (default) keeps them.
+  `c(range=10, nugget=0.2)`; for
+  [`corARMA`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md),
+  the p + q coefficients, named as by `corpars` (e.g.
+  `c(Phi1=0.5, Theta1=0.2)`) or in that order. NULL (default) keeps
+  them.
 
 - varpar:
 

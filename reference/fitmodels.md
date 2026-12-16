@@ -119,7 +119,15 @@ one entry for each model; to give the same list of formulas to all the
 models, repeat it for each. The printed comparison lists how each model
 was fitted, so that this can be checked. The other arguments of `gcTMB`
 in `...`, e.g. `rform`, `family`, `correlation` or `control`, are the
-same for all the models.
+same for all the models, except `correlation` given as a list with a
+structure for each model (NULL for none), of the same length as `models`
+or named by their labels: e.g. the same growth model with several
+correlation structures, as
+[`gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md)
+does for `corARMA` with several orders. Such a fit of ARMA(p, q), p and
+q positive, whose autoregressive and moving average roots nearly cancel
+is marked redundant and not ranked (see
+[`corStruct`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)).
 
 The same model can be fitted several times with other arguments, under
 other labels: e.g. the logistic curve with and without an estimated
@@ -157,11 +165,11 @@ compared by the criteria, not by likelihood ratio tests.
 ``` r
 fits <- fitmodels(Height ~ DAS, data=FabaHeights25, models=c("logistic", "gompertz", "weibull"))
 #> 
-[======>             ] 1/3  33%  0.11 s per fit  ~3 s left
-[=============>      ] 2/3  67%  0.09 s per fit  <1 s left
-[====================] 3/3 100%  0.08 s per fit           
+[======>             ] 1/3  33%  0.12 s per fit  ~3 s left
+[=============>      ] 2/3  67%  0.10 s per fit  <1 s left
+[====================] 3/3 100%  0.09 s per fit           
 fits
-#> Comparison of 3 growth models (Height ~ DAS), ranked by AIC:
+#> Comparison of 3 models (Height ~ DAS), ranked by AIC:
 #> 
 #>  model    df logLik    AIC deltaAIC    BIC  CCC.m  CCC.c RMSE.m RMSE.c
 #>  logistic  4 -699.2 1406.5     0.00 1419.7 0.9687 0.9687 0.5446  7.982
@@ -185,8 +193,8 @@ fitr <- fitmodels(Height ~ DAS, data=FabaHeights25,
                   models=c(logistic="logistic", richards="logistic"),
                   fix=list(richards=c(b5=FALSE)), link=list(richards=c(b5="log")))
 #> 
-[==========>         ] 1/2  50%  0.16 s per fit  ~2 s left
-[====================] 2/2 100%  0.17 s per fit           
+[==========>         ] 1/2  50%  0.15 s per fit  ~3 s left
+[====================] 2/2 100%  0.15 s per fit           
 plot(fits)
 
 
@@ -195,11 +203,11 @@ fits4 <- fitmodels(Height ~ DAS, data=FabaHeights25,
                    models=c("logistic", "gompertz", "beta_capped"),
                    fix=list(c(b4=FALSE), c(b4=FALSE), NULL))
 #> 
-[======>             ] 1/3  33%  0.09 s per fit  ~17 s left
-[=============>      ] 2/3  67%  0.09 s per fit  ~4 s left 
-[====================] 3/3 100%  0.08 s per fit           
+[======>             ] 1/3  33%  0.13 s per fit  ~19 s left
+[=============>      ] 2/3  67%  0.12 s per fit  ~5 s left 
+[====================] 3/3 100%  0.11 s per fit           
 fits4
-#> Comparison of 3 growth models (Height ~ DAS), ranked by AIC:
+#> Comparison of 3 models (Height ~ DAS), ranked by AIC:
 #> 
 #>  model       df logLik    AIC deltaAIC    BIC  CCC.m  CCC.c RMSE.m RMSE.c
 #>  beta_capped  4 -699.4 1406.8     0.00 1419.9 0.9687 0.9687 0.6217  7.988

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,17 @@
       <small>Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.16" id="gctmb-0216">gcTMB 0.2.16<a class="anchor" aria-label="anchor" href="#gctmb-0216"></a></h2>
+<ul><li>New correlation structure <code>corARMA(p, q)</code>, the autoregressive-moving average process of nlme at integer times (or positions), with the same parameterisation through partial autocorrelations (nlme’s <code>corARMA</code> objects are accepted too). Its coefficients are in <code><a href="../reference/gcTMB-extract.html">corpars()</a></code> as <code>Phi1</code>, …, <code>Theta1</code>, …, and <code>update(fit, corpar = )</code> takes them.</li>
+<li>
+<code><a href="../reference/corStruct.html">corARMA()</a></code> with vectors <code>p</code> and <code>q</code>, e.g. <code>p = 0:2, q = 0:1</code>, makes <code><a href="../reference/gcTMB.html">gcTMB()</a></code> fit the model once for each combination of the orders and return their comparison, a <code>gcTMBmodels</code> object as from <code><a href="../reference/fitmodels.html">fitmodels()</a></code>, with ARMA(0, 0) as the fit without correlation. Each combination is fitted once, orders with more parameters than the largest lag within the groups are left out, and a fit whose autoregressive and moving average roots nearly cancel is marked redundant and not ranked. A grid is expensive and can be unstable on large models; keep it small.</li>
+<li>
+<code><a href="../reference/fitmodels.html">fitmodels()</a></code> takes a list of correlation structures, one for each model.</li>
+<li>New <code><a href="../reference/ACF.html">ACF()</a></code>: the autocorrelation and partial autocorrelation functions of the residuals within groups, at integer lags (times or positions), with the autocorrelations of the fitted structure, and a <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method. It also works as a method of nlme’s <code><a href="../reference/ACF.html">ACF()</a></code>.</li>
+<li>SAMBA (<code>createmodel(method = "samba")</code>) takes a grid of ARMA orders among the candidate <code>correlations</code>, e.g. <code>correlations = list(corARMA(form = ~ 1 | Plant_ID, p = 0:2, q = 0:1))</code>.</li>
+<li>The help of <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> now says that the degrees of freedom of the Bonferroni outlier test count all the estimated parameters, as the code does.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.15" id="gctmb-0215">gcTMB 0.2.15<a class="anchor" aria-label="anchor" href="#gctmb-0215"></a></h2>
 <ul><li><p>The verbose messages of <code><a href="../reference/createmodel.html">createmodel()</a></code> (and of <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> rounds in <code>method = "drop"</code>) about refits that failed or did not converge are grouped: how many, then one line per reason (e.g. <code>false convergence (8)</code>, <code>Hessian not positive definite</code>, with the parameters in the flat directions shared by the refits of the line) listing the terms it hit, instead of the full reasons of every refit. The full reasons stay in the attribute <code>"reasons"</code> of the step tables.</p></li>

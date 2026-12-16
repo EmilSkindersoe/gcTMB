@@ -167,17 +167,17 @@ data. With `outliers=TRUE`, the observations labelled are those of a
 Bonferroni outlier test at the level 0.05, as `outlierTest` of the car
 package: those whose absolute residual exceeds the 1 - 0.05/(2n)
 quantile, for n observations, of the t distribution on n - p degrees of
-freedom (p the estimated fixed parameters) for the gaussian and
-lognormal families, whose residual scale is estimated, and of the
-standard normal distribution for the other families, whose quantile
-residuals are standard normal under the model; none if no observation is
-flagged. The test uses the residuals drawn, or the default ones for
-`residuals="response"`. Unlike outlierTest, it uses the residuals of the
-fit to all the observations, not those of fits without each observation,
-so an outlier that pulls the fit towards itself is flagged a little less
-readily. In the QQ plots of the random effects (`type="validation2"`),
-the levels with the largest absolute random effects of each plot are
-labelled by their level.
+freedom (p the estimated parameters, with those of the variance and
+correlation) for the gaussian and lognormal families, whose residual
+scale is estimated, and of the standard normal distribution for the
+other families, whose quantile residuals are standard normal under the
+model; none if no observation is flagged. The test uses the residuals
+drawn, or the default ones for `residuals="response"`. Unlike
+outlierTest, it uses the residuals of the fit to all the observations,
+not those of fits without each observation, so an outlier that pulls the
+fit towards itself is flagged a little less readily. In the QQ plots of
+the random effects (`type="validation2"`), the levels with the largest
+absolute random effects of each plot are labelled by their level.
 
 The points are more transparent the more of them a graph has (an opacity
 of about 8/sqrt(n) for n points, between 0.05 and 0.8), so that where
