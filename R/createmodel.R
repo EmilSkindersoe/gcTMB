@@ -216,8 +216,12 @@
 #' @param verbose Logical. Report each round, step or iteration by a message: what was tried, its test
 #'   or criterion, and what was dropped, added or kept (TRUE, the default; FALSE for none). It was called
 #'   \code{trace} up to version 0.2.12, which still works, with a warning.
-#' @param x,digits,... For \code{print}: the result and the number of significant digits; \code{...} is
-#'   not used.
+#' @param x,digits,... For \code{print}: the result (or its summary) and the number of significant
+#'   digits; \code{...} is not used.
+#' @param object For \code{summary}: the result of \code{createmodel}.
+#' @param top Whole number, Inf or NULL. For \code{summary}: the largest number of candidate models shown
+#'   for each step (and, for \code{"samba"}, for each of its tables), the one taken always among them;
+#'   the others are counted below the table. Default 10; Inf or NULL for all of them.
 #'
 #' @return An object of class \code{gcTMBcreatemodel}, a list with \code{fit}, the final model, and
 #'   \code{path}, a data frame with a row for the starting model (\code{<start>}) and one for each
@@ -248,6 +252,21 @@
 #'   of the model SAMBA chose; \code{components}. For both, \code{identified} is the model identified by
 #'   COSSAC or SAMBA alone (before \code{followup}), \code{scm} the relations on parameters without
 #'   random effects, and \code{followup}. \code{print} shows the path as a table.
+#'
+#'   \code{summary} gives the history of the selection, an object of class
+#'   \code{summary.gcTMBcreatemodel}: for each round, step or iteration in order, the candidate models
+#'   with their test (Df, LR, Pr(>LR)), screening p-value (\code{"cossac"}) or criterion, and what became
+#'   of them (\code{Outcome}): taken (\code{"dropped"}, \code{"added"}, \code{"removed"}, or for SAMBA
+#'   \code{"selected"}), discarded (\code{"kept"}, \code{"not added"}, \code{"not selected"}),
+#'   \code{"failed"} (the refit failed or did not converge), or not fitted (\code{"not tried"}, as COSSAC
+#'   accepted a relation before it; \code{"screened out"} by its test on the random effects; \code{"on
+#'   the path"}, a model fitted before). The one taken comes first in each step, then the others in the
+#'   order of the decision. Each step ends with what it did, after \code{=>}. In a console that shows
+#'   colours, the models taken are green, the discarded ones red, failed refits yellow and models not
+#'   fitted grey. The table of all the candidates is in \code{$history} (columns \code{Step},
+#'   \code{Component} for the tables of a SAMBA iteration, \code{Candidate}, \code{Df}, \code{LR},
+#'   \code{Pr(>LR)}, \code{p.screen}, \code{criterion} and \code{Outcome}), and what each step did in
+#'   \code{$results}.
 #' @references Jonsson EN, Karlsson MO (1998). Automated covariate model building within NONMEM.
 #'   Pharmaceutical Research 15:1463-1468.
 #'
@@ -270,6 +289,8 @@
 #' fit <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ trt, data = FabaHeights25)
 #' cm <- createmodel(fit)
 #' cm
+#' # every candidate model of each round, which one was dropped, and which were kept
+#' summary(cm)
 #' cm$fit
 #' # by BIC, keeping the treatment on b1
 #' createmodel(fit, criterion = "BIC", mechanistic = b1 ~ trt)
@@ -810,6 +831,54 @@ followtext <- function(x){
 print.gcTMBcreatemodel <- function(x, digits=max(getOption("digits") - 2L, 3L), ...){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
   scm <- x$method %in% c("scm", "scm+", "cossac", "samba")
+  cmheader(x)
+  cat("\nPath:\n")
+  p <- x$path
+  out <- if (scm) data.frame(Step=p$Step, Term=p$Term, check.names=FALSE) else data.frame(Dropped=p$Dropped, check.names=FALSE)
+  out$Df <- ifelse(is.na(p$Df), "", format(p$Df))
+  out$LR <- ifelse(is.na(p$LR), "", formatC(p$LR, format="f", digits=3))
+  s <- format.pval(p[["Pr(>LR)"]], digits=max(1L, digits - 3L), eps=.Machine$double.eps)
+  out[["Pr(>LR)"]] <- ifelse(is.na(p[["Pr(>LR)"]]), "", s)
+  out$logLik <- format(p$logLik, digits=digits)
+  # the criteria as their change from the model of the step before (negative: the step lowered it),
+  # blank on the first row; x$path has the values
+  for (nm in c("AIC", "BIC", "BICc")){
+    d <- c(NA, diff(p[[nm]]))
+    out[[paste0("d", nm)]] <- ifelse(is.na(d), "", formatC(d, format="f", digits=2))
+  }
+  if (x$method == "samba"){
+    # the changes of an iteration are listed below the table, which would be too wide with them
+    out$Term[grepl("^iteration", p$Step)] <- ""
+    if (all(out$Term == "")) out$Term <- NULL
+    for (nm in c("ranef", "variance", "correlation")) out[[nm]] <- p[[nm]]
+  }
+  print(out, right=TRUE, row.names=FALSE)
+  catwrap("dAIC, dBIC, dBICc: the change of the criterion from the step before (negative when the step lowered it); ",
+          "x$path has the values.\n")
+  if (x$method == "samba" && any(grepl("^iteration", p$Step))){
+    cat("\nThe changes of each iteration:\n")
+    for (i in which(grepl("^iteration", p$Step)))
+      cat(gsub("\001", " ", strwrap(paste0(p$Step[i], ": ", paste(gsub(" ", "\001", strsplit(p$Term[i], ", ", fixed=TRUE)[[1]]), collapse=", ")),
+                                    indent=2, exdent=4), fixed=TRUE), sep="\n")
+  }
+  cat("\nThe model after each step, fform:\n")
+  lab <- if (x$method == "samba") ifelse(p$Step == "<start>" | grepl("^iteration", p$Step), p$Step,
+                                          paste(ifelse(grepl("backward", p$Step), "-", "+"), p$Term)) else if (scm)
+    ifelse(p$Step == "<start>", "<start>", paste(ifelse(grepl("backward", p$Step), "-", "+"), p$Term)) else p$Dropped
+  w <- max(nchar(lab))
+  for (i in seq_along(lab)) catprefixed(paste0("  ", formatC(lab[i], width=-w), "  "), p$fform[i])
+  if (length(x$notes) > 0){
+    cat("\nNot considered, as their refit failed or did not converge:\n")
+    for (i in seq_along(x$notes)) catprefixed(paste0("  ", names(x$notes)[i], ": "), paste(x$notes[[i]], collapse=", "))
+  }
+  cmfooter(x)
+  invisible(x)
+}
+
+# the lines of print and summary of a createmodel result before the path or the history: the method,
+# its thresholds or criterion, the candidate relations and the mechanistic terms
+cmheader <- function(x){
+  scm <- x$method %in% c("scm", "scm+", "cossac", "samba")
   # wrapped between the relations, not within them
   wrap <- function(head, r) cat(gsub("\001", " ", strwrap(paste0(head, paste(gsub(" ", "\001", r), collapse=", ")), exdent=2), fixed=TRUE), sep="\n")
   # a line wrapped to the width of the console
@@ -849,47 +918,22 @@ print.gcTMBcreatemodel <- function(x, digits=max(getOption("digits") - 2L, 3L), 
     m <- if (inherits(x$mechanistic, "formula")) list(x$mechanistic) else x$mechanistic
     cat("Mechanistic terms, never ", if (scm) "removed" else "dropped", ": ", paste(vapply(m, deparse1, character(1)), collapse=", "), "\n", sep="")
   }
-  cat("\nPath:\n")
-  p <- x$path
-  out <- if (scm) data.frame(Step=p$Step, Term=p$Term, check.names=FALSE) else data.frame(Dropped=p$Dropped, check.names=FALSE)
-  out$Df <- ifelse(is.na(p$Df), "", format(p$Df))
-  out$LR <- ifelse(is.na(p$LR), "", formatC(p$LR, format="f", digits=3))
-  s <- format.pval(p[["Pr(>LR)"]], digits=max(1L, digits - 3L), eps=.Machine$double.eps)
-  out[["Pr(>LR)"]] <- ifelse(is.na(p[["Pr(>LR)"]]), "", s)
-  for (nm in c("logLik", "AIC", "BIC", "BICc")) out[[nm]] <- format(p[[nm]], digits=digits)
-  if (x$method == "samba"){
-    # the changes of an iteration are listed below the table, which would be too wide with them
-    out$Term[grepl("^iteration", p$Step)] <- ""
-    if (all(out$Term == "")) out$Term <- NULL
-    for (nm in c("ranef", "variance", "correlation")) out[[nm]] <- p[[nm]]
-  }
-  print(out, right=TRUE, row.names=FALSE)
-  if (x$method == "samba" && any(grepl("^iteration", p$Step))){
-    cat("\nThe changes of each iteration:\n")
-    for (i in which(grepl("^iteration", p$Step)))
-      cat(gsub("\001", " ", strwrap(paste0(p$Step[i], ": ", paste(gsub(" ", "\001", strsplit(p$Term[i], ", ", fixed=TRUE)[[1]]), collapse=", ")),
-                                    indent=2, exdent=4), fixed=TRUE), sep="\n")
-  }
-  cat("\nThe model after each step, fform:\n")
-  lab <- if (x$method == "samba") ifelse(p$Step == "<start>" | grepl("^iteration", p$Step), p$Step,
-                                          paste(ifelse(grepl("backward", p$Step), "-", "+"), p$Term)) else if (scm)
-    ifelse(p$Step == "<start>", "<start>", paste(ifelse(grepl("backward", p$Step), "-", "+"), p$Term)) else p$Dropped
-  w <- max(nchar(lab))
-  cat(paste0("  ", formatC(lab, width=-w), "  ", p$fform, "\n"), sep="")
-  if (length(x$notes) > 0){
-    cat("\nNot considered, as their refit failed or did not converge:\n")
-    cat(paste0("  ", names(x$notes), ": ", vapply(x$notes, paste, character(1), collapse=", "), "\n"), sep="")
-  }
+  invisible()
+}
+
+# the lines of print and summary of a createmodel result after the path or the history: why the search
+# stopped and the final model
+cmfooter <- function(x){
+  scm <- x$method %in% c("scm", "scm+", "cossac", "samba")
+  wcat <- function(...) cat(strwrap(paste0(...), exdent=2), sep="\n")
   if (scm){
     cat("\nStopped:\n")
     cat(paste0("  ", names(x$stop), ": ", unlist(x$stop), ".\n"), sep="")
   } else cat("\nStopped: ", x$stop, ".\n", sep="")
-  fin <- nrow(p)
-  nit <- sum(p$Step == "<start>" | grepl("^iteration", p$Step))
   if (x$method %in% c("cossac", "samba")){
     wcat("Identified by ", toupper(x$method), " alone: ", modeltext(x$identified), if (is.null(x$followup)) " (in $fit)", ".")
     if (!is.null(x$followup)) wcat("After ", toupper(x$followup), ": ", modeltext(x$fit), " (in $fit).")
-  } else wcat("Final model: fform = ", p$fform[fin], " (in $fit).")
+  } else wcat("Final model: fform = ", x$path$fform[nrow(x$path)], " (in $fit).")
   cat(strwrap("Tests and intervals of the final model are optimistic, as its terms were selected on the same data."), sep="\n")
-  invisible(x)
+  invisible()
 }

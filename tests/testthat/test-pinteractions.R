@@ -1,6 +1,7 @@
 # pinteractions = FALSE / TRUE in maxrate, timeto and auc: what summary and partest show and test
 
-fitgt <- function() gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype + Treatment, data=FabaHeights26)
+# fitted once, on first use, and shared by the tests (see sharedfit() in helper-sim.R)
+fitgt <- function() sharedfit("gt", gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype + Treatment, data=FabaHeights26))
 
 test_that("summary hides the interactions by default and shows them with pinteractions=TRUE", {
   fit <- fitgt()
@@ -12,7 +13,8 @@ test_that("summary hides the interactions by default and shows them with pintera
   # the contrasts are those of the full factorial either way
   expect_equal(s0$coefficients, s1$coefficients[rownames(s0$coefficients), ])
   out <- capture.output(print(s0))
-  expect_true(any(grepl("9 interactions are estimated but not shown or tested; pinteractions=TRUE in maxrate()", out, fixed=TRUE)))
+  # the note is wrapped to the width of the console: matched in the joined lines
+  expect_true(grepl("9 interactions are estimated but not shown or tested; pinteractions=TRUE in maxrate()", paste(out, collapse=" "), fixed=TRUE))
   expect_false(any(grepl(":TreatmentNotIrrigated", out, fixed=TRUE) & grepl("Genotype", out, fixed=TRUE)))
   expect_true(any(grepl("rate:GenotypeMelodie:TreatmentNotIrrigated", capture.output(print(s1)), fixed=TRUE)))
   expect_error(maxrate(fit, pinteractions=NA), "pinteractions must be TRUE or FALSE")

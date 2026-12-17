@@ -241,22 +241,22 @@ print.gcTMBmodels <- function(x, digits=4, ...){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print", unused=TRUE))) return(eval.parent(cl))
   tab <- attr(x, "criteria")
   rk <- attr(x, "rank")
-  cat("Comparison of ", length(x), " models (", paste(deparse(attr(x, "form")), collapse=" "), "), ranked by ", rk, ":\n\n", sep="")
+  catwrap("Comparison of ", length(x), " models (", paste(deparse(attr(x, "form")), collapse=" "), "), ranked by ", rk, ":\n\n")
   out <- modelstable(x)
   print(out, row.names=FALSE, right=TRUE)
   cat("\nModels:\n")
   sp <- attr(x, "specs")
-  cat(paste("  ", format(names(sp)), "  ", sp, "\n", sep=""), sep="")
+  for (i in seq_along(sp)) catprefixed(paste0("  ", format(names(sp))[i], "  "), sp[i])
   sel <- selectedmodels(x)
-  if (length(sel) > 0) cat("\nSelected by each criterion (converged fits): ", paste(names(sel), sel, sep=" ", collapse="; "), ".\n", sep="")
+  if (length(sel) > 0) catwrap("\nSelected by each criterion (converged fits): ", paste(names(sel), sel, sep=" ", collapse="; "), ".\n", exdent=2)
   bad <- tab$converged != "yes"
   if (any(bad)){
-    cat("\nNot converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):\n")
-    cat(paste("  ", rownames(tab)[bad], ": ", tab$converged[bad], "\n", sep=""), sep="")
+    catwrap("\nNot converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):\n")
+    for (i in which(bad)) catprefixed(paste0("  ", rownames(tab)[i], ": "), tab$converged[i])
   }
-  cat("delta", rk, ": the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error;",
+  catwrap("delta", rk, ": the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error;",
       " .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against",
-      " the fitted curves, with the random effects), see ?criteria.\n", sep="")
+      " the fitted curves, with the random effects), see ?criteria.\n")
   invisible(x)
 }
 

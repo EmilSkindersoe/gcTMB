@@ -54,7 +54,8 @@ test_that("predict with deriv gives standard errors and intervals of the growth 
 })
 
 test_that("the delta method of the predictions equals sdreport of TMB, for curves and rates, with fitted groups", {
-  d <- FabaHeights26[FabaHeights26$Soil == "Loamy", ]
+  # the loamy plots of a quarter of FabaHeights26 (helper-sim.R): 8 plots, 40 plants
+  d <- faba26q[faba26q$Soil == "Loamy", ]
   fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype + Treatment, rform=b1 ~ 1 | Plant_ID, data=d)
   # the standard errors of sdreport, from mu ADREPORTed by the template
   sdrse <- function(pd, deriv){

@@ -1,6 +1,7 @@
 # interaction contrasts of partest (interaction=TRUE) and several references (ref as an unnamed list)
 
-fitgt3 <- function() gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype * Treatment + Soil, b2 ~ Genotype), data=FabaHeights26)
+# fitgt3(), the fit of the genotype by treatment interaction of FabaHeights26, is in helper-sim.R: made
+# once, and shared with test-partestsubset.R
 
 test_that("interaction contrasts with Dunnett's contrasts are the interaction coefficients", {
   f <- fitgt3()
@@ -12,7 +13,8 @@ test_that("interaction contrasts with Dunnett's contrasts are the interaction co
   expect_equal(rownames(pt)[1], "(Genotype=Melodie - Genotype=Lynx) x (Treatment=NotIrrigated - Treatment=Irrigated)")
   expect_null(attr(pt, "by", exact=TRUE))
   out <- capture.output(print(pt))
-  expect_true(any(grepl("^Interaction contrasts: the differences to the reference, compared between the groups of Treatment", out)))
+  # the title is wrapped to the width of the console: matched in the joined lines
+  expect_true(grepl("^Interaction contrasts: the differences to the reference, compared between the groups of Treatment", paste(out, collapse=" ")))
 })
 
 test_that("each genotype against the rest, compared between the treatments, with several references in one family", {
@@ -79,7 +81,7 @@ test_that("interaction=TRUE needs by, and not cld", {
 })
 
 test_that("contrasts rest warns when the other curves differ in more than one covariate", {
-  f <- gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype * Treatment + Soil, b2 ~ Genotype), data=FabaHeights26)
+  f <- fitgt3()
   expect_warning(partest(f, parm="b1", contrasts="rest", ref=list(c(1, 1), c(2, 1)), by="Treatment"),
                  "mean of the other 7 curves of its family, which differ in Genotype and Soil")
   expect_warning(partest(f, parm="b1", contrasts="rest", ref=list(c(1, 1), c(2, 1)), by="Treatment", interaction=TRUE),

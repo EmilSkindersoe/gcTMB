@@ -1,7 +1,7 @@
 # subset of partest: a logical expression that selects the curves compared
 
 test_that("subset selects among the default curves, as the same newdata", {
-  f <- gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype * Treatment + Soil, b2 ~ Genotype), data=FabaHeights26)
+  f <- fitgt3()
   ps <- partest(f, parm="b1", subset=Soil == "Loamy" & Genotype %in% c("Lynx", "Melodie"), adjust="none")
   nd <- expand.grid(Genotype=c("Lynx", "Melodie"), Treatment=c("Irrigated", "NotIrrigated"), Soil="Loamy", stringsAsFactors=FALSE)
   pn <- partest(f, parm="b1", newdata=nd, adjust="none")
@@ -22,7 +22,7 @@ test_that("subset selects among the default curves, as the same newdata", {
 })
 
 test_that("subset selects among the curves of maxrate, timeto and auc", {
-  f <- gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype * Treatment + Soil, b2 ~ Genotype), data=FabaHeights26)
+  f <- fitgt3()
   m <- maxrate(f)
   ps <- partest(m, parm="rate", subset=Soil == "Loamy" & Treatment == "Irrigated", adjust="none")
   nd <- data.frame(Genotype=c("Lynx", "Melodie", "Navarra", "Stella"), Treatment="Irrigated", Soil="Loamy")

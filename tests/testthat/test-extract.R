@@ -90,7 +90,8 @@ test_that("BICc penalises the parameters with random effects by the number of in
   # several levels: plants within plots, b1 with plot and plant random effects; all coefficients of
   # b1 (Genotype of the plots and a covariate of the plants) by the term with the fewest levels, the
   # plots; a covariate on b3 (no random effects) by n; each variance by the levels of its term
-  d <- FabaHeights26
+  # a quarter of FabaHeights26 (helper-sim.R): 16 plots, 80 plants
+  d <- faba26q
   set.seed(1)
   pv <- setNames(rnorm(length(unique(d$Plant_ID))), unique(d$Plant_ID))
   d$x <- pv[as.character(d$Plant_ID)]

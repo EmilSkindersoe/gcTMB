@@ -344,9 +344,9 @@ fitbar <- function(n, show, ref=NULL, clock=function() proc.time()[["elapsed"]],
 # seconds in all: only above a minute, when a parallel plan could save time
 serialmessage <- function(n, est, what="fits"){
   if (!is.finite(est) || est <= 60) return(invisible(FALSE))
-  message("gcTMB: the ", n, " ", what, " take about ", durationtext(est), " one after another. ",
+  message(wraptext("gcTMB: the ", n, " ", what, " take about ", durationtext(est), " one after another. ",
           if (requireNamespace("future", quietly=TRUE)) "In parallel they would take a fraction of that: e.g. options(gcTMB.parallel = TRUE), or set a plan before the call, see ?gcTMB_parallel."
-          else "Installed, the package future can run them in parallel, see ?gcTMB_parallel.")
+          else "Installed, the package future can run them in parallel, see ?gcTMB_parallel."))
   invisible(TRUE)
 }
 

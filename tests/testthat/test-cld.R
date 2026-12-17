@@ -115,19 +115,20 @@ test_that("partest with cld gives letters within each family, from the p-values 
   expect_equal(m$SE[1], unname(sqrt(vcov(f)["b1:(Intercept)", "b1:(Intercept)"])))
   out <- capture.output(print(p))
   expect_match(out[1], "^Estimates of b1 \\(asymptote\\), with a compact letter display")
-  expect_true(any(grepl("Curves sharing a letter do not differ significantly at the 0.05 level \\(single-step \\(Tukey\\) method for 10 comparisons\\)", out)))
+  # the notes are wrapped to the width of the console: matched in the joined lines
+  expect_true(grepl("Curves sharing a letter do not differ significantly at the 0.05 level \\(single-step \\(Tukey\\) method for 10 comparisons\\)", paste(out, collapse=" ")))
   expect_true(which(grepl("^Estimates", out)) < which(grepl("^Pairwise differences", out)))
   # the level of the letters is 1 - level
   p90 <- partest(f, parm="b1", cld=TRUE, level=0.9)
   expect_cld(p90)
-  expect_true(any(grepl("at the 0.1 level", capture.output(print(p90)))))
+  expect_true(grepl("at the 0.1 level", paste(capture.output(print(p90)), collapse=" ")))
   # unadjusted and holm: letters from the p-values of the table, with a note when unadjusted
   pn <- partest(f, parm="b1", cld=TRUE, adjust="none")
   expect_cld(pn)
-  expect_true(any(grepl("unadjusted p-values", capture.output(print(pn)))))
+  expect_true(grepl("unadjusted p-values", paste(capture.output(print(pn)), collapse=" ")))
   ph <- partest(f, parm="b1", cld=TRUE, adjust="holm")
   expect_cld(ph)
-  expect_true(any(grepl("holm method for 10 comparisons", capture.output(print(ph)))))
+  expect_true(grepl("holm method for 10 comparisons", paste(capture.output(print(ph)), collapse=" ")))
   # the other contrasts are an error, given explicitly
   expect_error(partest(f, parm="b1", contrasts="dunnett", cld=TRUE), "needs the comparisons of all the pairs")
   expect_error(partest(f, parm="b1", contrasts="rest", cld=TRUE), "needs the comparisons of all the pairs")
@@ -166,7 +167,26 @@ test_that("partest with cld makes the letters within the groups of by and for ea
   pa <- partest(f, parm="b1", average="soil", cld=TRUE)
   expect_cld(pa)
   expect_equal(attr(pa, "means")$curve, paste("geno=", levels(d$geno), sep=""))
-  expect_match(capture.output(print(pa))[1], "^Marginal means of b1 \\(asymptote\\), averaged over soil with equal weights, with a compact letter display")
+  expect_match(paste(capture.output(print(pa)), collapse=" "), "^Marginal means of b1 \\(asymptote\\), averaged over soil with equal weights, with a compact letter display")
+  # summary() gives the letters of the curves compared, those of the means, and both list the curves
+  # from the largest estimate to the smallest, so that "a" comes first, as cld() of multcomp
+  m <- attr(pa, "means")
+  ms <- m[order(-m$mean), ]
+  sa <- summary(pa)
+  expect_equal(sa$curves$curve, ms$curve)
+  expect_equal(sa$curves$group, ms$group)
+  expect_false(is.unsorted(rev(sa$curves$estimate)))
+  out <- capture.output(print(sa))
+  i <- grep("^Curves compared", out)
+  expect_match(out[i + 1], "group$")
+  rows <- out[i + 1 + seq_len(nrow(sa$curves))]
+  expect_true(all(endsWith(rows, cldalign(ms$group))))
+  expect_true(all(startsWith(rows, ms$curve)))
+  expect_match(rows[1], "a *$")
+  po <- capture.output(print(pa))
+  expect_equal(match(ms$curve, sub("^ *([^ ]+) .*", "\\1", po)), sort(match(ms$curve, sub("^ *([^ ]+) .*", "\\1", po))))
+  # without cld, no letters
+  expect_null(summary(partest(f, parm="b1", average="soil", contrasts="tukey"))$curves$group)
 })
 
 test_that("partest with cld on timeto, maxrate and auc gives letters within each level, quantity and interval", {

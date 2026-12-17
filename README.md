@@ -160,6 +160,16 @@ data:
 6.  [Simulation](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/simulation.pdf):
     simulation studies, including the recovery of the autocorrelation
     parameter and of a variance function.
+7.  [Building a model: SCM and
+    SAMBA](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/model-building.pdf):
+    `createmodel()` builds the covariate model of the faba bean trial by
+    SCM+, with the random effects and residual structures assumed, and by
+    SAMBA, which selects them as well, and compares the models they arrive
+    at.
+8.  [Comparing curves with
+    emmeans](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/emmeans.pdf):
+    the marginal means of a parameter with emmeans, and its pairwise and
+    each-against-the-rest comparisons next to those of `partest()`.
 
 [The
 overview](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/gcTMB.pdf)
@@ -265,7 +275,7 @@ and b3, profiled over the asymptote b1, or from a grid search
 | Fitting | `gcTMB()`, `gcTMBstart()`, `gcTMBcontrol()`, `corAR1()`, `corCAR1()`, `corExp()`, `corGaus()`, `corARMA()`, `varIdent()`, `varPower()`, `varConstPower()`, `varExp()`, `varPoly()`, `varComb()`, `refit()` |
 | Results | `summary()`, `coef()`, `vcov()`, `setvcov()`, `logLik()`, `converged()`, `fixef()`, `ranef()`, `VarCorr()`, `sigma()`, `corpars()`, `varpars()` |
 | Confidence intervals | `confint()`, `profile()`, `bootstrap()` |
-| Tests and model choice | `anova()`, `drop1()`, `criteria()`, `partest()`, `fitmodels()`, `createmodel()` |
+| Tests and model choice | `anova()`, `drop1()`, `criteria()`, `partest()`, `emmeans()` (from emmeans), `fitmodels()`, `createmodel()` |
 | Derived quantities | `timeto()`, `maxrate()`, `auc()` |
 | Prediction and diagnostics | `predict()`, `fitted()`, `residuals()`, `plot()`, `ACF()` |
 | Simulation | `simulate()`, `update()` |

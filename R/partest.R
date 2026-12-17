@@ -222,7 +222,8 @@
 #'
 #'   Piepho, H.-P. (2004). An algorithm for a letter-based representation of all-pairwise comparisons.
 #'   Journal of Computational and Graphical Statistics 13, 456-466.
-#' @seealso \code{\link{toLatex.partestTMB}} for a LaTeX table of the comparisons
+#' @seealso \code{\link{toLatex.partestTMB}} for a LaTeX table of the comparisons, and
+#'   \link{emmeans-gcTMB} for the same comparisons with the emmeans package
 #' @examples
 #' FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 #' # b1 as the maximum growth rate, on the log scale: differences of log rates
@@ -1255,6 +1256,8 @@ partestmeanscells <- function(x, digits=3){
   fmt <- function(v) ifelse(is.na(v), "NA", format(v, digits=digits))
   fam <- factor(m$family, levels=unique(m$family))
   out <- lapply(split(m, fam), function(mg){
+    # with the letters, from the largest to the smallest, so that "a" comes first, as cld() of multcomp
+    if ("group" %in% names(mg)) mg <- mg[order(-mg$mean), , drop=FALSE]
     t <- data.frame(curve=mg$curve, mean=fmt(mg$mean), SE=fmt(mg$SE), lower.CL=fmt(mg$lower), upper.CL=fmt(mg$upper),
                     stringsAsFactors=FALSE)
     if ("exp.mean" %in% names(mg)) t[c("exp(mean)", "exp.lower", "exp.upper")] <- lapply(mg[c("exp.mean", "exp.lower", "exp.upper")], fmt)
@@ -1319,7 +1322,7 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
   # marginal means first, as emmeans
   m <- attr(x, "means")
   if (!is.null(m)){
-    cat(partestmeanstitle(x), ":\n\n", sep="")
+    catwrap(partestmeanstitle(x), ":\n\n")
     blocks <- partestmeanscells(x, digits)
     for (i in seq_along(blocks)){
       g <- names(blocks)[i]
@@ -1330,9 +1333,9 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
       print(t, row.names=FALSE, right=TRUE)
       cat("\n")
     }
-    cat(paste(partestmeansnotes(x), collapse="\n"), "\n\n", sep="")
+    catwrap(paste(partestmeansnotes(x), collapse="\n"), "\n\n")
   }
-  cat(partesttitle(x), ":\n\n", sep="")
+  catwrap(partesttitle(x), ":\n\n")
   k <- printrows(n, nrow(x))
   # the comparisons left out that are significant at the level of the confidence limits
   nsig <- sum(x$p.value[-seq_len(k)] < 1 - attr(x, "level"), na.rm=TRUE)
@@ -1351,7 +1354,7 @@ print.partestTMB <- function(x, digits=3, n=NULL, latex=FALSE, ...){
   }
   printomitted(k, nrow(x), "comparisons", get="as.data.frame(x) returns all of them, e.g. subset(as.data.frame(x), p.value < 0.05)",
                extra=paste(", ", nsig, " of them with p < ", format(1 - attr(x, "level")), sep=""))
-  cat(paste(partestnotes(x), collapse="\n"), "\n", sep="")
+  catwrap(paste(partestnotes(x), collapse="\n"), "\n")
   invisible(x)
 }
 

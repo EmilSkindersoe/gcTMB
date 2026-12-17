@@ -1,5 +1,27 @@
 # Small helpers for printing shared by the print and summary methods
 
+# text wrapped to the width of the console (getOption("width")): the pieces of ... pasted together,
+# each line of the result (split at "\n") wrapped on its own, its continuation lines indented by
+# exdent; empty lines and a final newline are kept. wraptext returns the text, catwrap prints it as
+# cat(..., sep="") would
+wraptext <- function(..., exdent=0){
+  s <- paste0(...)
+  if (!nzchar(s)) return(s)
+  lines <- strsplit(s, "\n", fixed=TRUE)[[1]]
+  out <- unlist(lapply(lines, function(l)
+    if (!nzchar(trimws(l))) "" else strwrap(l, width=getOption("width") - 1, exdent=exdent,
+                                            indent=nchar(l) - nchar(sub("^ +", "", l)))))
+  paste0(paste(out, collapse="\n"), if (grepl("\n$", s)) "\n")
+}
+catwrap <- function(..., exdent=0) cat(wraptext(..., exdent=exdent))
+# a line of an aligned list, printed: the prefix as it is (e.g. a padded label), then text wrapped to
+# the rest of the width, its continuation lines indented to the end of the prefix
+catprefixed <- function(prefix, text){
+  l <- strwrap(text, width=max(20, getOption("width") - 1 - nchar(prefix)))
+  if (length(l) == 0) l <- ""
+  cat(paste0(c(prefix, rep(strrep(" ", nchar(prefix)), length(l) - 1)), l), sep="\n")
+}
+
 # the number of rows the print methods show: n, or by default the option gcTMB.print.max (100 unless
 # set), at most the total
 printrows <- function(n, total){

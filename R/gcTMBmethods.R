@@ -146,7 +146,7 @@ print.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=NULL, ...
     cat("\n")
   }
   cat("Model:  ", x$model, trunctext(x), "\n", sep="")
-  cat("Family: ", x$family, ", ", linktext(x$link, x$model, fittrunc(x)), "\n", sep="")
+  catwrap("Family: ", x$family, ", ", linktext(x$link, x$model, fittrunc(x)), "\n", exdent=2)
 
   cat("\nCoefficients:\n")
   cf <- coef(x)[seq_len(sum(!x$fix))]
@@ -266,7 +266,7 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
     cat("\n")
   }
   cat("Model:  ", x$model, x$trunctext, "\n", sep="")
-  cat("Family: ", x$family, ", ", linktext(x$link, x$model, fittrunc(x)), "\n", sep="")
+  catwrap("Family: ", x$family, ", ", linktext(x$link, x$model, fittrunc(x)), "\n", exdent=2)
 
   cat("\nNumber of observations: ", x$nobs, sep="")
   if (!is.null(x$ntrials)) cat(", number of trials: ", x$ntrials, sep="")
@@ -282,7 +282,7 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
   if (!is.null(x$vcovinfo$type)) cat(vcovtext(x$vcovinfo), "\n", sep="")
   # covariates in fform: the adjusted tests of the differences between the curves are in partest
   if (!all(grepl(":\\(Intercept\\)$", rownames(x$coefficients)))){
-    cat("Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().\n")
+    catwrap("Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().\n")
     if (length(x$smallsample) > 0) cat(strwrap(x$smallsample), sep="\n")
   }
   if (length(x$atbound) > 0) cat("At a bound: ", paste(names(x$atbound), "=", format(x$atbound, digits=digits), collapse=", "),
@@ -334,11 +334,11 @@ print.summary.gcTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=N
           " of the parameters (loadings of eigenvectors of the Hessian; the data cannot separate the parameters of a direction):\n", sep="")
       cat(paste("  ", flattext(x$flatdirs), "\n", sep=""), sep="")
     }
-    cat("Fix: ", fithint("hessian"), "\n", sep="")
+    catwrap("Fix: ", fithint("hessian"), "\n", exdent=2)
   }
   if (length(x$weakdir) > 0){
-    cat("The Hessian passed, but its weakest direction (eigenvalue ", format(x$weakdir[[1]]$eigenvalue, digits=2),
-        " of the Hessian scaled to a unit diagonal) is the likeliest cause of the message of the optimiser:\n", sep="")
+    catwrap("The Hessian passed, but its weakest direction (eigenvalue ", format(x$weakdir[[1]]$eigenvalue, digits=2),
+        " of the Hessian scaled to a unit diagonal) is the likeliest cause of the message of the optimiser:\n")
     cat(paste("  ", flattext(x$weakdir), "\n", sep=""), sep="")
   }
   invisible(x)

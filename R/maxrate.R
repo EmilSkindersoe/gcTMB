@@ -408,7 +408,7 @@ NULL
 #' @export
 print.maxrateTMB <- function(x, n=NULL, ...){
   if (!is.null(cl <- fixtypos(match.call(), sys.function(), "print"))) return(eval.parent(cl))
-  cat("Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):\n\n")
+  catwrap("Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):\n\n")
   printestimates(x, names(x$curves)[x$curve], x$quantity, n)
   invisible(x)
 }
@@ -460,7 +460,7 @@ printestimates <- function(x, cname, qlab, n=NULL, digits=3){
   note <- if (!is.null(nv) && any(nv)) "Standard errors of new curves (random=TRUE) include the variance of the random effects, a first-order approximation."
           else if (any(maxrateflag(x))) "Curves of fitted groups, with their predicted random effects."
           else if (length(x$fit$reterms) > 0) "Population curves of the covariates: the standard errors are the precision of the estimates."
-  if (!is.null(note)) cat("\n", note, "\n", sep="")
+  if (!is.null(note)) catwrap("\n", note, "\n")
   invisible()
 }
 

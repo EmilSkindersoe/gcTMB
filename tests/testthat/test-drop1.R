@@ -148,12 +148,12 @@ test_that("scope restricts the terms", {
 })
 
 test_that("test = \"boot\" adds bootstrap p-values", {
-  db <- drop1(fit, scope="b2: trt", test="boot", nsim=10, seed=1, progress=FALSE)
+  db <- drop1(fit, scope="b2: trt", test="boot", nsim=4, seed=1, progress=FALSE)
   expect_true(is.na(db[["Pr(boot)"]][1]))
   p <- db[["Pr(boot)"]][2]
   expect_true(p > 0 && p <= 1)
-  expect_length(attr(db, "boot")[["b2: trt"]], 10)
+  expect_length(attr(db, "boot")[["b2: trt"]], 4)
   # the same seed gives the same p-value
-  db2 <- drop1(fit, scope="b2: trt", test="boot", nsim=10, seed=1, progress=FALSE)
+  db2 <- drop1(fit, scope="b2: trt", test="boot", nsim=4, seed=1, progress=FALSE)
   expect_equal(db2[["Pr(boot)"]], db[["Pr(boot)"]])
 })

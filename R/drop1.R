@@ -368,7 +368,7 @@ print.gcTMBdrop1 <- function(x, digits=max(getOption("digits") - 2L, 3L), signif
   if (length(fforms) > 0){
     cat("\nThe smaller models, fform of each refit:\n")
     w <- max(nchar(names(fforms)))
-    cat(paste0("  ", formatC(names(fforms), width=-w), "  ", fforms, "\n"), sep="")
+    for (i in seq_along(fforms)) catprefixed(paste0("  ", formatC(names(fforms)[i], width=-w), "  "), fforms[[i]])
     cat(drop1suggestion(x, fforms), sep="\n")
   }
   invisible(x)

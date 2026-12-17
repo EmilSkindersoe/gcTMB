@@ -68,3 +68,24 @@ fabanls <- function(m, d=FabaHeights25){
 nlsfit <- function(m, d, start=truepars){
   nls(formulas[[m]], data=d, start=list(b1=start[1], b2=start[2], b3=start[3]))
 }
+
+# a quarter of FabaHeights26 (1079 of its 4315 rows): the first plot of each combination of genotype,
+# soil and treatment, 16 of the 64 plots with their 80 plants. For tests that need the structure of the
+# data (genotypes, soils, treatments, plots and plants within plots) but not all of it, as fits to all
+# of FabaHeights26 take several seconds.
+faba26q <- local({
+  pl <- unique(FabaHeights26[c("Plot_ID", "Genotype", "Soil", "Treatment")])
+  keep <- pl$Plot_ID[!duplicated(pl[c("Genotype", "Soil", "Treatment")])]
+  FabaHeights26[FabaHeights26$Plot_ID %in% keep, ]
+})
+
+# fits used by several tests, made once on first use and then shared, instead of the same refit in
+# every test; the tests only read them
+sharedfits <- new.env()
+sharedfit <- function(name, fit){
+  if (!exists(name, envir=sharedfits, inherits=FALSE)) assign(name, fit, envir=sharedfits)
+  get(name, envir=sharedfits, inherits=FALSE)
+}
+
+# the genotype by treatment fit of FabaHeights26 of test-partestinteraction.R and test-partestsubset.R
+fitgt3 <- function() sharedfit("gt3", gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype * Treatment + Soil, b2 ~ Genotype), data=FabaHeights26))

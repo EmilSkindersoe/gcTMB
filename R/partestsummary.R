@@ -91,6 +91,17 @@ summary.partestTMB <- function(object, ...){
     cv$response.lower <- pmin(rl, ru)
     cv$response.upper <- pmax(rl, ru)
     names(cv)[names(cv) == "key"] <- "family"
+    # with cld, the letters of the curves (as in print), matched by family and curve
+    m <- attr(object, "means")
+    if (isTRUE(attr(object, "cld")) && !is.null(m$group)){
+      k <- function(f, cu) paste(gsub(" ", "", f, fixed=TRUE), cu, sep="\r")
+      j <- match(k(cv$family, cv$curve), k(m$family, m$curve))
+      # from the largest to the smallest within each family, so that "a" comes first, as in print
+      if (!anyNA(j)){
+        cv$group <- m$group[j]
+        cv <- cv[order(match(cv$family, unique(cv$family)), -cv$estimate), , drop=FALSE]
+      }
+    }
   }
   res <- list(coefficients=cf, family=fam, labels=labels, families=families, curves=cv, call=attr(object, "fitcall"),
               title=partesttitle(object), contrasts=attr(object, "contrasts"), adjust=attr(object, "adjust"),
@@ -106,10 +117,10 @@ summary.partestTMB <- function(object, ...){
 print.summary.partestTMB <- function(x, digits=max(3L, getOption("digits") - 3L), ...){
   ss <- identical(x$adjust, "single-step")
   cat("\n\t ", if (ss) "Simultaneous Tests for General Linear Hypotheses" else "Multiple Comparisons", "\n\n", sep="")
-  cat(x$title, ": ", switch(x$contrasts, dunnett="Dunnett contrasts, each curve minus the reference",
+  catwrap(x$title, ": ", switch(x$contrasts, dunnett="Dunnett contrasts, each curve minus the reference",
                             tukey="Tukey contrasts, each later curve minus each earlier one",
-                            rest="the reference minus the mean of the other curves"), "\n", sep="")
-  if (!is.null(x$call)) cat("Fit: ", paste(deparse(x$call, width.cutoff=500L), collapse=" "), "\n", sep="")
+                            rest="the reference minus the mean of the other curves"), "\n")
+  if (!is.null(x$call)) catwrap("Fit: ", paste(deparse(x$call, width.cutoff=500L), collapse=" "), "\n", exdent=2)
   cat(if (is.null(x$rdf)) "Wald z tests" else paste("Wald t tests on", x$rdf, "degrees of freedom"),
       if (isTRUE(x$ratio)) "; estimates are differences on the log scale (log ratios)"
       else if (!is.null(x$link) && !x$link %in% c("identity", "mixed")) paste("; estimates on the", x$link, "scale"), ".\n", sep="")
@@ -154,7 +165,9 @@ printpartestfamily <- function(x, k, digits, stat, pn){
               else as.matrix(cv[c("estimate", "se", "lower", "upper")])
         dimnames(cm) <- list(paste(cv$curve, ifelse(cv$ref, " (reference)", ""), sep=""),
                              if (linked) c("Estimate", "lower", "upper") else c("Estimate", "Std. Error", "lower", "upper"))
-        out <- utils::capture.output(print(format(as.data.frame(cm), digits=digits), quote=FALSE))
+        cf <- format(as.data.frame(cm), digits=digits)
+        if (!is.null(cv$group)) cf$group <- cldalign(cv$group)
+        out <- utils::capture.output(print(cf, quote=FALSE))
         if (usecolour("output") && any(cv$ref)){
           col <- progcolours(TRUE)
           j <- 1L + which(cv$ref)

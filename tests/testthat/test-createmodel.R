@@ -48,6 +48,16 @@ test_that("backward elimination by p-value drops the made-up interaction and kee
   expect_match(out, "b1: A:B", fixed=TRUE)
   expect_match(out, "optimistic", fixed=TRUE)
   expect_match(out, paste0("Final model: fform = ", p$fform[nrow(p)]), fixed=TRUE)
+  # the criteria of the path as their change from the step before, blank on the first row
+  lines <- capture.output(print(cm))
+  h <- grep("dAIC", lines)[1]
+  expect_true(all(c("logLik", "dAIC", "dBIC", "dBICc") %in% strsplit(trimws(lines[h]), " +")[[1]]))
+  expect_false(grepl("(^| )AIC( |$)", lines[h]))
+  rows <- strsplit(trimws(lines[h + seq_len(nrow(p))]), " +")
+  last <- function(r, k) as.numeric(r[length(r) - k])
+  expect_equal(vapply(rows[-1], last, numeric(1), k=0), round(diff(p$BICc), 2))
+  expect_equal(vapply(rows[-1], last, numeric(1), k=2), round(diff(p$AIC), 2))
+  expect_match(paste(lines, collapse=" "), "the change of the criterion from the step before", fixed=TRUE)
 })
 
 test_that("with a criterion, each round drops the term that lowers it the most, until none does", {
@@ -536,4 +546,90 @@ test_that("verbose says why a refit is not used", {
   expect_identical(vapply(vc, `[[`, "", "label"), c("varPower()", "pw", "constant", "exponential"))
   expect_identical(vapply(vc, function(v) v$lognormal, TRUE), c(FALSE, FALSE, FALSE, TRUE))
   expect_error(residcands(quote(list(1)), list(1), "variances", "varFunc"), "not a variance function")
+})
+
+test_that("summary() gives the history of the selection: each candidate model and what became of it", {
+  # backward elimination: one table per round, the term dropped first and matching the path
+  sm <- summary(cm)
+  expect_s3_class(sm, "summary.gcTMBcreatemodel")
+  h <- sm$history
+  p <- cm$path
+  expect_setequal(unique(h$Step), paste("round", seq_along(cm$drop1)))
+  for (r in seq_along(cm$drop1)){
+    hr <- h[h$Step == paste("round", r), ]
+    expect_setequal(hr$Candidate, rownames(cm$drop1[[r]])[-1])
+    if (r < nrow(p)){
+      expect_identical(hr$Candidate[1], p$Dropped[r + 1])
+      expect_identical(hr$Outcome, c("dropped", rep("kept", nrow(hr) - 1)))
+      expect_equal(hr[["Pr(>LR)"]][1], p[["Pr(>LR)"]][r + 1])
+      # the others by p-value, largest first
+      expect_false(is.unsorted(rev(hr[["Pr(>LR)"]][-1])))
+    } else expect_true(all(hr$Outcome == "kept"))
+  }
+  expect_identical(unname(sm$results[nrow(p) - 1]), paste0("dropped ", p$Dropped[nrow(p)], " (p = ", format.pval(p[["Pr(>LR)"]][nrow(p)], digits=3), ")"))
+  expect_identical(unname(sm$results[length(cm$drop1)]), "nothing dropped")
+  out <- paste(capture.output(print(sm)), collapse="\n")
+  expect_match(out, "Selection history", fixed=TRUE)
+  expect_match(out, "Round 1", fixed=TRUE)
+  expect_match(out, "=> dropped b1: A:B", fixed=TRUE)
+  expect_match(out, "optimistic", fixed=TRUE)
+  # SCM: the forward steps add the smallest p-value, the backward ones keep or remove; one row each
+  # for the path, and the SCM+ steps that try the candidates set aside say so
+  for (s in list(s1, s2)){
+    h <- summary(s)$history
+    taken <- h[h$Outcome %in% c("added", "removed"), ]
+    expect_identical(taken$Candidate, s$path$Term[-1])
+    expect_identical(sum(h$Outcome == "added"), sum(s$path$Step %in% c("forward", "retest")))
+    for (st in grep("^forward", unique(h$Step), value=TRUE)){
+      hs <- h[h$Step == st, ]
+      expect_setequal(hs$Candidate, rownames(s$steps[[st]])[-1])
+      expect_false(is.unsorted(hs[["Pr(>LR)"]][hs$Outcome != "failed"]))
+    }
+  }
+  s2s <- summary(s2)
+  retest <- names(Filter(function(t) isTRUE(attr(t, "retest")), s2$steps))
+  expect_identical(names(s2s$notes), retest)
+  # top: the candidate taken stays, the others are counted
+  out <- capture.output(print(summary(s1, top=1)))
+  expect_true(any(grepl("^  \\.\\.\\. and [0-9]+ more \\([0-9]+ not added; top = 1\\)", out)))
+  expect_true(any(grepl("added *$", out)))
+  expect_error(summary(s1, top=0), "top must be")
+  # in colour, the rows taken are green, those discarded red
+  old <- options(gcTMB.colour=TRUE)
+  out <- capture.output(print(summary(cm)))
+  options(old)
+  expect_true(any(grepl("^\033\\[32m  b1: A:B .*dropped", out)))
+  expect_true(any(grepl("^\033\\[31m  .*kept", out)))
+})
+
+test_that("summary() of COSSAC lists the relations tried, not tried and screened out, and of SAMBA each table", {
+  set.seed(2)
+  cc <- createmodel(fr, method="cossac", covariates=list(b1 ~ trt + A, b3 ~ trt), followup="scm+", progress=FALSE, verbose=FALSE)
+  h <- summary(cc)$history
+  it <- h[grepl("^iteration", h$Step), ]
+  expect_true(all(it$Outcome %in% c("added", "removed", "not added", "kept", "failed", "on the path", "not tried", "screened out")))
+  expect_true(all(grepl("^[+-] ", it$Candidate)))
+  # every relation of the screening of each iteration, once
+  for (s in grep("^iteration", names(cc$steps), value=TRUE))
+    expect_setequal(it$Candidate[it$Step == s], paste(ifelse(attr(cc$steps[[s]], "screen")$Step == "forward", "+", "-"), attr(cc$steps[[s]], "screen")$Term))
+  expect_identical(sum(it$Outcome %in% c("added", "removed")), sum(cc$path$Step %in% c("forward", "backward")))
+  expect_identical(h$Candidate[h$Outcome == "added" & grepl("^SCM", h$Step)], cc$path$Term[grepl("^SCM\\+ (forward|retest)", cc$path$Step)])
+  set.seed(2)
+  sa <- createmodel(fr, method="samba", covariates=b1 ~ trt + A, progress=FALSE, verbose=FALSE)
+  ss <- summary(sa)
+  h <- ss$history
+  expect_setequal(unique(h$Component), c("covariates of b1", "blocks of correlated random effects", "residual model (variance, correlation)"))
+  for (s in names(sa$steps)) for (cn in unique(h$Component[h$Step == s])){
+    hc <- h[h$Step == s & h$Component == cn, ]
+    # one selected, the first, with the smallest criterion
+    expect_identical(hc$Outcome[1], "selected")
+    expect_true(all(hc$Outcome[-1] %in% c("not selected", "failed")))
+    expect_false(is.unsorted(hc$criterion[is.finite(hc$criterion)]))
+  }
+  refits <- grep("^iteration", sa$path$Step, value=TRUE)
+  expect_true(all(startsWith(ss$results[refits], "refitted with ")))
+  expect_identical(unname(ss$results[length(ss$results)]), paste0("stopped: ", sa$stop$samba))
+  out <- paste(capture.output(print(ss)), collapse="\n")
+  expect_match(out, "residual model (variance, correlation):", fixed=TRUE)
+  expect_match(out, "Identified by SAMBA alone", fixed=TRUE)
 })

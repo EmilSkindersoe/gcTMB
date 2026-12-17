@@ -29,6 +29,10 @@ navbar:
         href: articles/variance.html
       - text: Simulation
         href: articles/simulation.html
+      - text: "Building a model: SCM and SAMBA"
+        href: articles/model-building.html
+      - text: Comparing curves with emmeans
+        href: articles/emmeans.html
       - text: Exploring observed curves
         href: articles/viewcurves.html
 
@@ -69,6 +73,7 @@ reference:
   - partest
   - toLatex.partestTMB
   - summary.partestTMB
+  - emmeans-gcTMB
   - setvcov
 - title: Timing, maximum growth rates and areas under the curves
   contents:

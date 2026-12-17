@@ -24,14 +24,16 @@ knitr::opts_chunk$set(
 if (identical(Sys.getenv("IN_PKGDOWN"), "true")) options(gcTMB.colour = TRUE)
 ```
 
-The package gcTMB fits growth curves over time by maximum likelihood with the Template Model Builder (TMB). The curves can depend on covariates, have random effects for repeated measurements of the same individuals, and have autocorrelated or heteroscedastic residuals, and the response can follow a range of distributions. This overview shows most of the features in one document, with short examples; six vignettes go into each topic in depth:
+The package gcTMB fits growth curves over time by maximum likelihood with the Template Model Builder (TMB). The curves can depend on covariates, have random effects for repeated measurements of the same individuals, and have autocorrelated or heteroscedastic residuals, and the response can follow a range of distributions. This overview shows most of the features in one document, with short examples; eight vignettes go into each topic in depth:
 
 1. *Growth models and their parameters* (`vignette("growth-models")`): the formulas of the growth models, the meaning of their parameters, inflection points and maximum growth rates, fitting and comparing the models, confidence intervals and simple treatment effects;
 2. *Fixed and random effects* (`vignette("fixed-random-effects")`): covariates and random effects of the parameters, likelihood ratio and F-tests of their inclusion, and count data;
 3. *Timing and maximum growth rates* (`vignette("timing-rates")`): `timeto()`, `maxrate()` and `auc()` with treatment and genotype effects, the maximum growth rate as a parameter, and pairwise comparisons;
 4. *Correlation structures* (`vignette("correlation")`): temporal correlation of the residuals within individuals over time, and spatial correlation between neighbouring trees, with a nugget for measurement error;
 5. *Variance functions* (`vignette("variance")`): a variance for each stratum, or a power, exponential or polynomial of the fitted curve, its growth rate or a covariate, products of these, and how variance functions trade off against random effects and autocorrelation;
-6. *Simulation* (`vignette("simulation")`): simulation studies, including the recovery of the autocorrelation parameter and of a variance function.
+6. *Simulation* (`vignette("simulation")`): simulation studies, including the recovery of the autocorrelation parameter and of a variance function;
+7. *Building a model: SCM and SAMBA* (`vignette("model-building")`): `createmodel()` by SCM+ and by SAMBA on the same trial, and the models they arrive at;
+8. *Comparing curves with emmeans* (`vignette("emmeans")`): the marginal means and comparisons of a parameter with emmeans, next to those of `partest()`.
 
 ## Growth models
 
@@ -148,29 +150,7 @@ fitrer <- refit(fitre, control = gcTMBcontrol(restart = TRUE), startfrom = "fit"
 drop1(fitrer)
 ```
 
-`createmodel()` repeats such steps until nothing more can be dropped (backward elimination, `method = "drop"`): each round drops the term with the largest p-value above `p.drop` (0.05 by default) or, with `criterion = "AIC"`, `"BIC"` or `"BICc"`, the term whose removal lowers the criterion the most, and the terms of `mechanistic` are never dropped. It returns the final model (`$fit`) and the path, the term dropped in each round with its test and the criteria (see the vignette *Fixed and random effects*); the tests of the final model are optimistic, as its terms were selected on the same data.
-
-```{r, eval = FALSE}
-cm <- createmodel(fitrer, criterion = "BICc", mechanistic = b1 ~ Genotype)
-cm
-```
-
-For covariates outside the design, `method = "scm+"` searches candidate relations instead, adding the most significant one in each step (p < 0.01) and removing those that no longer hold up at the end (p > 0.001), with the terms of `fform` as the base model:
-
-```{r, eval = FALSE}
-fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 + b2 ~ 1 | Plant_ID,
-              data = FabaHeights26)
-createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
-# or as terms on every estimated parameter, with only the interactions listed
-createmodel(fitg, method = "scm+", covariates = c("Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment"))
-```
-
-`method = "cossac"` and `"samba"` work from the random effects drawn from their conditional distribution, and need far fewer refits; SAMBA also selects the correlations of the random effects and the residual error model by BICc, as in its paper, and the correlation of the residuals (by default a continuous-time AR(1) within the individuals, or the candidates in `correlations`). `verbose = TRUE` reports each step and the model they identified:
-
-```{r, eval = FALSE}
-set.seed(1)
-createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment, verbose = TRUE)
-```
+`createmodel()` repeats such steps by a selection algorithm, from backward elimination of the terms of `fform` to stepwise covariate modelling (SCM+) and SAMBA, which also selects the random effects and residual structures; the vignette *Building a model: SCM and SAMBA* shows them on this trial.
 
 `plot(type = "curves")` draws the curves of the plants and, next to them, the population curves of each soil type and genotype and their growth rates, with their 95% confidence intervals:
 

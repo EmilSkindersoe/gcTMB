@@ -109,9 +109,11 @@ test_that("partest of maxrate with parm names only the quantities compared", {
   out <- capture.output(print(partest(mr, contrasts="dunnett", parm="rate")))
   expect_equal(out[1], "Differences to the reference of the maximum growth rate (rate):")
   out2 <- capture.output(print(partest(mr, contrasts="dunnett", parm=c("tmax", "fraction"))))
-  expect_match(out2[1], "of the time of the maximum growth rate \\(tmax\\) and the fraction of the asymptote reached at the maximum growth rate \\(fraction\\):$")
+  # the title, wrapped to the width of the console: its lines up to the first ending with ":"
+  title <- function(o) paste(o[seq_len(which(grepl(":$", o))[1])], collapse=" ")
+  expect_match(title(out2), "of the time of the maximum growth rate \\(tmax\\) and the fraction of the asymptote reached at the maximum growth rate \\(fraction\\):$")
   out3 <- capture.output(print(partest(mr, contrasts="dunnett")))
-  expect_match(out3[1], "the time \\(tmax\\), value \\(rate\\) and fraction of the asymptote \\(fraction\\)")
+  expect_match(title(out3), "the time \\(tmax\\), value \\(rate\\) and fraction of the asymptote \\(fraction\\)")
 })
 
 test_that("the printed summary of maxrate has no stars and only interactions of two covariates", {

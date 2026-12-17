@@ -1,0 +1,234 @@
+---
+title: "Building a model: SCM and SAMBA"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::pdf_document:
+    fig_crop: false
+vignette: >
+  %\VignetteIndexEntry{7. Building a model: SCM and SAMBA}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  dpi = 150,
+  fig.retina = 2,
+  fig.align = "center",
+  out.width = "100%"
+)
+# on the pkgdown website the printed output keeps the colours of gcTMB, which pkgdown turns into
+# HTML; the PDF vignettes and the vignettes built by R CMD build are printed without colours
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) options(gcTMB.colour = TRUE)
+```
+
+```{r packages, message = FALSE}
+library(gcTMB)
+```
+
+`createmodel()` builds a model from a fitted gcTMB model by a selection algorithm. This vignette runs two of them on the full faba bean trial of 2026 and compares the models they arrive at: stepwise covariate modelling (SCM+), which selects the covariates of the parameters by refits, with the random effects and the residual structure assumed; and SAMBA, which selects the covariates together with the correlations of the random effects, the variance function and the correlation of the residuals, from draws of the random effects.
+
+| `method` | what it selects | how |
+|---|---|---|
+| `"drop"` | the terms of `fform` | backward elimination by `drop1()` |
+| `"scm"`, `"scm+"` | candidate relations of `covariates` | forward inclusion and backward elimination by likelihood ratio tests of refits |
+| `"cossac"` | candidate relations of `covariates` | one refit at a time, in the order of tests on the random effects |
+| `"samba"` | relations, blocks of correlated random effects, variance function, residual correlation | selection from draws of the random effects, one refit per iteration |
+
+All of them refit the model many times, and the tests and intervals of the final model are optimistic: its terms were selected on the same data, the added ones for their large effects (Ribbing & Jonsson, 2004). Effects of interest, e.g. the treatments of an experiment, belong in `fform`, pre-specified; here the whole design is left to the search, to see how the two methods treat it.
+
+## The data and the two starting models
+
+`FabaHeights26` holds the heights of 320 faba bean plants, four genotypes on two soil types, irrigated or not, measured on 14 days between 28 and 122 days after sowing. The growth curve is the logistic curve with an estimated asymmetry $b_5$ (the Richards curve, `fix = c(b5 = FALSE)`), and each plant has random effects on the asymptote $b_1$, the timing $b_2$ and the asymmetry $b_5$.
+
+Both methods search the same scope: the full factorial of genotype, irrigation (`Treatment`) and soil on each of the three parameters with random effects, 21 candidate relations,
+
+```{r scope, eval = FALSE}
+covariates = b1 + b2 + b5 ~ Genotype * Treatment * Soil
+```
+
+An interaction enters only once the terms it contains are in the model on its parameter.
+
+SCM+ refits every candidate, so its random effects and residual structure must be chosen beforehand. Here they are assumed: the three random effects correlated, a residual variance for each day of measurement (`varIdent`), and a continuous-time AR(1) correlation of the residuals of a plant over time (`corCAR1`). `restart = TRUE` restarts the optimiser from its solution, which this model needs to pass `converged()`, and the refits of the search inherit it.
+
+```{r scm-base, eval = FALSE}
+fit_scm <- gcTMB(Height ~ DAS, data = FabaHeights26, fix = c(b5 = FALSE),
+                 rform = b1 + b2 + b5 ~ 1 | Plant_ID,
+                 variance = varIdent(form = ~ 1 | DAS),
+                 correlation = corCAR1(form = ~ DAS | Plant_ID),
+                 control = gcTMBcontrol(restart = TRUE))
+```
+
+SAMBA starts from the plain model: uncorrelated random effects (a separate formula for each), a constant residual variance and uncorrelated residuals. It selects the structures itself: the blocks of correlated random effects, the variance function among `varIdent`, `varPower` and `varExp` (and the constant variance), and the correlation of the residuals among `corCAR1` and an exponential correlation with a nugget, `corExp(nugget = TRUE)` (and none).
+
+```{r samba-base, eval = FALSE}
+fit_samba <- gcTMB(Height ~ DAS, data = FabaHeights26, fix = c(b5 = FALSE),
+                   rform = list(b1 ~ 1 | Plant_ID, b2 ~ 1 | Plant_ID, b5 ~ 1 | Plant_ID),
+                   control = gcTMBcontrol(restart = TRUE))
+```
+
+## Running the searches
+
+```{r runs, eval = FALSE}
+sc <- createmodel(fit_scm, method = "scm+",
+                  covariates = b1 + b2 + b5 ~ Genotype * Treatment * Soil)
+set.seed(2026)
+sa <- createmodel(fit_samba, method = "samba",
+                  covariates = b1 + b2 + b5 ~ Genotype * Treatment * Soil,
+                  variances = list(ident = varIdent(form = ~ 1 | DAS),
+                                   power = varPower(), exp = varExp()),
+                  correlations = list(
+                    CAR1 = corCAR1(form = ~ DAS | Plant_ID),
+                    exp.nugget = corExp(form = ~ DAS | Plant_ID, nugget = TRUE)))
+```
+
+The two searches take hours, so this vignette reads their results, saved by the script `tools/model-building-fits.R` of the package sources, which runs the code above.
+
+```{r load, include = FALSE}
+# the results of tools/model-building-fits.R; the fits are saved without their TMB objects, which
+# are built again here
+loadsearch <- function(file){
+  r <- readRDS(file)
+  rebuild <- function(s) if (!is.null(s)) gcTMB:::rebuildfit(s)
+  r$result$fit <- rebuild(r$result$fit)
+  if (!is.null(r$result$identified)) r$result$identified <- rebuild(r$result$identified)
+  r$base <- rebuild(r$base)
+  r
+}
+rs <- loadsearch("model-building-scm.rds")
+ra <- loadsearch("model-building-samba.rds")
+sc <- rs$result
+sa <- ra$result
+fit_scm <- rs$base
+fit_samba <- ra$base
+```
+
+They were run with gcTMB `r rs$version`; SCM+ took `r round(as.numeric(rs$runtime))` minutes with 14 parallel workers, and SAMBA `r round(as.numeric(ra$runtime))` minutes on one core.
+
+## Stepwise covariate modelling
+
+SCM+ adds, in each forward step, the relation with the smallest likelihood ratio p-value against the current model if it is below `p.forward` (0.01), until none is, and then removes in backward steps those whose p-value has risen above `p.backward` (0.001) once the others are in (Svensson & Jonsson, 2022). From the second forward step on, it sets aside the candidates that were not significant, and tries them again only when no other candidate enters. The path gives each step with its likelihood ratio test, the log-likelihood of the model after it, and how much the step changed AIC, BIC and BICc (`dAIC`, `dBIC`, `dBICc`, negative when the step lowered the criterion; `sc$path` has the values):
+
+```{r scm-path}
+sc
+```
+
+`summary()` gives every candidate of each step, with its test and what became of it (here the five best of each step):
+
+```{r scm-summary}
+summary(sc, top = 5)
+```
+
+## SAMBA
+
+SAMBA (Prague & Lavielle, 2022) learns about the right model from a wrong one. In each iteration it draws the random effects of the plants from their conditional distribution given the data, and from the draws alone, without refits, selects by BICc the covariates of each parameter with random effects, the blocks of correlated random effects (at most k random effects in a block in iteration k, so none in the first) and the residual model. The model with the selected components is fitted once, and the next iteration starts from it, until the selection gives the current model again. The path, with the change of the criteria in each iteration, and the blocks (`ranef`), the variance function and the correlation of the residuals it selected:
+
+```{r samba-path}
+sa
+```
+
+and the candidates of each iteration, by component:
+
+```{r samba-summary}
+summary(sa, top = 5)
+```
+
+### Parameters without random effects: `followup`
+
+SAMBA selects the covariates of a parameter from the drawn random effects of that parameter, so it searches only the parameters with random effects, and the scope above was chosen to match. The rate $b_3$ has no random effects: listed among the covariates, its relations are left out by SAMBA, with a warning, unless `followup` searches them. `followup = "scm+"` searches them afterwards by SCM+, from the model SAMBA identified, with its random effects and residual structure as they are, so that only the candidates on $b_3$ are refitted:
+
+```{r followup, eval = FALSE}
+set.seed(2026)
+sa_b3 <- createmodel(fit_samba, method = "samba",
+                     covariates = b1 + b2 + b3 + b5 ~ Genotype * Treatment * Soil,
+                     variances = list(ident = varIdent(form = ~ 1 | DAS),
+                                      power = varPower(), exp = varExp()),
+                     correlations = list(
+                       CAR1 = corCAR1(form = ~ DAS | Plant_ID),
+                       exp.nugget = corExp(form = ~ DAS | Plant_ID, nugget = TRUE)),
+                     followup = "scm+")
+sa_b3$identified   # the model of SAMBA alone, before SCM+ on b3
+```
+
+The path lists the iterations of SAMBA, followed by the steps of SCM+ on $b_3$, with the thresholds of SCM+ (`p.forward` and `p.backward`). `followup = "scm"` uses SCM without the scope reduction, and COSSAC (`method = "cossac"`) takes `followup` in the same way.
+
+## Comparing the two
+
+The covariates of each parameter in the two final models:
+
+```{r compare-terms}
+# the terms of each parameter, the covariates of an interaction sorted
+covterms <- function(fit)
+  lapply(c(b1 = 1, b2 = 2, b5 = 5), function(p){
+    tl <- attr(terms(fit$fform[[p]]), "term.labels")
+    sort(vapply(strsplit(tl, ":"), function(v) paste(sort(v), collapse = ":"), ""))
+  })
+str(list("SCM+" = covterms(sc$fit), SAMBA = covterms(sa$fit)))
+```
+
+their random effects and residual structures:
+
+```{r compare-structure}
+sapply(list("SCM+" = sc$fit, SAMBA = sa$fit), function(f)
+  c(rform = paste(deparse(f$call$rform), collapse = ""),
+    variance = deparse(f$call$variance[[1]]),
+    correlation = deparse(f$call$correlation[[1]])))
+```
+
+and their criteria, with the two starting models:
+
+```{r compare-criteria}
+criteria("SCM+ start" = fit_scm, "SCM+" = sc$fit,
+         "SAMBA start" = fit_samba, SAMBA = sa$fit,
+         which = c("logLik", "df", "AIC", "BIC", "BICc"))
+```
+
+The two methods agree on most of the covariate model: the genotype, the irrigation, the soil and the interaction of irrigation and soil on both the asymptote $b_1$ and the timing $b_2$, and no interaction with the genotype. SCM+ found them by refitting candidates one at a time, SAMBA by regressions of the drawn individual parameters, with a single refit per iteration. They differ in two places.
+
+**The asymmetry.** SCM+ adds the irrigation on $b_5$, SAMBA leaves $b_5$ without covariates. To see which components make the difference, each model's covariates can be fitted with the other's random effects and residual structures (`start = NULL`, as the call of a fit from `createmodel()` holds the starting values of its last refit, which do not fit another `fform`):
+
+```{r cross, message = FALSE, warning = FALSE}
+cross_scm <- refit(sc$fit, fform = b1 + b2 ~ Genotype + Treatment * Soil, start = NULL)
+cross_samba <- refit(sa$fit, start = NULL,
+                     fform = list(b1 ~ Genotype + Treatment * Soil,
+                                  b2 ~ Genotype + Treatment * Soil,
+                                  b5 ~ Treatment))
+anova(cross_scm, sc$fit)
+anova(sa$fit, cross_samba)
+```
+
+The irrigation on $b_5$ is clearly significant with either structure. SAMBA misses it because it selects the covariates of $b_5$ from the drawn random effects of $b_5$, and in its model these hardly vary between the plants: the standard deviation of the random effect of $b_5$ is estimated close to zero (`VarCorr(sa$fit)`), so the draws sit at the population value, and the effect of the irrigation cannot show in them. SCM+ tests the relation by the likelihood of the data, where it shows. This is the weakness of the methods that select from the random effects, for a parameter whose random effects are poorly determined.
+
+**The structures.** SCM+ was given correlated random effects of all three parameters, a variance for each day and a CAR1 correlation; SAMBA chose a block of correlated $b_1$ and $b_2$ with an independent $b_5$, a variance that is a power of the fitted curve, and an exponential correlation with a nugget. The criteria of the four models:
+
+```{r cross-criteria}
+criteria("SCM+" = sc$fit, "SAMBA covariates, SCM+ structures" = cross_scm,
+         "SCM+ covariates, SAMBA structures" = cross_samba, SAMBA = sa$fit,
+         which = c("logLik", "df", "AIC", "BICc"))
+```
+
+Whatever the covariates, the structures that SCM+ assumed fit far better, by about 300 in the log-likelihood for 13 more parameters. The variance function makes the difference. The variance of each day (`varIdent`) has a day, 83 days after sowing, with a residual standard deviation many times that of the first day, which a smooth power of the fitted curve cannot follow (`sc$fit$call$variance`). SAMBA's model with `varIdent` instead of `varPower`, its correlation structure and random effects unchanged:
+
+```{r samba-ident, message = FALSE, warning = FALSE}
+samba_ident <- refit(sa$fit, variance = varIdent(form = ~ 1 | DAS), start = NULL)
+criteria(SAMBA = sa$fit, "SAMBA with varIdent" = samba_ident, "SCM+" = sc$fit,
+         which = c("logLik", "df", "BICc"))
+isTRUE(converged(samba_ident))
+cat(strwrap(attr(converged(samba_ident), "reasons"), 90), sep = "\n")
+```
+
+With the variance of each day, SAMBA's model gains more than 350 in the log-likelihood, and with its exponential correlation with a nugget it reaches that of SCM+ with fewer parameters. The fit does not pass `converged()`, though: the likelihood is flat in some directions, so this combination of a variance for each day and a nugget, which both describe the residual variance, is not well determined by the data. SAMBA had `varIdent` among its candidates, but selects the residual model from the residuals of the drawn curves, and in its first iteration, from a model without covariates, the power of the fitted curve won; once a structure is in the current model, SAMBA only changes it when the draws of a later iteration select another.
+
+**The cost.** SCM+ refitted the model for every candidate of every step, in parallel on 14 workers; SAMBA fitted the model three times, on one core, in about the same time. For a first model, SAMBA's selection of all the components at once is cheap and close here in its covariates; a few likelihood ratio tests of what it left out, the candidates on a parameter with little random variation and the other residual structures, check it. The two methods point to the same covariates for the design, `b1 + b2 ~ Genotype + Treatment * Soil`, with the irrigation on $b_5$ as the one relation SAMBA could not see, while the choice of the residual structure is best settled by refits of the few candidates, not by either search alone.
+
+## References
+
+Jonsson EN, Karlsson MO (1998). Automated covariate model building within NONMEM. Pharmaceutical Research 15:1463-1468.
+
+Prague M, Lavielle M (2022). SAMBA: a novel method for fast automatic model building in nonlinear mixed-effects models. CPT: Pharmacometrics & Systems Pharmacology 11:161-172.
+
+Ribbing J, Jonsson EN (2004). Power, selection bias and predictive performance of the population pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamics 31:109-134.
+
+Svensson RJ, Jonsson EN (2022). Efficient and relevant stepwise covariate model building for pharmacometrics. CPT: Pharmacometrics & Systems Pharmacology 11:1210-1222.

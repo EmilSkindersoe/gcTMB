@@ -166,7 +166,7 @@ summaryestimates <- function(x, cnames, title, fun){
 #' @method print summary.estimatesTMB
 #' @export
 print.summary.estimatesTMB <- function(x, digits=max(3L, getOption("digits") - 3L), n=NULL, ...){
-  cat(x$title, ":\n", sep="")
+  catwrap(x$title, ":\n")
   if (isTRUE(x$contrasts)){
     cat("Intercepts: the curve of the reference levels (", paste(names(x$reference), x$reference, sep=" = ", collapse=", "),
         "); contrasts: differences to it", if (isTRUE(x$pinteractions)) "; interactions: differences of these differences", ".\n", sep="")
@@ -190,14 +190,14 @@ print.summary.estimatesTMB <- function(x, digits=max(3L, getOption("digits") - 3
                      "summary(x)$coefficients has them.\n", sep="")
   if (!is.null(x$vcovinfo$type)) cat(vcovtext(x$vcovinfo), "\n", sep="")
   hidden <- isTRUE(x$contrasts) && !isTRUE(x$pinteractions) && isTRUE(x$ninteraction > 0)
-  if (hidden) cat("The contrasts of a covariate are those at the reference levels of the others. The ", x$ninteraction,
+  if (hidden) catwrap("The contrasts of a covariate are those at the reference levels of the others. The ", x$ninteraction,
                   if (x$ninteraction == 1) " interaction is" else " interactions are", " estimated but not shown or tested; ",
-                  "pinteractions=TRUE in ", x$fun, "() shows and tests them.\n", sep="")
-  cat(if (isTRUE(x$contrasts) && isTRUE(x$pinteractions)) "Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none."
+                  "pinteractions=TRUE in ", x$fun, "() shows and tests them.\n")
+  catwrap(if (isTRUE(x$contrasts) && isTRUE(x$pinteractions)) "Unadjusted Wald tests; the quantities are nonlinear in the parameters, so they can have interactions also when the model has none."
       else if (isTRUE(x$contrasts)) "Unadjusted Wald tests."
       else "Unadjusted Wald tests that the estimates are zero.",
-      " Adjusted comparisons of the curves: partest().\n", sep="")
-  if (!is.null(x$note)) cat(x$note, "\n", sep="")
+      " Adjusted comparisons of the curves: partest().\n")
+  if (!is.null(x$note)) catwrap(x$note, "\n")
   invisible(x)
 }
 

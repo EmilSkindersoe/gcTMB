@@ -160,7 +160,7 @@ print.gcTMBACF <- function(x, digits=3, ...){
   if (any(is.finite(x$fitted))) tab$fitted <- round(x$fitted, digits)
   cat("\n")
   print(tab, row.names=FALSE)
-  cat("\nbound: 1.96/sqrt(pairs), the approximate 95% limit of an autocorrelation of uncorrelated residuals.\n")
+  catwrap("\nbound: 1.96/sqrt(pairs), the approximate 95% limit of an autocorrelation of uncorrelated residuals.\n")
   invisible(x)
 }
 

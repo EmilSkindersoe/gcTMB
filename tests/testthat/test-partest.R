@@ -92,7 +92,7 @@ test_that("partest compares several parameters, each in a part of the table", {
   expect_equal(pa$ratio, c(p1$ratio, rep(NA, nrow(p2))))
   out <- capture.output(print(pa))
   expect_true(all(c("b1 (asymptote):", "b2 (location in time):") %in% out))
-  expect_true(any(grepl("per parameter", out)))
+  expect_true(grepl("per parameter", paste(out, collapse=" ")))
   expect_true(any(grepl("For the parameters with the log link", out)))
   # with by: a part for each parameter and group
   pb <- partest(f, parm=NULL, by="soil", adjust="none")

@@ -177,7 +177,8 @@ test_that("several types are drawn each on a page of its own", {
 })
 
 test_that("outliers=TRUE labels the observations of the Bonferroni test, FALSE none", {
-  fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype, rform=b1 ~ 1 | Plant_ID, data=FabaHeights26)
+  # a quarter of FabaHeights26 (helper-sim.R), with 5 observations flagged by the test
+  fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype, rform=b1 ~ 1 | Plant_ID, data=faba26q)
   res <- residuals(fit, type="normalized")
   n <- sum(!is.na(res))
   crit <- qt(1 - 0.05/(2*n), n - length(fit$opt$par))
@@ -200,6 +201,6 @@ test_that("outliers=TRUE labels the observations of the Bonferroni test, FALSE n
   expect_length(lab(plot(fit, type="validation2", outliers=3, draw=FALSE)$ranef_plot), 3)
   expect_length(lab(plot(fit, type="validation2", outliers=FALSE, draw=FALSE)$ranef_plot), 0)
   # without random effects: labelled by the row names of the data
-  f0 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype, data=FabaHeights26)
-  expect_equal(lab(plot(f0, outliers=1, draw=FALSE)$qq_plot), rownames(FabaHeights26)[which.max(abs(residuals(f0, type="normalized")))])
+  f0 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ Genotype, data=faba26q)
+  expect_equal(lab(plot(f0, outliers=1, draw=FALSE)$qq_plot), rownames(faba26q)[which.max(abs(residuals(f0, type="normalized")))])
 })

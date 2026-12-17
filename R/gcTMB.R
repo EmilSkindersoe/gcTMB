@@ -636,7 +636,7 @@ usecolour <- function(stream=c("message", "output")){
 progcolours <- function(colour){
   ansi <- function(code) if (colour) function(s) paste("\033[", code, "m", s, "\033[0m", sep="") else identity
   # orange is from the 256-colour palette, which RStudio, Positron and most terminals show
-  list(green=ansi("32"), yellow=ansi("33"), orange=ansi("38;5;208"), red=ansi("31"), magenta=ansi("35"), cyan=ansi("36"),
+  list(green=ansi("32"), yellow=ansi("33"), orange=ansi("38;5;208"), red=ansi("31"), magenta=ansi("35"), cyan=ansi("36"), grey=ansi("90"),
        bold=ansi("1"))
 }
 

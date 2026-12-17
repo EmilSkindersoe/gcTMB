@@ -97,7 +97,8 @@ test_that("the methods work with ARMA: coef, print, update, refit, simulate and 
 })
 
 test_that("a grid of orders fits each combination once, without the orders the data cannot identify", {
-  withr::local_options(gcTMB.parallel=FALSE)
+  op <- options(gcTMB.parallel=FALSE)
+  on.exit(options(op), add=TRUE)
   g <- corARMA(form=~ t | id, p=c(0, 1, 1), q=0:1)
   expect_identical(vapply(armaorders(g), function(o) paste(o$p, o$q), ""), c("0 0", "1 0", "0 1", "1 1"))
   expect_identical(vapply(armaorders(corARMA(p=0:3, q=0:3), maxlag=2), function(o) o$p + o$q, 0L) <= 2, rep(TRUE, 6))

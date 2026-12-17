@@ -1,0 +1,162 @@
+---
+title: "Comparing curves with emmeans"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::pdf_document:
+    fig_crop: false
+vignette: >
+  %\VignetteIndexEntry{8. Comparing curves with emmeans}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  dpi = 150,
+  fig.retina = 2,
+  fig.align = "center",
+  out.width = "100%"
+)
+# on the pkgdown website the printed output keeps the colours of gcTMB, which pkgdown turns into
+# HTML; the PDF vignettes and the vignettes built by R CMD build are printed without colours
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) options(gcTMB.colour = TRUE)
+# emmeans is only suggested: without it, the code is shown but not run
+knitr::opts_chunk$set(eval = requireNamespace("emmeans", quietly = TRUE))
+```
+
+`partest()` is gcTMB's own function for comparing the growth curves: a parameter of the curves, or the areas under them, the times to reach a level and the maximum growth rates, between the levels of the covariates, with the tests adjusted for their number. Many users know the emmeans package (Lenth, 2026) from other models, and `emmeans()` takes gcTMB objects too, so that the familiar tools can be used on them. This vignette makes each comparison first with `partest()`, and then the same one with emmeans: all the pairs, each curve against a reference, the differences of these differences between groups, and each curve against the rest, for a parameter and for the areas under the curves. `?"emmeans-gcTMB"` has the details.
+
+## The model
+
+The asymptote b1 and the timing b2 of the faba bean heights depend on the genotype, the soil and their interaction, and on the irrigation, with random effects of the plants:
+
+```{r, message = FALSE}
+library(gcTMB)
+library(emmeans)
+fit <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype * Soil + Treatment,
+             rform = b1 + b2 ~ 1 | Plant_ID, data = FabaHeights26)
+```
+
+## All the pairs, and the means of the curves
+
+`partest()` with `contrasts = "tukey"` compares all the pairs of curves, here of the asymptote b1 (`parm = "b1"`) of the genotypes, each averaged over the soils and the irrigations with equal weights (`average`). `cld = TRUE` adds a compact letter display, which needs all the pairs and so makes `"tukey"` the default. Its `summary()` is the full report of the comparisons, as `summary()` of multcomp: the curves compared, with their standard errors, unadjusted confidence limits and letters; all the pairwise differences, with their unadjusted and adjusted p-values; and the simultaneous confidence intervals of the differences, with the critical value of the family:
+
+```{r}
+pt <- partest(fit, parm = "b1", average = c("Soil", "Treatment"), cld = TRUE)
+summary(pt)
+```
+
+The population curves are those with the random effects at zero. The adjustment is the single-step method of multcomp: the distribution of the largest of the six test statistics, given their correlations. Two genotypes that share a letter do not differ significantly by the adjusted p-values, and "a" marks the largest asymptote: Navarra (a) has a larger asymptote than Lynx (c) and Stella (bc), and Melodie (ab) than Lynx.
+
+In emmeans, the curves compared are the estimated marginal means of the parameter, chosen by `parm`, also averaged with equal weights:
+
+```{r}
+emm <- emmeans(fit, ~ Genotype, parm = "b1")
+emm
+```
+
+and `pairs()` compares them. emmeans writes the pairs as first level minus second, and partest as second minus first; `reverse = TRUE` gives the differences of partest, in another order:
+
+```{r}
+pairs(emm, reverse = TRUE)
+```
+
+The letters come from `cld()` of multcomp, which emmeans extends (it needs the package multcompView). `Letters = letters` gives lower case letters, and `reversed = TRUE` sorts the largest first, so that "a" marks the largest mean as in `partest()`:
+
+```{r, eval = requireNamespace("emmeans", quietly = TRUE) && requireNamespace("multcompView", quietly = TRUE)}
+multcomp::cld(emm, Letters = letters, reversed = TRUE, adjust = "mvt")
+```
+
+Both are linear functions of the estimated coefficients of b1 with their covariance, so the estimates and standard errors are the same. The tests are z tests (`df` is `Inf`), or t tests on the residual degrees of freedom of the fit with small-sample inference (`?gcTMBcontrol`), in both. The p-values are adjusted by slightly different methods: the single-step method of `partest()` is `adjust = "mvt"` in emmeans, while `pairs()` uses Tukey's studentized range by default. The note of emmeans is a reminder that the genotypes interact with the soil in b1: the mean of a genotype over the soils hides how its asymptote differs between them, which the comparisons within each soil below show.
+
+## Against a reference, and differences of differences
+
+With `contrasts = "dunnett"`, `partest()` compares every curve with a reference curve, by default the first, Lynx. `by` makes the comparisons within the groups of another covariate: here the genotypes on each soil, averaged over the irrigations, each soil a family of its own for the adjustment:
+
+```{r}
+partest(fit, parm = "b1", contrasts = "dunnett", by = "Soil", average = "Treatment")
+```
+
+In emmeans, the groups are given by `|`, and the Dunnett contrasts are `"trt.vs.ctrl"`, each level minus the first:
+
+```{r}
+emms <- emmeans(fit, ~ Genotype | Soil, parm = "b1")
+contrast(emms, "trt.vs.ctrl", adjust = "mvt")
+```
+
+Each row is a difference between two genotypes on one soil, e.g. Melodie minus Lynx on loamy soil. Whether that difference is the same on both soils is a question about the interaction of genotype and soil. With `interaction = TRUE`, `partest()` takes the contrasts within each group of `by`, as above, and compares each of them between the groups, each group minus the first: (Melodie minus Lynx on sandy soil) minus (Melodie minus Lynx on loamy soil), and so on for each genotype, a difference of differences. A row far from zero marks a genotype whose advantage over Lynx depends on the soil:
+
+```{r}
+summary(partest(fit, parm = "b1", contrasts = "dunnett", by = "Soil",
+                average = "Treatment", interaction = TRUE))
+```
+
+In emmeans, these are the interaction contrasts: a contrast for each factor, here `"trt.vs.ctrl"` for the genotypes (each minus Lynx) and for the soils (sandy minus loamy), multiplied together:
+
+```{r}
+emmgs <- emmeans(fit, ~ Genotype * Soil, parm = "b1")
+contrast(emmgs, interaction = c(Genotype = "trt.vs.ctrl", Soil = "trt.vs.ctrl"),
+         adjust = "mvt")
+```
+
+The estimates and standard errors are those of `partest()`. With `contrasts = "tukey"` and `interaction = TRUE`, `partest()` compares every pair between the soils, which is `interaction = c(Genotype = "revpairwise", Soil = "trt.vs.ctrl")` in emmeans; and with `contrasts = "rest"` and `ref = as.list(1:4)`, each genotype minus the mean of the others, `"del.eff"` for the genotypes.
+
+## Each curve against the rest
+
+`contrasts = "rest"` of `partest()` compares a reference curve with the mean of all the other curves, each with the same weight: does this genotype grow taller or shorter than the others on average? `ref = 1` makes the one comparison of the first genotype, which needs no adjustment; every genotype as a reference, `ref = as.list(1:4)`, gives the four comparisons in one family, adjusted by the single-step method:
+
+```{r}
+summary(partest(fit, parm = "b1", contrasts = "rest", ref = as.list(1:4),
+                average = c("Soil", "Treatment")))
+```
+
+In emmeans, this is the contrast `"del.eff"`: each level minus the mean of the other levels, one comparison per level, adjusted by default for their number (with the false discovery rate); `adjust = "mvt"` gives the adjustment of `partest()`:
+
+```{r}
+contrast(emm, "del.eff", adjust = "mvt")
+```
+
+The same contrast can be written by hand in emmeans, as a list of weights on the levels, here the first genotype against the mean of the other three:
+
+```{r}
+contrast(emm, list("Lynx - rest" = c(1, -1/3, -1/3, -1/3)))
+```
+
+## Areas under the curves, times and maximum growth rates
+
+`partest()` compares the estimates of `auc()`, `timeto()` and `maxrate()` between their curves in the same way. These quantities are not linear in the coefficients: each is computed from the parameters of its curve, with its standard error, and the covariance between the curves, by the delta method. The area under each curve from 28 to 122 days after sowing, the genotypes against Lynx on each soil, averaged over the irrigations, and the differences of these differences between the soils:
+
+```{r}
+a <- auc(fit, from = 28, to = 122)
+partest(a, contrasts = "dunnett", by = "Soil", average = "Treatment")
+summary(partest(a, contrasts = "dunnett", by = "Soil", average = "Treatment",
+                interaction = TRUE))
+```
+
+The average over the irrigations is the mean of the areas of the curves of the two irrigations, not the area under an averaged curve.
+
+`emmeans()` takes these objects as well. It works with their estimates as they are: the reference grid is the curves the object was computed for, with their covariates, and every mean or contrast that emmeans forms is a linear combination of the estimates, with its standard error from their covariance, as in `partest()`:
+
+```{r}
+ea <- emmeans(a, ~ Genotype | Soil)
+ea
+contrast(ea, "trt.vs.ctrl", adjust = "mvt")
+contrast(emmeans(a, ~ Genotype * Soil),
+         interaction = c(Genotype = "trt.vs.ctrl", Soil = "trt.vs.ctrl"), adjust = "mvt")
+```
+
+With several intervals of `auc()`, levels of `timeto()` or quantities of `maxrate()`, these are a factor of the grid, named `interval`, `level` or `quantity`, to keep them apart with `|`: e.g. `emmeans(auc(fit, from = c(28, 28), to = c(70, 122)), ~ Genotype | interval)`. emmeans cannot compute the estimates of other curves than those of the object; for these, compute the object again with `newdata`.
+
+## Summary
+
+`partest()` and emmeans give the same estimates and standard errors. `partest()` is the function of gcTMB for these comparisons: it labels the parameter by its meaning and the curves by their covariates, gives the ratios for a parameter with the log link and, with `ratio = TRUE`, of the estimates of `timeto()`, `maxrate()` and `auc()`, labels the differences of differences by the curves compared, and gives the compact letter display with `cld = TRUE`. emmeans is there for those who know it, and adds its own tools: `joint_tests()`, `regrid()`, custom contrasts, contrasts of contrasts, its plots, and `type = "response"` to undo the link of the parameter (including the link "logm1" of a shape). The adjustments match with `adjust = "mvt"` in emmeans, and with a numerical covariate in the formula of the parameter, emmeans takes the curves at its mean, `partest()` at its median.
+
+Both test differences on the scale of the parameter's link, by Wald tests; whether a parameter depends on a covariate at all is better tested by a likelihood ratio test (`anova()`, `drop1()`).
+
+## References
+
+Lenth RV (2026). emmeans: Estimated marginal means, aka least-squares means. R package, <https://CRAN.R-project.org/package=emmeans>.
+
+Hothorn T, Bretz F, Westfall P (2008). Simultaneous inference in general parametric models. Biometrical Journal 50:346-363.

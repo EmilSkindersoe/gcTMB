@@ -332,5 +332,6 @@ Piepho, H.-P. (2004). An algorithm for a letter-based representation of all-pair
 Journal of Computational and Graphical Statistics 13, 456-466.
 }
 \seealso{
-\code{\link{toLatex.partestTMB}} for a LaTeX table of the comparisons
+\code{\link{toLatex.partestTMB}} for a LaTeX table of the comparisons, and
+\link{emmeans-gcTMB} for the same comparisons with the emmeans package
 }

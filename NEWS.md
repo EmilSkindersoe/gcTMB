@@ -1,3 +1,44 @@
+# gcTMB 0.2.17
+
+* New `summary()` of a `createmodel()` result: the history of the selection.
+  For each round, step or iteration, it lists the candidate models with their
+  test, screening p-value or criterion, and what became of each one: taken
+  (dropped, added, removed or selected), discarded, refit failed, or not fitted
+  (not tried, screened out, or already on the path). In a console that shows
+  colours, these are green, red, yellow and grey. `top` limits the
+  candidates shown per step (10 by default), and the table of all of them is
+  in `$history`.
+* `emmeans::emmeans()` and `emmeans::ref_grid()` take a `gcTMB` fit, one
+  parameter of the curve at a time: `emmeans(fit, ~ Genotype, parm = "b1")`
+  gives the asymptote of each genotype, with random effects at zero, as in
+  `partest()`. `pairs()`, `contrast()` and the rest of emmeans work on it, and
+  `type = "response"` undoes the link of the parameter (including "logm1").
+  Tukey contrasts of `partest()` correspond to `pairs()`, and
+  `contrasts = "rest"` to `contrast(..., "del.eff")`, with the same estimates
+  and standard errors. See `?"emmeans-gcTMB"`. emmeans is suggested, not
+  required.
+* `emmeans()` also takes the results of `timeto()`, `maxrate()` and `auc()`:
+  the estimates of their curves with their covariance, with the levels,
+  quantities or intervals as a factor of the grid, e.g.
+  `emmeans(auc(fit), ~ Genotype | Soil)`. The averages and contrasts are
+  those of `partest()` for these objects.
+* `print()` of a `createmodel()` result gives AIC, BIC and BICc on the path as
+  their change from the step before (`dAIC`, `dBIC`, `dBICc`, negative when the
+  step lowered the criterion); `$path` keeps the values.
+* With `cld = TRUE`, `print()` and `summary()` of `partest()` list the curves
+  from the largest estimate to the smallest, so that the letter "a" comes first,
+  as `cld()` of multcomp. `summary()` now shows the letters too, in the table of
+  the curves compared.
+* The titles, notes and footnotes of the printed results (`partest()` and its
+  `summary()`, `fitmodels()`, `createmodel()` and its `summary()`, `maxrate()`,
+  `timeto()`, `auc()` and their summaries, `summary()` of a fit) wrap to the
+  width of the console (`getOption("width")`) instead of running past it. The
+  long candidates of `summary()` of a `createmodel()` result wrap within their
+  column.
+* New vignettes: *Building a model: SCM and SAMBA* (`vignette("model-building")`),
+  which compares SCM+ and SAMBA on `FabaHeights26`, and *Comparing curves
+  with emmeans* (`vignette("emmeans")`).
+
 # gcTMB 0.2.16
 
 * New correlation structure `corARMA(p, q)`, the autoregressive-moving
