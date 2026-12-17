@@ -115,6 +115,8 @@ articles:
   - correlation
   - variance
   - simulation
+  - model-building
+  - emmeans
 - title: Exploring data
   contents:
   - articles/viewcurves
