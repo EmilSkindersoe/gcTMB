@@ -462,8 +462,8 @@ FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ trt, data = FabaHeights25)
 cm <- createmodel(fit)
 #> 
-[==========>         ] 1/2  50%  0.06 s per fit (original fit took 0.05 s)  <1 s left
-[====================] 2/2 100%  0.06 s per fit (original fit took 0.05 s)           
+[==========>         ] 1/2  50%  0.05 s per fit (original fit took 0.04 s)  <1 s left
+[====================] 2/2 100%  0.05 s per fit (original fit took 0.04 s)           
 #> Round 1: dropped b2: trt (p = 0.661)
 #> Round 2: nothing dropped (all p-values are at most p.drop = 0.05).
 cm
@@ -486,7 +486,7 @@ cm
 cm$fit
 #> Call:
 #> gcTMB(form = Height ~ DAS, fform = b1 ~ trt, data = FabaHeights25, 
-#>     start = list(fixef = c(115.480940716385, -1.79657617122111, 
+#>     start = list(fixef = c(115.480940716385, -1.7965761712211, 
 #>     10.1843931579462, 11.1921923593777, 8.71522385762561, 30.4324014303267, 
 #>     12.9539661274891, 0, 1), sigma = 7.58033099035625))
 #> 
@@ -524,9 +524,9 @@ createmodel(fit, criterion = "BIC", mechanistic = b1 ~ trt)
 fit0 <- gcTMB(Height ~ DAS, data = FabaHeights25)
 createmodel(fit0, method = "scm+", covariates = ~ trt)
 #> 
-[======>             ] 1/3  33%  0.09 s per fit (original fit took 0.02 s)  <1 s left
-[=============>      ] 2/3  67%  0.08 s per fit (original fit took 0.02 s)  <1 s left
-[====================] 3/3 100%  0.08 s per fit (original fit took 0.02 s)           
+[======>             ] 1/3  33%  0.06 s per fit (original fit took 0.02 s)  <1 s left
+[=============>      ] 2/3  67%  0.06 s per fit (original fit took 0.02 s)  <1 s left
+[====================] 3/3 100%  0.06 s per fit (original fit took 0.02 s)           
 #> Forward step 1: added b1: trt (p = 0.0011); set aside: 1
 #> Forward step 2: nothing added; the candidates set aside are tried again.
 #> Forward step 3: nothing added (no p-value below p.forward = 0.01).

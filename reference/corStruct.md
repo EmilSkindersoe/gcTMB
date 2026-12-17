@@ -264,10 +264,10 @@ corpars(fita)
 grid <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25,
               correlation=corARMA(form=~ 1 | Plant_ID, p=0:1, q=0:1))
 #> 
-[=====>              ] 1/4  25%  0.99 s per fit  ~7 s left
-[==========>         ] 2/4  50%  1.2 s per fit  ~3 s left 
-[===============>    ] 3/4  75%  1.3 s per fit  ~1 s left
-[====================] 4/4 100%  1.4 s per fit           
+[=====>              ] 1/4  25%  1.1 s per fit  ~7 s left
+[==========>         ] 2/4  50%  1.0 s per fit  ~3 s left
+[===============>    ] 3/4  75%  1.0 s per fit  ~1 s left
+[====================] 4/4 100%  1.1 s per fit           
 grid
 #> Comparison of 4 models (Height ~ DAS), ranked by AIC:
 #> 

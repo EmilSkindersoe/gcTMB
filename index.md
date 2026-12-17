@@ -11,15 +11,6 @@ automatic differentiation.
 
 ## Installation
 
-gcTMB is installed from
-[R-universe](https://emilskindersoe.r-universe.dev/gcTMB), which has
-binaries for Windows and macOS, so no compiler is needed:
-
-``` r
-
-install.packages("gcTMB", repos = c("https://emilskindersoe.r-universe.dev", "https://cloud.r-project.org"))
-```
-
 R-universe builds every version pushed to GitHub, usually within an
 hour. To install the newest version straight from GitHub, which compiles
 the TMB model and so needs a C++ compiler (Rtools on Windows), use
@@ -27,6 +18,15 @@ the TMB model and so needs a C++ compiler (Rtools on Windows), use
 ``` r
 
 pak::pak("EmilSkindersoe/gcTMB")
+```
+
+gcTMB can also be installed from
+[R-universe](https://emilskindersoe.r-universe.dev/gcTMB), which has
+binaries for Windows and macOS, so no compiler is needed:
+
+``` r
+
+install.packages("gcTMB", repos = c("https://emilskindersoe.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
 Either command also updates an installed gcTMB. Run it in a new R

@@ -188,8 +188,8 @@ parallel batch.</p>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  <span style="color: #00BB00;">0.06 s per fit</span> (original fit took 0.05 s)  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 2/2 100%  <span style="color: #00BB00;">0.05 s per fit</span> (original fit took 0.05 s)           </span>
+[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  <span style="color: #00BB00;">0.05 s per fit</span> (original fit took 0.04 s)  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 2/2 100%  <span style="color: #00BB00;">0.04 s per fit</span> (original fit took 0.04 s)           </span>
 <span class="r-in"><span><span class="va">d</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Single term deletions of the fixed effects of gcTMB model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fform: b1 + b2 ~ trt</span>
@@ -213,7 +213,7 @@ parallel batch.</p>
 <span class="r-in"><span><span class="va">fit1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">d</span>, <span class="st">"fits"</span><span class="op">)</span><span class="op">[[</span><span class="st">"b2: trt"</span><span class="op">]</span><span class="op">]</span></span></span>
 <span class="r-in"><span><span class="va">fit1</span><span class="op">$</span><span class="va">call</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> gcTMB(form = Height ~ DAS, fform = b1 ~ trt, data = FabaHeights25, </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     start = list(fixef = c(115.480940716385, -1.79657617122111, </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     start = list(fixef = c(115.480940716385, -1.7965761712211, </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     10.1843931579462, 11.1921923593777, 8.71522385762561, 30.4324014303267, </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     12.9539661274891, 0, 1), sigma = 7.58033099035625))</span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>

@@ -165,9 +165,9 @@ compared by the criteria, not by likelihood ratio tests.
 ``` r
 fits <- fitmodels(Height ~ DAS, data=FabaHeights25, models=c("logistic", "gompertz", "weibull"))
 #> 
-[======>             ] 1/3  33%  0.12 s per fit  ~3 s left
-[=============>      ] 2/3  67%  0.10 s per fit  <1 s left
-[====================] 3/3 100%  0.09 s per fit           
+[======>             ] 1/3  33%  0.10 s per fit  ~3 s left
+[=============>      ] 2/3  67%  0.08 s per fit  <1 s left
+[====================] 3/3 100%  0.08 s per fit           
 fits
 #> Comparison of 3 models (Height ~ DAS), ranked by AIC:
 #> 
@@ -193,8 +193,8 @@ fitr <- fitmodels(Height ~ DAS, data=FabaHeights25,
                   models=c(logistic="logistic", richards="logistic"),
                   fix=list(richards=c(b5=FALSE)), link=list(richards=c(b5="log")))
 #> 
-[==========>         ] 1/2  50%  0.15 s per fit  ~3 s left
-[====================] 2/2 100%  0.15 s per fit           
+[==========>         ] 1/2  50%  0.16 s per fit  ~3 s left
+[====================] 2/2 100%  0.16 s per fit           
 plot(fits)
 
 
@@ -203,9 +203,9 @@ fits4 <- fitmodels(Height ~ DAS, data=FabaHeights25,
                    models=c("logistic", "gompertz", "beta_capped"),
                    fix=list(c(b4=FALSE), c(b4=FALSE), NULL))
 #> 
-[======>             ] 1/3  33%  0.13 s per fit  ~19 s left
-[=============>      ] 2/3  67%  0.12 s per fit  ~5 s left 
-[====================] 3/3 100%  0.11 s per fit           
+[======>             ] 1/3  33%  0.11 s per fit  ~19 s left
+[=============>      ] 2/3  67%  0.10 s per fit  ~5 s left 
+[====================] 3/3 100%  0.09 s per fit           
 fits4
 #> Comparison of 3 models (Height ~ DAS), ranked by AIC:
 #> 

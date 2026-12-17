@@ -181,9 +181,9 @@ models are not nested, they are compared by the criteria, not by likelihood rati
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu">fitmodels</span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, models<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"gompertz"</span>, <span class="st">"weibull"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.12 s per fit  ~3 s left
-[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.10 s per fit  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.09 s per fit           </span>
+[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.10 s per fit  ~3 s left
+[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.08 s per fit  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.08 s per fit           </span>
 <span class="r-in"><span><span class="va">fits</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Comparison of 3 models (Height ~ DAS), ranked by AIC:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -209,8 +209,8 @@ models are not nested, they are compared by the criteria, not by likelihood rati
 <span class="r-in"><span>                  models<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>logistic<span class="op">=</span><span class="st">"logistic"</span>, richards<span class="op">=</span><span class="st">"logistic"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                  fix<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>richards<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span>, link<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>richards<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5<span class="op">=</span><span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  0.15 s per fit  ~3 s left
-[<span style="color: #00BB00;">====================</span>] 2/2 100%  0.15 s per fit           </span>
+[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  0.16 s per fit  ~3 s left
+[<span style="color: #00BB00;">====================</span>] 2/2 100%  0.16 s per fit           </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="fitmodels-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
@@ -219,9 +219,9 @@ models are not nested, they are compared by the criteria, not by likelihood rati
 <span class="r-in"><span>                   models<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"gompertz"</span>, <span class="st">"beta_capped"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                   fix<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span>, <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.13 s per fit  ~19 s left
-[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.12 s per fit  ~5 s left 
-[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.11 s per fit           </span>
+[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.11 s per fit  ~19 s left
+[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.10 s per fit  ~5 s left 
+[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.09 s per fit           </span>
 <span class="r-in"><span><span class="va">fits4</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Comparison of 3 models (Height ~ DAS), ranked by AIC:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
