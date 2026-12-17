@@ -102,7 +102,8 @@ summary(fit)
 #> b3:(Intercept)                       2.10068    0.08466  24.813  < 2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
-#> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().
+#> Unadjusted Wald tests; tests of the differences between curves adjusted for
+#> their number: partest().
 #> 
 #> Random effects:
 #>  Groups   Name Std.Dev.
@@ -121,5 +122,6 @@ timeto(fit, level=50, newdata=expand.grid(Soil=c("Loamy", "Sandy"),
 #>  Loamy NotIrrigated 73.6 0.252
 #>  Sandy NotIrrigated 72.4 0.485
 #> 
-#> Population curves of the covariates: the standard errors are the precision of the estimates.
+#> Population curves of the covariates: the standard errors are the precision of
+#> the estimates.
 ```

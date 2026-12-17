@@ -144,6 +144,7 @@ a
 #>    6  0.402 -0.593 0.277    50
 #>    7  0.859  0.544 0.392    25
 #> 
-#> bound: 1.96/sqrt(pairs), the approximate 95% limit of an autocorrelation of uncorrelated residuals.
+#> bound: 1.96/sqrt(pairs), the approximate 95% limit of an autocorrelation of
+#> uncorrelated residuals.
 plot(a)
 ```

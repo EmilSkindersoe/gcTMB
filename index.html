@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,6 +49,8 @@
     <li><a class="dropdown-item" href="articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="articles/simulation.html">Simulation</a></li>
+    <li><a class="dropdown-item" href="articles/model-building.html">Building a model: SCM and SAMBA</a></li>
+    <li><a class="dropdown-item" href="articles/emmeans.html">Comparing curves with emmeans</a></li>
     <li><a class="dropdown-item" href="articles/viewcurves.html">Exploring observed curves</a></li>
   </ul>
 </li>
@@ -135,6 +137,10 @@
 <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/variance.pdf" class="external-link">Variance functions</a>: heteroscedastic residuals, with a variance for each stratum, or a power of the fitted curve, its growth rate or a covariate, and how they trade off against random effects and autocorrelation.</li>
 <li>
 <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/simulation.pdf" class="external-link">Simulation</a>: simulation studies, including the recovery of the autocorrelation parameter and of a variance function.</li>
+<li>
+<a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/model-building.pdf" class="external-link">Building a model: SCM and SAMBA</a>: <code><a href="reference/createmodel.html">createmodel()</a></code> builds the covariate model of the faba bean trial by SCM+, with the random effects and residual structures assumed, and by SAMBA, which selects them as well, and compares the models they arrive at.</li>
+<li>
+<a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/emmeans.pdf" class="external-link">Comparing curves with emmeans</a>: the marginal means of a parameter with emmeans, and its pairwise and each-against-the-rest comparisons next to those of <code><a href="reference/partest.html">partest()</a></code>.</li>
 </ol>
 <p><a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/gcTMB.pdf" class="external-link">The overview</a> shows most of the features in one document. Each function has a help page, and <code><a href="reference/gcTMB.html">?gcTMB</a></code> describes the models in detail.</p>
 </div>
@@ -299,7 +305,7 @@
 <tr>
 <td>Tests and model choice</td>
 <td>
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code>, <code><a href="reference/criteria.html">criteria()</a></code>, <code><a href="reference/partest.html">partest()</a></code>, <code><a href="reference/fitmodels.html">fitmodels()</a></code>, <code><a href="reference/createmodel.html">createmodel()</a></code>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code>, <code><a href="reference/criteria.html">criteria()</a></code>, <code><a href="reference/partest.html">partest()</a></code>, <code>emmeans()</code> (from emmeans), <code><a href="reference/fitmodels.html">fitmodels()</a></code>, <code><a href="reference/createmodel.html">createmodel()</a></code>
 </td>
 </tr>
 <tr>

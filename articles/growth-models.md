@@ -536,11 +536,18 @@ allfits[["b1, b2, b3"]]
 #>   preecebaines     preecebaines
 #>   linear           linear
 #> 
-#> Selected by each criterion (converged fits): AIC normal; AICsc normal; BIC normal; BICsc normal; BICc normal; CCC.m normal; CCC.c normal; RMSE.m normal; RMSE.c normal.
+#> Selected by each criterion (converged fits): AIC normal; AICsc normal; BIC
+#>   normal; BICsc normal; BICc normal; CCC.m normal; CCC.c normal; RMSE.m
+#>   normal; RMSE.c normal.
 #> 
-#> Not converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):
+#> Not converged or failed, not ranked (summary() of a fit explains its warnings,
+#> with a fix):
 #>   preecebaines: the largest absolute gradient is 0.0041
-#> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
+#> deltaAIC: the difference to the best model. CCC: concordance correlation,
+#> RMSE: root mean squared error, ME: mean error; .m marginal (the mean
+#> observation of each time against the population curves), .c conditional (the
+#> observations against the fitted curves, with the random effects), see
+#> ?criteria.
 allfits[["b1, b2, b3, b4, b5"]]
 #> Comparison of 11 models (Height ~ DAS), ranked by AIC:
 #> 
@@ -575,21 +582,38 @@ allfits[["b1, b2, b3, b4, b5"]]
 #>   hill             hill; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
 #>   weibull          weibull; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
 #>   beta             beta; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
-#>   beta_capped      beta_capped; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#>   beta_capped      beta_capped; fix c(b4 = FALSE, b5 = FALSE); link c(b5 =
+#>                    "log")
 #>   normal           normal; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
 #>   gamma            gamma; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
-#>   chapmanrichards  chapmanrichards; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log"); start c(b4 = 0)
-#>   korf             korf; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log"); start c(b4 = 0)
-#>   preecebaines     preecebaines; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log")
+#>   chapmanrichards  chapmanrichards; fix c(b4 = FALSE, b5 = FALSE); link c(b5 =
+#>                    "log"); start c(b4 = 0)
+#>   korf             korf; fix c(b4 = FALSE, b5 = FALSE); link c(b5 = "log");
+#>                    start c(b4 = 0)
+#>   preecebaines     preecebaines; fix c(b4 = FALSE, b5 = FALSE); link c(b5 =
+#>                    "log")
 #> 
-#> Selected by each criterion (converged fits): AIC beta; AICsc beta; BIC beta; BICsc beta; BICc beta; CCC.m logistic; CCC.c logistic; RMSE.m logistic; RMSE.c logistic.
+#> Selected by each criterion (converged fits): AIC beta; AICsc beta; BIC beta;
+#>   BICsc beta; BICc beta; CCC.m logistic; CCC.c logistic; RMSE.m logistic;
+#>   RMSE.c logistic.
 #> 
-#> Not converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):
-#>   gompertz: the Hessian is nearly singular; flat direction: b2:(Intercept) (+0.81), b5:(Intercept) (+0.42), b3:(Intercept) (+0.41); the largest absolute gradient is 0.0011
-#>   hill: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)
-#>   weibull: the optimiser did not converge: singular convergence (7); the Hessian is not positive definite; flat direction: b4:(Intercept) (+1.00)
-#>   gamma: the optimiser did not converge: false convergence (8); the largest absolute gradient is 0.0021
-#> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
+#> Not converged or failed, not ranked (summary() of a fit explains its warnings,
+#> with a fix):
+#>   gompertz: the Hessian is nearly singular; flat direction: b2:(Intercept)
+#>             (+0.81), b5:(Intercept) (+0.42), b3:(Intercept) (+0.41); the
+#>             largest absolute gradient is 0.0011
+#>   hill: the optimiser did not converge: singular convergence (7); the Hessian
+#>         is not positive definite; flat direction: b4:(Intercept) (+1.00)
+#>   weibull: the optimiser did not converge: singular convergence (7); the
+#>            Hessian is not positive definite; flat direction: b4:(Intercept)
+#>            (+1.00)
+#>   gamma: the optimiser did not converge: false convergence (8); the largest
+#>          absolute gradient is 0.0021
+#> deltaAIC: the difference to the best model. CCC: concordance correlation,
+#> RMSE: root mean squared error, ME: mean error; .m marginal (the mean
+#> observation of each time against the population curves), .c conditional (the
+#> observations against the fitted curves, with the random effects), see
+#> ?criteria.
 ```
 
 The curves of both sets, each model in the same colour in both plots;

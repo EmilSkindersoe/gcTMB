@@ -13,7 +13,7 @@ bootstrap intervals."><meta property="og:image" content="https://emilskindersoe.
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,8 @@ bootstrap intervals."><meta property="og:image" content="https://emilskindersoe.
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
+    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">Comparing curves with emmeans</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -191,7 +193,8 @@ on the shape of the curve only, <code>confint</code> returns Wald intervals with
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, model<span class="op">=</span><span class="st">"logistic"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">mr</span> <span class="op">&lt;-</span> <span class="fu">maxrate</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">mr</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fraction of the asymptote reached at tmax (fraction):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  tmax    SE rate     SE fraction      SE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  30.7 0.682 2.56 0.0941    0.454 0.00778</span>
@@ -204,7 +207,8 @@ on the shape of the curve only, <code>confint</code> returns Wald intervals with
 <span class="r-in"><span><span class="co"># the Richards curve, with an estimated asymmetry</span></span></span>
 <span class="r-in"><span><span class="va">fitr</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, fix<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span>, link<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5<span class="op">=</span><span class="st">"log"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">maxrate</span><span class="op">(</span><span class="va">fitr</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fraction of the asymptote reached at tmax (fraction):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  tmax   SE rate     SE fraction     SE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  30.7 3.03 2.56 0.0957    0.452 0.0854</span>
@@ -213,7 +217,8 @@ on the shape of the curve only, <code>confint</code> returns Wald intervals with
 <span class="r-in"><span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">Treatment</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data<span class="op">=</span><span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">maxrate</span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fraction of the asymptote reached at tmax (fraction):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt tmax   SE rate     SE fraction      SE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.1 30.4 1.45 2.44 0.1016    0.452 0.00922</span>
@@ -226,7 +231,8 @@ on the shape of the curve only, <code>confint</code> returns Wald intervals with
 <span class="r-in"><span><span class="va">fitre</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, rform<span class="op">=</span><span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, data<span class="op">=</span><span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">mrp</span> <span class="op">&lt;-</span> <span class="fu">maxrate</span><span class="op">(</span><span class="va">fitre</span>, newdata<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Plant_ID<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">7</span><span class="op">)</span><span class="op">)</span>, random<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">mrp</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Time of the maximum growth rate (tmax), maximum growth rate (rate) and</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fraction of the asymptote reached at tmax (fraction):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Plant_ID tmax    SE rate     SE fraction      SE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  6        30.6 0.264 2.71 0.0532    0.453 0.00305</span>

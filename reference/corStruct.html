@@ -13,7 +13,7 @@ the package nlme (whose objects gcTMB also accepts)."><meta property="og:image" 
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,8 @@ the package nlme (whose objects gcTMB also accepts)."><meta property="og:image" 
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
+    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">Comparing curves with emmeans</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -252,10 +254,10 @@ and Extensions in Ecology with R. Springer, New York.</p>
 <span class="r-in"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, rform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>,</span></span>
 <span class="r-in"><span>              correlation<span class="op">=</span><span class="fu">corARMA</span><span class="op">(</span>form<span class="op">=</span><span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, p<span class="op">=</span><span class="fl">0</span><span class="op">:</span><span class="fl">1</span>, q<span class="op">=</span><span class="fl">0</span><span class="op">:</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">=====&gt;              </span>] 1/4  25%  1.1 s per fit  ~7 s left
-[<span style="color: #00BB00;">==========&gt;         </span>] 2/4  50%  1.0 s per fit  ~3 s left
-[<span style="color: #00BB00;">===============&gt;    </span>] 3/4  75%  1.0 s per fit  ~1 s left
-[<span style="color: #00BB00;">====================</span>] 4/4 100%  1.1 s per fit           </span>
+[<span style="color: #00BB00;">=====&gt;              </span>] 1/4  25%  0.91 s per fit  ~6 s left
+[<span style="color: #00BB00;">==========&gt;         </span>] 2/4  50%  0.78 s per fit  ~2 s left
+[<span style="color: #00BB00;">===============&gt;    </span>] 3/4  75%  0.78 s per fit  ~1 s left
+[<span style="color: #00BB00;">====================</span>] 4/4 100%  0.81 s per fit           </span>
 <span class="r-in"><span><span class="va">grid</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Comparison of 4 models (Height ~ DAS), ranked by AIC:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -272,12 +274,21 @@ and Extensions in Ecology with R. Springer, New York.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Models:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   uncorrelated  logistic; fform b1 + b2 ~ trt</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ARMA(1, 0)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 | Plant_ID, p = 1, q = 0)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ARMA(0, 1)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 | Plant_ID, p = 0, q = 1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ARMA(1, 1)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 | Plant_ID, p = 1, q = 1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ARMA(1, 0)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 Plant_ID, p = 1, q = 0)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ARMA(0, 1)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 Plant_ID, p = 0, q = 1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ARMA(1, 1)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 Plant_ID, p = 1, q = 1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Selected by each criterion (converged fits): AIC ARMA(1, 1); AICsc ARMA(1, 1); BIC ARMA(1, 0); BICsc ARMA(1, 0); BICc ARMA(1, 0); CCC.m uncorrelated; CCC.c uncorrelated; RMSE.m uncorrelated; RMSE.c uncorrelated.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Selected by each criterion (converged fits): AIC ARMA(1, 1); AICsc ARMA(1, 1);</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   BIC ARMA(1, 0); BICsc ARMA(1, 0); BICc ARMA(1, 0); CCC.m uncorrelated; CCC.c</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   uncorrelated; RMSE.m uncorrelated; RMSE.c uncorrelated.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> deltaAIC: the difference to the best model. CCC: concordance correlation,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSE: root mean squared error, ME: mean error; .m marginal (the mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> observation of each time against the population curves), .c conditional (the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> observations against the fitted curves, with the random effects), see</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ?criteria.</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

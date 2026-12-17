@@ -264,10 +264,10 @@ corpars(fita)
 grid <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, rform=b1 + b2 ~ 1 | Plant_ID, data=FabaHeights25,
               correlation=corARMA(form=~ 1 | Plant_ID, p=0:1, q=0:1))
 #> 
-[=====>              ] 1/4  25%  1.1 s per fit  ~7 s left
-[==========>         ] 2/4  50%  1.0 s per fit  ~3 s left
-[===============>    ] 3/4  75%  1.0 s per fit  ~1 s left
-[====================] 4/4 100%  1.1 s per fit           
+[=====>              ] 1/4  25%  0.91 s per fit  ~6 s left
+[==========>         ] 2/4  50%  0.78 s per fit  ~2 s left
+[===============>    ] 3/4  75%  0.78 s per fit  ~1 s left
+[====================] 4/4 100%  0.81 s per fit           
 grid
 #> Comparison of 4 models (Height ~ DAS), ranked by AIC:
 #> 
@@ -284,11 +284,20 @@ grid
 #> 
 #> Models:
 #>   uncorrelated  logistic; fform b1 + b2 ~ trt
-#>   ARMA(1, 0)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 | Plant_ID, p = 1, q = 0)
-#>   ARMA(0, 1)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 | Plant_ID, p = 0, q = 1)
-#>   ARMA(1, 1)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 | Plant_ID, p = 1, q = 1)
+#>   ARMA(1, 0)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 |
+#>                 Plant_ID, p = 1, q = 0)
+#>   ARMA(0, 1)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 |
+#>                 Plant_ID, p = 0, q = 1)
+#>   ARMA(1, 1)    logistic; fform b1 + b2 ~ trt; correlation corARMA(form = ~1 |
+#>                 Plant_ID, p = 1, q = 1)
 #> 
-#> Selected by each criterion (converged fits): AIC ARMA(1, 1); AICsc ARMA(1, 1); BIC ARMA(1, 0); BICsc ARMA(1, 0); BICc ARMA(1, 0); CCC.m uncorrelated; CCC.c uncorrelated; RMSE.m uncorrelated; RMSE.c uncorrelated.
-#> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
+#> Selected by each criterion (converged fits): AIC ARMA(1, 1); AICsc ARMA(1, 1);
+#>   BIC ARMA(1, 0); BICsc ARMA(1, 0); BICc ARMA(1, 0); CCC.m uncorrelated; CCC.c
+#>   uncorrelated; RMSE.m uncorrelated; RMSE.c uncorrelated.
+#> deltaAIC: the difference to the best model. CCC: concordance correlation,
+#> RMSE: root mean squared error, ME: mean error; .m marginal (the mean
+#> observation of each time against the population curves), .c conditional (the
+#> observations against the fitted curves, with the random effects), see
+#> ?criteria.
 # }
 ```

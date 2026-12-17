@@ -83,7 +83,8 @@ summary(fit)
 #> b3:(Intercept)                 278.5168     1.1671 238.647  < 2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
-#> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().
+#> Unadjusted Wald tests; tests of the differences between curves adjusted for
+#> their number: partest().
 #> Fixed: b4:(Intercept) = 141
 #> 
 #> Residual standard deviation: 3.878 on 228 degrees of freedom

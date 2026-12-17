@@ -164,6 +164,17 @@ data:
 6.  [Simulation](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/simulation.pdf):
     simulation studies, including the recovery of the autocorrelation
     parameter and of a variance function.
+7.  [Building a model: SCM and
+    SAMBA](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/model-building.pdf):
+    [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+    builds the covariate model of the faba bean trial by SCM+, with the
+    random effects and residual structures assumed, and by SAMBA, which
+    selects them as well, and compares the models they arrive at.
+8.  [Comparing curves with
+    emmeans](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/emmeans.pdf):
+    the marginal means of a parameter with emmeans, and its pairwise and
+    each-against-the-rest comparisons next to those of
+    [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md).
 
 [The
 overview](https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/gcTMB.pdf)
@@ -274,7 +285,7 @@ and b3, profiled over the asymptote b1, or from a grid search
 | Fitting | [`gcTMB()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB.md), [`gcTMBstart()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBstart.md), [`gcTMBcontrol()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMBcontrol.md), [`corAR1()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md), [`corCAR1()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md), [`corExp()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md), [`corGaus()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md), [`corARMA()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md), [`varIdent()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`varPower()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`varConstPower()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`varExp()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`varPoly()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`varComb()`](https://emilskindersoe.github.io/gcTMB/reference/varFunc.md), [`refit()`](https://emilskindersoe.github.io/gcTMB/reference/refit.md) |
 | Results | [`summary()`](https://rdrr.io/r/base/summary.html), [`coef()`](https://rdrr.io/r/stats/coef.html), [`vcov()`](https://rdrr.io/r/stats/vcov.html), [`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md), [`logLik()`](https://rdrr.io/r/stats/logLik.html), [`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md), [`fixef()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md), [`ranef()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md), [`VarCorr()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md), [`sigma()`](https://rdrr.io/r/stats/sigma.html), [`corpars()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md), [`varpars()`](https://emilskindersoe.github.io/gcTMB/reference/gcTMB-extract.md) |
 | Confidence intervals | [`confint()`](https://rdrr.io/r/stats/confint.html), [`profile()`](https://rdrr.io/r/stats/profile.html), [`bootstrap()`](https://emilskindersoe.github.io/gcTMB/reference/bootstrap.md) |
-| Tests and model choice | [`anova()`](https://rdrr.io/r/stats/anova.html), [`drop1()`](https://rdrr.io/r/stats/add1.html), [`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md), [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md), [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md), [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md) |
+| Tests and model choice | [`anova()`](https://rdrr.io/r/stats/anova.html), [`drop1()`](https://rdrr.io/r/stats/add1.html), [`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md), [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md), `emmeans()` (from emmeans), [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md), [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md) |
 | Derived quantities | [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md), [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md), [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md) |
 | Prediction and diagnostics | [`predict()`](https://rdrr.io/r/stats/predict.html), [`fitted()`](https://rdrr.io/r/stats/fitted.values.html), [`residuals()`](https://rdrr.io/r/stats/residuals.html), [`plot()`](https://rdrr.io/r/graphics/plot.default.html), [`ACF()`](https://emilskindersoe.github.io/gcTMB/reference/ACF.md) |
 | Simulation | [`simulate()`](https://rdrr.io/r/stats/simulate.html), [`update()`](https://rdrr.io/r/stats/update.html) |

@@ -13,7 +13,7 @@ pathology, the tumour burden over a period, or the cumulative biomass."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,8 @@ pathology, the tumour burden over a period, or the cumulative biomass."><meta pr
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
+    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">Comparing curves with emmeans</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -161,7 +163,8 @@ are as in <code><a href="timeto.html">timeto</a></code>. <code><a href="partest.
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.6   6179 113</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.8   6037 113</span>
 <span class="r-in"><span><span class="fu"><a href="partest.html">partest</a></span><span class="op">(</span><span class="va">a2</span>, ratio<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of the areas under the curves between the times [from,to]:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of the areas under the curves between the times</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [from,to]:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> interval = [0,84]:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1 (estimate 5727, 95% CI 5511 to 5943)</span>
@@ -171,10 +174,12 @@ are as in <code><a href="timeto.html">timeto</a></code>. <code><a href="partest.
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.07598 0.0240   3.159  1.08    1.017     1.14  0.0069</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.05270 0.0243   2.166  1.05    0.993     1.12  0.1005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per interval.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> interval.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P value adjustment: single-step (Dunnett) method for 4 tests per interval.</span>
 </code></pre></div>
     </div>

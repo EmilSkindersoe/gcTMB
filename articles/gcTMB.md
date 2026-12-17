@@ -5,8 +5,8 @@ with the Template Model Builder (TMB). The curves can depend on
 covariates, have random effects for repeated measurements of the same
 individuals, and have autocorrelated or heteroscedastic residuals, and
 the response can follow a range of distributions. This overview shows
-most of the features in one document, with short examples; six vignettes
-go into each topic in depth:
+most of the features in one document, with short examples; eight
+vignettes go into each topic in depth:
 
 1.  *Growth models and their parameters*
     ([`vignette("growth-models")`](https://emilskindersoe.github.io/gcTMB/articles/growth-models.md)):
@@ -39,7 +39,17 @@ go into each topic in depth:
 6.  *Simulation*
     ([`vignette("simulation")`](https://emilskindersoe.github.io/gcTMB/articles/simulation.md)):
     simulation studies, including the recovery of the autocorrelation
-    parameter and of a variance function.
+    parameter and of a variance function;
+7.  *Building a model: SCM and SAMBA*
+    ([`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md)):
+    [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+    by SCM+ and by SAMBA on the same trial, and the models they arrive
+    at;
+8.  *Comparing curves with emmeans*
+    ([`vignette("emmeans")`](https://emilskindersoe.github.io/gcTMB/articles/emmeans.md)):
+    the marginal means and comparisons of a parameter with emmeans, next
+    to those of
+    [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md).
 
 ## Growth models
 
@@ -210,11 +220,18 @@ fits
 #>   preecebaines     preecebaines
 #>   linear           linear
 #> 
-#> Selected by each criterion (converged fits): AIC weibull; AICsc weibull; BIC weibull; BICsc weibull; BICc weibull; CCC.m gamma; CCC.c gamma; RMSE.m richards; RMSE.c richards.
+#> Selected by each criterion (converged fits): AIC weibull; AICsc weibull; BIC
+#>   weibull; BICsc weibull; BICc weibull; CCC.m gamma; CCC.c gamma; RMSE.m
+#>   richards; RMSE.c richards.
 #> 
-#> Not converged or failed, not ranked (summary() of a fit explains its warnings, with a fix):
+#> Not converged or failed, not ranked (summary() of a fit explains its warnings,
+#> with a fix):
 #>   preecebaines: the largest absolute gradient is 0.009
-#> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.
+#> deltaAIC: the difference to the best model. CCC: concordance correlation,
+#> RMSE: root mean squared error, ME: mean error; .m marginal (the mean
+#> observation of each time against the population curves), .c conditional (the
+#> observations against the fitted curves, with the random effects), see
+#> ?criteria.
 plot(fits, models = c("logistic", "richards", "gompertz", "beta_capped", "linear"))
 ```
 
@@ -376,49 +393,10 @@ drop1(fitrer)
 ```
 
 [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
-repeats such steps until nothing more can be dropped (backward
-elimination, `method = "drop"`): each round drops the term with the
-largest p-value above `p.drop` (0.05 by default) or, with
-`criterion = "AIC"`, `"BIC"` or `"BICc"`, the term whose removal lowers
-the criterion the most, and the terms of `mechanistic` are never
-dropped. It returns the final model (`$fit`) and the path, the term
-dropped in each round with its test and the criteria (see the vignette
-*Fixed and random effects*); the tests of the final model are
-optimistic, as its terms were selected on the same data.
-
-``` r
-
-cm <- createmodel(fitrer, criterion = "BICc", mechanistic = b1 ~ Genotype)
-cm
-```
-
-For covariates outside the design, `method = "scm+"` searches candidate
-relations instead, adding the most significant one in each step (p \<
-0.01) and removing those that no longer hold up at the end (p \> 0.001),
-with the terms of `fform` as the base model:
-
-``` r
-
-fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 + b2 ~ 1 | Plant_ID,
-              data = FabaHeights26)
-createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
-# or as terms on every estimated parameter, with only the interactions listed
-createmodel(fitg, method = "scm+", covariates = c("Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment"))
-```
-
-`method = "cossac"` and `"samba"` work from the random effects drawn
-from their conditional distribution, and need far fewer refits; SAMBA
-also selects the correlations of the random effects and the residual
-error model by BICc, as in its paper, and the correlation of the
-residuals (by default a continuous-time AR(1) within the individuals, or
-the candidates in `correlations`). `verbose = TRUE` reports each step
-and the model they identified:
-
-``` r
-
-set.seed(1)
-createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment, verbose = TRUE)
-```
+repeats such steps by a selection algorithm, from backward elimination
+of the terms of `fform` to stepwise covariate modelling (SCM+) and
+SAMBA, which also selects the random effects and residual structures;
+the vignette *Building a model: SCM and SAMBA* shows them on this trial.
 
 `plot(type = "curves")` draws the curves of the plants and, next to
 them, the population curves of each soil type and genotype and their
@@ -431,7 +409,7 @@ p$curves_plot + labs(x = "Days after sowing", colour = "Genotype", linetype = "S
                 title = "Curve of each plant (thin) and of each soil and genotype (thick)")
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-13-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-10-1.png)
 
 [`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md)
 gives the fit with the sandwich (cluster-robust) covariance of the
@@ -531,9 +509,11 @@ timeto(fitre, level = 90, newdata = trts, random = FALSE)
 #>  Loamy Stella   75.1 0.511
 #>  Sandy Stella   72.8 0.526
 #> 
-#> Population curves of the covariates: the standard errors are the precision of the estimates.
+#> Population curves of the covariates: the standard errors are the precision of
+#> the estimates.
 maxrate(fitre, newdata = trts)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and
+#> fraction of the asymptote reached at tmax (fraction):
 #> 
 #>  Soil  Genotype tmax    SE rate     SE fraction       SE
 #>  Loamy Lynx     60.7 0.499 2.30 0.0635    0.500 1.97e-05
@@ -545,7 +525,8 @@ maxrate(fitre, newdata = trts)
 #>  Loamy Stella   57.6 0.495 2.45 0.0637    0.500 2.82e-05
 #>  Sandy Stella   55.3 0.512 1.88 0.0629    0.500 3.85e-05
 #> 
-#> Population curves of the covariates: the standard errors are the precision of the estimates.
+#> Population curves of the covariates: the standard errors are the precision of
+#> the estimates.
 ```
 
 Without `newdata`, the curves are those of all the combinations of the
@@ -582,7 +563,8 @@ partest(maxrate(fitre), parm = "rate")
 #> 
 #> Wald z tests.
 #> Confidence level used: 0.95.
-#> Conf-level adjustment: single-step (Dunnett) method for 1 or 3 comparisons per family.
+#> Conf-level adjustment: single-step (Dunnett) method for 1 or 3 comparisons per
+#> family.
 #> P value adjustment: single-step (Dunnett) method for 1 or 3 tests per family.
 ```
 
@@ -597,7 +579,8 @@ effects*):
 ``` r
 
 partest(fitre, parm = "b1", contrasts = "rest", ref = as.list(1:4), by = "Soil", interaction = TRUE)
-#> Interaction contrasts: the reference minus the mean of the other curves, compared between the groups of Soil of b1 (asymptote):
+#> Interaction contrasts: the reference minus the mean of the other curves,
+#> compared between the groups of Soil of b1 (asymptote):
 #> 
 #>  contrast                                              estimate   SE z.ratio
 #>  (Genotype=Lynx - rest) x (Soil=Sandy - Soil=Loamy)       3.332 3.22   1.036
@@ -682,9 +665,11 @@ a
 #>  Loamy Stella       4996 102.6
 #>  Sandy Stella       3965 112.0
 #> 
-#> Population curves of the covariates: the standard errors are the precision of the estimates.
+#> Population curves of the covariates: the standard errors are the precision of
+#> the estimates.
 partest(a, ratio = TRUE)
-#> Differences to the reference of the areas under the curves between the times [from,to]:
+#> Differences to the reference of the areas under the curves between the times
+#> [from,to]:
 #> 
 #> interval = [28,122]:
 #> Reference: Soil=Loamy, Genotype=Lynx (estimate 4472, 95% CI 4280 to 4664)
@@ -697,10 +682,12 @@ partest(a, ratio = TRUE)
 #>  Loamy,Stella    0.1107 0.0300    3.69 1.117    1.032    1.209  0.0016
 #>  Sandy,Stella   -0.1203 0.0358   -3.36 0.887    0.807    0.974  0.0052
 #> 
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald z tests.
 #> Confidence level used: 0.95.
-#> Conf-level adjustment: single-step (Dunnett) method for 7 comparisons per interval.
+#> Conf-level adjustment: single-step (Dunnett) method for 7 comparisons per
+#> interval.
 #> P value adjustment: single-step (Dunnett) method for 7 tests per interval.
 ```
 
@@ -752,7 +739,8 @@ partest(fitpr, newdata = genotypes, contrasts = "tukey")
 #>      1.68  0.9976
 #>      1.35  0.6319
 #> 
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald z tests.
 #> Confidence level used: 0.95.
 #> Conf-level adjustment: single-step (Tukey) method for 15 comparisons.
@@ -774,23 +762,24 @@ partest(fitpr, newdata = genotypes, cld = TRUE)
 #> Estimates of b1 (maximum growth rate), with a compact letter display:
 #> 
 #>  curve             mean    SE lower.CL upper.CL exp(mean) exp.lower exp.upper
+#>  Genotype=Melodie 1.541 0.189    1.170    1.912      4.67      3.22      6.76
+#>  Genotype=Lynx    1.279 0.172    0.943    1.616      3.59      2.57      5.03
+#>  Genotype=Navara  1.181 0.173    0.841    1.521      3.26      2.32      4.58
 #>  Genotype=Aurora  1.004 0.191    0.630    1.378      2.73      1.88      3.97
 #>  Genotype=Capri   0.704 0.174    0.364    1.044      2.02      1.44      2.84
 #>  Genotype=ILB938  0.547 0.172    0.210    0.885      1.73      1.23      2.42
-#>  Genotype=Lynx    1.279 0.172    0.943    1.616      3.59      2.57      5.03
-#>  Genotype=Melodie 1.541 0.189    1.170    1.912      4.67      3.22      6.76
-#>  Genotype=Navara  1.181 0.173    0.841    1.521      3.26      2.32      4.58
 #>  group
+#>    a  
+#>    ab 
+#>    ab 
 #>    a c
 #>     bc
 #>      c
-#>    ab 
-#>    a  
-#>    ab 
 #> 
 #> Confidence limits of the means: unadjusted, 0.95.
 #> Means on the log scale, with exp(mean) and its limits on the original scale.
-#> Curves sharing a letter do not differ significantly at the 0.05 level (single-step (Tukey) method for 15 comparisons).
+#> Curves sharing a letter do not differ significantly at the 0.05 level
+#> (single-step (Tukey) method for 15 comparisons).
 #> 
 #> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:
 #> 
@@ -827,7 +816,8 @@ partest(fitpr, newdata = genotypes, cld = TRUE)
 #>      1.68  0.9976
 #>      1.35  0.6319
 #> 
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald z tests.
 #> Confidence level used: 0.95.
 #> Conf-level adjustment: single-step (Tukey) method for 15 comparisons.
@@ -875,7 +865,7 @@ between them, with that of the fitted structure; the vignette
 plot(fitrec, type = "correlation")
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-27-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-24-1.png)
 
 In space,
 [`corExp()`](https://emilskindersoe.github.io/gcTMB/reference/corStruct.md)
@@ -942,7 +932,7 @@ deviation of the residuals of each day as points:
 plot(fitrev, type = "variance", xgrid = seq(0, 125, by = 0.5))
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-29-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-26-1.png)
 
 [`predict()`](https://rdrr.io/r/stats/predict.html) gives confidence
 intervals of the population curves by the delta method, here of the soil
@@ -962,7 +952,7 @@ ggplot(ci, aes(x = DAS, y = fit, colour = trt, fill = trt)) +
   theme_gcTMB()
 ```
 
-![](gcTMB_files/figure-html/unnamed-chunk-30-1.png)
+![](gcTMB_files/figure-html/unnamed-chunk-27-1.png)
 
 The vignette *Variance functions* shows how variance functions change
 the confidence intervals of a curve, and how they trade off against

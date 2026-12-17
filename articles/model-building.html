@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,6 +45,7 @@
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
     <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">Comparing curves with emmeans</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul>
 </li>
@@ -69,7 +70,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Building a model: SCM and SAMBA</h1>
             
-            <h4 data-toc-skip class="date">2026-12-16</h4>
+            <h4 data-toc-skip class="date">2026-12-17</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/vignettes/model-building.Rmd" class="external-link"><code>vignettes/model-building.Rmd</code></a></small>
       <div class="d-none name"><code>model-building.Rmd</code></div>
@@ -80,24 +81,23 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://emilskindersoe.github.io/gcTMB/">gcTMB</a></span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/createmodel.html">createmodel()</a></code> builds a model from a fitted gcTMB model
-by a selection algorithm. This vignette runs two of them on the same
-small data set and compares what they find: stepwise covariate modelling
-(SCM+) selects the covariates of the parameters, and SAMBA selects the
-covariates together with the correlations of the random effects, the
-variance function and the correlation of the residuals. The methods of
-<code><a href="../reference/createmodel.html">createmodel()</a></code>:</p>
+by a selection algorithm. This vignette runs two of them on the full
+faba bean trial of 2026 and compares the models they arrive at: stepwise
+covariate modelling (SCM+), which selects the covariates of the
+parameters by refits, with the random effects and the residual structure
+assumed; and SAMBA, which selects the covariates together with the
+correlations of the random effects, the variance function and the
+correlation of the residuals, from draws of the random effects.</p>
 <table class="table">
 <colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
+<col width="33%">
+<col width="33%">
+<col width="33%">
 </colgroup>
 <thead><tr class="header">
 <th><code>method</code></th>
 <th>what it selects</th>
 <th>how</th>
-<th>for</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
@@ -105,9 +105,6 @@ variance function and the correlation of the residuals. The methods of
 <td>the terms of <code>fform</code>
 </td>
 <td>backward elimination by <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code>
-</td>
-<td>a pre-specified design,
-e.g. <code>b1 + b2 ~ Genotype * Soil</code>
 </td>
 </tr>
 <tr class="even">
@@ -118,7 +115,6 @@ e.g. <code>b1 + b2 ~ Genotype * Soil</code>
 </td>
 <td>forward inclusion and backward elimination by likelihood ratio tests
 of refits</td>
-<td>any model, also without random effects</td>
 </tr>
 <tr class="odd">
 <td><code>"cossac"</code></td>
@@ -126,14 +122,13 @@ of refits</td>
 </td>
 <td>one refit at a time, in the order of tests on the random
 effects</td>
-<td>models with random effects</td>
 </tr>
 <tr class="even">
 <td><code>"samba"</code></td>
 <td>relations, blocks of correlated random effects, variance function,
 residual correlation</td>
-<td>selection from draws of the random effects, confirmed by refits</td>
-<td>models with random effects</td>
+<td>selection from draws of the random effects, one refit per
+iteration</td>
 </tr>
 </tbody>
 </table>
@@ -141,432 +136,745 @@ residual correlation</td>
 of the final model are optimistic: its terms were selected on the same
 data, the added ones for their large effects (Ribbing &amp; Jonsson,
 2004). Effects of interest, e.g. the treatments of an experiment, belong
-in <code>fform</code>, pre-specified, and the methods here are for the
-covariates whose role is not known in advance. The <em>Fixed and random
-effects</em> vignette describes the methods in more detail, and
-COSSAC.</p>
+in <code>fform</code>, pre-specified; here the whole design is left to
+the search, to see how the two methods treat it.</p>
 <div class="section level2">
-<h2 id="the-data-and-the-base-model">The data and the base model<a class="anchor" aria-label="anchor" href="#the-data-and-the-base-model"></a>
+<h2 id="the-data-and-the-two-starting-models">The data and the two starting models<a class="anchor" aria-label="anchor" href="#the-data-and-the-two-starting-models"></a>
 </h2>
-<p><code>FabaHeights26</code> holds the heights of 320 faba bean plants
-in 64 plots, with four genotypes on two soil types, irrigated or not. To
-keep this vignette fast, we take one plant per plot and five of the
-fourteen days of measurement: 64 curves of five heights.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">first</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">FabaHeights26</span><span class="op">$</span><span class="va">Plant_ID</span><span class="op">)</span>, <span class="va">FabaHeights26</span><span class="op">$</span><span class="va">Plot_ID</span>,</span>
-<span>                <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">faba</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">FabaHeights26</span>, <span class="va">Plant_ID</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">first</span> <span class="op">&amp;</span> <span class="va">DAS</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">28</span>, <span class="fl">49</span>, <span class="fl">69</span>, <span class="fl">90</span>, <span class="fl">114</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>rows <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">faba</span><span class="op">)</span>, plants <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">faba</span><span class="op">$</span><span class="va">Plant_ID</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   rows plants </span></span>
-<span><span class="co">#&gt;    320     64</span></span></code></pre></div>
-<p>Both methods start from the same deliberately plain base model: a
-logistic curve with uncorrelated random effects of each plant on the
-asymptote
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
-and on the time of the fastest growth
+<p><code>FabaHeights26</code> holds the heights of 320 faba bean plants,
+four genotypes on two soil types, irrigated or not, measured on 14 days
+between 28 and 122 days after sowing. The growth curve is the logistic
+curve with an estimated asymmetry
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>
+(the Richards curve, <code>fix = c(b5 = FALSE)</code>), and each plant
+has random effects on the asymptote
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>,
+the timing
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>
-(the double bar <code>||</code> makes them uncorrelated), no covariates,
-a constant residual variance and no residual correlation.
-<code>control = list(sdreport = FALSE)</code> skips the covariance
-matrix of the estimates, which the selection does not need, in this fit
-and all the refits.</p>
+and the asymmetry
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>.</p>
+<p>Both methods search the same scope: the full factorial of genotype,
+irrigation (<code>Treatment</code>) and soil on each of the three
+parameters with random effects, 21 candidate relations,</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">covariates</span> <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">+</span> <span class="va">b5</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">*</span> <span class="va">Treatment</span> <span class="op">*</span> <span class="va">Soil</span></span></code></pre></div>
+<p>An interaction enters only once the terms it contains are in the
+model on its parameter.</p>
+<p>SCM+ refits every candidate, so its random effects and residual
+structure must be chosen beforehand. Here they are assumed: the three
+random effects correlated, a residual variance for each day of
+measurement (<code>varIdent</code>), and a continuous-time AR(1)
+correlation of the residuals of a plant over time
+(<code>corCAR1</code>). <code>restart = TRUE</code> restarts the
+optimiser from its solution, which this model needs to pass
+<code><a href="../reference/converged.html">converged()</a></code>, and the refits of the search inherit it.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fitm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">||</span> <span class="va">Plant_ID</span>, data <span class="op">=</span> <span class="va">faba</span>,</span>
-<span>              control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sdreport <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">fit_scm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">FabaHeights26</span>, fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
+<span>                 rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">+</span> <span class="va">b5</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>,</span>
+<span>                 variance <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varIdent</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">DAS</span><span class="op">)</span>,</span>
+<span>                 correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span>,</span>
+<span>                 control <span class="op">=</span> <span class="fu"><a href="../reference/gcTMBcontrol.html">gcTMBcontrol</a></span><span class="op">(</span>restart <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>SAMBA starts from the plain model: uncorrelated random effects (a
+separate formula for each), a constant residual variance and
+uncorrelated residuals. It selects the structures itself: the blocks of
+correlated random effects, the variance function among
+<code>varIdent</code>, <code>varPower</code> and <code>varExp</code>
+(and the constant variance), and the correlation of the residuals among
+<code>corCAR1</code> and an exponential correlation with a nugget,
+<code>corExp(nugget = TRUE)</code> (and none).</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_samba</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">FabaHeights26</span>, fix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5 <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
+<span>                   rform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">b1</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span>, <span class="va">b5</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span>,</span>
+<span>                   control <span class="op">=</span> <span class="fu"><a href="../reference/gcTMBcontrol.html">gcTMBcontrol</a></span><span class="op">(</span>restart <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="the-candidate-relations">The candidate relations<a class="anchor" aria-label="anchor" href="#the-candidate-relations"></a>
+<h2 id="running-the-searches">Running the searches<a class="anchor" aria-label="anchor" href="#running-the-searches"></a>
 </h2>
-<p><code>covariates</code> is the scope of the search: the largest model
-that each parameter can reach, on top of the terms already in
-<code>fform</code>. The selection searches between the two, the base
-model and the base model with every candidate relation. Here the scope
-of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>
-is</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">covariates</span> <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">+</span> <span class="va">Soil</span> <span class="op">*</span> <span class="va">Treatment</span></span></code></pre></div>
-<p>that is, the genotype, the soil, the irrigation and the interaction
-of soil and irrigation, on each of the two parameters, eight candidate
-relations. A formula without a left-hand side,
-<code>~ Genotype + Soil * Treatment</code>, puts them on every estimated
-parameter, and a list of formulas gives each parameter its own scope,
-e.g. <code>list(b1 ~ Soil, b2 ~ Genotype + Soil * Treatment)</code>. A
-character vector of terms is the same as a formula without a left-hand
-side, and convenient for listing only some interactions:
-<code>c("Genotype", "Soil", "Treatment", "Soil:Treatment", "Genotype:Treatment")</code>
-has all three covariates and two of their interactions, but not
-Genotype:Soil. A term written <code>"b1: Soil"</code> is a candidate on
-that parameter only. Whatever the form, an interaction is tried only
-once the terms it contains are in the model on its parameter, and a term
-is removed only when no interaction in the model contains it. Terms of
-<code>fform</code> that are not among the candidates stay;
-<code>mechanistic</code> names candidates that are never removed, and a
-mechanistic term not in the base model is added to it first, with a
-warning.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createmodel.html">createmodel</a></span><span class="op">(</span><span class="va">fit_scm</span>, method <span class="op">=</span> <span class="st">"scm+"</span>,</span>
+<span>                  covariates <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">+</span> <span class="va">b5</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">*</span> <span class="va">Treatment</span> <span class="op">*</span> <span class="va">Soil</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026</span><span class="op">)</span></span>
+<span><span class="va">sa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createmodel.html">createmodel</a></span><span class="op">(</span><span class="va">fit_samba</span>, method <span class="op">=</span> <span class="st">"samba"</span>,</span>
+<span>                  covariates <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">+</span> <span class="va">b5</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">*</span> <span class="va">Treatment</span> <span class="op">*</span> <span class="va">Soil</span>,</span>
+<span>                  variances <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ident <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varIdent</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">DAS</span><span class="op">)</span>,</span>
+<span>                                   power <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varPower</a></span><span class="op">(</span><span class="op">)</span>, exp <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varExp</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                  correlations <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>                    CAR1 <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span>,</span>
+<span>                    exp.nugget <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corExp</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span>, nugget <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>The two searches take hours, so this vignette reads their results,
+saved by the script <code>tools/model-building-fits.R</code> of the
+package sources, which runs the code above.</p>
+<p>They were run with gcTMB 0.2.17; SCM+ took 27 minutes with 14
+parallel workers, and SAMBA 24 minutes on one core.</p>
 </div>
 <div class="section level2">
 <h2 id="stepwise-covariate-modelling">Stepwise covariate modelling<a class="anchor" aria-label="anchor" href="#stepwise-covariate-modelling"></a>
 </h2>
-<p>SCM adds, in each forward step, the relation with the smallest
+<p>SCM+ adds, in each forward step, the relation with the smallest
 likelihood ratio p-value against the current model if it is below
-<code>p.forward</code> (0.01), until none is; the backward elimination
-then removes those whose p-value has risen above <code>p.backward</code>
-(0.001) once the others are in. The thresholds are those of Svensson
-&amp; Jonsson (2022): conservative, so that what enters is likely real.
-SCM+ adds their adaptive scope reduction: from the second forward step
-on, the candidates not significant in an earlier step are set aside and
-tried again together at the end, which saves many refits for usually the
-same model. SCM works with or without random effects, and leaves the
-random effects and the residual structure as they are in the base
-model.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createmodel.html">createmodel</a></span><span class="op">(</span><span class="va">fitm</span>, method <span class="op">=</span> <span class="st">"scm+"</span>, covariates <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">+</span> <span class="va">Soil</span> <span class="op">*</span> <span class="va">Treatment</span>,</span>
-<span>                  progress <span class="op">=</span> <span class="cn">FALSE</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">sc</span></span>
+<code>p.forward</code> (0.01), until none is, and then removes in
+backward steps those whose p-value has risen above
+<code>p.backward</code> (0.001) once the others are in (Svensson &amp;
+Jonsson, 2022). From the second forward step on, it sets aside the
+candidates that were not significant, and tries them again only when no
+other candidate enters. The path gives each step with its likelihood
+ratio test, the log-likelihood of the model after it, and how much the
+step changed AIC, BIC and BICc (<code>dAIC</code>, <code>dBIC</code>,
+<code>dBICc</code>, negative when the step lowered the criterion;
+<code>sc$path</code> has the values):</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sc</span></span>
 <span><span class="co">#&gt; Model building by createmodel(), method = "scm+": stepwise covariate</span></span>
 <span><span class="co">#&gt;   modelling (SCM+, with adaptive scope reduction)</span></span>
 <span><span class="co">#&gt; Forward inclusion at p &lt; 0.01, backward elimination at p &gt; 0.001</span></span>
 <span><span class="co">#&gt;   (likelihood ratio tests)</span></span>
-<span><span class="co">#&gt; Candidate relations: b1: Genotype, b1: Soil, b1: Treatment,</span></span>
-<span><span class="co">#&gt;   b1: Soil:Treatment, b2: Genotype, b2: Soil, b2: Treatment,</span></span>
-<span><span class="co">#&gt;   b2: Soil:Treatment</span></span>
+<span><span class="co">#&gt; Candidate relations: b1: Genotype, b1: Treatment, b1: Soil,</span></span>
+<span><span class="co">#&gt;   b1: Genotype:Treatment, b1: Genotype:Soil, b1: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b1: Genotype:Treatment:Soil, b2: Genotype, b2: Treatment, b2: Soil,</span></span>
+<span><span class="co">#&gt;   b2: Genotype:Treatment, b2: Genotype:Soil, b2: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b2: Genotype:Treatment:Soil, b5: Genotype, b5: Treatment, b5: Soil,</span></span>
+<span><span class="co">#&gt;   b5: Genotype:Treatment, b5: Genotype:Soil, b5: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b5: Genotype:Treatment:Soil</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Path:</span></span>
-<span><span class="co">#&gt;     Step          Term Df     LR Pr(&gt;LR)   logLik    AIC    BIC   BICc</span></span>
-<span><span class="co">#&gt;  &lt;start&gt;                                 -1004.00 2020.0 2042.6 2036.2</span></span>
-<span><span class="co">#&gt;  forward b2: Treatment  1 38.017 7.0e-10  -985.00 1984.0 2010.4 2002.3</span></span>
-<span><span class="co">#&gt;  forward b1: Treatment  1 27.939 1.3e-07  -971.03 1958.1 1988.2 1978.5</span></span>
-<span><span class="co">#&gt;  forward      b2: Soil  1 24.303 8.2e-07  -958.87 1935.7 1969.7 1958.4</span></span>
-<span><span class="co">#&gt;  forward      b1: Soil  1 23.623 1.2e-06  -947.06 1914.1 1951.8 1938.9</span></span>
-<span><span class="co">#&gt;   retest  b2: Genotype  3 27.168 5.4e-06  -933.48 1893.0 1941.9 1924.2</span></span>
+<span><span class="co">#&gt;     Step               Term Df      LR Pr(&gt;LR) logLik    dAIC    dBIC   dBICc</span></span>
+<span><span class="co">#&gt;  &lt;start&gt;                                       -11144                        </span></span>
+<span><span class="co">#&gt;  forward       b2: Genotype  3 135.466 &lt; 2e-16 -11076 -129.47 -110.36 -118.16</span></span>
+<span><span class="co">#&gt;  forward           b1: Soil  1  42.071 8.8e-11 -11055  -40.07  -33.70  -36.30</span></span>
+<span><span class="co">#&gt;  forward      b2: Treatment  1  20.154 7.1e-06 -11045  -18.15  -11.78  -14.39</span></span>
+<span><span class="co">#&gt;  forward       b1: Genotype  3  19.466 0.00022 -11035  -13.47    5.64   -2.16</span></span>
+<span><span class="co">#&gt;   retest      b1: Treatment  1 122.956 &lt; 2e-16 -10973 -120.96 -114.59 -117.19</span></span>
+<span><span class="co">#&gt;   retest           b2: Soil  1 129.014 &lt; 2e-16 -10909 -127.01 -120.64 -123.25</span></span>
+<span><span class="co">#&gt;  forward b2: Treatment:Soil  1  29.481 5.6e-08 -10894  -27.48  -21.11  -23.71</span></span>
+<span><span class="co">#&gt;   retest      b5: Treatment  1  71.760 &lt; 2e-16 -10858  -69.76  -63.39  -65.99</span></span>
+<span><span class="co">#&gt;   retest b1: Treatment:Soil  1  38.375 5.8e-10 -10839  -36.37  -30.00  -32.61</span></span>
+<span><span class="co">#&gt; dAIC, dBIC, dBICc: the change of the criterion from the step before (negative</span></span>
+<span><span class="co">#&gt; when the step lowered it); x$path has the values.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; The model after each step, fform:</span></span>
-<span><span class="co">#&gt;   &lt;start&gt;          none</span></span>
-<span><span class="co">#&gt;   + b2: Treatment  b2 ~ Treatment</span></span>
-<span><span class="co">#&gt;   + b1: Treatment  b1 + b2 ~ Treatment</span></span>
-<span><span class="co">#&gt;   + b2: Soil       list(b1 ~ Treatment, b2 ~ Treatment + Soil)</span></span>
-<span><span class="co">#&gt;   + b1: Soil       b1 + b2 ~ Treatment + Soil</span></span>
-<span><span class="co">#&gt;   + b2: Genotype   list(b1 ~ Treatment + Soil, b2 ~ Treatment + Soil + Genotype)</span></span>
+<span><span class="co">#&gt;   &lt;start&gt;               none</span></span>
+<span><span class="co">#&gt;   + b2: Genotype        b2 ~ Genotype</span></span>
+<span><span class="co">#&gt;   + b1: Soil            list(b1 ~ Soil, b2 ~ Genotype)</span></span>
+<span><span class="co">#&gt;   + b2: Treatment       list(b1 ~ Soil, b2 ~ Genotype + Treatment)</span></span>
+<span><span class="co">#&gt;   + b1: Genotype        list(b1 ~ Soil + Genotype, b2 ~ Genotype + Treatment)</span></span>
+<span><span class="co">#&gt;   + b1: Treatment       list(b1 ~ Soil + Genotype + Treatment, b2 ~ Genotype +</span></span>
+<span><span class="co">#&gt;                         Treatment)</span></span>
+<span><span class="co">#&gt;   + b2: Soil            list(b1 ~ Soil + Genotype + Treatment, b2 ~ Genotype +</span></span>
+<span><span class="co">#&gt;                         Treatment + Soil)</span></span>
+<span><span class="co">#&gt;   + b2: Treatment:Soil  list(b1 ~ Soil + Genotype + Treatment, b2 ~ Genotype +</span></span>
+<span><span class="co">#&gt;                         Treatment*Soil)</span></span>
+<span><span class="co">#&gt;   + b5: Treatment       list(b1 ~ Soil + Genotype + Treatment, b2 ~ Genotype +</span></span>
+<span><span class="co">#&gt;                         Treatment*Soil, b5 ~ Treatment)</span></span>
+<span><span class="co">#&gt;   + b1: Treatment:Soil  list(b1 ~ Soil*Treatment + Genotype, b2 ~ Genotype +</span></span>
+<span><span class="co">#&gt;                         Treatment*Soil, b5 ~ Treatment)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Not considered, as their refit failed or did not converge:</span></span>
+<span><span class="co">#&gt;   forward step 1: b1: Treatment, b5: Genotype, b5: Treatment</span></span>
+<span><span class="co">#&gt;   forward step 8: b5: Genotype</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Stopped:</span></span>
 <span><span class="co">#&gt;   forward: no p-value below p.forward = 0.01.</span></span>
 <span><span class="co">#&gt;   backward: all p-values are at most p.backward = 0.001.</span></span>
-<span><span class="co">#&gt; Final model: fform = list(b1 ~ Treatment + Soil, b2 ~ Treatment + Soil</span></span>
-<span><span class="co">#&gt;   + Genotype) (in $fit).</span></span>
+<span><span class="co">#&gt; Final model: fform = list(b1 ~ Soil*Treatment + Genotype, b2 ~ Genotype</span></span>
+<span><span class="co">#&gt;   + Treatment*Soil, b5 ~ Treatment) (in $fit).</span></span>
 <span><span class="co">#&gt; Tests and intervals of the final model are optimistic, as its terms</span></span>
 <span><span class="co">#&gt; were selected on the same data.</span></span></code></pre></div>
-<p>The path lists each step: <code>forward</code>, <code>retest</code>
-for the step that tried the set-aside candidates again, and
-<code>backward</code>, which removes a relation that entered at p &lt;
-0.01 but does not hold up at p &lt; 0.001 once the others are in.
-<code>sc$steps</code> holds the table of every step, with the candidates
-tried and their tests, and <code>sc$fit</code> the final model.
-<code>verbose = TRUE</code> reports each step as it happens. SCM+ needed
-25 refits.</p>
+<p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> gives every candidate of each step, with its
+test and what became of it (here the five best of each step):</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">sc</span>, top <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Model building by createmodel(), method = "scm+": stepwise covariate</span></span>
+<span><span class="co">#&gt;   modelling (SCM+, with adaptive scope reduction)</span></span>
+<span><span class="co">#&gt; Forward inclusion at p &lt; 0.01, backward elimination at p &gt; 0.001</span></span>
+<span><span class="co">#&gt;   (likelihood ratio tests)</span></span>
+<span><span class="co">#&gt; Candidate relations: b1: Genotype, b1: Treatment, b1: Soil,</span></span>
+<span><span class="co">#&gt;   b1: Genotype:Treatment, b1: Genotype:Soil, b1: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b1: Genotype:Treatment:Soil, b2: Genotype, b2: Treatment, b2: Soil,</span></span>
+<span><span class="co">#&gt;   b2: Genotype:Treatment, b2: Genotype:Soil, b2: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b2: Genotype:Treatment:Soil, b5: Genotype, b5: Treatment, b5: Soil,</span></span>
+<span><span class="co">#&gt;   b5: Genotype:Treatment, b5: Genotype:Soil, b5: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b5: Genotype:Treatment:Soil</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Selection history</span> (steps in order; the candidate models of each, the one taken</span></span>
+<span><span class="co">#&gt; first)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">taken</span>, <span style="color: #BB0000;">discarded</span>, <span style="color: #BBBB00;">refit failed or did not converge</span>, <span style="color: #555555;">not fitted</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 1</span></span></span>
+<span><span class="co">#&gt;   Candidate      Df       LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  b2: Genotype    3  135.466  &lt; 2e-16  added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Genotype    3   92.590  &lt; 2e-16  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Soil        1   56.016  7.2e-14  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Treatment   1   20.015  7.7e-06  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Soil        1    0.968     0.33  not added</span></span></span>
+<span><span class="co">#&gt;   ... and 4 more (1 not added, 3 failed; top = 5)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; added b2: Genotype (p = &lt;2e-16)</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 2</span></span></span>
+<span><span class="co">#&gt;   Candidate      Df      LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  b1: Soil        1  42.071  8.8e-11  added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Treatment   1  34.069  5.3e-09  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Genotype    3  15.501   0.0014  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Genotype    3   9.263   0.0260  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Treatment   1   4.618   0.0316  not added</span></span></span>
+<span><span class="co">#&gt;   ... and 1 more (1 not added; top = 5)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; added b1: Soil (p = 8.8e-11)</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 3</span></span></span>
+<span><span class="co">#&gt;   Candidate      Df      LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  b2: Treatment   1  20.154  7.1e-06  added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Genotype    3  19.984  0.00017  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; added b2: Treatment (p = 7.15e-06)</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 4</span></span></span>
+<span><span class="co">#&gt;   Candidate               Df      LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  b1: Genotype             3  19.466  0.00022  added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype:Treatment   3  10.193  0.01699  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; added b1: Genotype (p = 0.000219)</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 5</span></span></span>
+<span><span class="co">#&gt;   Candidate          Df     LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Genotype:Soil   3  5.288     0.15  not added</span></span></span>
+<span><span class="co">#&gt;   =&gt; nothing added</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 6</span> (the candidates set aside, tried again)</span></span>
+<span><span class="co">#&gt;   Candidate               Df       LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  b1: Treatment            1  122.956  &lt; 2e-16  added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Soil                 1  106.580  &lt; 2e-16  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Treatment            1   71.688  &lt; 2e-16  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Soil                 1   41.616  1.1e-10  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype:Treatment   3   10.177    0.017  not added</span></span></span>
+<span><span class="co">#&gt;   ... and 1 more (1 not added; top = 5)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; added b1: Treatment (p = &lt;2e-16)</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 7</span></span></span>
+<span><span class="co">#&gt;   Candidate               Df     LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Treatment:Soil       1  5.207    0.022  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Genotype:Treatment   3  6.404    0.094  not added</span></span></span>
+<span><span class="co">#&gt;   =&gt; nothing added</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 8</span> (the candidates set aside, tried again)</span></span>
+<span><span class="co">#&gt;   Candidate               Df       LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  b2: Soil                 1  129.014  &lt; 2e-16  added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Treatment            1   71.791  &lt; 2e-16  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Soil                 1   46.979  7.2e-12  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype:Treatment   3    9.177    0.027  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Genotype:Soil        3    5.869    0.118  not added</span></span></span>
+<span><span class="co">#&gt;   ... and 1 more (1 failed; top = 5)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; added b2: Soil (p = &lt;2e-16)</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 9</span></span></span>
+<span><span class="co">#&gt;   Candidate           Df      LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  b2: Treatment:Soil   1  29.481  5.6e-08  added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype:Soil    3   8.580    0.035  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; added b2: Treatment:Soil (p = 5.65e-08)</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 10</span> (the candidates set aside, tried again)</span></span>
+<span><span class="co">#&gt;   Candidate               Df      LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  b5: Treatment            1  71.760  &lt; 2e-16  added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Treatment:Soil       1  35.245  2.9e-09  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype:Treatment   3  11.519   0.0092  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype:Soil        3   9.661   0.0217  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Genotype             3   8.037   0.0452  not added</span></span></span>
+<span><span class="co">#&gt;   ... and 3 more (3 not added; top = 5)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; added b5: Treatment (p = &lt;2e-16)</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 11</span> (the candidates set aside, tried again)</span></span>
+<span><span class="co">#&gt;   Candidate               Df      LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  b1: Treatment:Soil       1  38.375  5.8e-10  added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype:Soil        3   9.901    0.019  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype:Treatment   3   9.489    0.023  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Genotype             3   8.586    0.035  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Genotype:Soil        3   6.685    0.083  not added</span></span></span>
+<span><span class="co">#&gt;   ... and 2 more (2 not added; top = 5)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; added b1: Treatment:Soil (p = 5.84e-10)</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Forward step 12</span> (the candidates set aside, tried again)</span></span>
+<span><span class="co">#&gt;   Candidate               Df     LR  Pr(&gt;LR)  Outcome  </span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype:Soil        3  9.930    0.019  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype:Treatment   3  9.547    0.023  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Genotype             3  8.310    0.040  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Genotype:Soil        3  7.039    0.071  not added</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Genotype:Treatment   3  4.859    0.182  not added</span></span></span>
+<span><span class="co">#&gt;   ... and 1 more (1 not added; top = 5)</span></span>
+<span><span class="co">#&gt;   =&gt; nothing added</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Backward step 1</span></span></span>
+<span><span class="co">#&gt;   Candidate           Df       LR  Pr(&gt;LR)  Outcome</span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Genotype         3   28.257  3.2e-06  kept</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b1: Soil:Treatment   1   38.375  5.8e-10  kept</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Treatment:Soil   1   60.473  7.5e-15  kept</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b5: Treatment        1   74.890  &lt; 2e-16  kept</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">  b2: Genotype         3  137.167  &lt; 2e-16  kept</span></span></span>
+<span><span class="co">#&gt;   =&gt; nothing removed</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Stopped:</span></span>
+<span><span class="co">#&gt;   forward: no p-value below p.forward = 0.01.</span></span>
+<span><span class="co">#&gt;   backward: all p-values are at most p.backward = 0.001.</span></span>
+<span><span class="co">#&gt; Final model: fform = list(b1 ~ Soil*Treatment + Genotype, b2 ~ Genotype</span></span>
+<span><span class="co">#&gt;   + Treatment*Soil, b5 ~ Treatment) (in $fit).</span></span>
+<span><span class="co">#&gt; Tests and intervals of the final model are optimistic, as its terms</span></span>
+<span><span class="co">#&gt; were selected on the same data.</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="samba">SAMBA<a class="anchor" aria-label="anchor" href="#samba"></a>
 </h2>
 <p>SAMBA (Prague &amp; Lavielle, 2022) learns about the right model from
 a wrong one. In each iteration it draws the random effects of the plants
-from their conditional distribution given the data
-(<code>nsamples</code> draws, 10 by default) and, from the draws alone,
-without refits, selects</p>
-<ul>
-<li>the covariates of each parameter with random effects, within the
-scope of <code>covariates</code>, by a linear regression of the drawn
-individual parameters on the candidates;</li>
-<li>the blocks of correlated random effects;</li>
-<li>the variance function together with the correlation of the
-residuals, fitted to the residuals of the drawn curves.</li>
-</ul>
-<p>The best three residual models are then confirmed by refits, together
-with the current one, and the next iteration starts from the model with
-the smallest BICc. The search stops when the selection gives the current
-model again. As in SCM, a covariate enters only as a likelihood ratio
-test at p &lt; 0.01 would, and a final backward elimination by refits
-removes the relations whose p-value is above 0.001; the structures,
-which are not all nested (e.g. <code>varPower</code> against the
-lognormal family), are chosen by BICc, whose penalty is larger than that
-of AIC. The draws are random, so <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> makes the
-result reproducible. The same scope as for SCM+:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">sa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createmodel.html">createmodel</a></span><span class="op">(</span><span class="va">fitm</span>, method <span class="op">=</span> <span class="st">"samba"</span>, covariates <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">+</span> <span class="va">Soil</span> <span class="op">*</span> <span class="va">Treatment</span>,</span>
-<span>                  progress <span class="op">=</span> <span class="cn">FALSE</span>, verbose <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; SAMBA: selecting the covariates, the correlations of the random</span></span>
-<span><span class="co">#&gt;   effects, the variance function, the correlation of the residuals (8</span></span>
-<span><span class="co">#&gt;   candidate relations on b1, b2, at p &lt; 0.01); the structures by BICc.</span></span>
-<span><span class="co">#&gt; Iteration 1: the draws select + b1: Soil, + b1: Treatment, + b2:</span></span>
-<span><span class="co">#&gt;   Genotype, + b2: Soil, + b2: Treatment, random effects (b1, b2),</span></span>
-<span><span class="co">#&gt;   residuals varPower, none.</span></span>
-<span><span class="co">#&gt; Iteration 1: refitting 4 candidate models with the selection above: (1)</span></span>
-<span><span class="co">#&gt;   random effects (b1, b2), varPower, uncorrelated; (2) random effects</span></span>
-<span><span class="co">#&gt;   (b1, b2), varPower, corGaus; (3) random effects (b1, b2),</span></span>
-<span><span class="co">#&gt;   varConstPower, uncorrelated; (4) random effects (b1, b2), constant,</span></span>
-<span><span class="co">#&gt;   uncorrelated.</span></span>
-<span><span class="co">#&gt; Iteration 1: the candidates: random effects (b1, b2), varPower,</span></span>
-<span><span class="co">#&gt;   uncorrelated, BICc 1856.45; random effects (b1, b2), varPower,</span></span>
-<span><span class="co">#&gt;   corGaus, BICc 1861.4; random effects (b1, b2), varConstPower,</span></span>
-<span><span class="co">#&gt;   uncorrelated, BICc 1861.57; random effects (b1, b2), constant,</span></span>
-<span><span class="co">#&gt;   uncorrelated (residuals as now), BICc 1912.77.</span></span>
-<span><span class="co">#&gt; Iteration 1: + b1: Soil, + b1: Treatment, + b2: Genotype, + b2: Soil, +</span></span>
-<span><span class="co">#&gt;   b2: Treatment, random effects (b1, b2), variance varPower; BICc</span></span>
-<span><span class="co">#&gt;   1856.45.</span></span>
-<span><span class="co">#&gt; Iteration 2: the draws select + b2: Soil:Treatment, random effects (b1,</span></span>
-<span><span class="co">#&gt;   b2), residuals varPower, none.</span></span>
-<span><span class="co">#&gt; Iteration 2: refitting 3 candidate models with the selection above: (1)</span></span>
-<span><span class="co">#&gt;   varPower, uncorrelated; (2) varPower, corGaus; (3) varConstPower,</span></span>
-<span><span class="co">#&gt;   uncorrelated.</span></span>
-<span><span class="co">#&gt; Iteration 2: the candidates: varPower, uncorrelated (residuals as now),</span></span>
-<span><span class="co">#&gt;   BICc 1854.05; varPower, corGaus, BICc 1859.76; varConstPower,</span></span>
-<span><span class="co">#&gt;   uncorrelated, BICc 1859.6.</span></span>
-<span><span class="co">#&gt; Iteration 2: + b2: Soil:Treatment; BICc 1854.05.</span></span>
-<span><span class="co">#&gt; Iteration 3: the draws select random effects (b1, b2), residuals</span></span>
-<span><span class="co">#&gt;   varPower, none.</span></span>
-<span><span class="co">#&gt; Iteration 3: the candidates: varPower, uncorrelated (the current</span></span>
-<span><span class="co">#&gt;   model), BICc 1854.05; varConstPower, uncorrelated (fitted before),</span></span>
-<span><span class="co">#&gt;   BICc 1859.6; varPower, corGaus (fitted before), BICc 1859.76.</span></span>
-<span><span class="co">#&gt; Iteration 3: the selection gives the current model again.</span></span>
-<span><span class="co">#&gt; SAMBA stopped after 3 iterations: the selection gave the current model</span></span>
-<span><span class="co">#&gt;   again; the model with the smallest BICc is iteration 2.</span></span>
-<span><span class="co">#&gt; Final backward step 1: removed b2: Soil:Treatment (p = 0.0104).</span></span>
-<span><span class="co">#&gt; Final backward step 2: nothing removed (all p-values are at most</span></span>
-<span><span class="co">#&gt;   p.backward = 0.001).</span></span>
-<span><span class="co">#&gt; Model identified by SAMBA alone: fform = list(b1 ~ Soil + Treatment, b2</span></span>
-<span><span class="co">#&gt;   ~ Genotype + Soil + Treatment); rform = b1 + b2 ~ 1 | Plant_ID;</span></span>
-<span><span class="co">#&gt;   residuals: varPower, uncorrelated.</span></span></code></pre></div>
-<p>The messages say what the draws selected in each iteration, which
-refits confirmed it, what the final backward elimination removed, and at
-the end the model identified by SAMBA alone, which the result keeps in
-<code>sa$identified</code> (and, without <code>followup</code>, in
-<code>sa$fit</code>). The print shows the path, with the blocks of
-random effects (<code>ranef</code>), the variance function and the
-correlation of the residuals of each model:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+from their conditional distribution given the data, and from the draws
+alone, without refits, selects by BICc the covariates of each parameter
+with random effects, the blocks of correlated random effects (at most k
+random effects in a block in iteration k, so none in the first) and the
+residual model. The model with the selected components is fitted once,
+and the next iteration starts from it, until the selection gives the
+current model again. The path, with the change of the criteria in each
+iteration, and the blocks (<code>ranef</code>), the variance function
+and the correlation of the residuals it selected:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sa</span></span>
 <span><span class="co">#&gt; Model building by createmodel(), method = "samba": SAMBA, selection on</span></span>
 <span><span class="co">#&gt;   10 draws of the random effects</span></span>
-<span><span class="co">#&gt; Selected: covariates (regression at p &lt; 0.01, refits removed at p &gt; 0.001),</span></span>
-<span><span class="co">#&gt;   correlations of the random effects, variance function,</span></span>
-<span><span class="co">#&gt;   correlation of the residuals</span></span>
+<span><span class="co">#&gt; Selected: covariates (BICc), correlations of the random effects,</span></span>
+<span><span class="co">#&gt;   variance function, correlation of the residuals</span></span>
 <span><span class="co">#&gt; The structures by BICc</span></span>
-<span><span class="co">#&gt; Candidate relations: b1: Genotype, b1: Soil, b1: Treatment,</span></span>
-<span><span class="co">#&gt;   b1: Soil:Treatment, b2: Genotype, b2: Soil, b2: Treatment,</span></span>
-<span><span class="co">#&gt;   b2: Soil:Treatment</span></span>
+<span><span class="co">#&gt; Candidate relations: b1: Genotype, b1: Treatment, b1: Soil,</span></span>
+<span><span class="co">#&gt;   b1: Genotype:Treatment, b1: Genotype:Soil, b1: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b1: Genotype:Treatment:Soil, b2: Genotype, b2: Treatment, b2: Soil,</span></span>
+<span><span class="co">#&gt;   b2: Genotype:Treatment, b2: Genotype:Soil, b2: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b2: Genotype:Treatment:Soil, b5: Genotype, b5: Treatment, b5: Soil,</span></span>
+<span><span class="co">#&gt;   b5: Genotype:Treatment, b5: Genotype:Soil, b5: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b5: Genotype:Treatment:Soil</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Path:</span></span>
-<span><span class="co">#&gt;            Step               Term Df    LR Pr(&gt;LR)   logLik    AIC    BIC</span></span>
-<span><span class="co">#&gt;         &lt;start&gt;                                     -1004.00 2020.0 2042.6</span></span>
-<span><span class="co">#&gt;     iteration 1                     9                -894.62 1819.2 1875.8</span></span>
-<span><span class="co">#&gt;     iteration 2                     1                -891.34 1814.7 1875.0</span></span>
-<span><span class="co">#&gt;  final backward b2: Soil:Treatment  1 6.559    0.01  -894.62 1819.2 1875.8</span></span>
-<span><span class="co">#&gt;    BICc     ranef variance correlation</span></span>
-<span><span class="co">#&gt;  2036.2 (b1) (b2) constant        none</span></span>
-<span><span class="co">#&gt;  1856.4  (b1, b2) varPower        none</span></span>
-<span><span class="co">#&gt;  1854.0  (b1, b2) varPower        none</span></span>
-<span><span class="co">#&gt;  1856.4  (b1, b2) varPower        none</span></span>
+<span><span class="co">#&gt;         Step Df LR Pr(&gt;LR) logLik     dAIC     dBIC    dBICc          ranef</span></span>
+<span><span class="co">#&gt;      &lt;start&gt;               -12783                            (b1) (b2) (b5)</span></span>
+<span><span class="co">#&gt;  iteration 1 14            -11247 -3043.63 -2954.45 -2985.67 (b1) (b2) (b5)</span></span>
+<span><span class="co">#&gt;  iteration 2  2            -11188  -113.16  -100.42  -103.02  (b1, b2) (b5)</span></span>
+<span><span class="co">#&gt;  variance  correlation</span></span>
+<span><span class="co">#&gt;  constant uncorrelated</span></span>
+<span><span class="co">#&gt;     power         CAR1</span></span>
+<span><span class="co">#&gt;     power   exp.nugget</span></span>
+<span><span class="co">#&gt; dAIC, dBIC, dBICc: the change of the criterion from the step before (negative</span></span>
+<span><span class="co">#&gt; when the step lowered it); x$path has the values.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; The changes of each iteration:</span></span>
-<span><span class="co">#&gt;   iteration 1: + b1: Soil, + b1: Treatment, + b2: Genotype, + b2: Soil,</span></span>
-<span><span class="co">#&gt;     + b2: Treatment, random effects (b1, b2), variance varPower</span></span>
-<span><span class="co">#&gt;   iteration 2: + b2: Soil:Treatment</span></span>
+<span><span class="co">#&gt;   iteration 1: + b1: Genotype, + b1: Treatment, + b1: Soil,</span></span>
+<span><span class="co">#&gt;     + b1: Soil:Treatment, + b2: Genotype, + b2: Treatment, + b2: Soil,</span></span>
+<span><span class="co">#&gt;     + b2: Soil:Treatment, variance power, correlation CAR1</span></span>
+<span><span class="co">#&gt;   iteration 2: random effects (b1, b2) (b5), correlation exp.nugget</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; The model after each step, fform:</span></span>
-<span><span class="co">#&gt;   &lt;start&gt;               none</span></span>
-<span><span class="co">#&gt;   iteration 1           list(b1 ~ Soil + Treatment, b2 ~ Genotype + Soil + Treatment)</span></span>
-<span><span class="co">#&gt;   iteration 2           list(b1 ~ Soil + Treatment, b2 ~ Genotype + Soil*Treatment)</span></span>
-<span><span class="co">#&gt;   - b2: Soil:Treatment  list(b1 ~ Soil + Treatment, b2 ~ Genotype + Soil + Treatment)</span></span>
+<span><span class="co">#&gt;   &lt;start&gt;      none</span></span>
+<span><span class="co">#&gt;   iteration 1  b1 + b2 ~ Genotype + Treatment*Soil</span></span>
+<span><span class="co">#&gt;   iteration 2  b1 + b2 ~ Genotype + Treatment*Soil</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Stopped:</span></span>
 <span><span class="co">#&gt;   samba: the selection gave the current model again.</span></span>
-<span><span class="co">#&gt;   final backward: all p-values are at most p.backward = 0.001.</span></span>
-<span><span class="co">#&gt; Identified by SAMBA alone: fform = list(b1 ~ Soil + Treatment, b2 ~</span></span>
-<span><span class="co">#&gt;   Genotype + Soil + Treatment); rform = b1 + b2 ~ 1 | Plant_ID;</span></span>
-<span><span class="co">#&gt;   residuals: varPower, uncorrelated (in $fit).</span></span>
+<span><span class="co">#&gt; Identified by SAMBA alone: fform = b1 + b2 ~ Genotype + Treatment*Soil;</span></span>
+<span><span class="co">#&gt;   rform = list(b1 + b2 ~ 1 | Plant_ID, b5 ~ 1 | Plant_ID); residuals:</span></span>
+<span><span class="co">#&gt;   varPower, corExp (nugget) (in $fit).</span></span>
 <span><span class="co">#&gt; Tests and intervals of the final model are optimistic, as its terms</span></span>
 <span><span class="co">#&gt; were selected on the same data.</span></span></code></pre></div>
+<p>and the candidates of each iteration, by component:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">sa</span>, top <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Model building by createmodel(), method = "samba": SAMBA, selection on</span></span>
+<span><span class="co">#&gt;   10 draws of the random effects</span></span>
+<span><span class="co">#&gt; Selected: covariates (BICc), correlations of the random effects,</span></span>
+<span><span class="co">#&gt;   variance function, correlation of the residuals</span></span>
+<span><span class="co">#&gt; The structures by BICc</span></span>
+<span><span class="co">#&gt; Candidate relations: b1: Genotype, b1: Treatment, b1: Soil,</span></span>
+<span><span class="co">#&gt;   b1: Genotype:Treatment, b1: Genotype:Soil, b1: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b1: Genotype:Treatment:Soil, b2: Genotype, b2: Treatment, b2: Soil,</span></span>
+<span><span class="co">#&gt;   b2: Genotype:Treatment, b2: Genotype:Soil, b2: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b2: Genotype:Treatment:Soil, b5: Genotype, b5: Treatment, b5: Soil,</span></span>
+<span><span class="co">#&gt;   b5: Genotype:Treatment, b5: Genotype:Soil, b5: Treatment:Soil,</span></span>
+<span><span class="co">#&gt;   b5: Genotype:Treatment:Soil</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Selection history</span> (iterations in order; the candidate models of each, the one</span></span>
+<span><span class="co">#&gt; taken first)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">taken</span>, <span style="color: #BB0000;">discarded</span>, <span style="color: #BBBB00;">refit failed or did not converge</span>, <span style="color: #555555;">not fitted</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Iteration 1</span></span></span>
+<span><span class="co">#&gt;   covariates of b1:</span></span>
+<span><span class="co">#&gt;     Candidate                                         criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    Genotype + Treatment + Soil + Treatment:Soil        2342.45  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment    2355.49  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Soil +       2356.58  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment + Soil + Treatment:Soil                   2358.30  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment    2369.59  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Genotype:Soil + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt;     ... and 14 more (14 not selected; top = 5)</span></span>
+<span><span class="co">#&gt;   covariates of b2:</span></span>
+<span><span class="co">#&gt;     Candidate                                         criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    Genotype + Treatment + Soil + Treatment:Soil        1336.90  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment    1342.26  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Soil +       1348.25  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment    1353.37  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Genotype:Soil + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment    1367.46  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Genotype:Soil + Treatment:Soil +</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       Genotype:Treatment:Soil</span></span></span>
+<span><span class="co">#&gt;     ... and 14 more (14 not selected; top = 5)</span></span>
+<span><span class="co">#&gt;   covariates of b5:</span></span>
+<span><span class="co">#&gt;     Candidate                          criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    none                                -6031.85  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment                           -6027.72  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Soil                                -6026.71  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment + Soil                    -6022.58  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment + Soil + Treatment:Soil   -6016.94  not selected</span></span></span>
+<span><span class="co">#&gt;     ... and 14 more (14 not selected; top = 5)</span></span>
+<span><span class="co">#&gt;   blocks of correlated random effects:</span></span>
+<span><span class="co">#&gt;     Candidate       criterion  Outcome </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    (b1) (b2) (b5)   -2421.72  selected</span></span></span>
+<span><span class="co">#&gt;   residual model (variance, correlation):</span></span>
+<span><span class="co">#&gt;     Candidate            criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    power, CAR1           21233.73  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    power, exp.nugget     21237.49  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    ident, exp.nugget     21243.38  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    power, uncorrelated   21526.62  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    exp, CAR1             21528.60  not selected</span></span></span>
+<span><span class="co">#&gt;     ... and 7 more (7 not selected; top = 5)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; refitted with + b1: Genotype, + b1: Treatment, + b1: Soil, + b1:</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">     Soil:Treatment, + b2: Genotype, + b2: Treatment, + b2: Soil, + b2:</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">     Soil:Treatment, variance power, correlation CAR1; BICc 22631.05</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Iteration 2</span></span></span>
+<span><span class="co">#&gt;   covariates of b1:</span></span>
+<span><span class="co">#&gt;     Candidate                                         criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    Genotype + Treatment + Soil + Treatment:Soil        2244.92  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment    2258.08  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Soil +       2259.91  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment + Soil + Treatment:Soil                   2269.35  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment    2273.04  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Genotype:Soil + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt;     ... and 14 more (14 not selected; top = 5)</span></span>
+<span><span class="co">#&gt;   covariates of b2:</span></span>
+<span><span class="co">#&gt;     Candidate                                         criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    Genotype + Treatment + Soil + Treatment:Soil         977.31  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment     982.49  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Soil +        988.48  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment     993.42  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Genotype:Soil + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment    1008.68  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Genotype:Soil + Treatment:Soil +</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       Genotype:Treatment:Soil</span></span></span>
+<span><span class="co">#&gt;     ... and 14 more (14 not selected; top = 5)</span></span>
+<span><span class="co">#&gt;   covariates of b5:</span></span>
+<span><span class="co">#&gt;     Candidate                          criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    none                                -6133.30  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Soil                                -6129.30  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment                           -6127.77  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment + Soil                    -6123.77  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment + Soil + Treatment:Soil   -6118.01  not selected</span></span></span>
+<span><span class="co">#&gt;     ... and 14 more (14 not selected; top = 5)</span></span>
+<span><span class="co">#&gt;   blocks of correlated random effects:</span></span>
+<span><span class="co">#&gt;     Candidate       criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    (b1, b2) (b5)    -2995.06  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    (b1) (b2) (b5)   -2980.28  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    (b1) (b2, b5)    -2976.78  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    (b1, b5) (b2)    -2975.47  not selected</span></span></span>
+<span><span class="co">#&gt;   residual model (variance, correlation):</span></span>
+<span><span class="co">#&gt;     Candidate          criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    power, exp.nugget   21411.31  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    power, CAR1         21444.31  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    exp, exp.nugget     21677.66  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    exp, CAR1           21695.09  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    ident, exp.nugget   21877.42  not selected</span></span></span>
+<span><span class="co">#&gt;     ... and 7 more (7 not selected; top = 5)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">  =&gt; refitted with random effects (b1, b2) (b5), correlation</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">     exp.nugget; BICc 22528.03</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Iteration 3</span></span></span>
+<span><span class="co">#&gt;   covariates of b1:</span></span>
+<span><span class="co">#&gt;     Candidate                                         criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    Genotype + Treatment + Soil + Treatment:Soil        2125.59  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment    2137.18  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Soil +       2140.65  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment    2152.20  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Genotype:Soil + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment + Soil + Treatment:Soil                   2154.33  not selected</span></span></span>
+<span><span class="co">#&gt;     ... and 14 more (14 not selected; top = 5)</span></span>
+<span><span class="co">#&gt;   covariates of b2:</span></span>
+<span><span class="co">#&gt;     Candidate                                         criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    Genotype + Treatment + Soil + Treatment:Soil         755.48  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment     762.02  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Soil +        768.99  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment     775.40  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Genotype:Soil + Treatment:Soil</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype + Treatment + Soil + Genotype:Treatment     788.21  not selected</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       + Genotype:Soil + Treatment:Soil +</span></span></span>
+<span><span class="co"><span style="color: #BB0000;">#&gt;       Genotype:Treatment:Soil</span></span></span>
+<span><span class="co">#&gt;     ... and 14 more (14 not selected; top = 5)</span></span>
+<span><span class="co">#&gt;   covariates of b5:</span></span>
+<span><span class="co">#&gt;     Candidate         criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    none               -6086.21  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Soil               -6082.77  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment          -6080.50  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Treatment + Soil   -6077.05  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    Genotype           -6074.57  not selected</span></span></span>
+<span><span class="co">#&gt;     ... and 14 more (14 not selected; top = 5)</span></span>
+<span><span class="co">#&gt;   blocks of correlated random effects:</span></span>
+<span><span class="co">#&gt;     Candidate       criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    (b1, b2) (b5)    -3367.27  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    (b1, b2, b5)     -3355.82  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    (b1) (b2) (b5)   -3274.36  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    (b1) (b2, b5)    -3268.63  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    (b1, b5) (b2)    -3268.61  not selected</span></span></span>
+<span><span class="co">#&gt;   residual model (variance, correlation):</span></span>
+<span><span class="co">#&gt;     Candidate          criterion  Outcome     </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">    power, exp.nugget   21859.26  selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    power, CAR1         22053.55  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    exp, exp.nugget     22138.87  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    exp, CAR1           22269.79  not selected</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">    ident, exp.nugget   22670.53  not selected</span></span></span>
+<span><span class="co">#&gt;     ... and 7 more (7 not selected; top = 5)</span></span>
+<span><span class="co">#&gt;   =&gt; stopped: the selection gave the current model again</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Stopped:</span></span>
+<span><span class="co">#&gt;   samba: the selection gave the current model again.</span></span>
+<span><span class="co">#&gt; Identified by SAMBA alone: fform = b1 + b2 ~ Genotype + Treatment*Soil;</span></span>
+<span><span class="co">#&gt;   rform = list(b1 + b2 ~ 1 | Plant_ID, b5 ~ 1 | Plant_ID); residuals:</span></span>
+<span><span class="co">#&gt;   varPower, corExp (nugget) (in $fit).</span></span>
+<span><span class="co">#&gt; Tests and intervals of the final model are optimistic, as its terms</span></span>
+<span><span class="co">#&gt; were selected on the same data.</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="parameters-without-random-effects-followup">Parameters without random effects: <code>followup</code><a class="anchor" aria-label="anchor" href="#parameters-without-random-effects-followup"></a>
+</h3>
+<p>SAMBA selects the covariates of a parameter from the drawn random
+effects of that parameter, so it searches only the parameters with
+random effects, and the scope above was chosen to match. The rate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>3</mn></msub><annotation encoding="application/x-tex">b_3</annotation></semantics></math>
+has no random effects: listed among the covariates, its relations are
+left out by SAMBA, with a warning, unless <code>followup</code> searches
+them. <code>followup = "scm+"</code> searches them afterwards by SCM+,
+from the model SAMBA identified, with its random effects and residual
+structure as they are, so that only the candidates on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>3</mn></msub><annotation encoding="application/x-tex">b_3</annotation></semantics></math>
+are refitted:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026</span><span class="op">)</span></span>
+<span><span class="va">sa_b3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createmodel.html">createmodel</a></span><span class="op">(</span><span class="va">fit_samba</span>, method <span class="op">=</span> <span class="st">"samba"</span>,</span>
+<span>                     covariates <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">+</span> <span class="va">b3</span> <span class="op">+</span> <span class="va">b5</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">*</span> <span class="va">Treatment</span> <span class="op">*</span> <span class="va">Soil</span>,</span>
+<span>                     variances <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ident <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varIdent</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">DAS</span><span class="op">)</span>,</span>
+<span>                                      power <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varPower</a></span><span class="op">(</span><span class="op">)</span>, exp <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varExp</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                     correlations <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>                       CAR1 <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span>,</span>
+<span>                       exp.nugget <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corExp</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span>, nugget <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                     followup <span class="op">=</span> <span class="st">"scm+"</span><span class="op">)</span></span>
+<span><span class="va">sa_b3</span><span class="op">$</span><span class="va">identified</span>   <span class="co"># the model of SAMBA alone, before SCM+ on b3</span></span></code></pre></div>
+<p>The path lists the iterations of SAMBA, followed by the steps of SCM+
+on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>3</mn></msub><annotation encoding="application/x-tex">b_3</annotation></semantics></math>,
+with the thresholds of SCM+ (<code>p.forward</code> and
+<code>p.backward</code>). <code>followup = "scm"</code> uses SCM without
+the scope reduction, and COSSAC (<code>method = "cossac"</code>) takes
+<code>followup</code> in the same way.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="comparing-the-two">Comparing the two<a class="anchor" aria-label="anchor" href="#comparing-the-two"></a>
 </h2>
 <p>The covariates of each parameter in the two final models:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">covterms</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1 <span class="op">=</span> <span class="fl">1</span>, b2 <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/terms.html" class="external-link">terms</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">fform</span><span class="op">[[</span><span class="va">p</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, <span class="st">"term.labels"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="fu">covterms</span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># the terms of each parameter, the covariates of an interaction sorted</span></span>
+<span><span class="va">covterms</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1 <span class="op">=</span> <span class="fl">1</span>, b2 <span class="op">=</span> <span class="fl">2</span>, b5 <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span><span class="op">{</span></span>
+<span>    <span class="va">tl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/terms.html" class="external-link">terms</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">fform</span><span class="op">[[</span><span class="va">p</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, <span class="st">"term.labels"</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/strsplit.html" class="external-link">strsplit</a></span><span class="op">(</span><span class="va">tl</span>, <span class="st">":"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">v</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">":"</span><span class="op">)</span>, <span class="st">""</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"SCM+"</span> <span class="op">=</span> <span class="fu">covterms</span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span>, SAMBA <span class="op">=</span> <span class="fu">covterms</span><span class="op">(</span><span class="va">sa</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; List of 2</span></span>
-<span><span class="co">#&gt;  $ b1: chr [1:2] "Soil" "Treatment"</span></span>
-<span><span class="co">#&gt;  $ b2: chr [1:3] "Genotype" "Soil" "Treatment"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu">covterms</span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span>, <span class="fu">covterms</span><span class="op">(</span><span class="va">sa</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>and their criteria, with the base model:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/criteria.html">criteria</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">fitm</span>, <span class="st">"SCM+"</span> <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">fit</span>, SAMBA <span class="op">=</span> <span class="va">sa</span><span class="op">$</span><span class="va">fit</span>, which <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logLik"</span>, <span class="st">"df"</span>, <span class="st">"AIC"</span>, <span class="st">"BICc"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;           logLik df      AIC     BICc</span></span>
-<span><span class="co">#&gt; base  -1004.0039  6 2020.008 2036.180</span></span>
-<span><span class="co">#&gt; SCM+   -933.4792 13 1892.958 1924.243</span></span>
-<span><span class="co">#&gt; SAMBA  -894.6173 15 1819.235 1856.446</span></span></code></pre></div>
-<p>Both methods find the same covariates, by different routes: SCM+ by
-refits of the candidates one at a time, SAMBA by regressions on the
-draws, with a few refits to confirm them. SAMBA’s model is far better by
-BICc all the same, as it also changed the structure of the model, which
-SCM+ leaves as in the base model: the variance function
-<code>varPower</code>, as the residual standard deviation grows with the
-height, and correlated random effects of
+<span><span class="co">#&gt;  $ SCM+ :List of 3</span></span>
+<span><span class="co">#&gt;   ..$ b1: chr [1:4] "Genotype" "Soil" "Soil:Treatment" "Treatment"</span></span>
+<span><span class="co">#&gt;   ..$ b2: chr [1:4] "Genotype" "Soil" "Soil:Treatment" "Treatment"</span></span>
+<span><span class="co">#&gt;   ..$ b5: chr "Treatment"</span></span>
+<span><span class="co">#&gt;  $ SAMBA:List of 3</span></span>
+<span><span class="co">#&gt;   ..$ b1: chr [1:4] "Genotype" "Soil" "Soil:Treatment" "Treatment"</span></span>
+<span><span class="co">#&gt;   ..$ b2: chr [1:4] "Genotype" "Soil" "Soil:Treatment" "Treatment"</span></span>
+<span><span class="co">#&gt;   ..$ b5: chr(0)</span></span></code></pre></div>
+<p>their random effects and residual structures:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"SCM+"</span> <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">fit</span>, SAMBA <span class="op">=</span> <span class="va">sa</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>rform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/deparse.html" class="external-link">deparse</a></span><span class="op">(</span><span class="va">f</span><span class="op">$</span><span class="va">call</span><span class="op">$</span><span class="va">rform</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">""</span><span class="op">)</span>,</span>
+<span>    variance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/deparse.html" class="external-link">deparse</a></span><span class="op">(</span><span class="va">f</span><span class="op">$</span><span class="va">call</span><span class="op">$</span><span class="va">variance</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>    correlation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/deparse.html" class="external-link">deparse</a></span><span class="op">(</span><span class="va">f</span><span class="op">$</span><span class="va">call</span><span class="op">$</span><span class="va">correlation</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;             SCM+                         </span></span>
+<span><span class="co">#&gt; rform       "b1 + b2 + b5 ~ 1 | Plant_ID"</span></span>
+<span><span class="co">#&gt; variance    "varIdent"                   </span></span>
+<span><span class="co">#&gt; correlation "corCAR1"                    </span></span>
+<span><span class="co">#&gt;             SAMBA                                            </span></span>
+<span><span class="co">#&gt; rform       "list(b1 + b2 ~ 1 | Plant_ID, b5 ~ 1 | Plant_ID)"</span></span>
+<span><span class="co">#&gt; variance    "varPower"                                       </span></span>
+<span><span class="co">#&gt; correlation "corExp"</span></span></code></pre></div>
+<p>and their criteria, with the two starting models:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/criteria.html">criteria</a></span><span class="op">(</span><span class="st">"SCM+ start"</span> <span class="op">=</span> <span class="va">fit_scm</span>, <span class="st">"SCM+"</span> <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">fit</span>,</span>
+<span>         <span class="st">"SAMBA start"</span> <span class="op">=</span> <span class="va">fit_samba</span>, SAMBA <span class="op">=</span> <span class="va">sa</span><span class="op">$</span><span class="va">fit</span>,</span>
+<span>         which <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logLik"</span>, <span class="st">"df"</span>, <span class="st">"AIC"</span>, <span class="st">"BIC"</span>, <span class="st">"BICc"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                logLik df      AIC      BIC     BICc</span></span>
+<span><span class="co">#&gt; SCM+ start  -11143.54 25 22337.09 22496.33 22472.92</span></span>
+<span><span class="co">#&gt; SCM+        -10839.17 38 21754.34 21996.40 21939.16</span></span>
+<span><span class="co">#&gt; SAMBA start -12782.69  8 25581.37 25632.33 25616.72</span></span>
+<span><span class="co">#&gt; SAMBA       -11188.29 24 22424.58 22577.46 22528.03</span></span></code></pre></div>
+<p>The two methods agree on most of the covariate model: the genotype,
+the irrigation, the soil and the interaction of irrigation and soil on
+both the asymptote
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
+and the timing
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>,
+and no interaction with the genotype. SCM+ found them by refitting
+candidates one at a time, SAMBA by regressions of the drawn individual
+parameters, with a single refit per iteration. They differ in two
+places.</p>
+<p><strong>The asymmetry.</strong> SCM+ adds the irrigation on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>,
+SAMBA leaves
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>
+without covariates. To see which components make the difference, each
+model’s covariates can be fitted with the other’s random effects and
+residual structures (<code>start = NULL</code>, as the call of a fit
+from <code><a href="../reference/createmodel.html">createmodel()</a></code> holds the starting values of its last
+refit, which do not fit another <code>fform</code>):</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cross_scm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">fit</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">+</span> <span class="va">Treatment</span> <span class="op">*</span> <span class="va">Soil</span>, start <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="va">cross_samba</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">sa</span><span class="op">$</span><span class="va">fit</span>, start <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>                     fform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">b1</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">+</span> <span class="va">Treatment</span> <span class="op">*</span> <span class="va">Soil</span>,</span>
+<span>                                  <span class="va">b2</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">+</span> <span class="va">Treatment</span> <span class="op">*</span> <span class="va">Soil</span>,</span>
+<span>                                  <span class="va">b5</span> <span class="op">~</span> <span class="va">Treatment</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">cross_scm</span>, <span class="va">sc</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Likelihood ratio tests of gcTMB models</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;           npar   AIC   BIC logLik deviance    LR Df   Pr(&gt;LR)    </span></span>
+<span><span class="co">#&gt; cross_scm   37 21827 22063 -10877    21753                       </span></span>
+<span><span class="co">#&gt; sc$fit      38 21754 21996 -10839    21678 74.89  1 &lt; 2.2e-16 ***</span></span>
+<span><span class="co">#&gt; ---</span></span>
+<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">sa</span><span class="op">$</span><span class="va">fit</span>, <span class="va">cross_samba</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Likelihood ratio tests of gcTMB models</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;             npar   AIC   BIC logLik deviance     LR Df   Pr(&gt;LR)    </span></span>
+<span><span class="co">#&gt; sa$fit        24 22425 22578 -11188    22377                        </span></span>
+<span><span class="co">#&gt; cross_samba   25 22354 22513 -11152    22304 72.496  1 &lt; 2.2e-16 ***</span></span>
+<span><span class="co">#&gt; ---</span></span>
+<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code></pre></div>
+<p>The irrigation on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>
+is clearly significant with either structure. SAMBA misses it because it
+selects the covariates of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>
+from the drawn random effects of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>,
+and in its model these hardly vary between the plants: the standard
+deviation of the random effect of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>
+is estimated close to zero (<code>VarCorr(sa$fit)</code>), so the draws
+sit at the population value, and the effect of the irrigation cannot
+show in them. SCM+ tests the relation by the likelihood of the data,
+where it shows. This is the weakness of the methods that select from the
+random effects, for a parameter whose random effects are poorly
+determined.</p>
+<p><strong>The structures.</strong> SCM+ was given correlated random
+effects of all three parameters, a variance for each day and a CAR1
+correlation; SAMBA chose a block of correlated
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
 and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>.
-These two parameters account for the difference of the log-likelihoods;
-the refits of the base model with each structure alone, below, show the
-same. SCM+ from a base model with these structures would compare the
-covariates on equal terms. The methods need not agree, and a
-disagreement is worth a look: <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of nested models, or
-<code><a href="../reference/criteria.html">criteria()</a></code>, compares the candidates before choosing.</p>
-</div>
-<div class="section level2">
-<h2 id="building-the-random-effects-and-the-residual-structure">Building the random effects and the residual structure<a class="anchor" aria-label="anchor" href="#building-the-random-effects-and-the-residual-structure"></a>
-</h2>
-<p>SAMBA selects three structures besides the covariates;
-<code>components</code> chooses which, all four by default,
-e.g. <code>components = c("ranef", "variance", "autocorrelation")</code>
-for the structures alone, with the covariates of <code>fform</code>
-kept.</p>
-<ul>
-<li>
-<strong>Random effects</strong> (<code>"ranef"</code>): SAMBA
-chooses which random effects are correlated, in blocks: here
-<code>(b1, b2)</code>, one correlated pair, against
-<code>(b1) (b2)</code>, two uncorrelated ones. It does not add or remove
-random effects: which parameters vary between the plants is set by
-<code>rform</code> of the base model, so start with a random effect on
-each parameter that may vary, uncorrelated as here
-(<code>rform = b1 + b2 ~ 1 || Plant_ID</code>). In iteration
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>,
-blocks of up to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k + 1</annotation></semantics></math>
-random effects are allowed, as in Prague &amp; Lavielle (2022), and only
-random intercepts on one grouping factor are regrouped.</li>
-<li>
-<strong>Variance function</strong> (<code>"variance"</code>):
-constant, <code>varPower(form = ~ fitted(.))</code>,
-<code>varConstPower(form = ~ fitted(.))</code>, or the lognormal
-family.</li>
-<li>
-<strong>Correlation of the residuals</strong>
-(<code>"autocorrelation"</code>): none, <code>corCAR1</code>,
-<code>corExp</code> with a nugget, <code>corGaus</code> with or without
-a nugget, over the time of each individual.</li>
-</ul>
-<p>SAMBA ranks every pair of a variance function and a correlation on
-the residuals of the drawn curves, and refits the best three. These are
-fixed candidates: other structures, e.g. <code>varExp</code>,
-<code>varIdent</code>, <code>corAR1</code> or <code>corARMA</code>, are
-compared by hand. The residual models ranked from the draws are only a
-first guess, as the residuals of drawn curves also carry the deviations
-of each drawn curve, which can look like a smooth correlation; the
-refits decide. <code>sa$steps</code> holds what each iteration
-evaluated: the covariate models of each parameter, the blocks, the
-residual models, by criterion, and the refits:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">st</span> <span class="op">&lt;-</span> <span class="va">sa</span><span class="op">$</span><span class="va">steps</span><span class="op">[[</span><span class="st">"iteration 1"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">st</span><span class="op">[[</span><span class="st">"random effects"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="co">#&gt;      blocks criterion</span></span>
-<span><span class="co">#&gt; 1  (b1, b2)  741.0125</span></span>
-<span><span class="co">#&gt; 2 (b1) (b2)  753.1935</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">residuals</span>, <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="co">#&gt;        variance     correlation criterion</span></span>
-<span><span class="co">#&gt; 1      varPower            none  1562.835</span></span>
-<span><span class="co">#&gt; 2      varPower         corGaus  1568.090</span></span>
-<span><span class="co">#&gt; 3 varConstPower            none  1568.556</span></span>
-<span><span class="co">#&gt; 4      varPower         corCAR1  1568.604</span></span>
-<span><span class="co">#&gt; 5      varPower corExp (nugget)  1573.763</span></span>
-<span><span class="va">st</span><span class="op">$</span><span class="va">refits</span></span>
-<span><span class="co">#&gt;        variance correlation criterion converged</span></span>
-<span><span class="co">#&gt; 1      varPower        none  1856.446       yes</span></span>
-<span><span class="co">#&gt; 2      varPower     corGaus  1861.401       yes</span></span>
-<span><span class="co">#&gt; 3 varConstPower        none  1861.574       yes</span></span>
-<span><span class="co">#&gt; 4      constant        none  1912.770       yes</span></span></code></pre></div>
-<p>The same structures can be built by hand, one at a time, by refits of
-the base model with another <code>rform</code>, <code>variance</code> or
-<code>correlation</code> (see the vignettes <em>Variance functions</em>
-and <em>Correlation structures</em>), and compared by
-<code><a href="../reference/criteria.html">criteria()</a></code>:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitm</span>, variance <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varPower</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">.</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">fr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitm</span>, rform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span></span>
-<span><span class="va">fc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">fitm</span>, correlation <span class="op">=</span> <span class="fu"><a href="../reference/corStruct.html">corCAR1</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">DAS</span> <span class="op">|</span> <span class="va">Plant_ID</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/criteria.html">criteria</a></span><span class="op">(</span>base <span class="op">=</span> <span class="va">fitm</span>, varPower <span class="op">=</span> <span class="va">fv</span>, <span class="st">"b1 + b2 correlated"</span> <span class="op">=</span> <span class="va">fr</span>, corCAR1 <span class="op">=</span> <span class="va">fc</span>,</span>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>
+with an independent
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>,
+a variance that is a power of the fitted curve, and an exponential
+correlation with a nugget. The criteria of the four models:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/criteria.html">criteria</a></span><span class="op">(</span><span class="st">"SCM+"</span> <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">fit</span>, <span class="st">"SAMBA covariates, SCM+ structures"</span> <span class="op">=</span> <span class="va">cross_scm</span>,</span>
+<span>         <span class="st">"SCM+ covariates, SAMBA structures"</span> <span class="op">=</span> <span class="va">cross_samba</span>, SAMBA <span class="op">=</span> <span class="va">sa</span><span class="op">$</span><span class="va">fit</span>,</span>
+<span>         which <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logLik"</span>, <span class="st">"df"</span>, <span class="st">"AIC"</span>, <span class="st">"BICc"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                                      logLik df      AIC     BICc</span></span>
+<span><span class="co">#&gt; SCM+                              -10839.17 38 21754.34 21939.16</span></span>
+<span><span class="co">#&gt; SAMBA covariates, SCM+ structures -10876.62 37 21827.23 22008.29</span></span>
+<span><span class="co">#&gt; SCM+ covariates, SAMBA structures -11152.04 25 22354.08 22461.30</span></span>
+<span><span class="co">#&gt; SAMBA                             -11188.29 24 22424.58 22528.03</span></span></code></pre></div>
+<p>Whatever the covariates, the structures that SCM+ assumed fit far
+better, by about 300 in the log-likelihood for 13 more parameters. The
+variance function makes the difference. The variance of each day
+(<code>varIdent</code>) has a day, 83 days after sowing, with a residual
+standard deviation many times that of the first day, which a smooth
+power of the fitted curve cannot follow
+(<code>sc$fit$call$variance</code>). SAMBA’s model with
+<code>varIdent</code> instead of <code>varPower</code>, its correlation
+structure and random effects unchanged:</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">samba_ident</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit.html">refit</a></span><span class="op">(</span><span class="va">sa</span><span class="op">$</span><span class="va">fit</span>, variance <span class="op">=</span> <span class="fu"><a href="../reference/varFunc.html">varIdent</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">DAS</span><span class="op">)</span>, start <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/criteria.html">criteria</a></span><span class="op">(</span>SAMBA <span class="op">=</span> <span class="va">sa</span><span class="op">$</span><span class="va">fit</span>, <span class="st">"SAMBA with varIdent"</span> <span class="op">=</span> <span class="va">samba_ident</span>, <span class="st">"SCM+"</span> <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">fit</span>,</span>
 <span>         which <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logLik"</span>, <span class="st">"df"</span>, <span class="st">"BICc"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                        logLik df     BICc</span></span>
-<span><span class="co">#&gt; base               -1004.0039  6 2036.180</span></span>
-<span><span class="co">#&gt; varPower            -970.5730  7 1975.087</span></span>
-<span><span class="co">#&gt; b1 + b2 correlated  -979.4499  7 1991.231</span></span>
-<span><span class="co">#&gt; corCAR1            -1004.0039  7 2041.948</span></span></code></pre></div>
-<p>Each structure is judged here without the covariates and without the
-others, whereas SAMBA chooses them together, in the model of each
-iteration. A model chosen by either method is a starting point for
-further modelling, e.g. a check of the relations with
-<code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> and of the residuals with
-<code>plot(type = "residuals")</code>.</p>
-</div>
-<div class="section level2">
-<h2 id="parameters-without-random-effects">Parameters without random effects<a class="anchor" aria-label="anchor" href="#parameters-without-random-effects"></a>
-</h2>
-<p>The draws say nothing about the parameters without random effects,
-here the scale
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>3</mn></msub><annotation encoding="application/x-tex">b_3</annotation></semantics></math>,
-so SAMBA (and COSSAC) leave relations on them out, with a warning.
-<code>followup = "scm+"</code> searches them by SCM+ from the model
-SAMBA identified, which stays in <code>$identified</code>:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sa3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createmodel.html">createmodel</a></span><span class="op">(</span><span class="va">fitm</span>, method <span class="op">=</span> <span class="st">"samba"</span>, covariates <span class="op">=</span> <span class="op">~</span> <span class="va">Genotype</span> <span class="op">+</span> <span class="va">Soil</span> <span class="op">*</span> <span class="va">Treatment</span>,</span>
-<span>                   followup <span class="op">=</span> <span class="st">"scm+"</span><span class="op">)</span></span>
-<span><span class="va">sa3</span><span class="op">$</span><span class="va">identified</span>   <span class="co"># the model of SAMBA alone</span></span>
-<span><span class="va">sa3</span><span class="op">$</span><span class="va">fit</span>          <span class="co"># after SCM+ for b3</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="models-without-random-effects">Models without random effects<a class="anchor" aria-label="anchor" href="#models-without-random-effects"></a>
-</h2>
-<p>COSSAC and SAMBA need random effects; SCM does not. For curves too
-few for random effects, e.g. the biomass of <code>SorghumMaize</code>,
-one plot per crop, input level and block, SCM+ selects the covariates of
-a model with fixed effects only:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit0</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Biomass</span> <span class="op">~</span> <span class="va">DOY</span>, data <span class="op">=</span> <span class="va">SorghumMaize</span>, model <span class="op">=</span> <span class="st">"beta"</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4 <span class="op">=</span> <span class="fl">141</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/createmodel.html">createmodel</a></span><span class="op">(</span><span class="va">fit0</span>, method <span class="op">=</span> <span class="st">"scm+"</span>, covariates <span class="op">=</span> <span class="op">~</span> <span class="va">Crop</span> <span class="op">*</span> <span class="va">Input</span> <span class="op">+</span> <span class="va">Block</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="a-variance-function-of-zero">A variance function of zero<a class="anchor" aria-label="anchor" href="#a-variance-function-of-zero"></a>
-</h2>
-<p>A power of the fitted curve,
-<code>varPower(form = ~ fitted(.))</code>, is zero where the curve is
-zero, and so is the standard deviation of an observation there: the
-likelihood is not finite. With the default
-<code>truncated = TRUE</code>, the curve is exactly zero at its start
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>4</mn></msub><annotation encoding="application/x-tex">b_4</annotation></semantics></math>
-(0 by default), so data with observations at time 0 cannot have it.
-<code><a href="../reference/gcTMB.html">gcTMB()</a></code> then warns, and leaves the optimiser to try;
-<code><a href="../reference/varFunc.html">varConstPower()</a></code>, whose constant keeps the standard
-deviation above zero, is the alternative. The faba beans were first
-measured 28 days after sowing, where the curves are well above zero.</p>
+<span><span class="co">#&gt; SAMBA               -11188.29 24 22528.03</span></span>
+<span><span class="co">#&gt; SAMBA with varIdent -10826.92 36 21905.73</span></span>
+<span><span class="co">#&gt; SCM+                -10839.17 38 21939.16</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="fu"><a href="../reference/converged.html">converged</a></span><span class="op">(</span><span class="va">samba_ident</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] FALSE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/strwrap.html" class="external-link">strwrap</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="../reference/converged.html">converged</a></span><span class="op">(</span><span class="va">samba_ident</span><span class="op">)</span>, <span class="st">"reasons"</span><span class="op">)</span>, <span class="fl">90</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; the optimiser did not converge: false convergence (8): the optimiser could not make</span></span>
+<span><span class="co">#&gt; further progress although the gradient is not close to zero, often from a likelihood that</span></span>
+<span><span class="co">#&gt; is very flat in some direction or not smooth; the fit may still be at the maximum; see</span></span>
+<span><span class="co">#&gt; the section "Messages of the optimiser" of ?converged. Fix: control=list(restart=TRUE)</span></span>
+<span><span class="co">#&gt; shows whether the fit is at the maximum all the same; otherwise try other starting values</span></span>
+<span><span class="co">#&gt; (start, or a grid search with gsl, gsu and gsn of gcTMB), a log link for a parameter on a</span></span>
+<span><span class="co">#&gt; large scale, covariates on similar scales, or a simpler model (see the weakest direction</span></span>
+<span><span class="co">#&gt; in summary(fit)).</span></span>
+<span><span class="co">#&gt; the Hessian is not positive definite; flat direction: var_par:90 (+0.80), b1:(Intercept)</span></span>
+<span><span class="co">#&gt; (+0.34), b1:TreatmentNotIrrigated:SoilSandy (-0.28), b1:GenotypeStella (-0.22)</span></span>
+<span><span class="co">#&gt; the largest absolute gradient is 0.034</span></span></code></pre></div>
+<p>With the variance of each day, SAMBA’s model gains more than 350 in
+the log-likelihood, and with its exponential correlation with a nugget
+it reaches that of SCM+ with fewer parameters. The fit does not pass
+<code><a href="../reference/converged.html">converged()</a></code>, though: the likelihood is flat in some
+directions, so this combination of a variance for each day and a nugget,
+which both describe the residual variance, is not well determined by the
+data. SAMBA had <code>varIdent</code> among its candidates, but selects
+the residual model from the residuals of the drawn curves, and in its
+first iteration, from a model without covariates, the power of the
+fitted curve won; once a structure is in the current model, SAMBA only
+changes it when the draws of a later iteration select another.</p>
+<p><strong>The cost.</strong> SCM+ refitted the model for every
+candidate of every step, in parallel on 14 workers; SAMBA fitted the
+model three times, on one core, in about the same time. For a first
+model, SAMBA’s selection of all the components at once is cheap and
+close here in its covariates; a few likelihood ratio tests of what it
+left out, the candidates on a parameter with little random variation and
+the other residual structures, check it. The two methods point to the
+same covariates for the design,
+<code>b1 + b2 ~ Genotype + Treatment * Soil</code>, with the irrigation
+on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>5</mn></msub><annotation encoding="application/x-tex">b_5</annotation></semantics></math>
+as the one relation SAMBA could not see, while the choice of the
+residual structure is best settled by refits of the few candidates, not
+by either search alone.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Prague, M. and Lavielle, M. (2022). SAMBA: a novel method for fast
-automatic model building in nonlinear mixed-effects models. <em>CPT:
-Pharmacometrics &amp; Systems Pharmacology</em>, 11, 161-172.</p>
-<p>Ribbing, J. and Jonsson, E.N. (2004). Power, selection bias and
-predictive performance of the population pharmacokinetic covariate
-model. <em>Journal of Pharmacokinetics and Pharmacodynamics</em>, 31,
-109-134.</p>
-<p>Svensson, R.J. and Jonsson, E.N. (2022). Efficient and relevant
-stepwise covariate model building for pharmacometrics. <em>CPT:
-Pharmacometrics &amp; Systems Pharmacology</em>, 11, 1210-1222.</p>
+<p>Jonsson EN, Karlsson MO (1998). Automated covariate model building
+within NONMEM. Pharmaceutical Research 15:1463-1468.</p>
+<p>Prague M, Lavielle M (2022). SAMBA: a novel method for fast automatic
+model building in nonlinear mixed-effects models. CPT: Pharmacometrics
+&amp; Systems Pharmacology 11:161-172.</p>
+<p>Ribbing J, Jonsson EN (2004). Power, selection bias and predictive
+performance of the population pharmacokinetic covariate model. Journal
+of Pharmacokinetics and Pharmacodynamics 31:109-134.</p>
+<p>Svensson RJ, Jonsson EN (2022). Efficient and relevant stepwise
+covariate model building for pharmacometrics. CPT: Pharmacometrics &amp;
+Systems Pharmacology 11:1210-1222.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

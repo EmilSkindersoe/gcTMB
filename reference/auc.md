@@ -175,7 +175,8 @@ a2
 #>  0.6   6179 113
 #>  0.8   6037 113
 partest(a2, ratio=TRUE)
-#> Differences to the reference of the areas under the curves between the times [from,to]:
+#> Differences to the reference of the areas under the curves between the times
+#> [from,to]:
 #> 
 #> interval = [0,84]:
 #> Reference: trt=0.1 (estimate 5727, 95% CI 5511 to 5943)
@@ -185,9 +186,11 @@ partest(a2, ratio=TRUE)
 #>  trt=0.6 - trt=0.1  0.07598 0.0240   3.159  1.08    1.017     1.14  0.0069
 #>  trt=0.8 - trt=0.1  0.05270 0.0243   2.166  1.05    0.993     1.12  0.1005
 #> 
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
 #> Confidence level used: 0.95.
-#> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per interval.
+#> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per
+#> interval.
 #> P value adjustment: single-step (Dunnett) method for 4 tests per interval.
 ```

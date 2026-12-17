@@ -39,6 +39,12 @@ createmodel(
 
 # S3 method for class 'gcTMBcreatemodel'
 print(x, digits = max(getOption("digits") - 2L, 3L), ...)
+
+# S3 method for class 'gcTMBcreatemodel'
+summary(object, top = 10, ...)
+
+# S3 method for class 'summary.gcTMBcreatemodel'
+print(x, digits = max(getOption("digits") - 2L, 3L), ...)
 ```
 
 ## Arguments
@@ -196,8 +202,19 @@ print(x, digits = max(getOption("digits") - 2L, 3L), ...)
 
 - x, digits, ...:
 
-  For `print`: the result and the number of significant digits; `...` is
-  not used.
+  For `print`: the result (or its summary) and the number of significant
+  digits; `...` is not used.
+
+- object:
+
+  For `summary`: the result of `createmodel`.
+
+- top:
+
+  Whole number, Inf or NULL. For `summary`: the largest number of
+  candidate models shown for each step (and, for `"samba"`, for each of
+  its tables), the one taken always among them; the others are counted
+  below the table. Default 10; Inf or NULL for all of them.
 
 ## Value
 
@@ -239,6 +256,23 @@ of the path of the model SAMBA chose; `components`. For both,
 `identified` is the model identified by COSSAC or SAMBA alone (before
 `followup`), `scm` the relations on parameters without random effects,
 and `followup`. `print` shows the path as a table.
+
+`summary` gives the history of the selection, an object of class
+`summary.gcTMBcreatemodel`: for each round, step or iteration in order,
+the candidate models with their test (Df, LR, Pr(\>LR)), screening
+p-value (`"cossac"`) or criterion, and what became of them (`Outcome`):
+taken (`"dropped"`, `"added"`, `"removed"`, or for SAMBA `"selected"`),
+discarded (`"kept"`, `"not added"`, `"not selected"`), `"failed"` (the
+refit failed or did not converge), or not fitted (`"not tried"`, as
+COSSAC accepted a relation before it; `"screened out"` by its test on
+the random effects; `"on the path"`, a model fitted before). The one
+taken comes first in each step, then the others in the order of the
+decision. Each step ends with what it did, after `=>`. In a console that
+shows colours, the models taken are green, the discarded ones red,
+failed refits yellow and models not fitted grey. The table of all the
+candidates is in `$history` (columns `Step`, `Component` for the tables
+of a SAMBA iteration, `Candidate`, `Df`, `LR`, `Pr(>LR)`, `p.screen`,
+`criterion` and `Outcome`), and what each step did in `$results`.
 
 ## Details
 
@@ -462,8 +496,8 @@ FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ trt, data = FabaHeights25)
 cm <- createmodel(fit)
 #> 
-[==========>         ] 1/2  50%  0.05 s per fit (original fit took 0.04 s)  <1 s left
-[====================] 2/2 100%  0.05 s per fit (original fit took 0.04 s)           
+[==========>         ] 1/2  50%  0.04 s per fit (original fit took 0.03 s)  <1 s left
+[====================] 2/2 100%  0.03 s per fit (original fit took 0.03 s)           
 #> Round 1: dropped b2: trt (p = 0.661)
 #> Round 2: nothing dropped (all p-values are at most p.drop = 0.05).
 cm
@@ -471,13 +505,39 @@ cm
 #> Dropping the term with the largest likelihood ratio p-value above 0.05
 #> 
 #> Path:
-#>  Dropped Df    LR Pr(>LR) logLik    AIC    BIC   BICc
-#>  <start>                  -688.9 1401.8 1441.4 1441.4
-#>  b2: trt  4 2.410    0.66 -690.1 1396.2 1422.6 1422.6
+#>  Dropped Df    LR Pr(>LR) logLik  dAIC   dBIC  dBICc
+#>  <start>                  -688.9                    
+#>  b2: trt  4 2.410    0.66 -690.1 -5.59 -18.78 -18.78
+#> dAIC, dBIC, dBICc: the change of the criterion from the step before (negative
+#> when the step lowered it); x$path has the values.
 #> 
 #> The model after each step, fform:
 #>   <start>  b1 + b2 ~ trt
 #>   b2: trt  b1 ~ trt
+#> 
+#> Stopped: all p-values are at most p.drop = 0.05.
+#> Final model: fform = b1 ~ trt (in $fit).
+#> Tests and intervals of the final model are optimistic, as its terms
+#> were selected on the same data.
+# every candidate model of each round, which one was dropped, and which were kept
+summary(cm)
+#> Model building by createmodel(), method = "drop": backward elimination
+#> Dropping the term with the largest likelihood ratio p-value above 0.05
+#> 
+#> Selection history (rounds in order; the candidate models of each, the one
+#> taken first)
+#> taken, discarded, refit failed or did not converge, not fitted
+#> 
+#> Round 1
+#>   Candidate  Df      LR  Pr(>LR)  Outcome
+#>   b2: trt     4   2.410    0.661  dropped
+#>   b1: trt     4  11.811    0.019  kept
+#>   => dropped b2: trt (p = 0.661)
+#> 
+#> Round 2
+#>   Candidate  Df      LR  Pr(>LR)  Outcome
+#>   b1: trt     4  18.262   0.0011  kept
+#>   => nothing dropped
 #> 
 #> Stopped: all p-values are at most p.drop = 0.05.
 #> Final model: fform = b1 ~ trt (in $fit).
@@ -508,9 +568,11 @@ createmodel(fit, criterion = "BIC", mechanistic = b1 ~ trt)
 #> Mechanistic terms, never dropped: b1 ~ trt
 #> 
 #> Path:
-#>  Dropped Df    LR Pr(>LR) logLik    AIC    BIC   BICc
-#>  <start>                  -688.9 1401.8 1441.4 1441.4
-#>  b2: trt  4 2.410    0.66 -690.1 1396.2 1422.6 1422.6
+#>  Dropped Df    LR Pr(>LR) logLik  dAIC   dBIC  dBICc
+#>  <start>                  -688.9                    
+#>  b2: trt  4 2.410    0.66 -690.1 -5.59 -18.78 -18.78
+#> dAIC, dBIC, dBICc: the change of the criterion from the step before (negative
+#> when the step lowered it); x$path has the values.
 #> 
 #> The model after each step, fform:
 #>   <start>  b1 + b2 ~ trt
@@ -524,9 +586,9 @@ createmodel(fit, criterion = "BIC", mechanistic = b1 ~ trt)
 fit0 <- gcTMB(Height ~ DAS, data = FabaHeights25)
 createmodel(fit0, method = "scm+", covariates = ~ trt)
 #> 
-[======>             ] 1/3  33%  0.06 s per fit (original fit took 0.02 s)  <1 s left
-[=============>      ] 2/3  67%  0.06 s per fit (original fit took 0.02 s)  <1 s left
-[====================] 3/3 100%  0.06 s per fit (original fit took 0.02 s)           
+[======>             ] 1/3  33%  0.05 s per fit (original fit took 0.02 s)  <1 s left
+[=============>      ] 2/3  67%  0.04 s per fit (original fit took 0.02 s)  <1 s left
+[====================] 3/3 100%  0.04 s per fit (original fit took 0.02 s)           
 #> Forward step 1: added b1: trt (p = 0.0011); set aside: 1
 #> Forward step 2: nothing added; the candidates set aside are tried again.
 #> Forward step 3: nothing added (no p-value below p.forward = 0.01).
@@ -538,10 +600,12 @@ createmodel(fit0, method = "scm+", covariates = ~ trt)
 #> Candidate relations: b1: trt, b2: trt, b3: trt
 #> 
 #> Path:
-#>      Step    Term Df     LR Pr(>LR)  logLik    AIC    BIC   BICc
-#>   <start>                           -699.23 1406.5 1419.7 1419.7
-#>   forward b1: trt  4 18.262  0.0011 -690.10 1396.2 1422.6 1422.6
-#>  backward b1: trt  4 18.262  0.0011 -699.23 1406.5 1419.7 1419.7
+#>      Step    Term Df     LR Pr(>LR)  logLik   dAIC  dBIC dBICc
+#>   <start>                           -699.23                   
+#>   forward b1: trt  4 18.262  0.0011 -690.10 -10.26  2.93  2.93
+#>  backward b1: trt  4 18.262  0.0011 -699.23  10.26 -2.93 -2.93
+#> dAIC, dBIC, dBICc: the change of the criterion from the step before (negative
+#> when the step lowered it); x$path has the values.
 #> 
 #> The model after each step, fform:
 #>   <start>    none

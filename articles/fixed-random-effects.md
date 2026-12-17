@@ -97,7 +97,8 @@ summary(fitre)
 #> b3:(Intercept) 1.399270   0.060408  23.164  < 2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-#> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().
+#> Unadjusted Wald tests; tests of the differences between curves adjusted for
+#> their number: partest().
 #> Fixed: b4:(Intercept) = 1.3
 #> 
 #> Random effects:
@@ -187,9 +188,11 @@ d
 #> 
 #> The smaller models, fform of each refit:
 #>   b1: Treatment      list(b1 ~ Soil*Genotype, b2 ~ Soil*Genotype + Treatment)
-#>   b1: Soil:Genotype  list(b1 ~ Soil + Genotype + Treatment, b2 ~ Soil*Genotype + Treatment)
+#>   b1: Soil:Genotype  list(b1 ~ Soil + Genotype + Treatment, b2 ~ Soil*Genotype
+#>                      + Treatment)
 #>   b2: Treatment      list(b1 ~ Soil*Genotype + Treatment, b2 ~ Soil*Genotype)
-#>   b2: Soil:Genotype  list(b1 ~ Soil*Genotype + Treatment, b2 ~ Soil + Genotype + Treatment)
+#>   b2: Soil:Genotype  list(b1 ~ Soil*Genotype + Treatment, b2 ~ Soil + Genotype
+#>                      + Treatment)
 #> 
 #> Lowest BIC: without b1: Soil:Genotype (BIC 25337.1, full model
 #> 25359.3). The suggested simpler model is the one without it:
@@ -256,166 +259,17 @@ The tests of a model chosen by repeated
 are optimistic, as the dropped terms were selected for their small
 effects.
 
-### Backward elimination with `createmodel()`
+### Building the model by a selection algorithm
 
 [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
-builds a model by a selection algorithm. Its `method = "drop"` (the
-default) repeats the [`drop1()`](https://rdrr.io/r/stats/add1.html)
-steps until nothing more can be dropped: each round removes the term
-with the largest likelihood ratio p-value above `p.drop` (0.05 by
-default), or, with `criterion = "AIC"`, `"BIC"` or `"BICc"`, the term
-whose removal lowers that criterion the most, as long as one does.
-Marginality holds at every round, each parameter is handled on its own,
-and the terms of `mechanistic` are never offered for removal, together
-with the terms they contain: here the genotype stays on both parameters,
-as the comparison of the genotypes is the aim of the trial, whatever its
-test. It is the natural method for a model of a pre-specified factorial
-design.
-
-``` r
-
-cm <- createmodel(fitf, mechanistic = b1 + b2 ~ Genotype)
-cm
-#> Model building by createmodel(), method = "drop": backward elimination
-#> Dropping the term with the largest likelihood ratio p-value above 0.05
-#> Mechanistic terms, never dropped: b1 + b2 ~ Genotype
-#> 
-#> Path:
-#>            Dropped Df    LR Pr(>LR) logLik   AIC   BIC  BICc
-#>            <start>                  -12583 25213 25359 25305
-#>  b1: Soil:Genotype  3 2.910    0.41 -12585 25210 25337 25290
-#>  b2: Soil:Genotype  3 4.310    0.23 -12587 25208 25316 25277
-#> 
-#> The model after each step, fform:
-#>   <start>            b1 + b2 ~ Soil*Genotype + Treatment
-#>   b1: Soil:Genotype  list(b1 ~ Soil + Genotype + Treatment, b2 ~ Soil*Genotype + Treatment)
-#>   b2: Soil:Genotype  b1 + b2 ~ Soil + Genotype + Treatment
-#> 
-#> Stopped: all p-values are at most p.drop = 0.05.
-#> Final model: fform = b1 + b2 ~ Soil + Genotype + Treatment (in $fit).
-#> Tests and intervals of the final model are optimistic, as its terms
-#> were selected on the same data.
-```
-
-The path gives, for each round, the term dropped with its likelihood
-ratio test against the model of the round before, and the log-likelihood
-and the criteria of the model after the round, with its `fform`. The
-final model is `cm$fit`, and the
-[`drop1()`](https://rdrr.io/r/stats/add1.html) table of each round is in
-`cm$drop1`, the last one showing why the elimination stopped. The refits
-of each round start from the estimates of the current model and run in
-parallel under the `future` plan, as those of
-[`drop1()`](https://rdrr.io/r/stats/add1.html); a refit that fails or
-does not pass
-[`converged()`](https://emilskindersoe.github.io/gcTMB/reference/converged.md)
-is not considered in its round, so that no term is dropped on the
-strength of an unreliable fit, and the printout lists it. As for
-repeated [`drop1()`](https://rdrr.io/r/stats/add1.html) steps, the tests
-and intervals of the final model are optimistic, since the remaining
-terms survived a selection on the same data.
-
-### Stepwise covariate modelling with `createmodel()`
-
-When the design is in `fform` and other covariates may or may not act on
-the curves, `method = "scm"` and `"scm+"` search the candidate relations
-of `covariates` by stepwise covariate modelling. The forward search
-adds, in each step, the relation with the smallest likelihood ratio
-p-value against the current model, if it is below `p.forward` (0.01),
-and the backward elimination then removes the added relations whose
-p-value has risen above `p.backward` (0.001) once the others are in (the
-thresholds of Svensson & Jonsson, 2022). The terms of `fform` are the
-base model and are never removed, unless they are also among the
-candidates. An interaction is tried only when it is listed and the terms
-it contains are already in the model on its parameter. `"scm+"` adds the
-adaptive scope reduction of SCM+: from the second forward step on, the
-candidates not significant in an earlier step are set aside, and they
-are tried again together once the search over the others ends, which
-saves many refits for usually the same model. The relations of
-`exploratory` are searched only after the others.
-
-``` r
-
-fitg <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ Genotype, rform = b1 + b2 ~ 1 | Plant_ID,
-              data = FabaHeights26)
-sc <- createmodel(fitg, method = "scm+", covariates = b1 + b2 ~ Soil * Treatment)
-sc
-```
-
-The path lists each step (`forward`, `retest` for a step that tried the
-set-aside candidates again, or `backward`) with its test, and `sc$steps`
-holds the table of every step. The relations were selected on the same
-data, the added ones for their large effects, so their tests in the
-final model are optimistic.
-
-### COSSAC and SAMBA: building the model from the random effects
-
-With random effects, the random effects themselves tell which covariates
-may be missing: a covariate that acts on the asymptote shows up as a
-correlation between the random effects of `b1` and the covariate.
-`method = "cossac"` and `method = "samba"` use this to refit far fewer
-models than SCM. Both draw the random effects from their conditional
-distribution given the data (`nsamples` draws, averaged; 10 by default),
-which takes no refit.
-
-COSSAC (Ayral et al., 2021) alternates backward and forward steps and
-tries the relations one at a time. The forward step tries the relations
-not in the model, in the order of the p-values of their correlation (or
-one-way ANOVA) with the random effects, only those below 0.3, and
-accepts the first that passes the likelihood ratio test. The backward
-step tries the relations in the model, in the order of their p-values in
-a regression of the individual parameters, only those above 0.01, and
-removes the first that fails it. The next iteration starts from the new
-model with the other step, and a model on the path is not visited again.
-
-SAMBA (Prague & Lavielle, 2022) selects, in each iteration and from the
-draws alone, the covariates of each parameter (by a linear regression of
-the drawn individual parameters on the candidates), the blocks of
-correlated random effects (none in the first iteration, blocks of at
-most k random effects in iteration k), and the residual error model
-(fitted to the residuals of the drawn curves), all by BICc. The model
-with the selected components is fitted once, and the search stops when
-the selection gives the same model again, which is the result. The error
-models are by default those of the paper: constant, proportional,
-combined (a constant plus a proportional term) and exponential (the
-lognormal family); `variances` replaces them with your own candidates,
-e.g. `variances = list(varPower(), varIdent(form = ~ 1 | DAS))`, and the
-correlation of the residuals is selected together with the variance
-function, among uncorrelated residuals, the correlation of the starting
-model and, by default, a continuous-time AR(1) within the individuals
-(e.g. `corCAR1(form = ~ DAS | Plant_ID)`); `correlations` replaces the
-last with your own candidates.
-
-Both follow their papers. COSSAC accepts a relation at the likelihood
-ratio thresholds of the paper and Monolix (added at p \< 0.05, removed
-at p \> 0.01), and SAMBA selects by BICc, which penalises each
-coefficient of a parameter with random effects by the log of the number
-of individuals.
-
-The draws cannot inform the relations on parameters without random
-effects (here `b3`), so both methods leave them out, with a warning.
-`followup = "scm+"` searches them by SCM+ from the model that COSSAC or
-SAMBA identified. `verbose = TRUE` reports each step and the model
-identified by COSSAC or SAMBA alone, which the result keeps in
-`$identified`. The draws are random:
-[`set.seed()`](https://rdrr.io/r/base/Random.html) makes the path
-reproducible.
-
-``` r
-
-set.seed(1)
-cc <- createmodel(fitg, method = "cossac", covariates = b1 + b2 ~ Soil * Treatment, verbose = TRUE)
-cc$steps[["iteration 1"]]   # the relations tried, with their screening p-values
-sa <- createmodel(fitg, method = "samba", covariates = ~ Soil * Treatment, followup = "scm+",
-                  verbose = TRUE)
-sa$identified               # the model of SAMBA alone, before SCM+ on b3
-```
-
-The methods need not agree: they search different paths, and SAMBA also
-changes the structure of the random effects and of the residuals.
-Compare the final models by
-[`anova()`](https://rdrr.io/r/stats/anova.html) or
-[`criteria()`](https://emilskindersoe.github.io/gcTMB/reference/criteria.md)
-before choosing.
+repeats such steps by a selection algorithm: backward elimination of the
+terms of `fform` (`method = "drop"`), stepwise covariate modelling of
+candidate relations by refits (`"scm"` and `"scm+"`), or a selection
+from the random effects (`"cossac"` and `"samba"`), which SAMBA extends
+to the correlations of the random effects and the residual structure.
+The vignette *Building a model: SCM and SAMBA*
+([`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md))
+shows them on this trial.
 
 ### Comparing the levels of a factor
 
@@ -436,24 +290,26 @@ for the largest asymptote. It needs all the pairs, so
 ``` r
 
 partest(fitf, parm = "b1", by = "Soil", average = "Treatment", cld = TRUE)
-#> Marginal means of b1 (asymptote), averaged over Treatment with equal weights, with a compact letter display:
+#> Marginal means of b1 (asymptote), averaged over Treatment with equal weights,
+#> with a compact letter display:
 #> 
 #> Soil = Loamy:
 #>  curve            mean   SE lower.CL upper.CL group
-#>  Genotype=Lynx    73.1 1.53     70.1     76.1     b
-#>  Genotype=Melodie 80.7 1.53     77.7     83.7    a 
 #>  Genotype=Navarra 82.5 1.53     79.5     85.5    a 
+#>  Genotype=Melodie 80.7 1.53     77.7     83.7    a 
 #>  Genotype=Stella  77.9 1.53     74.9     80.8    ab
+#>  Genotype=Lynx    73.1 1.53     70.1     76.1     b
 #> 
 #> Soil = Sandy:
 #>  curve            mean   SE lower.CL upper.CL group
-#>  Genotype=Lynx    57.7 1.53     54.7     60.7     b
-#>  Genotype=Melodie 60.2 1.53     57.2     63.2    ab
 #>  Genotype=Navarra 65.1 1.53     62.1     68.1    a 
+#>  Genotype=Melodie 60.2 1.53     57.2     63.2    ab
 #>  Genotype=Stella  59.7 1.53     56.7     62.6    ab
+#>  Genotype=Lynx    57.7 1.53     54.7     60.7     b
 #> 
 #> Confidence limits of the means: unadjusted, 0.95.
-#> Curves sharing a letter do not differ significantly at the 0.05 level (single-step (Tukey) method for 6 comparisons per group).
+#> Curves sharing a letter do not differ significantly at the 0.05 level
+#> (single-step (Tukey) method for 6 comparisons per group).
 #> 
 #> Pairwise differences of b1 (asymptote):
 #> 
@@ -553,7 +409,8 @@ partest(fitf, parm = "b1", by = "Soil", average = "Treatment", subset = Genotype
 #> 
 #> Wald z tests.
 #> Confidence level used: 0.95.
-#> Conf-level adjustment: single-step (Dunnett) method for 1 comparisons per group.
+#> Conf-level adjustment: single-step (Dunnett) method for 1 comparisons per
+#> group.
 #> P value adjustment: single-step (Dunnett) method for 1 tests per group.
 ```
 
@@ -576,7 +433,8 @@ contrasts form one family for the adjustment, here the four genotypes:
 
 partest(fitf, parm = "b1", contrasts = "rest", ref = as.list(1:4), by = "Soil", average = "Treatment",
         interaction = TRUE)
-#> Interaction contrasts: the reference minus the mean of the other curves, compared between the groups of Soil of b1 (asymptote):
+#> Interaction contrasts: the reference minus the mean of the other curves,
+#> compared between the groups of Soil of b1 (asymptote):
 #> 
 #>  contrast                                              estimate   SE z.ratio
 #>  (Genotype=Lynx - rest) x (Soil=Sandy - Soil=Loamy)       3.325 2.49   1.333
@@ -790,7 +648,7 @@ p$curves_plot + labs(x = "Diameter at breast height (cm)", colour = "Mean diamet
                 subtitle = "Population curves at the 10%, 50% and 90% quantiles of the mean diameter")
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-20-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-17-1.png)
 
 ``` r
 
@@ -807,7 +665,7 @@ ggplot(PineHeightDiameter, aes(x = DBH, y = Height)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-21-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-18-1.png)
 
 ### Nested random effects: the curves of each level
 
@@ -934,7 +792,7 @@ ggplot(cbind(nd, pb1), aes(x = Treatment, y = fit)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-24-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-21-1.png)
 
 ## Non-normal responses
 
@@ -983,7 +841,8 @@ summary(fitp)
 #> b4:(Intercept)     65.00000    0.02389 2720.329  < 2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-#> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().
+#> Unadjusted Wald tests; tests of the differences between curves adjusted for
+#> their number: partest().
 #> 
 #> Random effects:
 #>  Groups  Name Std.Dev.
@@ -1017,7 +876,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods, colour = Genotype)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-26-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-23-1.png)
 
 By genotype, the curves of the plants together with the population
 curves of the genotypes (`random = FALSE`), the fixed effects, with 95%
@@ -1039,7 +898,7 @@ ggplot(FabaCounts23, aes(x = DAS, y = Pods)) +
   theme_gcTMB()
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-27-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-24-1.png)
 
 The estimated threshold improves the fit over the default threshold at
 sowing:
@@ -1071,7 +930,7 @@ draws are random, and `seed` makes the plots reproducible.
 plot(fitp, seed = 1)
 ```
 
-![](fixed-random-effects_files/figure-html/unnamed-chunk-29-1.png)
+![](fixed-random-effects_files/figure-html/unnamed-chunk-26-1.png)
 
 The observation with the largest residual is labelled by its individual,
 here its tube; `outliers` sets how many are labelled, and

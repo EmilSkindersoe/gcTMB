@@ -229,7 +229,8 @@ for confidence intervals,
 fit <- gcTMB(Height ~ DAS, data=FabaHeights25, model="logistic")
 mr <- maxrate(fit)
 mr
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and
+#> fraction of the asymptote reached at tmax (fraction):
 #> 
 #>  tmax    SE rate     SE fraction      SE
 #>  30.7 0.682 2.56 0.0941    0.454 0.00778
@@ -242,7 +243,8 @@ confint(mr, method="wald")
 # the Richards curve, with an estimated asymmetry
 fitr <- gcTMB(Height ~ DAS, data=FabaHeights25, fix=c(b5=FALSE), link=c(b5="log"))
 maxrate(fitr)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and
+#> fraction of the asymptote reached at tmax (fraction):
 #> 
 #>  tmax   SE rate     SE fraction     SE
 #>  30.7 3.03 2.56 0.0957    0.452 0.0854
@@ -251,7 +253,8 @@ maxrate(fitr)
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
 maxrate(fit2)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and
+#> fraction of the asymptote reached at tmax (fraction):
 #> 
 #>  trt tmax   SE rate     SE fraction      SE
 #>  0.1 30.4 1.45 2.44 0.1016    0.452 0.00922
@@ -264,7 +267,8 @@ maxrate(fit2)
 fitre <- gcTMB(Height ~ DAS, rform=b1 ~ 1 | Plant_ID, data=FabaHeights25)
 mrp <- maxrate(fitre, newdata=data.frame(Plant_ID=c(6, 7)), random=TRUE)
 mrp
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and
+#> fraction of the asymptote reached at tmax (fraction):
 #> 
 #>  Plant_ID tmax    SE rate     SE fraction      SE
 #>  6        30.6 0.264 2.71 0.0532    0.453 0.00305

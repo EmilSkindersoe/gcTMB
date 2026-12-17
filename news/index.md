@@ -1,5 +1,79 @@
 # Changelog
 
+## gcTMB 0.2.17
+
+- New [`summary()`](https://rdrr.io/r/base/summary.html) of a
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  result: the history of the selection. For each round, step or
+  iteration, it lists the candidate models with their test, screening
+  p-value or criterion, and what became of each one: taken (dropped,
+  added, removed or selected), discarded, refit failed, or not fitted
+  (not tried, screened out, or already on the path). In a console that
+  shows colours, these are green, red, yellow and grey. `top` limits the
+  candidates shown per step (10 by default), and the table of all of
+  them is in `$history`.
+- [`emmeans::emmeans()`](https://rvlenth.github.io/emmeans/reference/emmeans.html)
+  and
+  [`emmeans::ref_grid()`](https://rvlenth.github.io/emmeans/reference/ref_grid.html)
+  take a `gcTMB` fit, one parameter of the curve at a time:
+  `emmeans(fit, ~ Genotype, parm = "b1")` gives the asymptote of each
+  genotype, with random effects at zero, as in
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md).
+  [`pairs()`](https://rdrr.io/r/graphics/pairs.html),
+  [`contrast()`](https://rvlenth.github.io/emmeans/reference/contrast.html)
+  and the rest of emmeans work on it, and `type = "response"` undoes the
+  link of the parameter (including “logm1”). Tukey contrasts of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  correspond to [`pairs()`](https://rdrr.io/r/graphics/pairs.html), and
+  `contrasts = "rest"` to `contrast(..., "del.eff")`, with the same
+  estimates and standard errors. See
+  [`?"emmeans-gcTMB"`](https://emilskindersoe.github.io/gcTMB/reference/emmeans-gcTMB.md).
+  emmeans is suggested, not required.
+- [`emmeans()`](https://rvlenth.github.io/emmeans/reference/emmeans.html)
+  also takes the results of
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md)
+  and
+  [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md):
+  the estimates of their curves with their covariance, with the levels,
+  quantities or intervals as a factor of the grid, e.g.
+  `emmeans(auc(fit), ~ Genotype | Soil)`. The averages and contrasts are
+  those of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  for these objects.
+- [`print()`](https://rdrr.io/r/base/print.html) of a
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  result gives AIC, BIC and BICc on the path as their change from the
+  step before (`dAIC`, `dBIC`, `dBICc`, negative when the step lowered
+  the criterion); `$path` keeps the values.
+- With `cld = TRUE`, [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) of
+  [`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  list the curves from the largest estimate to the smallest, so that the
+  letter “a” comes first, as `cld()` of multcomp.
+  [`summary()`](https://rdrr.io/r/base/summary.html) now shows the
+  letters too, in the table of the curves compared.
+- The titles, notes and footnotes of the printed results
+  ([`partest()`](https://emilskindersoe.github.io/gcTMB/reference/partest.md)
+  and its [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`fitmodels()`](https://emilskindersoe.github.io/gcTMB/reference/fitmodels.md),
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  and its [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`maxrate()`](https://emilskindersoe.github.io/gcTMB/reference/maxrate.md),
+  [`timeto()`](https://emilskindersoe.github.io/gcTMB/reference/timeto.md),
+  [`auc()`](https://emilskindersoe.github.io/gcTMB/reference/auc.md) and
+  their summaries, [`summary()`](https://rdrr.io/r/base/summary.html) of
+  a fit) wrap to the width of the console (`getOption("width")`) instead
+  of running past it. The long candidates of
+  [`summary()`](https://rdrr.io/r/base/summary.html) of a
+  [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  result wrap within their column.
+- New vignettes: *Building a model: SCM and SAMBA*
+  ([`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md)),
+  which compares SCM+ and SAMBA on `FabaHeights26`, and *Comparing
+  curves with emmeans*
+  ([`vignette("emmeans")`](https://emilskindersoe.github.io/gcTMB/articles/emmeans.md)).
+
 ## gcTMB 0.2.16
 
 - New correlation structure `corARMA(p, q)`, the autoregressive-moving
@@ -249,9 +323,9 @@
   finite derivatives, instead of NaN. SAMBA no longer leaves out
   `varPower` when the curve is 0 at some observations.
 - New vignette *Building a model: SCM and SAMBA*
-  (`vignette("model-building")`): SCM and SCM+ for a model with fixed
-  effects (`SorghumMaize`) and SAMBA for a mixed model (a subset of
-  `FabaHeights26`).
+  ([`vignette("model-building")`](https://emilskindersoe.github.io/gcTMB/articles/model-building.md)):
+  SCM and SCM+ for a model with fixed effects (`SorghumMaize`) and SAMBA
+  for a mixed model (a subset of `FabaHeights26`).
 - The app of
   [`viewcurves()`](https://emilskindersoe.github.io/gcTMB/reference/viewcurves.md)
   can step through the values of an `id` column with fewer values than

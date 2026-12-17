@@ -135,7 +135,8 @@ puberty $`b_2`$.
 
 mr <- maxrate(fitg)
 mr
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and
+#> fraction of the asymptote reached at tmax (fraction):
 #> 
 #>  tmax  SE rate    SE fraction      SE
 #>  10.9 0.2 6.83 0.184    0.883 0.00762
@@ -269,7 +270,8 @@ summary(fitre)
 #> b5:Sexfemale    1.405e-02  2.826e-02   0.497    0.619    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-#> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().
+#> Unadjusted Wald tests; tests of the differences between curves adjusted for
+#> their number: partest().
 #> 
 #> Random effects:
 #>  Groups Name Std.Dev. Corr       
@@ -304,15 +306,18 @@ timeto(fitre, level = c(90, 99), newdata = sexes, random = FALSE)
 #>  male   14.4 0.162 19.4 0.290
 #>  female 12.1 0.150 16.9 0.268
 #> 
-#> Population curves of the covariates: the standard errors are the precision of the estimates.
+#> Population curves of the covariates: the standard errors are the precision of
+#> the estimates.
 maxrate(fitre, newdata = sexes)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and
+#> fraction of the asymptote reached at tmax (fraction):
 #> 
 #>  Sex    tmax    SE rate    SE fraction     SE
 #>  male     13 0.199 6.33 0.172    0.855 0.0047
 #>  female   10 0.310 6.22 0.147    0.828 0.0107
 #> 
-#> Population curves of the covariates: the standard errors are the precision of the estimates.
+#> Population curves of the covariates: the standard errors are the precision of
+#> the estimates.
 ```
 
 The girls reach the middle of puberty, the peak of their growth spurt
@@ -349,9 +354,11 @@ asex
 #>  male     2228 11.0   1042 5.64
 #>  female   2188 10.8   1038 6.19
 #> 
-#> Population curves of the covariates: the standard errors are the precision of the estimates.
+#> Population curves of the covariates: the standard errors are the precision of
+#> the estimates.
 partest(asex, ratio = TRUE, adjust = "none")
-#> Differences to the reference of the areas under the curves between the times [from,to]:
+#> Differences to the reference of the areas under the curves between the times
+#> [from,to]:
 #> 
 #> interval = [2,18]:
 #> Reference: Sex=male (estimate 2228, 95% CI 2206 to 2249)
@@ -363,7 +370,8 @@ partest(asex, ratio = TRUE, adjust = "none")
 #>  contrast              estimate      SE z.ratio ratio lower.CL upper.CL p.value
 #>  Sex=female - Sex=male -0.00358 0.00805  -0.445 0.996    0.981     1.01  0.6563
 #> 
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald z tests.
 #> Confidence level used: 0.95.
 #> P value adjustment: none.
@@ -428,7 +436,8 @@ summary(fitrr)
 #>     b1type = "rate", control = list(restart = TRUE))
 #> 
 #> Model:  chapmanrichards; b1 is the maximum growth rate
-#> Family: gaussian, log link for b1, log link for b3, identity link for the other parameters
+#> Family: gaussian, log link for b1, log link for b3, identity link for the
+#>   other parameters
 #> 
 #> Number of observations: 2985, groups: ID 136
 #> Log-likelihood: -6298 (df = 14), AIC: 12625, BIC: 12709
@@ -447,7 +456,8 @@ summary(fitrr)
 #> b4:Sexfemale    -7.368538   0.835739  -8.817   <2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-#> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().
+#> Unadjusted Wald tests; tests of the differences between curves adjusted for
+#> their number: partest().
 #> The coefficients of b1, b3 are on the log scale.
 #> 
 #> Random effects:
@@ -460,13 +470,15 @@ summary(fitrr)
 #> 
 #> Optimiser: relative convergence (4), maximum absolute gradient 0.0018
 maxrate(fitrr, newdata = sexes)
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and
+#> fraction of the asymptote reached at tmax (fraction):
 #> 
 #>  Sex     tmax    SE rate    SE fraction       SE
 #>  male   11.75 0.120 7.44 0.106    0.366 0.000111
 #>  female  9.87 0.088 7.42 0.107    0.366 0.000111
 #> 
-#> Population curves of the covariates: the standard errors are the precision of the estimates.
+#> Population curves of the covariates: the standard errors are the precision of
+#> the estimates.
 ```
 
 Whether boys and girls have the same peak height velocity is a
@@ -501,13 +513,15 @@ the rates, and the ratios are given as well.
 ``` r
 
 partest(fitrr, newdata = sexes, adjust = "none")
-#> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:
+#> Differences to the reference of b1 (maximum growth rate) on the scale of its
+#> log link:
 #> 
 #> Reference: Sex=male (estimate 7.442, 95% CI 7.237 to 7.654)
 #>  contrast              estimate   SE z.ratio ratio lower.CL upper.CL p.value
 #>  Sex=female - Sex=male -0.00293 0.02  -0.146 0.997    0.959     1.04  0.8838
 #> 
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald z tests.
 #> Confidence level used: 0.95.
 #> P value adjustment: none.

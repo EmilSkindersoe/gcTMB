@@ -19,7 +19,7 @@ correlations of the random effects, the variance function and the correlation of
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,6 +37,8 @@ correlations of the random effects, the variance function and the correlation of
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
+    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">Comparing curves with emmeans</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -51,7 +53,7 @@ correlations of the random effects, the variance function and the correlation of
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Build a gcTMB model by a selection algorithm</h1>
-      <small class="dont-index">Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/R/createmodel.R" class="external-link"><code>R/createmodel.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/R/createmodel.R" class="external-link"><code>R/createmodel.R</code></a>, <a href="https://github.com/EmilSkindersoe/gcTMB/blob/main/R/createmodelsummary.R" class="external-link"><code>R/createmodelsummary.R</code></a></small>
       <div class="d-none name"><code>createmodel.Rd</code></div>
     </div>
 
@@ -91,6 +93,12 @@ correlations of the random effects, the variance function and the correlation of
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'gcTMBcreatemodel'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"digits"</span><span class="op">)</span> <span class="op">-</span> <span class="fl">2L</span>, <span class="fl">3L</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'gcTMBcreatemodel'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, top <span class="op">=</span> <span class="fl">10</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'summary.gcTMBcreatemodel'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"digits"</span><span class="op">)</span> <span class="op">-</span> <span class="fl">2L</span>, <span class="fl">3L</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -227,8 +235,18 @@ would take more than a minute; see <a href="gcTMB-parallel.html">gcTMB_parallel<
 
 
 <dt id="arg-x-digits-">x, digits, ...<a class="anchor" aria-label="anchor" href="#arg-x-digits-"></a></dt>
-<dd><p>For <code>print</code>: the result and the number of significant digits; <code>...</code> is
-not used.</p></dd>
+<dd><p>For <code>print</code>: the result (or its summary) and the number of significant
+digits; <code>...</code> is not used.</p></dd>
+
+
+<dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
+<dd><p>For <code>summary</code>: the result of <code>createmodel</code>.</p></dd>
+
+
+<dt id="arg-top">top<a class="anchor" aria-label="anchor" href="#arg-top"></a></dt>
+<dd><p>Whole number, Inf or NULL. For <code>summary</code>: the largest number of candidate models shown
+for each step (and, for <code>"samba"</code>, for each of its tables), the one taken always among them;
+the others are counted below the table. Default 10; Inf or NULL for all of them.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -262,6 +280,20 @@ parameter, the blocks, and the residual models, by criterion; <code>selected</co
 of the model SAMBA chose; <code>components</code>. For both, <code>identified</code> is the model identified by
 COSSAC or SAMBA alone (before <code>followup</code>), <code>scm</code> the relations on parameters without
 random effects, and <code>followup</code>. <code>print</code> shows the path as a table.</p>
+<p><code>summary</code> gives the history of the selection, an object of class
+<code>summary.gcTMBcreatemodel</code>: for each round, step or iteration in order, the candidate models
+with their test (Df, LR, Pr(&gt;LR)), screening p-value (<code>"cossac"</code>) or criterion, and what became
+of them (<code>Outcome</code>): taken (<code>"dropped"</code>, <code>"added"</code>, <code>"removed"</code>, or for SAMBA
+<code>"selected"</code>), discarded (<code>"kept"</code>, <code>"not added"</code>, <code>"not selected"</code>),
+<code>"failed"</code> (the refit failed or did not converge), or not fitted (<code>"not tried"</code>, as COSSAC
+accepted a relation before it; <code>"screened out"</code> by its test on the random effects; <code>"on
+  the path"</code>, a model fitted before). The one taken comes first in each step, then the others in the
+order of the decision. Each step ends with what it did, after <code>=&gt;</code>. In a console that shows
+colours, the models taken are green, the discarded ones red, failed refits yellow and models not
+fitted grey. The table of all the candidates is in <code>$history</code> (columns <code>Step</code>,
+<code>Component</code> for the tables of a SAMBA iteration, <code>Candidate</code>, <code>Df</code>, <code>LR</code>,
+<code>Pr(&gt;LR)</code>, <code>p.screen</code>, <code>criterion</code> and <code>Outcome</code>), and what each step did in
+<code>$results</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -411,8 +443,8 @@ pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamic
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform <span class="op">=</span> <span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cm</span> <span class="op">&lt;-</span> <span class="fu">createmodel</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  <span style="color: #00BB00;">0.05 s per fit</span> (original fit took 0.04 s)  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 2/2 100%  <span style="color: #00BB00;">0.05 s per fit</span> (original fit took 0.04 s)           </span>
+[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  <span style="color: #00BB00;">0.04 s per fit</span> (original fit took 0.03 s)  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 2/2 100%  <span style="color: #00BB00;">0.03 s per fit</span> (original fit took 0.03 s)           </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Round 1: dropped b2: trt (p = 0.661)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Round 2: nothing dropped (all p-values are at most p.drop = 0.05).</span>
 <span class="r-in"><span><span class="va">cm</span></span></span>
@@ -420,13 +452,39 @@ pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamic
 <span class="r-out co"><span class="r-pr">#&gt;</span> Dropping the term with the largest likelihood ratio p-value above 0.05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Path:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Dropped Df    LR Pr(&gt;LR) logLik    AIC    BIC   BICc</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  &lt;start&gt;                  -688.9 1401.8 1441.4 1441.4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  b2: trt  4 2.410    0.66 -690.1 1396.2 1422.6 1422.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Dropped Df    LR Pr(&gt;LR) logLik  dAIC   dBIC  dBICc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  &lt;start&gt;                  -688.9                    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  b2: trt  4 2.410    0.66 -690.1 -5.59 -18.78 -18.78</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dAIC, dBIC, dBICc: the change of the criterion from the step before (negative</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> when the step lowered it); x$path has the values.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The model after each step, fform:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;start&gt;  b1 + b2 ~ trt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   b2: trt  b1 ~ trt</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Stopped: all p-values are at most p.drop = 0.05.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Final model: fform = b1 ~ trt (in $fit).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Tests and intervals of the final model are optimistic, as its terms</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> were selected on the same data.</span>
+<span class="r-in"><span><span class="co"># every candidate model of each round, which one was dropped, and which were kept</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">cm</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model building by createmodel(), method = "drop": backward elimination</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Dropping the term with the largest likelihood ratio p-value above 0.05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Selection history</span> (rounds in order; the candidate models of each, the one</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> taken first)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">taken</span>, <span style="color: #BB0000;">discarded</span>, <span style="color: #BBBB00;">refit failed or did not converge</span>, <span style="color: #555555;">not fitted</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Round 1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Candidate  Df      LR  Pr(&gt;LR)  Outcome</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  b2: trt     4   2.410    0.661  dropped</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">  b1: trt     4  11.811    0.019  kept</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  =&gt; dropped b2: trt (p = 0.661)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Round 2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Candidate  Df      LR  Pr(&gt;LR)  Outcome</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">  b1: trt     4  18.262   0.0011  kept</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   =&gt; nothing dropped</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Stopped: all p-values are at most p.drop = 0.05.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Final model: fform = b1 ~ trt (in $fit).</span>
@@ -457,9 +515,11 @@ pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamic
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mechanistic terms, never dropped: b1 ~ trt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Path:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Dropped Df    LR Pr(&gt;LR) logLik    AIC    BIC   BICc</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  &lt;start&gt;                  -688.9 1401.8 1441.4 1441.4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  b2: trt  4 2.410    0.66 -690.1 1396.2 1422.6 1422.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Dropped Df    LR Pr(&gt;LR) logLik  dAIC   dBIC  dBICc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  &lt;start&gt;                  -688.9                    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  b2: trt  4 2.410    0.66 -690.1 -5.59 -18.78 -18.78</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dAIC, dBIC, dBICc: the change of the criterion from the step before (negative</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> when the step lowered it); x$path has the values.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The model after each step, fform:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;start&gt;  b1 + b2 ~ trt</span>
@@ -473,9 +533,9 @@ pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamic
 <span class="r-in"><span><span class="va">fit0</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data <span class="op">=</span> <span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">createmodel</span><span class="op">(</span><span class="va">fit0</span>, method <span class="op">=</span> <span class="st">"scm+"</span>, covariates <span class="op">=</span> <span class="op">~</span> <span class="va">trt</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  <span style="color: #BBBB00;">0.06 s per fit</span> (original fit took 0.02 s)  &lt;1 s left
-[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  <span style="color: #BBBB00;">0.06 s per fit</span> (original fit took 0.02 s)  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 3/3 100%  <span style="color: #BBBB00;">0.06 s per fit</span> (original fit took 0.02 s)           </span>
+[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  <span style="color: #BBBB00;">0.05 s per fit</span> (original fit took 0.02 s)  &lt;1 s left
+[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  <span style="color: #BBBB00;">0.04 s per fit</span> (original fit took 0.02 s)  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 3/3 100%  <span style="color: #BBBB00;">0.04 s per fit</span> (original fit took 0.02 s)           </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Forward step 1: added b1: trt (p = 0.0011); set aside: 1</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Forward step 2: nothing added; the candidates set aside are tried again.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Forward step 3: nothing added (no p-value below p.forward = 0.01).</span>
@@ -487,10 +547,12 @@ pharmacokinetic covariate model. Journal of Pharmacokinetics and Pharmacodynamic
 <span class="r-out co"><span class="r-pr">#&gt;</span> Candidate relations: b1: trt, b2: trt, b3: trt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Path:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      Step    Term Df     LR Pr(&gt;LR)  logLik    AIC    BIC   BICc</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;start&gt;                           -699.23 1406.5 1419.7 1419.7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   forward b1: trt  4 18.262  0.0011 -690.10 1396.2 1422.6 1422.6</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  backward b1: trt  4 18.262  0.0011 -699.23 1406.5 1419.7 1419.7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Step    Term Df     LR Pr(&gt;LR)  logLik   dAIC  dBIC dBICc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;start&gt;                           -699.23                   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   forward b1: trt  4 18.262  0.0011 -690.10 -10.26  2.93  2.93</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  backward b1: trt  4 18.262  0.0011 -699.23  10.26 -2.93 -2.93</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dAIC, dBIC, dBICc: the change of the criterion from the step before (negative</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> when the step lowered it); x$path has the values.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The model after each step, fform:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;start&gt;    none</span>

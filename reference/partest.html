@@ -25,7 +25,7 @@ the maximum growth rates."><meta property="og:image" content="https://emilskinde
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,8 @@ the maximum growth rates."><meta property="og:image" content="https://emilskinde
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
+    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">Comparing curves with emmeans</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -391,7 +393,8 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="toLatex.partestTMB.html">toLatex.partestTMB</a></code> for a LaTeX table of the comparisons</p></div>
+    <div class="dont-index"><p><code><a href="toLatex.partestTMB.html">toLatex.partestTMB</a></code> for a LaTeX table of the comparisons, and
+<a href="emmeans-gcTMB.html">emmeans-gcTMB</a> for the same comparisons with the emmeans package</p></div>
     </div>
 
     <div class="section level2">
@@ -401,7 +404,8 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, b1type<span class="op">=</span><span class="st">"rate"</span>, link<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b1<span class="op">=</span><span class="st">"log"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># each treatment against the first level, by Dunnett's method</span></span></span>
 <span class="r-in"><span><span class="fu">partest</span><span class="op">(</span><span class="va">fit</span>, parm<span class="op">=</span><span class="st">"b1"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of b1 (maximum growth rate) on the scale of its</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1 (estimate 2.441, 95% CI 2.249 to 2.65)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value</span>
@@ -410,7 +414,8 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0335</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1662</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons.</span>
@@ -432,21 +437,25 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Tukey) method for 10 comparisons.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P value adjustment: single-step (Tukey) method for 10 tests.</span>
 <span class="r-in"><span><span class="co"># the last treatment against the mean of the others</span></span></span>
 <span class="r-in"><span><span class="fu">partest</span><span class="op">(</span><span class="va">fit</span>, newdata<span class="op">=</span><span class="va">nd</span>, parm<span class="op">=</span><span class="st">"b1"</span>, contrasts<span class="op">=</span><span class="st">"rest"</span>, ref<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/nlevels.html" class="external-link">nlevels</a></span><span class="op">(</span><span class="va">FabaHeights25</span><span class="op">$</span><span class="va">trt</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Differences of the reference from the mean of the other curves of b1 (maximum growth rate) on the scale of its log link:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Differences of the reference from the mean of the other curves of b1 (maximum</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> growth rate) on the scale of its log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast       estimate     SE t.ratio ratio lower.CL upper.CL p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - rest   0.0244 0.0262    0.93  1.02    0.973     1.08  0.3557</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> rest: the mean of the other curves, with equal weights; the ratio is to their geometric mean.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> rest: the mean of the other curves, with equal weights; the ratio is to their</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> geometric mean.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step method for 1 comparisons.</span>
@@ -456,15 +465,16 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimates of b1 (maximum growth rate), with a compact letter display:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  curve    mean     SE lower.CL upper.CL exp(mean) exp.lower exp.upper group</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 0.978 0.0406    0.898    1.058      2.66      2.45      2.88    a </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 0.973 0.0406    0.893    1.053      2.65      2.44      2.87    a </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 0.957 0.0410    0.876    1.038      2.60      2.40      2.82    ab</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.1 0.893 0.0416    0.810    0.975      2.44      2.25      2.65    ab</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.3 0.886 0.0411    0.805    0.967      2.43      2.24      2.63     b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.5 0.973 0.0406    0.893    1.053      2.65      2.44      2.87    a </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 0.978 0.0406    0.898    1.058      2.66      2.45      2.88    a </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 0.957 0.0410    0.876    1.038      2.60      2.40      2.82    ab</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence limits of the means: unadjusted, 0.95.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Means on the log scale, with exp(mean) and its limits on the original scale.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Curves sharing a letter do not differ significantly at the 0.05 level (single-step (Tukey) method for 10 comparisons).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Curves sharing a letter do not differ significantly at the 0.05 level</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (single-step (Tukey) method for 10 comparisons).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -480,7 +490,8 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Tukey) method for 10 comparisons.</span>
@@ -489,7 +500,8 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-in"><span><span class="co"># the times to 50% and 90% of the asymptote, and the maximum growth rates, as ratios</span></span></span>
 <span class="r-in"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcTMB.html">gcTMB</a></span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, fform<span class="op">=</span><span class="va">b1</span> <span class="op">+</span> <span class="va">b2</span> <span class="op">~</span> <span class="va">trt</span>, data<span class="op">=</span><span class="va">FabaHeights25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">partest</span><span class="op">(</span><span class="fu"><a href="timeto.html">timeto</a></span><span class="op">(</span><span class="va">fit2</span>, level<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">90</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of the times to reach the levels of the asymptote:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Differences to the reference of the times to reach the levels of the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> asymptote:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> level = 50%:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Reference: trt=0.1 (estimate 32.7, 95% CI 29.95 to 35.44)</span>
@@ -509,7 +521,8 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per level.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> level.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P value adjustment: single-step (Dunnett) method for 4 tests per level.</span>
 <span class="r-in"><span><span class="va">pr</span> <span class="op">&lt;-</span> <span class="fu">partest</span><span class="op">(</span><span class="fu"><a href="maxrate.html">maxrate</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span>, parm<span class="op">=</span><span class="st">"rate"</span>, ratio<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pr</span></span></span>
@@ -523,10 +536,12 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0337</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1640</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimates are differences on the log scale (log ratios); the confidence limits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> are those of the ratios.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Wald t tests on 189 degrees of freedom.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per quantity.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> quantity.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P value adjustment: single-step (Dunnett) method for 4 tests per quantity.</span>
 <span class="r-in"><span><span class="co"># as a LaTeX table</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">pr</span>, latex<span class="op">=</span><span class="cn">TRUE</span>, caption<span class="op">=</span><span class="st">"Maximum growth rates of the treatments."</span><span class="op">)</span></span></span>
@@ -556,7 +571,8 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-in"><span>              data<span class="op">=</span><span class="va">FabaHeights26</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">partest</span><span class="op">(</span><span class="va">fit3</span>, parm<span class="op">=</span><span class="st">"b1"</span>, contrasts<span class="op">=</span><span class="st">"rest"</span>, ref<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">as.list</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span>, by<span class="op">=</span><span class="st">"Treatment"</span>, interaction<span class="op">=</span><span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>        average<span class="op">=</span><span class="st">"Soil"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Interaction contrasts: the reference minus the mean of the other curves, compared between the groups of Treatment of b1 (asymptote):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Interaction contrasts: the reference minus the mean of the other curves,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> compared between the groups of Treatment of b1 (asymptote):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast                                                                  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (Genotype=Lynx - rest) x (Treatment=NotIrrigated - Treatment=Irrigated)   </span>
@@ -576,7 +592,8 @@ Journal of Computational and Graphical Statistics 13, 456-466.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P value adjustment: single-step method for 4 tests.</span>
 <span class="r-in"><span><span class="co"># with Dunnett's contrasts, the interaction coefficients of the fit</span></span></span>
 <span class="r-in"><span><span class="fu">partest</span><span class="op">(</span><span class="va">fit3</span>, parm<span class="op">=</span><span class="st">"b1"</span>, by<span class="op">=</span><span class="st">"Treatment"</span>, interaction<span class="op">=</span><span class="cn">TRUE</span>, average<span class="op">=</span><span class="st">"Soil"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Interaction contrasts: the differences to the reference, compared between the groups of Treatment of b1 (asymptote):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Interaction contrasts: the differences to the reference, compared between the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> groups of Treatment of b1 (asymptote):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  contrast                                                                           </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (Genotype=Melodie - Genotype=Lynx) x (Treatment=NotIrrigated - Treatment=Irrigated)</span>

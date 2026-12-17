@@ -87,6 +87,8 @@
   : Drop single fixed-effect terms from a gcTMB model
 - [`createmodel()`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
   [`print(`*`<gcTMBcreatemodel>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  [`summary(`*`<gcTMBcreatemodel>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
+  [`print(`*`<summary.gcTMBcreatemodel>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/createmodel.md)
   : Build a gcTMB model by a selection algorithm
 - [`confint(`*`<gcTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/confint.gcTMB.md)
   [`confint(`*`<timetoTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/confint.gcTMB.md)
@@ -111,6 +113,12 @@
 - [`summary(`*`<partestTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/summary.partestTMB.md)
   [`print(`*`<summary.partestTMB>`*`)`](https://emilskindersoe.github.io/gcTMB/reference/summary.partestTMB.md)
   : Summary of the comparisons of partest
+- [`emmeans-gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/emmeans-gcTMB.md)
+  [`recover_data.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/emmeans-gcTMB.md)
+  [`emm_basis.gcTMB`](https://emilskindersoe.github.io/gcTMB/reference/emmeans-gcTMB.md)
+  [`recover_data.estimatesTMB`](https://emilskindersoe.github.io/gcTMB/reference/emmeans-gcTMB.md)
+  [`emm_basis.estimatesTMB`](https://emilskindersoe.github.io/gcTMB/reference/emmeans-gcTMB.md)
+  : Estimated marginal means of a parameter with emmeans
 - [`setvcov()`](https://emilskindersoe.github.io/gcTMB/reference/setvcov.md)
   : Set the covariance of the estimates of a fit
 

@@ -11,13 +11,13 @@ Source:
 [`DESCRIPTION`](https://github.com/EmilSkindersoe/gcTMB/blob/main/DESCRIPTION)
 
 Skindersoe E (2026). *gcTMB: Fitting Growth Curves Using the Template
-Model Builder*. R package version 0.2.16,
+Model Builder*. R package version 0.2.17,
 <https://emilskindersoe.github.io/gcTMB/>.
 
     @Manual{,
       title = {gcTMB: Fitting Growth Curves Using the Template Model Builder},
       author = {Emil Skindersoe},
       year = {2026},
-      note = {R package version 0.2.16},
+      note = {R package version 0.2.17},
       url = {https://emilskindersoe.github.io/gcTMB/},
     }

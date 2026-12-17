@@ -124,7 +124,8 @@ for adjusted comparisons of the curves.
 FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
 summary(maxrate(fit))
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and
+#> fraction of the asymptote reached at tmax (fraction):
 #> Intercepts: the curve of the reference levels (trt = 0.1); contrasts: differences to it.
 #> 
 #> Coefficients:
@@ -167,7 +168,8 @@ summary(timeto(fit, c(50, 90)))
 #> Unadjusted Wald tests. Adjusted comparisons of the curves: partest().
 # the estimates of given curves, as they are
 summary(maxrate(fit, newdata=data.frame(trt=c("0.1", "0.8"))))
-#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):
+#> Time of the maximum growth rate (tmax), maximum growth rate (rate) and
+#> fraction of the asymptote reached at tmax (fraction):
 #> 
 #> Coefficients:
 #>                   Estimate Std. Error t value Pr(>|t|)
@@ -179,5 +181,6 @@ summary(maxrate(fit, newdata=data.frame(trt=c("0.1", "0.8"))))
 #> ------------------------------------------------------
 #> fraction:trt=0.1  0.452281   0.009223   49.04   <2e-16
 #> fraction:trt=0.8  0.456835   0.008128   56.20   <2e-16
-#> Unadjusted Wald tests that the estimates are zero. Adjusted comparisons of the curves: partest().
+#> Unadjusted Wald tests that the estimates are zero. Adjusted comparisons of the
+#> curves: partest().
 ```

@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,6 +44,8 @@
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
+    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">Comparing curves with emmeans</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul>
 </li>
@@ -199,7 +201,8 @@ to, but not the same as, the middle of puberty
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/maxrate.html">maxrate</a></span><span class="op">(</span><span class="va">fitg</span><span class="op">)</span></span>
 <span><span class="va">mr</span></span>
-<span><span class="co">#&gt; Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span></span>
+<span><span class="co">#&gt; Time of the maximum growth rate (tmax), maximum growth rate (rate) and</span></span>
+<span><span class="co">#&gt; fraction of the asymptote reached at tmax (fraction):</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  tmax  SE rate    SE fraction      SE</span></span>
 <span><span class="co">#&gt;  10.9 0.2 6.83 0.184    0.883 0.00762</span></span>
@@ -322,7 +325,8 @@ takes other values, one for each coefficient in this order:</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">b5:Sexfemale    1.405e-02  2.826e-02   0.497    0.619    </span></span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
-<span><span class="co">#&gt; Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().</span></span>
+<span><span class="co">#&gt; Unadjusted Wald tests; tests of the differences between curves adjusted for</span></span>
+<span><span class="co">#&gt; their number: partest().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Random effects:</span></span>
 <span><span class="co">#&gt;  Groups Name Std.Dev. Corr       </span></span>
@@ -351,15 +355,18 @@ here the population curves of the sexes
 <span><span class="co">#&gt;  male   14.4 0.162 19.4 0.290</span></span>
 <span><span class="co">#&gt;  female 12.1 0.150 16.9 0.268</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Population curves of the covariates: the standard errors are the precision of the estimates.</span></span>
+<span><span class="co">#&gt; Population curves of the covariates: the standard errors are the precision of</span></span>
+<span><span class="co">#&gt; the estimates.</span></span>
 <span><span class="fu"><a href="../reference/maxrate.html">maxrate</a></span><span class="op">(</span><span class="va">fitre</span>, newdata <span class="op">=</span> <span class="va">sexes</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span></span>
+<span><span class="co">#&gt; Time of the maximum growth rate (tmax), maximum growth rate (rate) and</span></span>
+<span><span class="co">#&gt; fraction of the asymptote reached at tmax (fraction):</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Sex    tmax    SE rate    SE fraction     SE</span></span>
 <span><span class="co">#&gt;  male     13 0.199 6.33 0.172    0.855 0.0047</span></span>
 <span><span class="co">#&gt;  female   10 0.310 6.22 0.147    0.828 0.0107</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Population curves of the covariates: the standard errors are the precision of the estimates.</span></span></code></pre></div>
+<span><span class="co">#&gt; Population curves of the covariates: the standard errors are the precision of</span></span>
+<span><span class="co">#&gt; the estimates.</span></span></code></pre></div>
 <p>The girls reach the middle of puberty, the peak of their growth spurt
 and their adult height about two years earlier than the boys.
 <code><a href="../reference/partest.html">partest()</a></code> compares a parameter between the rows of
@@ -388,9 +395,11 @@ ratios (<code>ratio = TRUE</code>):</p>
 <span><span class="co">#&gt;  male     2228 11.0   1042 5.64</span></span>
 <span><span class="co">#&gt;  female   2188 10.8   1038 6.19</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Population curves of the covariates: the standard errors are the precision of the estimates.</span></span>
+<span><span class="co">#&gt; Population curves of the covariates: the standard errors are the precision of</span></span>
+<span><span class="co">#&gt; the estimates.</span></span>
 <span><span class="fu"><a href="../reference/partest.html">partest</a></span><span class="op">(</span><span class="va">asex</span>, ratio <span class="op">=</span> <span class="cn">TRUE</span>, adjust <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Differences to the reference of the areas under the curves between the times [from,to]:</span></span>
+<span><span class="co">#&gt; Differences to the reference of the areas under the curves between the times</span></span>
+<span><span class="co">#&gt; [from,to]:</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; interval = [2,18]:</span></span>
 <span><span class="co">#&gt; Reference: Sex=male (estimate 2228, 95% CI 2206 to 2249)</span></span>
@@ -402,7 +411,8 @@ ratios (<code>ratio = TRUE</code>):</p>
 <span><span class="co">#&gt;  contrast              estimate      SE z.ratio ratio lower.CL upper.CL p.value</span></span>
 <span><span class="co">#&gt;  Sex=female - Sex=male -0.00358 0.00805  -0.445 0.996    0.981     1.01  0.6563</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span></span>
+<span><span class="co">#&gt; Estimates are differences on the log scale (log ratios); the confidence limits</span></span>
+<span><span class="co">#&gt; are those of the ratios.</span></span>
 <span><span class="co">#&gt; Wald z tests.</span></span>
 <span><span class="co">#&gt; Confidence level used: 0.95.</span></span>
 <span><span class="co">#&gt; P value adjustment: none.</span></span></code></pre></div>
@@ -474,7 +484,8 @@ there:</p>
 <span><span class="co">#&gt;     b1type = "rate", control = list(restart = TRUE))</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model:  chapmanrichards; b1 is the maximum growth rate</span></span>
-<span><span class="co">#&gt; Family: gaussian, log link for b1, log link for b3, identity link for the other parameters</span></span>
+<span><span class="co">#&gt; Family: gaussian, log link for b1, log link for b3, identity link for the</span></span>
+<span><span class="co">#&gt;   other parameters</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Number of observations: 2985, groups: ID 136</span></span>
 <span><span class="co">#&gt; Log-likelihood: -6298 (df = 14), AIC: 12625, BIC: 12709</span></span>
@@ -493,7 +504,8 @@ there:</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">b4:Sexfemale    -7.368538   0.835739  -8.817   &lt;2e-16 ***</span></span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
-<span><span class="co">#&gt; Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().</span></span>
+<span><span class="co">#&gt; Unadjusted Wald tests; tests of the differences between curves adjusted for</span></span>
+<span><span class="co">#&gt; their number: partest().</span></span>
 <span><span class="co">#&gt; The coefficients of b1, b3 are on the log scale.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Random effects:</span></span>
@@ -506,13 +518,15 @@ there:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Optimiser: relative convergence (4), maximum absolute gradient 0.0018</span></span>
 <span><span class="fu"><a href="../reference/maxrate.html">maxrate</a></span><span class="op">(</span><span class="va">fitrr</span>, newdata <span class="op">=</span> <span class="va">sexes</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Time of the maximum growth rate (tmax), maximum growth rate (rate) and fraction of the asymptote reached at tmax (fraction):</span></span>
+<span><span class="co">#&gt; Time of the maximum growth rate (tmax), maximum growth rate (rate) and</span></span>
+<span><span class="co">#&gt; fraction of the asymptote reached at tmax (fraction):</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Sex     tmax    SE rate    SE fraction       SE</span></span>
 <span><span class="co">#&gt;  male   11.75 0.120 7.44 0.106    0.366 0.000111</span></span>
 <span><span class="co">#&gt;  female  9.87 0.088 7.42 0.107    0.366 0.000111</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Population curves of the covariates: the standard errors are the precision of the estimates.</span></span></code></pre></div>
+<span><span class="co">#&gt; Population curves of the covariates: the standard errors are the precision of</span></span>
+<span><span class="co">#&gt; the estimates.</span></span></code></pre></div>
 <p>Whether boys and girls have the same peak height velocity is a
 likelihood ratio test of the models with and without the sex effect on
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>,
@@ -541,13 +555,15 @@ without adjustment; with the log link, the differences are log ratios of
 the rates, and the ratios are given as well.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/partest.html">partest</a></span><span class="op">(</span><span class="va">fitrr</span>, newdata <span class="op">=</span> <span class="va">sexes</span>, adjust <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Differences to the reference of b1 (maximum growth rate) on the scale of its log link:</span></span>
+<span><span class="co">#&gt; Differences to the reference of b1 (maximum growth rate) on the scale of its</span></span>
+<span><span class="co">#&gt; log link:</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Reference: Sex=male (estimate 7.442, 95% CI 7.237 to 7.654)</span></span>
 <span><span class="co">#&gt;  contrast              estimate   SE z.ratio ratio lower.CL upper.CL p.value</span></span>
 <span><span class="co">#&gt;  Sex=female - Sex=male -0.00293 0.02  -0.146 0.997    0.959     1.04  0.8838</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.</span></span>
+<span><span class="co">#&gt; Estimates are differences on the log scale (log ratios); the confidence limits</span></span>
+<span><span class="co">#&gt; are those of the ratios.</span></span>
 <span><span class="co">#&gt; Wald z tests.</span></span>
 <span><span class="co">#&gt; Confidence level used: 0.95.</span></span>
 <span><span class="co">#&gt; P value adjustment: none.</span></span></code></pre></div>

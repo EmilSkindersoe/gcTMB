@@ -433,7 +433,9 @@ Statistics 13, 456-466.
 ## See also
 
 [`toLatex.partestTMB`](https://emilskindersoe.github.io/gcTMB/reference/toLatex.partestTMB.md)
-for a LaTeX table of the comparisons
+for a LaTeX table of the comparisons, and
+[emmeans-gcTMB](https://emilskindersoe.github.io/gcTMB/reference/emmeans-gcTMB.md)
+for the same comparisons with the emmeans package
 
 ## Examples
 
@@ -443,7 +445,8 @@ FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25, b1type="rate", link=c(b1="log"))
 # each treatment against the first level, by Dunnett's method
 partest(fit, parm="b1")
-#> Differences to the reference of b1 (maximum growth rate) on the scale of its log link:
+#> Differences to the reference of b1 (maximum growth rate) on the scale of its
+#> log link:
 #> 
 #> Reference: trt=0.1 (estimate 2.441, 95% CI 2.249 to 2.65)
 #>  contrast          estimate     SE t.ratio ratio lower.CL upper.CL p.value
@@ -452,7 +455,8 @@ partest(fit, parm="b1")
 #>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0335
 #>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1662
 #> 
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
 #> Confidence level used: 0.95.
 #> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons.
@@ -474,21 +478,25 @@ partest(fit, newdata=nd, parm="b1", contrasts="tukey")
 #>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871
 #>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681
 #> 
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
 #> Confidence level used: 0.95.
 #> Conf-level adjustment: single-step (Tukey) method for 10 comparisons.
 #> P value adjustment: single-step (Tukey) method for 10 tests.
 # the last treatment against the mean of the others
 partest(fit, newdata=nd, parm="b1", contrasts="rest", ref=nlevels(FabaHeights25$trt))
-#> Differences of the reference from the mean of the other curves of b1 (maximum growth rate) on the scale of its log link:
+#> Differences of the reference from the mean of the other curves of b1 (maximum
+#> growth rate) on the scale of its log link:
 #> 
 #> Reference: trt=0.8
 #>  contrast       estimate     SE t.ratio ratio lower.CL upper.CL p.value
 #>  trt=0.8 - rest   0.0244 0.0262    0.93  1.02    0.973     1.08  0.3557
 #> 
-#> rest: the mean of the other curves, with equal weights; the ratio is to their geometric mean.
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> rest: the mean of the other curves, with equal weights; the ratio is to their
+#> geometric mean.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
 #> Confidence level used: 0.95.
 #> Conf-level adjustment: single-step method for 1 comparisons.
@@ -498,15 +506,16 @@ partest(fit, newdata=nd, parm="b1", cld=TRUE)
 #> Estimates of b1 (maximum growth rate), with a compact letter display:
 #> 
 #>  curve    mean     SE lower.CL upper.CL exp(mean) exp.lower exp.upper group
+#>  trt=0.6 0.978 0.0406    0.898    1.058      2.66      2.45      2.88    a 
+#>  trt=0.5 0.973 0.0406    0.893    1.053      2.65      2.44      2.87    a 
+#>  trt=0.8 0.957 0.0410    0.876    1.038      2.60      2.40      2.82    ab
 #>  trt=0.1 0.893 0.0416    0.810    0.975      2.44      2.25      2.65    ab
 #>  trt=0.3 0.886 0.0411    0.805    0.967      2.43      2.24      2.63     b
-#>  trt=0.5 0.973 0.0406    0.893    1.053      2.65      2.44      2.87    a 
-#>  trt=0.6 0.978 0.0406    0.898    1.058      2.66      2.45      2.88    a 
-#>  trt=0.8 0.957 0.0410    0.876    1.038      2.60      2.40      2.82    ab
 #> 
 #> Confidence limits of the means: unadjusted, 0.95.
 #> Means on the log scale, with exp(mean) and its limits on the original scale.
-#> Curves sharing a letter do not differ significantly at the 0.05 level (single-step (Tukey) method for 10 comparisons).
+#> Curves sharing a letter do not differ significantly at the 0.05 level
+#> (single-step (Tukey) method for 10 comparisons).
 #> 
 #> Pairwise differences of b1 (maximum growth rate) on the scale of its log link:
 #> 
@@ -522,7 +531,8 @@ partest(fit, newdata=nd, parm="b1", cld=TRUE)
 #>  trt=0.8 - trt=0.5 -0.01634 0.0325  -0.502 0.984    0.899     1.08  0.9871
 #>  trt=0.8 - trt=0.6 -0.02114 0.0329  -0.642 0.979    0.894     1.07  0.9681
 #> 
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
 #> Confidence level used: 0.95.
 #> Conf-level adjustment: single-step (Tukey) method for 10 comparisons.
@@ -531,7 +541,8 @@ partest(fit, newdata=nd, parm="b1", cld=TRUE)
 # the times to 50% and 90% of the asymptote, and the maximum growth rates, as ratios
 fit2 <- gcTMB(Height ~ DAS, fform=b1 + b2 ~ trt, data=FabaHeights25)
 partest(timeto(fit2, level=c(50, 90)))
-#> Differences to the reference of the times to reach the levels of the asymptote:
+#> Differences to the reference of the times to reach the levels of the
+#> asymptote:
 #> 
 #> level = 50%:
 #> Reference: trt=0.1 (estimate 32.7, 95% CI 29.95 to 35.44)
@@ -551,7 +562,8 @@ partest(timeto(fit2, level=c(50, 90)))
 #> 
 #> Wald t tests on 189 degrees of freedom.
 #> Confidence level used: 0.95.
-#> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per level.
+#> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per
+#> level.
 #> P value adjustment: single-step (Dunnett) method for 4 tests per level.
 pr <- partest(maxrate(fit2), parm="rate", ratio=TRUE)
 pr
@@ -565,10 +577,12 @@ pr
 #>  trt=0.6 - trt=0.1  0.08555 0.0327   2.617 1.089    1.005     1.18  0.0337
 #>  trt=0.8 - trt=0.1  0.06441 0.0332   1.940 1.067    0.983     1.16  0.1640
 #> 
-#> Estimates are differences on the log scale (log ratios); the confidence limits are those of the ratios.
+#> Estimates are differences on the log scale (log ratios); the confidence limits
+#> are those of the ratios.
 #> Wald t tests on 189 degrees of freedom.
 #> Confidence level used: 0.95.
-#> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per quantity.
+#> Conf-level adjustment: single-step (Dunnett) method for 4 comparisons per
+#> quantity.
 #> P value adjustment: single-step (Dunnett) method for 4 tests per quantity.
 # as a LaTeX table
 print(pr, latex=TRUE, caption="Maximum growth rates of the treatments.")
@@ -598,7 +612,8 @@ fit3 <- gcTMB(Height ~ DAS, fform=list(b1 ~ Genotype * Treatment + Soil, b2 ~ Ge
               data=FabaHeights26)
 partest(fit3, parm="b1", contrasts="rest", ref=as.list(1:4), by="Treatment", interaction=TRUE,
         average="Soil")
-#> Interaction contrasts: the reference minus the mean of the other curves, compared between the groups of Treatment of b1 (asymptote):
+#> Interaction contrasts: the reference minus the mean of the other curves,
+#> compared between the groups of Treatment of b1 (asymptote):
 #> 
 #>  contrast                                                                  
 #>  (Genotype=Lynx - rest) x (Treatment=NotIrrigated - Treatment=Irrigated)   
@@ -618,7 +633,8 @@ partest(fit3, parm="b1", contrasts="rest", ref=as.list(1:4), by="Treatment", int
 #> P value adjustment: single-step method for 4 tests.
 # with Dunnett's contrasts, the interaction coefficients of the fit
 partest(fit3, parm="b1", by="Treatment", interaction=TRUE, average="Soil")
-#> Interaction contrasts: the differences to the reference, compared between the groups of Treatment of b1 (asymptote):
+#> Interaction contrasts: the differences to the reference, compared between the
+#> groups of Treatment of b1 (asymptote):
 #> 
 #>  contrast                                                                           
 #>  (Genotype=Melodie - Genotype=Lynx) x (Treatment=NotIrrigated - Treatment=Irrigated)

@@ -11,7 +11,7 @@ so that each can be used as any other, e.g. fits[[&quot;gompertz&quot;]]."><meta
 
     <a class="navbar-brand me-2" href="../index.html">gcTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,6 +29,8 @@ so that each can be used as any other, e.g. fits[[&quot;gompertz&quot;]]."><meta
     <li><a class="dropdown-item" href="../articles/correlation.html">Correlation structures</a></li>
     <li><a class="dropdown-item" href="../articles/variance.html">Variance functions</a></li>
     <li><a class="dropdown-item" href="../articles/simulation.html">Simulation</a></li>
+    <li><a class="dropdown-item" href="../articles/model-building.html">Building a model: SCM and SAMBA</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">Comparing curves with emmeans</a></li>
     <li><a class="dropdown-item" href="../articles/viewcurves.html">Exploring observed curves</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -181,9 +183,9 @@ models are not nested, they are compared by the criteria, not by likelihood rati
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu">fitmodels</span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>, models<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"gompertz"</span>, <span class="st">"weibull"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.10 s per fit  ~3 s left
-[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.08 s per fit  &lt;1 s left
-[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.08 s per fit           </span>
+[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.08 s per fit  ~3 s left
+[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.07 s per fit  &lt;1 s left
+[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.06 s per fit           </span>
 <span class="r-in"><span><span class="va">fits</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Comparison of 3 models (Height ~ DAS), ranked by AIC:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -201,16 +203,22 @@ models are not nested, they are compared by the criteria, not by likelihood rati
 <span class="r-out co"><span class="r-pr">#&gt;</span>   gompertz  gompertz</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   weibull   weibull</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Selected by each criterion (converged fits): AIC logistic; AICsc logistic; BIC logistic; BICsc logistic; BICc logistic; CCC.m logistic; CCC.c logistic; RMSE.m logistic; RMSE.c logistic.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Selected by each criterion (converged fits): AIC logistic; AICsc logistic; BIC</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   logistic; BICsc logistic; BICc logistic; CCC.m logistic; CCC.c logistic;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   RMSE.m logistic; RMSE.c logistic.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> deltaAIC: the difference to the best model. CCC: concordance correlation,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSE: root mean squared error, ME: mean error; .m marginal (the mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> observation of each time against the population curves), .c conditional (the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> observations against the fitted curves, with the random effects), see</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ?criteria.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the logistic curve with and without an estimated asymmetry b5 (the Richards curve)</span></span></span>
 <span class="r-in"><span><span class="va">fitr</span> <span class="op">&lt;-</span> <span class="fu">fitmodels</span><span class="op">(</span><span class="va">Height</span> <span class="op">~</span> <span class="va">DAS</span>, data<span class="op">=</span><span class="va">FabaHeights25</span>,</span></span>
 <span class="r-in"><span>                  models<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>logistic<span class="op">=</span><span class="st">"logistic"</span>, richards<span class="op">=</span><span class="st">"logistic"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                  fix<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>richards<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span>, link<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>richards<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b5<span class="op">=</span><span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  0.16 s per fit  ~3 s left
-[<span style="color: #00BB00;">====================</span>] 2/2 100%  0.16 s per fit           </span>
+[<span style="color: #00BB00;">==========&gt;         </span>] 1/2  50%  0.25 s per fit  ~2 s left
+[<span style="color: #00BB00;">====================</span>] 2/2 100%  0.26 s per fit           </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="fitmodels-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
@@ -219,9 +227,9 @@ models are not nested, they are compared by the criteria, not by likelihood rati
 <span class="r-in"><span>                   models<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"gompertz"</span>, <span class="st">"beta_capped"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                   fix<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b4<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span>, <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
-[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.11 s per fit  ~19 s left
-[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.10 s per fit  ~5 s left 
-[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.09 s per fit           </span>
+[<span style="color: #00BB00;">======&gt;             </span>] 1/3  33%  0.08 s per fit  ~16 s left
+[<span style="color: #00BB00;">=============&gt;      </span>] 2/3  67%  0.08 s per fit  ~4 s left 
+[<span style="color: #00BB00;">====================</span>] 3/3 100%  0.07 s per fit           </span>
 <span class="r-in"><span><span class="va">fits4</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Comparison of 3 models (Height ~ DAS), ranked by AIC:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -239,8 +247,14 @@ models are not nested, they are compared by the criteria, not by likelihood rati
 <span class="r-out co"><span class="r-pr">#&gt;</span>   gompertz     gompertz; fix c(b4 = FALSE)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   beta_capped  beta_capped</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Selected by each criterion (converged fits): AIC beta_capped; AICsc beta_capped; BIC beta_capped; BICsc beta_capped; BICc beta_capped; CCC.m logistic; CCC.c logistic; RMSE.m logistic; RMSE.c logistic.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> deltaAIC: the difference to the best model. CCC: concordance correlation, RMSE: root mean squared error, ME: mean error; .m marginal (the mean observation of each time against the population curves), .c conditional (the observations against the fitted curves, with the random effects), see ?criteria.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Selected by each criterion (converged fits): AIC beta_capped; AICsc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   beta_capped; BIC beta_capped; BICsc beta_capped; BICc beta_capped; CCC.m</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   logistic; CCC.c logistic; RMSE.m logistic; RMSE.c logistic.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> deltaAIC: the difference to the best model. CCC: concordance correlation,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RMSE: root mean squared error, ME: mean error; .m marginal (the mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> observation of each time against the population curves), .c conditional (the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> observations against the fitted curves, with the random effects), see</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ?criteria.</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

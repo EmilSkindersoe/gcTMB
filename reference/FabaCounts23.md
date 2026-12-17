@@ -82,7 +82,8 @@ summary(fit)
 #> b3:(Intercept)      1.56828    0.09711  16.149  < 2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
-#> Unadjusted Wald tests; tests of the differences between curves adjusted for their number: partest().
+#> Unadjusted Wald tests; tests of the differences between curves adjusted for
+#> their number: partest().
 #> 
 #> Optimiser: relative convergence (4), maximum absolute gradient 7.5e-12
 ```

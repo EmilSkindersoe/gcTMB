@@ -172,8 +172,8 @@ FabaHeights25$trt <- factor(FabaHeights25$Treatment)
 fit <- gcTMB(Height ~ DAS, fform = b1 + b2 ~ trt, data = FabaHeights25)
 d <- drop1(fit)
 #> 
-[==========>         ] 1/2  50%  0.05 s per fit (original fit took 0.04 s)  <1 s left
-[====================] 2/2 100%  0.04 s per fit (original fit took 0.04 s)           
+[==========>         ] 1/2  50%  0.04 s per fit (original fit took 0.03 s)  <1 s left
+[====================] 2/2 100%  0.03 s per fit (original fit took 0.03 s)           
 d
 #> Single term deletions of the fixed effects of gcTMB model
 #> fform: b1 + b2 ~ trt
